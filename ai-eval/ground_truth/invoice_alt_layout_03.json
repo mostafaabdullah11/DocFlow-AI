@@ -1,0 +1,30 @@
+
+{
+  "document_type": "INVOICE",
+  "header": {
+    "number": "INV-ALT-003",
+    "supplier_name": "Atlas Stationery",
+    "date": "2026-10-26",
+    "currency": "EGP",
+    "subtotal": "1075.00",
+    "tax_amount": "0.00",
+    "discount_amount": null,
+    "total_amount": "1075.00"
+  },
+  "items": [
+    {
+      "line_no": 1,
+      "description": "Paper Ream",
+      "quantity": "5",
+      "unit_price": "125.00",
+      "line_total": "625.00"
+    },
+    {
+      "line_no": 2,
+      "description": "Ink Cartridge",
+      "quantity": "3",
+      "unit_price": "150.00",
+      "line_total": "450.00"
+    }
+  ]
+}

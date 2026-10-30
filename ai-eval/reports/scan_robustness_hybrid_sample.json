@@ -1,0 +1,26 @@
+{
+  "rules_only/mild": {
+    "variants": 12,
+    "fully_correct": 8,
+    "wrong_silent": 1,
+    "wrong_flagged": 3,
+    "correct_flagged": 4,
+    "degraded": 0
+  },
+  "hybrid/mild": {
+    "variants": 12,
+    "fully_correct": 10,
+    "wrong_silent": 1,
+    "wrong_flagged": 1,
+    "correct_flagged": 6,
+    "degraded": 0
+  },
+  "gemini_only/mild": {
+    "variants": 12,
+    "fully_correct": 11,
+    "wrong_silent": 1,
+    "wrong_flagged": 0,
+    "correct_flagged": 7,
+    "degraded": 0
+  }
+}

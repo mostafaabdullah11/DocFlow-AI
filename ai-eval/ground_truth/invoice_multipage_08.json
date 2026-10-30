@@ -1,0 +1,43 @@
+{
+  "document_type": "INVOICE",
+  "header": {
+    "number": "INV-MP-008",
+    "supplier_name": "Metro Supplies",
+    "date": "2026-10-19",
+    "currency": "USD",
+    "subtotal": "320.00",
+    "tax_amount": "32.00",
+    "discount_amount": null,
+    "total_amount": "352.00"
+  },
+  "items": [
+    {
+      "line_no": 1,
+      "description": "Keyboard",
+      "quantity": "2",
+      "unit_price": "35.00",
+      "line_total": "70.00"
+    },
+    {
+      "line_no": 2,
+      "description": "Mouse",
+      "quantity": "5",
+      "unit_price": "12.00",
+      "line_total": "60.00"
+    },
+    {
+      "line_no": 3,
+      "description": "Dock Station",
+      "quantity": "1",
+      "unit_price": "110.00",
+      "line_total": "110.00"
+    },
+    {
+      "line_no": 4,
+      "description": "Webcam",
+      "quantity": "2",
+      "unit_price": "40.00",
+      "line_total": "80.00"
+    }
+  ]
+}

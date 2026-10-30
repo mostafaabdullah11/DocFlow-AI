@@ -1,0 +1,29 @@
+{
+  "document_type": "INVOICE",
+  "header": {
+    "number": "INV-ML-005",
+    "supplier_name": "Blue River Trading",
+    "date": "2026-10-16",
+    "currency": "USD",
+    "subtotal": "315.00",
+    "tax_amount": "31.50",
+    "discount_amount": null,
+    "total_amount": "346.50"
+  },
+  "items": [
+    {
+      "line_no": 1,
+      "description": "Ergonomic Chair",
+      "quantity": "2",
+      "unit_price": "120.00",
+      "line_total": "240.00"
+    },
+    {
+      "line_no": 2,
+      "description": "Monitor Stand",
+      "quantity": "3",
+      "unit_price": "25.00",
+      "line_total": "75.00"
+    }
+  ]
+}
