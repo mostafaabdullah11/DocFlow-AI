@@ -1,0 +1,36 @@
+{
+  "document_type": "INVOICE",
+  "header": {
+    "number": "INV-DISC-004",
+    "supplier_name": "Horizon Office Goods",
+    "date": "2026-10-29",
+    "currency": "EUR",
+    "subtotal": "180.00",
+    "tax_amount": "16.00",
+    "discount_amount": "20.00",
+    "total_amount": "176.00"
+  },
+  "items": [
+    {
+      "line_no": 1,
+      "description": "Desk Lamp",
+      "quantity": "2",
+      "unit_price": "45.00",
+      "line_total": "90.00"
+    },
+    {
+      "line_no": 2,
+      "description": "Notebook Pack",
+      "quantity": "4",
+      "unit_price": "12.50",
+      "line_total": "50.00"
+    },
+    {
+      "line_no": 3,
+      "description": "USB Cable",
+      "quantity": "5",
+      "unit_price": "8.00",
+      "line_total": "40.00"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+pydantic>=2.7,<3
+google-genai>=1,<2
+pytest>=8,<10
+python-dotenv
+PyMuPDF
+Pillow
+opencv-python
+numpy
+pytesseract

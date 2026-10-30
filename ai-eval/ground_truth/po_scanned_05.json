@@ -1,0 +1,29 @@
+{
+  "document_type": "PO",
+  "header": {
+    "number": "PO-SCAN-005",
+    "supplier_name": "Al Noor Electronics",
+    "date": "2026-10-24",
+    "currency": "AED",
+    "subtotal": "420.00",
+    "tax_amount": "21.00",
+    "discount_amount": null,
+    "total_amount": "441.00"
+  },
+  "items": [
+    {
+      "line_no": 1,
+      "description": "LED Panel",
+      "quantity": "4",
+      "unit_price": "75.00",
+      "line_total": "300.00"
+    },
+    {
+      "line_no": 2,
+      "description": "Power Adapter",
+      "quantity": "6",
+      "unit_price": "20.00",
+      "line_total": "120.00"
+    }
+  ]
+}
