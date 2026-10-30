@@ -1,0 +1,18 @@
+{
+  "rules_only/heavy": {
+    "variants": 40,
+    "fully_correct": 6,
+    "wrong_silent": 0,
+    "wrong_flagged": 34,
+    "correct_flagged": 5,
+    "degraded": 0
+  },
+  "rules_only/mild": {
+    "variants": 40,
+    "fully_correct": 22,
+    "wrong_silent": 2,
+    "wrong_flagged": 16,
+    "correct_flagged": 9,
+    "degraded": 0
+  }
+}

@@ -1,0 +1,15 @@
+
+{
+  "document_type": "INVOICE",
+  "header": {
+    "number": "INV-105",
+    "supplier_name": "ABC Supplies",
+    "date": "2026-10-20",
+    "currency": "EGP",
+    "subtotal": null,
+    "tax_amount": null,
+    "discount_amount": null,
+    "total_amount": "3420.00"
+  },
+  "items": []
+}

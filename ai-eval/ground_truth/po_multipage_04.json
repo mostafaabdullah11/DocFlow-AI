@@ -1,0 +1,43 @@
+{
+  "document_type": "PO",
+  "header": {
+    "number": "PO-MP-004",
+    "supplier_name": "Greenfield Systems",
+    "date": "2026-10-23",
+    "currency": "EGP",
+    "subtotal": "2700.00",
+    "tax_amount": "378.00",
+    "discount_amount": null,
+    "total_amount": "3078.00"
+  },
+  "items": [
+    {
+      "line_no": 1,
+      "description": "Network Switch",
+      "quantity": "2",
+      "unit_price": "600.00",
+      "line_total": "1200.00"
+    },
+    {
+      "line_no": 2,
+      "description": "Patch Cable",
+      "quantity": "10",
+      "unit_price": "25.00",
+      "line_total": "250.00"
+    },
+    {
+      "line_no": 3,
+      "description": "Wireless Access Point",
+      "quantity": "3",
+      "unit_price": "350.00",
+      "line_total": "1050.00"
+    },
+    {
+      "line_no": 4,
+      "description": "Wall Mount Kit",
+      "quantity": "5",
+      "unit_price": "40.00",
+      "line_total": "200.00"
+    }
+  ]
+}
