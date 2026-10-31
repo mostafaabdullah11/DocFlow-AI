@@ -330,3 +330,14 @@ Packing Tape 4 25.00 100.00
     assert rows(extract_line_items(text)) == [
         ("Packing Tape", "4", "25.00", "100.00"),
     ]
+
+def test_ocr_trailing_period_in_item_description():
+    text = (
+        "Description Qty Unit Price Line Total\n"
+        "Power Adapter. 6 20.00 120.00\n"
+    )
+
+    items = extract_line_items(text)
+
+    assert len(items) == 1
+    assert items[0].description == "Power Adapter"
