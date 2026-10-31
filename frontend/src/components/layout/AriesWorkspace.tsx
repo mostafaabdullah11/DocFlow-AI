@@ -10,7 +10,7 @@ import { useAuth } from "../../context/AuthContext";
 import AriesIcon from "../common/AriesIcon";
 
 type Props = {
-  active: "dashboard" | "users" | "upload";
+  active: "dashboard" | "users" | "upload" | "documents";
   title: string;
   description?: string;
   action?: ReactNode;
@@ -110,6 +110,18 @@ export default function AriesWorkspace({
             Upload Document
           </NavLink>
 
+          <NavLink
+            to="/documents"
+            onClick={() => setOpen(false)}
+            className={`aries-nav-link ${active === "documents"
+              ? "aries-nav-active"
+              : ""
+              }`}
+          >
+            <AriesIcon name="briefcase" />
+            Documents
+          </NavLink>
+
           {isAdmin && (
             <NavLink
               to="/admin/users"
@@ -206,7 +218,9 @@ export default function AriesWorkspace({
                   ? "OVERVIEW"
                   : active === "upload"
                     ? "DOCUMENT UPLOAD"
-                    : "TEAM"}
+                    : active === "documents"
+                      ? "DOCUMENT LIBRARY"
+                      : "TEAM"}
               </div>
 
               <h1>{title}</h1>
