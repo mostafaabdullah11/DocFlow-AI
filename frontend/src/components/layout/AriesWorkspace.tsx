@@ -10,7 +10,7 @@ import { useAuth } from "../../context/AuthContext";
 import AriesIcon from "../common/AriesIcon";
 
 type Props = {
-  active: "dashboard" | "users";
+  active: "dashboard" | "users" | "upload";
   title: string;
   description?: string;
   action?: ReactNode;
@@ -56,9 +56,8 @@ export default function AriesWorkspace({
       )}
 
       <aside
-        className={`aries-sidebar ${
-          open ? "aries-sidebar--open" : ""
-        }`}
+        className={`aries-sidebar ${open ? "aries-sidebar--open" : ""
+          }`}
       >
         <div className="aries-brand">
           <span className="aries-logo">
@@ -90,25 +89,35 @@ export default function AriesWorkspace({
           <NavLink
             to="/dashboard"
             onClick={() => setOpen(false)}
-            className={`aries-nav-link ${
-              active === "dashboard"
-                ? "aries-nav-active"
-                : ""
-            }`}
+            className={`aries-nav-link ${active === "dashboard"
+              ? "aries-nav-active"
+              : ""
+              }`}
           >
             <AriesIcon name="home" />
             Dashboard
+          </NavLink>
+
+          <NavLink
+            to="/upload"
+            onClick={() => setOpen(false)}
+            className={`aries-nav-link ${active === "upload"
+              ? "aries-nav-active"
+              : ""
+              }`}
+          >
+            <AriesIcon name="briefcase" />
+            Upload Document
           </NavLink>
 
           {isAdmin && (
             <NavLink
               to="/admin/users"
               onClick={() => setOpen(false)}
-              className={`aries-nav-link ${
-                active === "users"
-                  ? "aries-nav-active"
-                  : ""
-              }`}
+              className={`aries-nav-link ${active === "users"
+                ? "aries-nav-active"
+                : ""
+                }`}
             >
               <AriesIcon name="users" />
               Team Management
@@ -195,7 +204,9 @@ export default function AriesWorkspace({
                 DOCFLOW AI /{" "}
                 {active === "dashboard"
                   ? "OVERVIEW"
-                  : "TEAM"}
+                  : active === "upload"
+                    ? "DOCUMENT UPLOAD"
+                    : "TEAM"}
               </div>
 
               <h1>{title}</h1>

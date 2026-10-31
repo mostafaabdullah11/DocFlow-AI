@@ -17,6 +17,8 @@ import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import DashboardPage from "./pages/DashboardPage";
 import UsersPage from "./pages/UsersPage";
+import UploadPage from "./pages/UploadPage";
+
 
 import Icon from "./components/common/Icon";
 import Brand from "./components/common/Brand";
@@ -110,12 +112,19 @@ function AppRoutes() {
         element={<RegisterPage />}
       />
 
+
       <Route element={<ProtectedRoute />}>
         <Route
           path="/dashboard"
           element={<DashboardPage />}
         />
+
+        <Route
+          path="/upload"
+          element={<UploadPage />}
+        />
       </Route>
+
 
       <Route
         element={
