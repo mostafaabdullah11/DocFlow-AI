@@ -2,19 +2,24 @@
 name: Database CI
 
 on:
+  workflow_dispatch:
+
   pull_request:
     branches:
       - development
       - main
+
   push:
     branches:
       - feature/devops-dbmate
+      - test/devops-dbmate-m1
 
 permissions:
   contents: read
 
 jobs:
   database-ci:
+    name: Database Migration Tests
     runs-on: ubuntu-latest
 
     env:
@@ -26,6 +31,13 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Require 13 migration files
+        shell: bash
+        run: |
+          count=$(find database/migrations -maxdepth 1 -name '*.sql' | wc -l)
+          echo "Found $count migration files"
+          test "$count" -eq 13
+
       - name: Validate Docker Compose
         run: docker compose config --quiet
 
@@ -33,35 +45,33 @@ jobs:
         run: docker compose up -d db
 
       - name: Wait for PostgreSQL
+        shell: bash
         run: |
           for i in $(seq 1 30); do
             if docker compose exec -T db \
               pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"; then
+              echo "PostgreSQL is ready"
               exit 0
             fi
             sleep 2
           done
+
+          docker compose logs db
           exit 1
 
-      - name: Check migration files
-        id: migrations
-        shell: bash
-        run: |
-          if [[ -d database/migrations ]] && \
-             find database/migrations -maxdepth 1 -name '*.sql' | grep -q .; then
-            echo "available=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "available=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::M1 migrations are not integrated yet. Migration tests skipped."
-          fi
-
       - name: Apply migrations
-        if: steps.migrations.outputs.available == 'true'
         run: make db-up
 
       - name: Verify migration status
-        if: steps.migrations.outputs.available == 'true'
-        run: make db-status
+        shell: bash
+        run: |
+          set -o pipefail
+          make db-status | tee migration-status.log
+          grep -Eq 'Applied: *13' migration-status.log
+          grep -Eq 'Pending: *0' migration-status.log
+
+      - name: Verify idempotency
+        run: make db-up
 
       - name: Stop containers
         if: always()
