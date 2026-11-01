@@ -11,6 +11,16 @@ from fastapi import (
 )
 
 from app.core.dependencies import BearerTokenDep
+from app.core.config import get_settings
+
+from app.services.auth_service import (
+    AuthRepository,
+    AuthService
+)
+
+from app.repositories.postgres_auth_repository import (
+    PostgresAuthRepository
+)
 
 from app.repositories.auth_repository import (
     FakeAuthRepository,
@@ -25,8 +35,6 @@ from app.schemas.auth import (
     TokenResponse,
     UserResponse
 )
-
-from app.services.auth_service import AuthService
 
 
 # ==========================================
@@ -49,26 +57,54 @@ FakeAuthRepositoryDep = Annotated[
 ]
 
 
+def get_auth_repository(
+    fake_repository: FakeAuthRepositoryDep
+) -> AuthRepository:
+
+    """
+    Select a repository based on AUTH_STORAGE.
+
+    memory:
+        Sprint 1 in-memory repository.
+
+    postgres:
+        Persistent PostgreSQL repository.
+    """
+
+    settings = get_settings()
+
+    if (
+        settings.is_production
+        and settings.AUTH_STORAGE != "postgres"
+    ):
+        raise RuntimeError(
+            "Production authentication requires "
+            "AUTH_STORAGE=postgres."
+        )
+
+    if settings.AUTH_STORAGE == "postgres":
+        return PostgresAuthRepository()
+
+    return fake_repository
+
+
+AuthRepositoryDep = Annotated[
+    AuthRepository,
+    Depends(get_auth_repository)
+]
+
+
 # ==========================================
 # AUTH SERVICE DEPENDENCY
 # ==========================================
 
 def get_auth_service(
-    repository: FakeAuthRepositoryDep
+    repository: AuthRepositoryDep
 ) -> AuthService:
 
     """
     Create an authentication service
     using the configured repository.
-
-    Sprint 1:
-        FakeAuthRepository.
-
-    Sprint 2:
-        PostgreSQL repository.
-
-    The API routes should not need
-    to change when storage changes.
     """
 
     return AuthService(
@@ -83,7 +119,7 @@ AuthServiceDep = Annotated[
 
 
 # ==========================================
-# REGISTER COMPANY ENDPOINT
+# REGISTER COMPANY
 # ==========================================
 
 @router.post(
@@ -118,17 +154,8 @@ def register_company(
     """
     POST /auth/register-company
 
-    Register a new company and
-    create its initial ADMIN user.
-
-    Request:
-        CompanyRegisterRequest
-
-    Response:
-        CompanyRegistrationResponse
-
-    Success:
-        HTTP 201 Created
+    Register a new company and create
+    its initial ADMIN user.
     """
 
     return service.register_company(
@@ -137,7 +164,7 @@ def register_company(
 
 
 # ==========================================
-# LOGIN ENDPOINT
+# LOGIN
 # ==========================================
 
 @router.post(
@@ -172,21 +199,8 @@ def login(
     """
     POST /auth/login
 
-    Validate the user's credentials
-    and create an access token.
-
-    Request:
-        LoginRequest
-
-    Response:
-        TokenResponse
-
-    Success:
-        HTTP 200 OK
-
-    Errors:
-        HTTP 401 Unauthorized
-        HTTP 422 Validation Error
+    Validate user credentials and
+    create an access token.
     """
 
     return service.login(
@@ -195,7 +209,7 @@ def login(
 
 
 # ==========================================
-# CURRENT USER ENDPOINT
+# CURRENT USER
 # ==========================================
 
 @router.get(
@@ -226,17 +240,7 @@ def get_current_user(
     """
     GET /auth/me
 
-    Requires:
-        Authorization: Bearer <token>
-
-    Response:
-        UserResponse
-
-    Success:
-        HTTP 200 OK
-
-    Errors:
-        HTTP 401 Unauthorized
+    Requires an authenticated user.
     """
 
     return service.get_current_user(

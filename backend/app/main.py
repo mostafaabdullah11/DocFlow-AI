@@ -8,7 +8,6 @@ from contextlib import asynccontextmanager
 from typing import AsyncIterator
 
 from fastapi import FastAPI
-
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import get_settings
@@ -23,7 +22,8 @@ from app.db.session import (
 
 from app.api import (
     auth,
-    users
+    users,
+    documents
 )
 
 
@@ -65,24 +65,11 @@ async def lifespan(
 ) -> AsyncIterator[None]:
 
     """
-    Manage application startup
-    and shutdown operations.
+    Manage application startup and shutdown.
 
-    Startup:
-        - Log application startup.
-        - Initialize application lifecycle.
-
-    Shutdown:
-        - Dispose database connections.
-        - Release database resources.
-
-    PostgreSQL connections are not
-    required during application startup.
+    PostgreSQL connections are initialized
+    when database operations are requested.
     """
-
-    # ======================================
-    # STARTUP
-    # ======================================
 
     logger.info(
         "Starting %s version %s",
@@ -106,16 +93,9 @@ async def lifespan(
 
     finally:
 
-        # ==================================
-        # SHUTDOWN
-        # ==================================
-
         logger.info(
             "Shutting down DocFlow AI Backend"
         )
-
-        # Close PostgreSQL connection pool
-        # if it was initialized.
 
         dispose_database_engine()
 
@@ -206,24 +186,16 @@ register_exception_handlers(
 # REGISTER APPLICATION ROUTERS
 # ==========================================
 
-# Authentication:
-#
-# POST /auth/register-company
-# POST /auth/login
-# GET  /auth/me
-
 app.include_router(
     auth.router
 )
 
-
-# User Management:
-#
-# POST /users
-# GET  /users
-
 app.include_router(
     users.router
+)
+
+app.include_router(
+    documents.router
 )
 
 
@@ -237,11 +209,6 @@ app.include_router(
     summary="API Information"
 )
 def root():
-
-    """
-    Return basic information
-    about the DocFlow AI API.
-    """
 
     return {
         "application": settings.APP_NAME,
@@ -265,15 +232,10 @@ def root():
 def health_check():
 
     """
-    Check whether the Backend
-    application is running.
+    Reports application liveness.
 
-    This endpoint intentionally
-    does not require PostgreSQL
-    or the AI service.
-
-    It reports application liveness,
-    not dependency readiness.
+    Does not guarantee that PostgreSQL
+    or the AI service is available.
     """
 
     return {

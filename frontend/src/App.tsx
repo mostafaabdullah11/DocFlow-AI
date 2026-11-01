@@ -17,19 +17,36 @@ import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import DashboardPage from "./pages/DashboardPage";
 import UsersPage from "./pages/UsersPage";
+
 import UploadPage from "./pages/UploadPage";
 import DocumentsPage from "./pages/DocumentsPage";
+
+import LiveUploadPage from "./pages/LiveUploadPage";
+import LiveDocumentsPage from "./pages/LiveDocumentsPage";
 
 import Icon from "./components/common/Icon";
 import Brand from "./components/common/Brand";
 
+
+const liveDocuments =
+  (
+    import.meta as {
+      env?: {
+        VITE_DOCUMENTS_MODE?: string;
+      };
+    }
+  ).env?.VITE_DOCUMENTS_MODE === "live";
+
+
 function Home() {
+
   const {
     isAuthenticated,
     isInitializing,
   } = useAuth();
 
   if (isInitializing) {
+
     return (
       <div
         className="df-state-loading"
@@ -53,8 +70,12 @@ function Home() {
   );
 }
 
+
 function NotFound() {
-  const { isAuthenticated } = useAuth();
+
+  const {
+    isAuthenticated,
+  } = useAuth();
 
   const destination = isAuthenticated
     ? "/dashboard"
@@ -63,8 +84,12 @@ function NotFound() {
   return (
     <main className="df-state-screen">
       <div className="df-state-card">
+
         <div className="df-state-icon">
-          <Icon name="file" size={32} />
+          <Icon
+            name="file"
+            size={32}
+          />
         </div>
 
         <Brand to={destination} />
@@ -83,20 +108,29 @@ function NotFound() {
           className="df-btn df-btn--primary"
           to={destination}
         >
-          Back to {isAuthenticated
-            ? "dashboard"
-            : "sign in"}
+          Back to {
+            isAuthenticated
+              ? "dashboard"
+              : "sign in"
+          }
 
-          <Icon name="arrow-right" size={17} />
+          <Icon
+            name="arrow-right"
+            size={17}
+          />
         </Link>
+
       </div>
     </main>
   );
 }
 
+
 function AppRoutes() {
+
   return (
     <Routes>
+
       <Route
         path="/"
         element={<Home />}
@@ -113,6 +147,7 @@ function AppRoutes() {
       />
 
       <Route element={<ProtectedRoute />}>
+
         <Route
           path="/dashboard"
           element={<DashboardPage />}
@@ -120,35 +155,51 @@ function AppRoutes() {
 
         <Route
           path="/upload"
-          element={<UploadPage />}
+          element={
+            liveDocuments
+              ? <LiveUploadPage />
+              : <UploadPage />
+          }
         />
 
         <Route
           path="/documents"
-          element={<DocumentsPage />}
+          element={
+            liveDocuments
+              ? <LiveDocumentsPage />
+              : <DocumentsPage />
+          }
         />
+
       </Route>
 
       <Route
         element={
-          <ProtectedRoute allowedRoles={["ADMIN"]} />
+          <ProtectedRoute
+            allowedRoles={["ADMIN"]}
+          />
         }
       >
+
         <Route
           path="/admin/users"
           element={<UsersPage />}
         />
+
       </Route>
 
       <Route
         path="*"
         element={<NotFound />}
       />
+
     </Routes>
   );
 }
 
+
 export default function App() {
+
   return (
     <BrowserRouter>
       <AuthProvider>
