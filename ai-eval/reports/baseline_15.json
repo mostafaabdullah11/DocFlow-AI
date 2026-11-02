@@ -1,0 +1,1966 @@
+{
+  "dataset": "synthetic evaluation data (rules-only extraction)",
+  "summary": {
+    "documents_evaluated": 15,
+    "documents_skipped": 0,
+    "documents_failed": 0,
+    "documents_by_type": {
+      "INVOICE": 10,
+      "PO": 5
+    },
+    "documents_fully_correct": 11,
+    "outcomes": {
+      "SUCCESS": 12,
+      "PARTIAL": 3,
+      "FAILED": 0
+    },
+    "header": {
+      "correct": 100,
+      "wrong": 1,
+      "missing": 7,
+      "unexpected": 0,
+      "expected_fields": 108,
+      "accuracy": 0.925926,
+      "precision": 0.990099,
+      "recall": 0.925926
+    },
+    "line_items": {
+      "expected_rows": 36,
+      "predicted_rows": 34,
+      "correct_rows": 32,
+      "wrong_rows": 2,
+      "missing_rows": 2,
+      "unexpected_rows": 0,
+      "row_precision": 0.941176,
+      "row_recall": 0.888889,
+      "row_f1": 0.914286,
+      "field_correct": 132,
+      "field_total": 144,
+      "field_accuracy": 0.916667
+    }
+  },
+  "documents": [
+    {
+      "name": "invoice_alt_layout_03",
+      "status": "EVALUATED",
+      "document_type": "INVOICE",
+      "outcome": "SUCCESS",
+      "warnings": [],
+      "header": {
+        "correct": 7,
+        "wrong": 0,
+        "missing": 0,
+        "unexpected": 0,
+        "accuracy": 1.0,
+        "fields": {
+          "number": {
+            "expected": "INV-ALT-003",
+            "predicted": "INV-ALT-003",
+            "status": "CORRECT"
+          },
+          "supplier_name": {
+            "expected": "Atlas Stationery",
+            "predicted": "Atlas Stationery",
+            "status": "CORRECT"
+          },
+          "date": {
+            "expected": "2026-10-26",
+            "predicted": "2026-10-26",
+            "status": "CORRECT"
+          },
+          "currency": {
+            "expected": "EGP",
+            "predicted": "EGP",
+            "status": "CORRECT"
+          },
+          "subtotal": {
+            "expected": "1075.00",
+            "predicted": "1075.00",
+            "status": "CORRECT"
+          },
+          "tax_amount": {
+            "expected": "0.00",
+            "predicted": "0.00",
+            "status": "CORRECT"
+          },
+          "discount_amount": {
+            "expected": null,
+            "predicted": null,
+            "status": "BOTH_ABSENT"
+          },
+          "total_amount": {
+            "expected": "1075.00",
+            "predicted": "1075.00",
+            "status": "CORRECT"
+          }
+        }
+      },
+      "items": {
+        "expected_rows": 2,
+        "predicted_rows": 2,
+        "correct_rows": 2,
+        "wrong_rows": 0,
+        "missing_rows": 0,
+        "unexpected_rows": 0,
+        "field_correct": 8,
+        "field_total": 8,
+        "rows": [
+          {
+            "line_no": 1,
+            "status": "CORRECT",
+            "fields": {
+              "description": {
+                "expected": "Paper Ream",
+                "predicted": "Paper Ream",
+                "matches": true
+              },
+              "quantity": {
+                "expected": "5",
+                "predicted": "5",
+                "matches": true
+              },
+              "unit_price": {
+                "expected": "125.00",
+                "predicted": "125.00",
+                "matches": true
+              },
+              "line_total": {
+                "expected": "625.00",
+                "predicted": "625.00",
+                "matches": true
+              }
+            }
+          },
+          {
+            "line_no": 2,
+            "status": "CORRECT",
+            "fields": {
+              "description": {
+                "expected": "Ink Cartridge",
+                "predicted": "Ink Cartridge",
+                "matches": true
+              },
+              "quantity": {
+                "expected": "3",
+                "predicted": "3",
+                "matches": true
+              },
+              "unit_price": {
+                "expected": "150.00",
+                "predicted": "150.00",
+                "matches": true
+              },
+              "line_total": {
+                "expected": "450.00",
+                "predicted": "450.00",
+                "matches": true
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "invoice_discount_04",
+      "status": "EVALUATED",
+      "document_type": "INVOICE",
+      "outcome": "SUCCESS",
+      "warnings": [],
+      "header": {
+        "correct": 8,
+        "wrong": 0,
+        "missing": 0,
+        "unexpected": 0,
+        "accuracy": 1.0,
+        "fields": {
+          "number": {
+            "expected": "INV-DISC-004",
+            "predicted": "INV-DISC-004",
+            "status": "CORRECT"
+          },
+          "supplier_name": {
+            "expected": "Horizon Office Goods",
+            "predicted": "Horizon Office Goods",
+            "status": "CORRECT"
+          },
+          "date": {
+            "expected": "2026-10-29",
+            "predicted": "2026-10-29",
+            "status": "CORRECT"
+          },
+          "currency": {
+            "expected": "EUR",
+            "predicted": "EUR",
+            "status": "CORRECT"
+          },
+          "subtotal": {
+            "expected": "180.00",
+            "predicted": "180.00",
+            "status": "CORRECT"
+          },
+          "tax_amount": {
+            "expected": "16.00",
+            "predicted": "16.00",
+            "status": "CORRECT"
+          },
+          "discount_amount": {
+            "expected": "20.00",
+            "predicted": "20.00",
+            "status": "CORRECT"
+          },
+          "total_amount": {
+            "expected": "176.00",
+            "predicted": "176.00",
+            "status": "CORRECT"
+          }
+        }
+      },
+      "items": {
+        "expected_rows": 3,
+        "predicted_rows": 3,
+        "correct_rows": 3,
+        "wrong_rows": 0,
+        "missing_rows": 0,
+        "unexpected_rows": 0,
+        "field_correct": 12,
+        "field_total": 12,
+        "rows": [
+          {
+            "line_no": 1,
+            "status": "CORRECT",
+            "fields": {
+              "description": {
+                "expected": "Desk Lamp",
+                "predicted": "Desk Lamp",
+                "matches": true
+              },
+              "quantity": {
+                "expected": "2",
+                "predicted": "2",
+                "matches": true
+              },
+              "unit_price": {
+                "expected": "45.00",
+                "predicted": "45.00",
+                "matches": true
+              },
+              "line_total": {
+                "expected": "90.00",
+                "predicted": "90.00",
+                "matches": true
+              }
+            }
+          },
+          {
+            "line_no": 2,
+            "status": "CORRECT",
+            "fields": {
+              "description": {
+                "expected": "Notebook Pack",
+                "predicted": "Notebook Pack",
+                "matches": true
+              },
+              "quantity": {
+                "expected": "4",
+                "predicted": "4",
+                "matches": true
+              },
+              "unit_price": {
+                "expected": "12.50",
+                "predicted": "12.50",
+                "matches": true
+              },
+              "line_total": {
+                "expected": "50.00",
+                "predicted": "50.00",
+                "matches": true
+              }
+            }
+          },
+          {
+            "line_no": 3,
+            "status": "CORRECT",
+            "fields": {
+              "description": {
+                "expected": "USB Cable",
+                "predicted": "USB Cable",
+                "matches": true
+              },
+              "quantity": {
+                "expected": "5",
+                "predicted": "5",
+                "matches": true
+              },
+              "unit_price": {
+                "expected": "8.00",
+                "predicted": "8.00",
+                "matches": true
+              },
+              "line_total": {
+                "expected": "40.00",
+                "predicted": "40.00",
+                "matches": true
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "invoice_european_06",
+      "status": "EVALUATED",
+      "document_type": "INVOICE",
+      "outcome": "SUCCESS",
+      "warnings": [],
+      "header": {
+        "correct": 7,
+        "wrong": 0,
+        "missing": 0,
+        "unexpected": 0,
+        "accuracy": 1.0,
+        "fields": {
+          "number": {
+            "expected": "EU-006",
+            "predicted": "EU-006",
+            "status": "CORRECT"
+          },
+          "supplier_name": {
+            "expected": "Euro Parts BV",
+            "predicted": "Euro Parts BV",
+            "status": "CORRECT"
+          },
+          "date": {
+            "expected": "2026-10-17",
+            "predicted": "2026-10-17",
+            "status": "CORRECT"
+          },
+          "currency": {
+            "expected": "EUR",
+            "predicted": "EUR",
+            "status": "CORRECT"
+          },
+          "subtotal": {
+            "expected": "1234.50",
+            "predicted": "1234.50",
+            "status": "CORRECT"
+          },
+          "tax_amount": {
+            "expected": "246.90",
+            "predicted": "246.90",
+            "status": "CORRECT"
+          },
+          "discount_amount": {
+            "expected": null,
+            "predicted": null,
+            "status": "BOTH_ABSENT"
+          },
+          "total_amount": {
+            "expected": "1481.40",
+            "predicted": "1481.40",
+            "status": "CORRECT"
+          }
+        }
+      },
+      "items": {
+        "expected_rows": 2,
+        "predicted_rows": 2,
+        "correct_rows": 0,
+        "wrong_rows": 2,
+        "missing_rows": 0,
+        "unexpected_rows": 0,
+        "field_correct": 4,
+        "field_total": 8,
+        "rows": [
+          {
+            "line_no": 1,
+            "status": "WRONG",
+            "fields": {
+              "description": {
+                "expected": "Filter Assembly",
+                "predicted": "Filter Assembly",
+                "matches": true
+              },
+              "quantity": {
+                "expected": "3",
+                "predicted": "3",
+                "matches": true
+              },
+              "unit_price": {
+                "expected": "250.00",
+                "predicted": "25000.00",
+                "matches": false
+              },
+              "line_total": {
+                "expected": "750.00",
+                "predicted": "75000.00",
+                "matches": false
+              }
+            }
+          },
+          {
+            "line_no": 2,
+            "status": "WRONG",
+            "fields": {
+              "description": {
+                "expected": "Coupling Set",
+                "predicted": "Coupling Set",
+                "matches": true
+              },
+              "quantity": {
+                "expected": "2",
+                "predicted": "2",
+                "matches": true
+              },
+              "unit_price": {
+                "expected": "242.25",
+                "predicted": "24225.00",
+                "matches": false
+              },
+              "line_total": {
+                "expected": "484.50",
+                "predicted": "48450.00",
+                "matches": false
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "invoice_multiline_05",
+      "status": "EVALUATED",
+      "document_type": "INVOICE",
+      "outcome": "PARTIAL",
+      "warnings": [
+        "MISSING:header.date",
+        "MISSING:header.number",
+        "MISSING:header.supplier_name"
+      ],
+      "header": {
+        "correct": 4,
+        "wrong": 0,
+        "missing": 3,
+        "unexpected": 0,
+        "accuracy": 0.571429,
+        "fields": {
+          "number": {
+            "expected": "INV-ML-005",
+            "predicted": null,
+            "status": "MISSING"
+          },
+          "supplier_name": {
+            "expected": "Blue River Trading",
+            "predicted": null,
+            "status": "MISSING"
+          },
+          "date": {
+            "expected": "2026-10-16",
+            "predicted": null,
+            "status": "MISSING"
+          },
+          "currency": {
+            "expected": "USD",
+            "predicted": "USD",
+            "status": "CORRECT"
+          },
+          "subtotal": {
+            "expected": "315.00",
+            "predicted": "315.00",
+            "status": "CORRECT"
+          },
+          "tax_amount": {
+            "expected": "31.50",
+            "predicted": "31.50",
+            "status": "CORRECT"
+          },
+          "discount_amount": {
+            "expected": null,
+            "predicted": null,
+            "status": "BOTH_ABSENT"
+          },
+          "total_amount": {
+            "expected": "346.50",
+            "predicted": "346.50",
+            "status": "CORRECT"
+          }
+        }
+      },
+      "items": {
+        "expected_rows": 2,
+        "predicted_rows": 2,
+        "correct_rows": 2,
+        "wrong_rows": 0,
+        "missing_rows": 0,
+        "unexpected_rows": 0,
+        "field_correct": 8,
+        "field_total": 8,
+        "rows": [
+          {
+            "line_no": 1,
+            "status": "CORRECT",
+            "fields": {
+              "description": {
+                "expected": "Ergonomic Chair",
+                "predicted": "Ergonomic Chair",
+                "matches": true
+              },
+              "quantity": {
+                "expected": "2",
+                "predicted": "2",
+                "matches": true
+              },
+              "unit_price": {
+                "expected": "120.00",
+                "predicted": "120.00",
+                "matches": true
+              },
+              "line_total": {
+                "expected": "240.00",
+                "predicted": "240.00",
+                "matches": true
+              }
+            }
+          },
+          {
+            "line_no": 2,
+            "status": "CORRECT",
+            "fields": {
+              "description": {
+                "expected": "Monitor Stand",
+                "predicted": "Monitor Stand",
+                "matches": true
+              },
+              "quantity": {
+                "expected": "3",
+                "predicted": "3",
+                "matches": true
+              },
+              "unit_price": {
+                "expected": "25.00",
+                "predicted": "25.00",
+                "matches": true
+              },
+              "line_total": {
+                "expected": "75.00",
+                "predicted": "75.00",
+                "matches": true
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "invoice_multipage_08",
+      "status": "EVALUATED",
+      "document_type": "INVOICE",
+      "outcome": "SUCCESS",
+      "warnings": [],
+      "header": {
+        "correct": 7,
+        "wrong": 0,
+        "missing": 0,
+        "unexpected": 0,
+        "accuracy": 1.0,
+        "fields": {
+          "number": {
+            "expected": "INV-MP-008",
+            "predicted": "INV-MP-008",
+            "status": "CORRECT"
+          },
+          "supplier_name": {
+            "expected": "Metro Supplies",
+            "predicted": "Metro Supplies",
+            "status": "CORRECT"
+          },
+          "date": {
+            "expected": "2026-10-19",
+            "predicted": "2026-10-19",
+            "status": "CORRECT"
+          },
+          "currency": {
+            "expected": "USD",
+            "predicted": "USD",
+            "status": "CORRECT"
+          },
+          "subtotal": {
+            "expected": "320.00",
+            "predicted": "320.00",
+            "status": "CORRECT"
+          },
+          "tax_amount": {
+            "expected": "32.00",
+            "predicted": "32.00",
+            "status": "CORRECT"
+          },
+          "discount_amount": {
+            "expected": null,
+            "predicted": null,
+            "status": "BOTH_ABSENT"
+          },
+          "total_amount": {
+            "expected": "352.00",
+            "predicted": "352.00",
+            "status": "CORRECT"
+          }
+        }
+      },
+      "items": {
+        "expected_rows": 4,
+        "predicted_rows": 4,
+        "correct_rows": 4,
+        "wrong_rows": 0,
+        "missing_rows": 0,
+        "unexpected_rows": 0,
+        "field_correct": 16,
+        "field_total": 16,
+        "rows": [
+          {
+            "line_no": 1,
+            "status": "CORRECT",
+            "fields": {
+              "description": {
+                "expected": "Keyboard",
+                "predicted": "Keyboard",
+                "matches": true
+              },
+              "quantity": {
+                "expected": "2",
+                "predicted": "2",
+                "matches": true
+              },
+              "unit_price": {
+                "expected": "35.00",
+                "predicted": "35.00",
+                "matches": true
+              },
+              "line_total": {
+                "expected": "70.00",
+                "predicted": "70.00",
+                "matches": true
+              }
+            }
+          },
+          {
+            "line_no": 2,
+            "status": "CORRECT",
+            "fields": {
+              "description": {
+                "expected": "Mouse",
+                "predicted": "Mouse",
+                "matches": true
+              },
+              "quantity": {
+                "expected": "5",
+                "predicted": "5",
+                "matches": true
+              },
+              "unit_price": {
+                "expected": "12.00",
+                "predicted": "12.00",
+                "matches": true
+              },
+              "line_total": {
+                "expected": "60.00",
+                "predicted": "60.00",
+                "matches": true
+              }
+            }
+          },
+          {
+            "line_no": 3,
+            "status": "CORRECT",
+            "fields": {
+              "description": {
+                "expected": "Dock Station",
+                "predicted": "Dock Station",
+                "matches": true
+              },
+              "quantity": {
+                "expected": "1",
+                "predicted": "1",
+                "matches": true
+              },
+              "unit_price": {
+                "expected": "110.00",
+                "predicted": "110.00",
+                "matches": true
+              },
+              "line_total": {
+                "expected": "110.00",
+                "predicted": "110.00",
+                "matches": true
+              }
+            }
+          },
+          {
+            "line_no": 4,
+            "status": "CORRECT",
+            "fields": {
+              "description": {
+                "expected": "Webcam",
+                "predicted": "Webcam",
+                "matches": true
+              },
+              "quantity": {
+                "expected": "2",
+                "predicted": "2",
+                "matches": true
+              },
+              "unit_price": {
+                "expected": "40.00",
+                "predicted": "40.00",
+                "matches": true
+              },
+              "line_total": {
+                "expected": "80.00",
+                "predicted": "80.00",
+                "matches": true
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "invoice_noisy_09",
+      "status": "EVALUATED",
+      "document_type": "INVOICE",
+      "outcome": "SUCCESS",
+      "warnings": [],
+      "header": {
+        "correct": 8,
+        "wrong": 0,
+        "missing": 0,
+        "unexpected": 0,
+        "accuracy": 1.0,
+        "fields": {
+          "number": {
+            "expected": "INV-NOISE-009",
+            "predicted": "INV-NOISE-009",
+            "status": "CORRECT"
+          },
+          "supplier_name": {
+            "expected": "Sigma Works",
+            "predicted": "Sigma Works",
+            "status": "CORRECT"
+          },
+          "date": {
+            "expected": "2026-10-20",
+            "predicted": "2026-10-20",
+            "status": "CORRECT"
+          },
+          "currency": {
+            "expected": "GBP",
+            "predicted": "GBP",
+            "status": "CORRECT"
+          },
+          "subtotal": {
+            "expected": "146.00",
+            "predicted": "146.00",
+            "status": "CORRECT"
+          },
+          "tax_amount": {
+            "expected": "28.00",
+            "predicted": "28.00",
+            "status": "CORRECT"
+          },
+          "discount_amount": {
+            "expected": "6.00",
+            "predicted": "6.00",
+            "status": "CORRECT"
+          },
+          "total_amount": {
+            "expected": "168.00",
+            "predicted": "168.00",
+            "status": "CORRECT"
+          }
+        }
+      },
+      "items": {
+        "expected_rows": 2,
+        "predicted_rows": 2,
+        "correct_rows": 2,
+        "wrong_rows": 0,
+        "missing_rows": 0,
+        "unexpected_rows": 0,
+        "field_correct": 8,
+        "field_total": 8,
+        "rows": [
+          {
+            "line_no": 1,
+            "status": "CORRECT",
+            "fields": {
+              "description": {
+                "expected": "Steel Bracket",
+                "predicted": "Steel Bracket",
+                "matches": true
+              },
+              "quantity": {
+                "expected": "6",
+                "predicted": "6",
+                "matches": true
+              },
+              "unit_price": {
+                "expected": "18.00",
+                "predicted": "18.00",
+                "matches": true
+              },
+              "line_total": {
+                "expected": "108.00",
+                "predicted": "108.00",
+                "matches": true
+              }
+            }
+          },
+          {
+            "line_no": 2,
+            "status": "CORRECT",
+            "fields": {
+              "description": {
+                "expected": "Bolt Kit",
+                "predicted": "Bolt Kit",
+                "matches": true
+              },
+              "quantity": {
+                "expected": "4",
+                "predicted": "4",
+                "matches": true
+              },
+              "unit_price": {
+                "expected": "9.50",
+                "predicted": "9.50",
+                "matches": true
+              },
+              "line_total": {
+                "expected": "38.00",
+                "predicted": "38.00",
+                "matches": true
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "invoice_scanned_02",
+      "status": "EVALUATED",
+      "document_type": "INVOICE",
+      "outcome": "SUCCESS",
+      "warnings": [],
+      "header": {
+        "correct": 7,
+        "wrong": 0,
+        "missing": 0,
+        "unexpected": 0,
+        "accuracy": 1.0,
+        "fields": {
+          "number": {
+            "expected": "INV-SCAN-002",
+            "predicted": "INV-SCAN-002",
+            "status": "CORRECT"
+          },
+          "supplier_name": {
+            "expected": "Nile Office Supplies",
+            "predicted": "Nile Office Supplies",
+            "status": "CORRECT"
+          },
+          "date": {
+            "expected": "2026-10-24",
+            "predicted": "2026-10-24",
+            "status": "CORRECT"
+          },
+          "currency": {
+            "expected": "EGP",
+            "predicted": "EGP",
+            "status": "CORRECT"
+          },
+          "subtotal": {
+            "expected": "420.00",
+            "predicted": "420.00",
+            "status": "CORRECT"
+          },
+          "tax_amount": {
+            "expected": "58.80",
+            "predicted": "58.80",
+            "status": "CORRECT"
+          },
+          "discount_amount": {
+            "expected": null,
+            "predicted": null,
+            "status": "BOTH_ABSENT"
+          },
+          "total_amount": {
+            "expected": "478.80",
+            "predicted": "478.80",
+            "status": "CORRECT"
+          }
+        }
+      },
+      "items": {
+        "expected_rows": 2,
+        "predicted_rows": 2,
+        "correct_rows": 2,
+        "wrong_rows": 0,
+        "missing_rows": 0,
+        "unexpected_rows": 0,
+        "field_correct": 8,
+        "field_total": 8,
+        "rows": [
+          {
+            "line_no": 1,
+            "status": "CORRECT",
+            "fields": {
+              "description": {
+                "expected": "Notebook",
+                "predicted": "Notebook",
+                "matches": true
+              },
+              "quantity": {
+                "expected": "4",
+                "predicted": "4",
+                "matches": true
+              },
+              "unit_price": {
+                "expected": "75.00",
+                "predicted": "75.00",
+                "matches": true
+              },
+              "line_total": {
+                "expected": "300.00",
+                "predicted": "300.00",
+                "matches": true
+              }
+            }
+          },
+          {
+            "line_no": 2,
+            "status": "CORRECT",
+            "fields": {
+              "description": {
+                "expected": "Pen Set",
+                "predicted": "Pen Set",
+                "matches": true
+              },
+              "quantity": {
+                "expected": "2",
+                "predicted": "2",
+                "matches": true
+              },
+              "unit_price": {
+                "expected": "60.00",
+                "predicted": "60.00",
+                "matches": true
+              },
+              "line_total": {
+                "expected": "120.00",
+                "predicted": "120.00",
+                "matches": true
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "invoice_scanned_rotated_07",
+      "status": "EVALUATED",
+      "document_type": "INVOICE",
+      "outcome": "PARTIAL",
+      "warnings": [
+        "MISSING:header.total_amount"
+      ],
+      "header": {
+        "correct": 4,
+        "wrong": 0,
+        "missing": 3,
+        "unexpected": 0,
+        "accuracy": 0.571429,
+        "fields": {
+          "number": {
+            "expected": "INV-SCAN-007",
+            "predicted": "INV-SCAN-007",
+            "status": "CORRECT"
+          },
+          "supplier_name": {
+            "expected": "Nile Packaging",
+            "predicted": "Nile Packaging",
+            "status": "CORRECT"
+          },
+          "date": {
+            "expected": "2026-10-18",
+            "predicted": "2026-10-18",
+            "status": "CORRECT"
+          },
+          "currency": {
+            "expected": "EGP",
+            "predicted": "EGP",
+            "status": "CORRECT"
+          },
+          "subtotal": {
+            "expected": "250.00",
+            "predicted": null,
+            "status": "MISSING"
+          },
+          "tax_amount": {
+            "expected": "35.00",
+            "predicted": null,
+            "status": "MISSING"
+          },
+          "discount_amount": {
+            "expected": null,
+            "predicted": null,
+            "status": "BOTH_ABSENT"
+          },
+          "total_amount": {
+            "expected": "285.00",
+            "predicted": null,
+            "status": "MISSING"
+          }
+        }
+      },
+      "items": {
+        "expected_rows": 2,
+        "predicted_rows": 2,
+        "correct_rows": 2,
+        "wrong_rows": 0,
+        "missing_rows": 0,
+        "unexpected_rows": 0,
+        "field_correct": 8,
+        "field_total": 8,
+        "rows": [
+          {
+            "line_no": 1,
+            "status": "CORRECT",
+            "fields": {
+              "description": {
+                "expected": "Carton Box",
+                "predicted": "Carton Box",
+                "matches": true
+              },
+              "quantity": {
+                "expected": "10",
+                "predicted": "10",
+                "matches": true
+              },
+              "unit_price": {
+                "expected": "15.00",
+                "predicted": "15.00",
+                "matches": true
+              },
+              "line_total": {
+                "expected": "150.00",
+                "predicted": "150.00",
+                "matches": true
+              }
+            }
+          },
+          {
+            "line_no": 2,
+            "status": "CORRECT",
+            "fields": {
+              "description": {
+                "expected": "Packing Tape",
+                "predicted": "Packing Tape",
+                "matches": true
+              },
+              "quantity": {
+                "expected": "4",
+                "predicted": "4",
+                "matches": true
+              },
+              "unit_price": {
+                "expected": "25.00",
+                "predicted": "25.00",
+                "matches": true
+              },
+              "line_total": {
+                "expected": "100.00",
+                "predicted": "100.00",
+                "matches": true
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "invoice_table_columns_10",
+      "status": "EVALUATED",
+      "document_type": "INVOICE",
+      "outcome": "SUCCESS",
+      "warnings": [],
+      "header": {
+        "correct": 7,
+        "wrong": 0,
+        "missing": 0,
+        "unexpected": 0,
+        "accuracy": 1.0,
+        "fields": {
+          "number": {
+            "expected": "INV-COLS-010",
+            "predicted": "INV-COLS-010",
+            "status": "CORRECT"
+          },
+          "supplier_name": {
+            "expected": "Future Labs",
+            "predicted": "Future Labs",
+            "status": "CORRECT"
+          },
+          "date": {
+            "expected": "2026-10-21",
+            "predicted": "2026-10-21",
+            "status": "CORRECT"
+          },
+          "currency": {
+            "expected": "USD",
+            "predicted": "USD",
+            "status": "CORRECT"
+          },
+          "subtotal": {
+            "expected": "330.00",
+            "predicted": "330.00",
+            "status": "CORRECT"
+          },
+          "tax_amount": {
+            "expected": "33.00",
+            "predicted": "33.00",
+            "status": "CORRECT"
+          },
+          "discount_amount": {
+            "expected": null,
+            "predicted": null,
+            "status": "BOTH_ABSENT"
+          },
+          "total_amount": {
+            "expected": "363.00",
+            "predicted": "363.00",
+            "status": "CORRECT"
+          }
+        }
+      },
+      "items": {
+        "expected_rows": 2,
+        "predicted_rows": 2,
+        "correct_rows": 2,
+        "wrong_rows": 0,
+        "missing_rows": 0,
+        "unexpected_rows": 0,
+        "field_correct": 8,
+        "field_total": 8,
+        "rows": [
+          {
+            "line_no": 1,
+            "status": "CORRECT",
+            "fields": {
+              "description": {
+                "expected": "Optical Sensor",
+                "predicted": "Optical Sensor",
+                "matches": true
+              },
+              "quantity": {
+                "expected": "3",
+                "predicted": "3",
+                "matches": true
+              },
+              "unit_price": {
+                "expected": "80.00",
+                "predicted": "80.00",
+                "matches": true
+              },
+              "line_total": {
+                "expected": "240.00",
+                "predicted": "240.00",
+                "matches": true
+              }
+            }
+          },
+          {
+            "line_no": 2,
+            "status": "CORRECT",
+            "fields": {
+              "description": {
+                "expected": "Power Module",
+                "predicted": "Power Module",
+                "matches": true
+              },
+              "quantity": {
+                "expected": "2",
+                "predicted": "2",
+                "matches": true
+              },
+              "unit_price": {
+                "expected": "45.00",
+                "predicted": "45.00",
+                "matches": true
+              },
+              "line_total": {
+                "expected": "90.00",
+                "predicted": "90.00",
+                "matches": true
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "invoice_with_items_01",
+      "status": "EVALUATED",
+      "document_type": "INVOICE",
+      "outcome": "SUCCESS",
+      "warnings": [],
+      "header": {
+        "correct": 7,
+        "wrong": 0,
+        "missing": 0,
+        "unexpected": 0,
+        "accuracy": 1.0,
+        "fields": {
+          "number": {
+            "expected": "INV-EVAL-001",
+            "predicted": "INV-EVAL-001",
+            "status": "CORRECT"
+          },
+          "supplier_name": {
+            "expected": "ABC Supplies",
+            "predicted": "ABC Supplies",
+            "status": "CORRECT"
+          },
+          "date": {
+            "expected": "2026-10-20",
+            "predicted": "2026-10-20",
+            "status": "CORRECT"
+          },
+          "currency": {
+            "expected": "EGP",
+            "predicted": "EGP",
+            "status": "CORRECT"
+          },
+          "subtotal": {
+            "expected": "3420.00",
+            "predicted": "3420.00",
+            "status": "CORRECT"
+          },
+          "tax_amount": {
+            "expected": "0.00",
+            "predicted": "0.00",
+            "status": "CORRECT"
+          },
+          "discount_amount": {
+            "expected": null,
+            "predicted": null,
+            "status": "BOTH_ABSENT"
+          },
+          "total_amount": {
+            "expected": "3420.00",
+            "predicted": "3420.00",
+            "status": "CORRECT"
+          }
+        }
+      },
+      "items": {
+        "expected_rows": 3,
+        "predicted_rows": 3,
+        "correct_rows": 3,
+        "wrong_rows": 0,
+        "missing_rows": 0,
+        "unexpected_rows": 0,
+        "field_correct": 12,
+        "field_total": 12,
+        "rows": [
+          {
+            "line_no": 1,
+            "status": "CORRECT",
+            "fields": {
+              "description": {
+                "expected": "Laptop",
+                "predicted": "Laptop",
+                "matches": true
+              },
+              "quantity": {
+                "expected": "2",
+                "predicted": "2",
+                "matches": true
+              },
+              "unit_price": {
+                "expected": "1500.00",
+                "predicted": "1500.00",
+                "matches": true
+              },
+              "line_total": {
+                "expected": "3000.00",
+                "predicted": "3000.00",
+                "matches": true
+              }
+            }
+          },
+          {
+            "line_no": 2,
+            "status": "CORRECT",
+            "fields": {
+              "description": {
+                "expected": "Mouse",
+                "predicted": "Mouse",
+                "matches": true
+              },
+              "quantity": {
+                "expected": "3",
+                "predicted": "3",
+                "matches": true
+              },
+              "unit_price": {
+                "expected": "100.00",
+                "predicted": "100.00",
+                "matches": true
+              },
+              "line_total": {
+                "expected": "300.00",
+                "predicted": "300.00",
+                "matches": true
+              }
+            }
+          },
+          {
+            "line_no": 3,
+            "status": "CORRECT",
+            "fields": {
+              "description": {
+                "expected": "Keyboard",
+                "predicted": "Keyboard",
+                "matches": true
+              },
+              "quantity": {
+                "expected": "1",
+                "predicted": "1",
+                "matches": true
+              },
+              "unit_price": {
+                "expected": "120.00",
+                "predicted": "120.00",
+                "matches": true
+              },
+              "line_total": {
+                "expected": "120.00",
+                "predicted": "120.00",
+                "matches": true
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "po_01",
+      "status": "EVALUATED",
+      "document_type": "PO",
+      "outcome": "SUCCESS",
+      "warnings": [],
+      "header": {
+        "correct": 7,
+        "wrong": 0,
+        "missing": 0,
+        "unexpected": 0,
+        "accuracy": 1.0,
+        "fields": {
+          "number": {
+            "expected": "PO-EVAL-001",
+            "predicted": "PO-EVAL-001",
+            "status": "CORRECT"
+          },
+          "supplier_name": {
+            "expected": "Delta Tech",
+            "predicted": "Delta Tech",
+            "status": "CORRECT"
+          },
+          "date": {
+            "expected": "2026-10-22",
+            "predicted": "2026-10-22",
+            "status": "CORRECT"
+          },
+          "currency": {
+            "expected": "USD",
+            "predicted": "USD",
+            "status": "CORRECT"
+          },
+          "subtotal": {
+            "expected": "1050.00",
+            "predicted": "1050.00",
+            "status": "CORRECT"
+          },
+          "tax_amount": {
+            "expected": "0.00",
+            "predicted": "0.00",
+            "status": "CORRECT"
+          },
+          "discount_amount": {
+            "expected": null,
+            "predicted": null,
+            "status": "BOTH_ABSENT"
+          },
+          "total_amount": {
+            "expected": "1050.00",
+            "predicted": "1050.00",
+            "status": "CORRECT"
+          }
+        }
+      },
+      "items": {
+        "expected_rows": 2,
+        "predicted_rows": 2,
+        "correct_rows": 2,
+        "wrong_rows": 0,
+        "missing_rows": 0,
+        "unexpected_rows": 0,
+        "field_correct": 8,
+        "field_total": 8,
+        "rows": [
+          {
+            "line_no": 1,
+            "status": "CORRECT",
+            "fields": {
+              "description": {
+                "expected": "Monitor",
+                "predicted": "Monitor",
+                "matches": true
+              },
+              "quantity": {
+                "expected": "2",
+                "predicted": "2",
+                "matches": true
+              },
+              "unit_price": {
+                "expected": "450.00",
+                "predicted": "450.00",
+                "matches": true
+              },
+              "line_total": {
+                "expected": "900.00",
+                "predicted": "900.00",
+                "matches": true
+              }
+            }
+          },
+          {
+            "line_no": 2,
+            "status": "CORRECT",
+            "fields": {
+              "description": {
+                "expected": "Keyboard",
+                "predicted": "Keyboard",
+                "matches": true
+              },
+              "quantity": {
+                "expected": "3",
+                "predicted": "3",
+                "matches": true
+              },
+              "unit_price": {
+                "expected": "50.00",
+                "predicted": "50.00",
+                "matches": true
+              },
+              "line_total": {
+                "expected": "150.00",
+                "predicted": "150.00",
+                "matches": true
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "po_discount_03",
+      "status": "EVALUATED",
+      "document_type": "PO",
+      "outcome": "SUCCESS",
+      "warnings": [],
+      "header": {
+        "correct": 8,
+        "wrong": 0,
+        "missing": 0,
+        "unexpected": 0,
+        "accuracy": 1.0,
+        "fields": {
+          "number": {
+            "expected": "PO-DISC-003",
+            "predicted": "PO-DISC-003",
+            "status": "CORRECT"
+          },
+          "supplier_name": {
+            "expected": "Apex Industrial",
+            "predicted": "Apex Industrial",
+            "status": "CORRECT"
+          },
+          "date": {
+            "expected": "2026-10-22",
+            "predicted": "2026-10-22",
+            "status": "CORRECT"
+          },
+          "currency": {
+            "expected": "USD",
+            "predicted": "USD",
+            "status": "CORRECT"
+          },
+          "subtotal": {
+            "expected": "166.00",
+            "predicted": "166.00",
+            "status": "CORRECT"
+          },
+          "tax_amount": {
+            "expected": "15.00",
+            "predicted": "15.00",
+            "status": "CORRECT"
+          },
+          "discount_amount": {
+            "expected": "16.00",
+            "predicted": "16.00",
+            "status": "CORRECT"
+          },
+          "total_amount": {
+            "expected": "165.00",
+            "predicted": "165.00",
+            "status": "CORRECT"
+          }
+        }
+      },
+      "items": {
+        "expected_rows": 2,
+        "predicted_rows": 2,
+        "correct_rows": 2,
+        "wrong_rows": 0,
+        "missing_rows": 0,
+        "unexpected_rows": 0,
+        "field_correct": 8,
+        "field_total": 8,
+        "rows": [
+          {
+            "line_no": 1,
+            "status": "CORRECT",
+            "fields": {
+              "description": {
+                "expected": "Safety Helmet",
+                "predicted": "Safety Helmet",
+                "matches": true
+              },
+              "quantity": {
+                "expected": "12",
+                "predicted": "12",
+                "matches": true
+              },
+              "unit_price": {
+                "expected": "8.00",
+                "predicted": "8.00",
+                "matches": true
+              },
+              "line_total": {
+                "expected": "96.00",
+                "predicted": "96.00",
+                "matches": true
+              }
+            }
+          },
+          {
+            "line_no": 2,
+            "status": "CORRECT",
+            "fields": {
+              "description": {
+                "expected": "Work Gloves",
+                "predicted": "Work Gloves",
+                "matches": true
+              },
+              "quantity": {
+                "expected": "20",
+                "predicted": "20",
+                "matches": true
+              },
+              "unit_price": {
+                "expected": "3.50",
+                "predicted": "3.50",
+                "matches": true
+              },
+              "line_total": {
+                "expected": "70.00",
+                "predicted": "70.00",
+                "matches": true
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "po_multipage_04",
+      "status": "EVALUATED",
+      "document_type": "PO",
+      "outcome": "SUCCESS",
+      "warnings": [],
+      "header": {
+        "correct": 7,
+        "wrong": 0,
+        "missing": 0,
+        "unexpected": 0,
+        "accuracy": 1.0,
+        "fields": {
+          "number": {
+            "expected": "PO-MP-004",
+            "predicted": "PO-MP-004",
+            "status": "CORRECT"
+          },
+          "supplier_name": {
+            "expected": "Greenfield Systems",
+            "predicted": "Greenfield Systems",
+            "status": "CORRECT"
+          },
+          "date": {
+            "expected": "2026-10-23",
+            "predicted": "2026-10-23",
+            "status": "CORRECT"
+          },
+          "currency": {
+            "expected": "EGP",
+            "predicted": "EGP",
+            "status": "CORRECT"
+          },
+          "subtotal": {
+            "expected": "2700.00",
+            "predicted": "2700.00",
+            "status": "CORRECT"
+          },
+          "tax_amount": {
+            "expected": "378.00",
+            "predicted": "378.00",
+            "status": "CORRECT"
+          },
+          "discount_amount": {
+            "expected": null,
+            "predicted": null,
+            "status": "BOTH_ABSENT"
+          },
+          "total_amount": {
+            "expected": "3078.00",
+            "predicted": "3078.00",
+            "status": "CORRECT"
+          }
+        }
+      },
+      "items": {
+        "expected_rows": 4,
+        "predicted_rows": 4,
+        "correct_rows": 4,
+        "wrong_rows": 0,
+        "missing_rows": 0,
+        "unexpected_rows": 0,
+        "field_correct": 16,
+        "field_total": 16,
+        "rows": [
+          {
+            "line_no": 1,
+            "status": "CORRECT",
+            "fields": {
+              "description": {
+                "expected": "Network Switch",
+                "predicted": "Network Switch",
+                "matches": true
+              },
+              "quantity": {
+                "expected": "2",
+                "predicted": "2",
+                "matches": true
+              },
+              "unit_price": {
+                "expected": "600.00",
+                "predicted": "600.00",
+                "matches": true
+              },
+              "line_total": {
+                "expected": "1200.00",
+                "predicted": "1200.00",
+                "matches": true
+              }
+            }
+          },
+          {
+            "line_no": 2,
+            "status": "CORRECT",
+            "fields": {
+              "description": {
+                "expected": "Patch Cable",
+                "predicted": "Patch Cable",
+                "matches": true
+              },
+              "quantity": {
+                "expected": "10",
+                "predicted": "10",
+                "matches": true
+              },
+              "unit_price": {
+                "expected": "25.00",
+                "predicted": "25.00",
+                "matches": true
+              },
+              "line_total": {
+                "expected": "250.00",
+                "predicted": "250.00",
+                "matches": true
+              }
+            }
+          },
+          {
+            "line_no": 3,
+            "status": "CORRECT",
+            "fields": {
+              "description": {
+                "expected": "Wireless Access Point",
+                "predicted": "Wireless Access Point",
+                "matches": true
+              },
+              "quantity": {
+                "expected": "3",
+                "predicted": "3",
+                "matches": true
+              },
+              "unit_price": {
+                "expected": "350.00",
+                "predicted": "350.00",
+                "matches": true
+              },
+              "line_total": {
+                "expected": "1050.00",
+                "predicted": "1050.00",
+                "matches": true
+              }
+            }
+          },
+          {
+            "line_no": 4,
+            "status": "CORRECT",
+            "fields": {
+              "description": {
+                "expected": "Wall Mount Kit",
+                "predicted": "Wall Mount Kit",
+                "matches": true
+              },
+              "quantity": {
+                "expected": "5",
+                "predicted": "5",
+                "matches": true
+              },
+              "unit_price": {
+                "expected": "40.00",
+                "predicted": "40.00",
+                "matches": true
+              },
+              "line_total": {
+                "expected": "200.00",
+                "predicted": "200.00",
+                "matches": true
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "po_scanned_05",
+      "status": "EVALUATED",
+      "document_type": "PO",
+      "outcome": "PARTIAL",
+      "warnings": [
+        "LINE_ITEMS_NOT_FOUND"
+      ],
+      "header": {
+        "correct": 5,
+        "wrong": 1,
+        "missing": 1,
+        "unexpected": 0,
+        "accuracy": 0.714286,
+        "fields": {
+          "number": {
+            "expected": "PO-SCAN-005",
+            "predicted": "PO-SCAN-005",
+            "status": "CORRECT"
+          },
+          "supplier_name": {
+            "expected": "Al Noor Electronics",
+            "predicted": "Al Noor Electronics : .",
+            "status": "WRONG"
+          },
+          "date": {
+            "expected": "2026-10-24",
+            "predicted": "2026-10-24",
+            "status": "CORRECT"
+          },
+          "currency": {
+            "expected": "AED",
+            "predicted": "AED",
+            "status": "CORRECT"
+          },
+          "subtotal": {
+            "expected": "420.00",
+            "predicted": null,
+            "status": "MISSING"
+          },
+          "tax_amount": {
+            "expected": "21.00",
+            "predicted": "21.00",
+            "status": "CORRECT"
+          },
+          "discount_amount": {
+            "expected": null,
+            "predicted": null,
+            "status": "BOTH_ABSENT"
+          },
+          "total_amount": {
+            "expected": "441.00",
+            "predicted": "441.00",
+            "status": "CORRECT"
+          }
+        }
+      },
+      "items": {
+        "expected_rows": 2,
+        "predicted_rows": 0,
+        "correct_rows": 0,
+        "wrong_rows": 0,
+        "missing_rows": 2,
+        "unexpected_rows": 0,
+        "field_correct": 0,
+        "field_total": 8,
+        "rows": [
+          {
+            "line_no": 1,
+            "status": "MISSING",
+            "fields": {}
+          },
+          {
+            "line_no": 2,
+            "status": "MISSING",
+            "fields": {}
+          }
+        ]
+      }
+    },
+    {
+      "name": "po_two_column_02",
+      "status": "EVALUATED",
+      "document_type": "PO",
+      "outcome": "SUCCESS",
+      "warnings": [],
+      "header": {
+        "correct": 7,
+        "wrong": 0,
+        "missing": 0,
+        "unexpected": 0,
+        "accuracy": 1.0,
+        "fields": {
+          "number": {
+            "expected": "PO-LAYOUT-002",
+            "predicted": "PO-LAYOUT-002",
+            "status": "CORRECT"
+          },
+          "supplier_name": {
+            "expected": "Cairo Tech Distribution",
+            "predicted": "Cairo Tech Distribution",
+            "status": "CORRECT"
+          },
+          "date": {
+            "expected": "2026-10-28",
+            "predicted": "2026-10-28",
+            "status": "CORRECT"
+          },
+          "currency": {
+            "expected": "USD",
+            "predicted": "USD",
+            "status": "CORRECT"
+          },
+          "subtotal": {
+            "expected": "260.00",
+            "predicted": "260.00",
+            "status": "CORRECT"
+          },
+          "tax_amount": {
+            "expected": "26.00",
+            "predicted": "26.00",
+            "status": "CORRECT"
+          },
+          "discount_amount": {
+            "expected": null,
+            "predicted": null,
+            "status": "BOTH_ABSENT"
+          },
+          "total_amount": {
+            "expected": "286.00",
+            "predicted": "286.00",
+            "status": "CORRECT"
+          }
+        }
+      },
+      "items": {
+        "expected_rows": 2,
+        "predicted_rows": 2,
+        "correct_rows": 2,
+        "wrong_rows": 0,
+        "missing_rows": 0,
+        "unexpected_rows": 0,
+        "field_correct": 8,
+        "field_total": 8,
+        "rows": [
+          {
+            "line_no": 1,
+            "status": "CORRECT",
+            "fields": {
+              "description": {
+                "expected": "Router",
+                "predicted": "Router",
+                "matches": true
+              },
+              "quantity": {
+                "expected": "2",
+                "predicted": "2",
+                "matches": true
+              },
+              "unit_price": {
+                "expected": "85.00",
+                "predicted": "85.00",
+                "matches": true
+              },
+              "line_total": {
+                "expected": "170.00",
+                "predicted": "170.00",
+                "matches": true
+              }
+            }
+          },
+          {
+            "line_no": 2,
+            "status": "CORRECT",
+            "fields": {
+              "description": {
+                "expected": "USB Hub",
+                "predicted": "USB Hub",
+                "matches": true
+              },
+              "quantity": {
+                "expected": "3",
+                "predicted": "3",
+                "matches": true
+              },
+              "unit_price": {
+                "expected": "30.00",
+                "predicted": "30.00",
+                "matches": true
+              },
+              "line_total": {
+                "expected": "90.00",
+                "predicted": "90.00",
+                "matches": true
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

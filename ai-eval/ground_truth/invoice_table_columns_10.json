@@ -1,0 +1,29 @@
+{
+  "document_type": "INVOICE",
+  "header": {
+    "number": "INV-COLS-010",
+    "supplier_name": "Future Labs",
+    "date": "2026-10-21",
+    "currency": "USD",
+    "subtotal": "330.00",
+    "tax_amount": "33.00",
+    "discount_amount": null,
+    "total_amount": "363.00"
+  },
+  "items": [
+    {
+      "line_no": 1,
+      "description": "Optical Sensor",
+      "quantity": "3",
+      "unit_price": "80.00",
+      "line_total": "240.00"
+    },
+    {
+      "line_no": 2,
+      "description": "Power Module",
+      "quantity": "2",
+      "unit_price": "45.00",
+      "line_total": "90.00"
+    }
+  ]
+}

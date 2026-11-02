@@ -1,0 +1,29 @@
+{
+  "document_type": "INVOICE",
+  "header": {
+    "number": "EU-006",
+    "supplier_name": "Euro Parts BV",
+    "date": "2026-10-17",
+    "currency": "EUR",
+    "subtotal": "1234.50",
+    "tax_amount": "246.90",
+    "discount_amount": null,
+    "total_amount": "1481.40"
+  },
+  "items": [
+    {
+      "line_no": 1,
+      "description": "Filter Assembly",
+      "quantity": "3",
+      "unit_price": "250.00",
+      "line_total": "750.00"
+    },
+    {
+      "line_no": 2,
+      "description": "Coupling Set",
+      "quantity": "2",
+      "unit_price": "242.25",
+      "line_total": "484.50"
+    }
+  ]
+}
