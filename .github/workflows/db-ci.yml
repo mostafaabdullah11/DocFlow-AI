@@ -1,0 +1,94 @@
+name: Database CI
+
+on:
+  pull_request:
+    branches:
+      - development
+      - main
+  push:
+    branches:
+      - feature/devops-final-integration
+      - development
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  database-ci:
+    name: PostgreSQL Migrations
+    runs-on: ubuntu-latest
+
+    env:
+      POSTGRES_DB: docflow_migration_test
+      POSTGRES_USER: docflow_test_user
+      POSTGRES_PASSWORD: ci_test_password_only
+      JWT_SECRET: ci-test-secret-not-for-production
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate Docker Compose
+        run: docker compose config --quiet
+
+      - name: Start PostgreSQL
+        run: docker compose up -d db
+
+      - name: Wait for PostgreSQL
+        run: |
+          for i in $(seq 1 30); do
+            if docker compose exec -T db \
+              pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker compose logs db
+          exit 1
+
+      - name: Ensure isolated test database exists
+        run: |
+          if ! docker compose exec -T db \
+            psql -U "$POSTGRES_USER" -d postgres -Atqc \
+            "SELECT 1 FROM pg_database WHERE datname = 'docflow_migration_test'" | grep -qx '1'; then
+            docker compose exec -T db \
+              createdb -U "$POSTGRES_USER" docflow_migration_test
+          fi
+
+      - name: Require migration files
+        run: |
+          if ! find database/migrations -maxdepth 1 -type f -name '*.sql' | grep -q .; then
+            echo '::error::No SQL migrations found; failing instead of silently skipping.'
+            exit 1
+          fi
+
+      - name: Apply migrations
+        run: make db-up
+
+      - name: Verify all migrations applied
+        run: |
+          make db-status
+          expected=$(find database/migrations -maxdepth 1 -type f -name '*.sql' | wc -l)
+          applied=$(docker compose exec -T db \
+            psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atqc \
+            'SELECT count(*) FROM schema_migrations;' | tr -d '\r')
+          echo "SQL files: $expected; applied migrations: $applied"
+          test "$applied" -eq "$expected"
+
+      - name: Verify document timestamp migration
+        run: |
+          docker compose exec -T db \
+            psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -c \
+            "SELECT created_at, updated_at FROM documents LIMIT 0;"
+          docker compose exec -T db \
+            psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atqc \
+            "SELECT 1 FROM pg_indexes WHERE tablename = 'documents' AND indexname = 'ix_documents_company_created';" | grep -qx '1'
+
+      - name: Show PostgreSQL logs on failure
+        if: failure()
+        run: docker compose logs db
+
+      - name: Stop containers
+        if: always()
+        run: docker compose down

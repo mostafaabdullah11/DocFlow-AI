@@ -1,0 +1,50 @@
+
+name: Backend CI
+
+
+on:
+  push:
+    branches:
+      - feature/devops-final-integration
+      - development
+
+  pull_request:
+    branches:
+      - development
+      - main
+
+  workflow_dispatch:
+
+
+jobs:
+  backend-tests:
+    name: Backend Tests
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run backend tests
+        env:
+          PYTHONPATH: .
+          APP_ENV: testing
+          AUTH_STORAGE: memory
+          JWT_SECRET: ci-test-secret-not-for-production
+        run: python -m pytest tests -q
