@@ -5,11 +5,13 @@ on:
   push:
     branches:
       - feature/devops-services-docker
+      - fix/ai-ocr-trailing-punctuation
 
   pull_request:
     branches:
       - development
       - main
+      - feature/devops-services-docker
 
   workflow_dispatch:
 
