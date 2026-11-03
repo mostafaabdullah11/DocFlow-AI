@@ -24,6 +24,20 @@ services:
       retries: 10
       start_period: 10s
 
+  ai-tests:
+    profiles:
+      - testing
+
+    build:
+      context: .
+      dockerfile: ai/Dockerfile
+
+    image: docflow-ai-ocr:test
+
+    environment:
+      DOCFLOW_ENABLE_LLM: "0"
+
+    network_mode: none
+
 volumes:
   postgres_data:
-
