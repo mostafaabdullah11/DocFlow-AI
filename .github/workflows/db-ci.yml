@@ -1,0 +1,68 @@
+
+name: Database CI
+
+on:
+  pull_request:
+    branches:
+      - development
+      - main
+  push:
+    branches:
+      - feature/devops-dbmate
+
+permissions:
+  contents: read
+
+jobs:
+  database-ci:
+    runs-on: ubuntu-latest
+
+    env:
+      POSTGRES_DB: docflow_migration_test
+      POSTGRES_USER: docflow_test_user
+      POSTGRES_PASSWORD: ci_test_password_only
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate Docker Compose
+        run: docker compose config --quiet
+
+      - name: Start PostgreSQL
+        run: docker compose up -d db
+
+      - name: Wait for PostgreSQL
+        run: |
+          for i in $(seq 1 30); do
+            if docker compose exec -T db \
+              pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"; then
+              exit 0
+            fi
+            sleep 2
+          done
+          exit 1
+
+      - name: Check migration files
+        id: migrations
+        shell: bash
+        run: |
+          if [[ -d database/migrations ]] && \
+             find database/migrations -maxdepth 1 -name '*.sql' | grep -q .; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::M1 migrations are not integrated yet. Migration tests skipped."
+          fi
+
+      - name: Apply migrations
+        if: steps.migrations.outputs.available == 'true'
+        run: make db-up
+
+      - name: Verify migration status
+        if: steps.migrations.outputs.available == 'true'
+        run: make db-status
+
+      - name: Stop containers
+        if: always()
+        run: docker compose down
