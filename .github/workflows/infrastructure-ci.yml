@@ -1,0 +1,65 @@
+
+name: Infrastructure CI
+
+on:
+  pull_request:
+    branches:
+      - development
+      - main
+  push:
+    branches:
+      - feature/devops-final-integration
+      - development
+
+permissions:
+  contents: read
+
+jobs:
+  infrastructure-check:
+    name: Infrastructure Check
+    runs-on: ubuntu-latest
+
+    env:
+      POSTGRES_DB: docflow_test
+      POSTGRES_USER: docflow_test_user
+      POSTGRES_PASSWORD: ci_test_password_only
+      JWT_SECRET: ci-test-secret-not-for-production
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate Docker Compose
+        run: docker compose config --quiet
+
+      - name: Start PostgreSQL 16
+        run: docker compose up -d db
+
+      - name: Wait for PostgreSQL
+        run: |
+          for i in $(seq 1 30); do
+            STATUS=$(docker compose ps --format json db |
+              jq -r '.Health // empty')
+
+            if [ "$STATUS" = "healthy" ]; then
+              exit 0
+            fi
+
+            sleep 2
+          done
+
+          docker compose ps
+          docker compose logs db
+          exit 1
+
+      - name: Test Database Connection
+        run: |
+          docker compose exec -T db \
+            psql -U "$POSTGRES_USER" \
+            -d "$POSTGRES_DB" \
+            -v ON_ERROR_STOP=1 \
+            -c "SELECT 1;"
+
+      - name: Stop Containers
+        if: always()
+        run: docker compose down

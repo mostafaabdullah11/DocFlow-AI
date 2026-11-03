@@ -45,7 +45,7 @@ ROW_PATTERN = re.compile(
 # Delimiter noise that sticks to the edges of a cell's text, e.g. 'Power
 # Adapter,' or '"Power Adapter -'. Only the edges are touched, so punctuation
 # inside a description ('USB-C Cable', 'Co. Ltd') is preserved.
-_CELL_NOISE = " \t,;:|_~'\"`‘’“”«»•·¦°-–—"
+_CELL_NOISE = " \t,;:.|_~'\"`‘’“”«»•·¦°-–—"
 
 # Scan specks that OCR reads as punctuation. Inside a table row they are never
 # content, whether they stand alone ('Adapter : 6') or touch a number
