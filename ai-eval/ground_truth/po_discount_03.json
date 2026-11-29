@@ -1,0 +1,29 @@
+{
+  "document_type": "PO",
+  "header": {
+    "number": "PO-DISC-003",
+    "supplier_name": "Apex Industrial",
+    "date": "2026-10-22",
+    "currency": "USD",
+    "subtotal": "166.00",
+    "tax_amount": "15.00",
+    "discount_amount": "16.00",
+    "total_amount": "165.00"
+  },
+  "items": [
+    {
+      "line_no": 1,
+      "description": "Safety Helmet",
+      "quantity": "12",
+      "unit_price": "8.00",
+      "line_total": "96.00"
+    },
+    {
+      "line_no": 2,
+      "description": "Work Gloves",
+      "quantity": "20",
+      "unit_price": "3.50",
+      "line_total": "70.00"
+    }
+  ]
+}

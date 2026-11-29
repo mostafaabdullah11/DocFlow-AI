@@ -94,6 +94,10 @@ class ExtractionResult(ContractModel):
     purchase_order: PurchaseOrderData | None = None
     confidences: list[FieldConfidence] = Field(default_factory=list)
     warnings: list[ExtractionWarning] = Field(default_factory=list)
+    ocr_text: str = ""
+    review_required: bool = False
+    review_reasons: list[str] = Field(default_factory=list)
+    extraction_metadata: dict | None = None
 
     @model_validator(mode="after")
     def check_payload_type(self):

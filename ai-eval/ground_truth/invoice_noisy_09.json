@@ -1,0 +1,29 @@
+{
+  "document_type": "INVOICE",
+  "header": {
+    "number": "INV-NOISE-009",
+    "supplier_name": "Sigma Works",
+    "date": "2026-10-20",
+    "currency": "GBP",
+    "subtotal": "146.00",
+    "tax_amount": "28.00",
+    "discount_amount": "6.00",
+    "total_amount": "168.00"
+  },
+  "items": [
+    {
+      "line_no": 1,
+      "description": "Steel Bracket",
+      "quantity": "6",
+      "unit_price": "18.00",
+      "line_total": "108.00"
+    },
+    {
+      "line_no": 2,
+      "description": "Bolt Kit",
+      "quantity": "4",
+      "unit_price": "9.50",
+      "line_total": "38.00"
+    }
+  ]
+}
