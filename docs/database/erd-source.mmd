@@ -1,0 +1,156 @@
+---
+title: DocFlow AI Sprint 1 — PostgreSQL 16 Physical ERD
+---
+erDiagram
+    companies {
+        UUID id PK
+        TEXT name
+        VARCHAR_3 default_currency
+        TIMESTAMPTZ created_at
+    }
+    users {
+        UUID id PK
+        UUID company_id FK
+        TEXT email
+        TEXT full_name
+        TEXT password_hash
+        TEXT role
+        BOOLEAN is_active
+        TIMESTAMPTZ created_at
+    }
+    documents {
+        UUID id PK
+        UUID company_id FK
+        UUID uploaded_by FK
+        TEXT doc_type
+        TEXT status
+        TEXT extraction_outcome
+        TEXT original_filename
+        TEXT mime_type
+        BIGINT size_bytes
+        TEXT sha256
+        BYTEA file_data
+        TEXT ocr_text
+        JSONB ai_raw
+        TEXT error_message
+        UUID reviewed_by FK
+        TIMESTAMPTZ reviewed_at
+        UUID approved_by FK
+        TIMESTAMPTZ approved_at
+        TIMESTAMPTZ created_at
+        TIMESTAMPTZ updated_at
+    }
+    invoices {
+        UUID id PK
+        UUID company_id FK
+        UUID document_id FK
+        TEXT invoice_number
+        TEXT supplier_name
+        DATE invoice_date
+        VARCHAR_3 currency
+        NUMERIC_14_2 subtotal
+        NUMERIC_14_2 tax_amount
+        NUMERIC_14_2 discount_amount
+        NUMERIC_14_2 total_amount
+        JSONB field_confidence
+        TEXT normalized_number
+        TEXT normalized_supplier
+        TIMESTAMPTZ created_at
+    }
+    invoice_items {
+        UUID id PK
+        UUID company_id FK
+        UUID invoice_id FK
+        INTEGER line_no
+        TEXT description
+        NUMERIC_18_3 quantity
+        NUMERIC_14_4 unit_price
+        NUMERIC_14_2 line_total
+    }
+    purchase_orders {
+        UUID id PK
+        UUID company_id FK
+        UUID document_id FK
+        TEXT po_number
+        TEXT supplier_name
+        DATE order_date
+        VARCHAR_3 currency
+        NUMERIC_14_2 total_amount
+        JSONB field_confidence
+        TEXT normalized_number
+        TEXT normalized_supplier
+        TIMESTAMPTZ created_at
+    }
+    po_items {
+        UUID id PK
+        UUID company_id FK
+        UUID purchase_order_id FK
+        INTEGER line_no
+        TEXT description
+        NUMERIC_18_3 quantity
+        NUMERIC_14_4 unit_price
+        NUMERIC_14_2 line_total
+    }
+    po_matches {
+        UUID id PK
+        UUID company_id FK
+        UUID invoice_id FK
+        UUID purchase_order_id FK
+        TEXT result
+        JSONB differences
+        UUID created_by FK
+        TIMESTAMPTZ created_at
+    }
+    validation_issues {
+        UUID id PK
+        UUID company_id FK
+        UUID document_id FK
+        TEXT rule_code
+        TEXT severity
+        TEXT field_key
+        INTEGER line_no
+        TEXT message
+        BOOLEAN is_acknowledged
+        UUID acknowledged_by FK
+        TIMESTAMPTZ acknowledged_at
+        TEXT note
+    }
+    duplicate_flags {
+        UUID id PK
+        UUID company_id FK
+        UUID document_id FK
+        UUID matched_document_id FK
+        TEXT basis
+        TEXT resolution
+        UUID resolved_by FK
+        TIMESTAMPTZ resolved_at
+    }
+
+    companies ||--o{ users : "company_id"
+    companies ||--o{ documents : "company_id"
+    companies ||--o{ invoices : "company_id"
+    companies ||--o{ invoice_items : "company_id"
+    companies ||--o{ purchase_orders : "company_id"
+    companies ||--o{ po_items : "company_id"
+    companies ||--o{ po_matches : "company_id"
+    companies ||--o{ validation_issues : "company_id"
+    companies ||--o{ duplicate_flags : "company_id"
+    users ||--o{ documents : "uploaded_by"
+    users o|--o{ documents : "reviewed_by"
+    users o|--o{ documents : "approved_by"
+    users ||--o{ po_matches : "created_by"
+    users o|--o{ validation_issues : "acknowledged_by"
+    users o|--o{ duplicate_flags : "resolved_by"
+    documents ||--o| invoices : "document_id"
+    documents ||--o| purchase_orders : "document_id"
+    documents ||--o{ validation_issues : "document_id"
+    documents ||--o{ duplicate_flags : "document_id"
+    documents ||--o{ duplicate_flags : "matched_document_id"
+    invoices ||--o{ invoice_items : "invoice_id"
+    purchase_orders ||--o{ po_items : "purchase_order_id"
+    invoices ||--o{ po_matches : "invoice_id"
+    purchase_orders ||--o{ po_matches : "purchase_order_id"
+
+
+%% NOTE: v_dashboard_counts is an aggregate VIEW per company, not an 11th business table.
+%% sha256 = SHA-256 (256 bits / 64 hexadecimal chars); password_hash = variable-length Argon2id string from Backend.
