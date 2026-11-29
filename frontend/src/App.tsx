@@ -24,18 +24,30 @@ import DocumentsPage from "./pages/DocumentsPage";
 import LiveUploadPage from "./pages/LiveUploadPage";
 import LiveDocumentsPage from "./pages/LiveDocumentsPage";
 
+import LocalDashboardPage from "./pages/LocalDashboardPage";
+import LocalUploadPage from "./pages/LocalUploadPage";
+import LocalDocumentsPage from "./pages/LocalDocumentsPage";
+import LocalDocumentDetailsPage from "./pages/LocalDocumentDetailsPage";
+import LocalExportPage from "./pages/LocalExportPage";
+
 import Icon from "./components/common/Icon";
 import Brand from "./components/common/Brand";
 
 
+const mode = (
+  import.meta as {
+    env?: {
+      VITE_DOCUMENTS_MODE?: string;
+    };
+  }
+).env?.VITE_DOCUMENTS_MODE;
+
+
+const localWorkspace =
+  mode === "local";
+
 const liveDocuments =
-  (
-    import.meta as {
-      env?: {
-        VITE_DOCUMENTS_MODE?: string;
-      };
-    }
-  ).env?.VITE_DOCUMENTS_MODE === "live";
+  mode === "live";
 
 
 function Home() {
@@ -53,6 +65,7 @@ function Home() {
         role="status"
       >
         <div className="df-state-spinner" />
+
         Preparing DocFlow AI...
       </div>
     );
@@ -77,19 +90,23 @@ function NotFound() {
     isAuthenticated,
   } = useAuth();
 
-  const destination = isAuthenticated
-    ? "/dashboard"
-    : "/login";
+  const destination =
+    isAuthenticated
+      ? "/dashboard"
+      : "/login";
 
   return (
     <main className="df-state-screen">
+
       <div className="df-state-card">
 
         <div className="df-state-icon">
+
           <Icon
             name="file"
             size={32}
           />
+
         </div>
 
         <Brand to={destination} />
@@ -118,6 +135,7 @@ function NotFound() {
             name="arrow-right"
             size={17}
           />
+
         </Link>
 
       </div>
@@ -150,26 +168,56 @@ function AppRoutes() {
 
         <Route
           path="/dashboard"
-          element={<DashboardPage />}
+          element={
+            localWorkspace
+              ? <LocalDashboardPage />
+              : <DashboardPage />
+          }
         />
 
         <Route
           path="/upload"
           element={
-            liveDocuments
-              ? <LiveUploadPage />
-              : <UploadPage />
+            localWorkspace
+              ? <LocalUploadPage />
+              : liveDocuments
+                ? <LiveUploadPage />
+                : <UploadPage />
           }
         />
 
         <Route
           path="/documents"
           element={
-            liveDocuments
-              ? <LiveDocumentsPage />
-              : <DocumentsPage />
+            localWorkspace
+              ? <LocalDocumentsPage />
+              : liveDocuments
+                ? <LiveDocumentsPage />
+                : <DocumentsPage />
           }
         />
+
+        {localWorkspace && (
+
+          <>
+
+            <Route
+              path="/documents/:id"
+              element={
+                <LocalDocumentDetailsPage />
+              }
+            />
+
+            <Route
+              path="/export"
+              element={
+                <LocalExportPage />
+              }
+            />
+
+          </>
+
+        )}
 
       </Route>
 
@@ -202,9 +250,13 @@ export default function App() {
 
   return (
     <BrowserRouter>
+
       <AuthProvider>
+
         <AppRoutes />
+
       </AuthProvider>
+
     </BrowserRouter>
   );
 }
