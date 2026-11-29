@@ -1,105 +1,93 @@
-# DocFlow AI — Sprint 1 Database Foundation (DB-01)
+# DocFlow AI - Database (M1)
 
-This repository folder is the complete **database implementation package**, designed for **PostgreSQL 16** and **dbmate**. It implements the original 10 application tables (97 columns, 24 FKs), a `v_dashboard_counts` view, integrity rules, indexes, reproducible fictional data, Python/pytest tests, and detailed documentation.
+This directory contains the PostgreSQL database implementation for DocFlow AI.
 
-> **Verification honesty:** Static checks passed in the authoring environment. The new versioned migrations, PostgreSQL 16 integration tests and backend connection **have not been executed against a running PostgreSQL server in this environment**. Run the commands below or push the provided workflow to GitHub to obtain DB-01 acceptance evidence.
+## Components
 
-## Folder structure
+- migrations/: 16 dbmate SQL migrations
+- seeds/scenarios.sql: Demo and verification data
+- tests/: Automated PostgreSQL tests using pytest
+- scripts/: Inspection and rebuild verification scripts
+- ../docs/database/: ERD, data dictionary, conventions, verification report
 
-```text
-database/
-  migrations/       13 ordered dbmate SQL files (up/down)
-  seeds/            scenarios.sql — realistic fictional test records
-  tests/            11 Python pytest modules + conftest.py
-  scripts/          inspect.sql, explain_queries.sql, verify_rebuild.py
-  README.md         database setup/handoff notes
+## Requirements
 
-docs/database/
-  erd-source.drawio editable diagrams.net source
-  erd-source.mmd    editable Mermaid source
-  erd.png           detailed ERD
-  data-dictionary.md
-  conventions.md
-  db-verification.md
-.github/workflows/database.yml
-.env.example
-requirements-dev.txt
-```
+- PostgreSQL 16 (CI target; PostgreSQL 18 also tested locally)
+- Python 3.11+
+- dbmate
+- psycopg and pytest
 
-## 1. Install
+## Python setup
 
-- PostgreSQL **16**; use an empty database, e.g. `docflow_ai_sprint1`.
-- [dbmate](https://github.com/amacneil/dbmate) version **2.34.1** or compatible.
-- Python 3.12+ and `python -m pip install -r requirements-dev.txt`.
-- Use `Copy-Item .env.example .env` and change values locally; `.env` is gitignored. Never commit real passwords.
+Run these commands from the repository root:
 
-**Existing local `docflow_ai` from our earlier pgAdmin sessions:** that database was created with a single legacy schema file and has **no dbmate migration history**. **Do not run `dbmate up` on it**, because it would attempt to create tables that already exist. Create a **new** empty database for the new migration-driven schema. Keep your old database/backup safe. If it has meaningful data to migrate, plan an explicit migration with the Backend team.
+    python -m venv .venv
+    .\.venv\Scripts\Activate.ps1
+    python -m pip install -r requirements-dev.txt
 
-## 2. Create the schema
+Install dbmate if needed:
 
-Run from repository root. The connection URL must point to a **NEW/EMPTY** database.
+    winget install --id amacneil.dbmate -e
 
-```powershell
-# Windows PowerShell (replace local credentials; URL-encode special characters)
-$env:DATABASE_URL = "postgres://postgres:YOUR_PASSWORD@localhost:5432/docflow_ai_sprint1?sslmode=disable"
-dbmate --migrations-dir database/migrations --no-dump-schema up
-```
+## Environment variables
 
-`dbmate` creates its own technical `schema_migrations` table. The system still has exactly **10 core business tables**.
+Copy .env.example to .env and configure local credentials.
 
-Create an isolated `docflow_ai_test` database using `dbmate` (requires sufficient database privileges), then execute the tests:
+The shared DATABASE_URL uses SQLAlchemy format for the backend.
 
-```powershell
-$env:DOCFLOW_TEST_DATABASE_URL = "postgres://postgres:YOUR_PASSWORD@localhost:5432/docflow_ai_test?sslmode=disable"
-dbmate --url "$env:DOCFLOW_TEST_DATABASE_URL" --migrations-dir database/migrations --no-dump-schema up
-python -m pytest -q database/tests
-```
+Database engineering uses:
 
-> **Test safeguards:** Test fixture rejects database names not ending in `_test`. Never set `DOCFLOW_TEST_DATABASE_URL` to the production/development database.
+- DOCFLOW_DBMATE_DATABASE_URL
+- DOCFLOW_TEST_DATABASE_URL
+- DOCFLOW_REBUILD_DATABASE_URL
 
-## 3. Load reproducible business scenarios
+Load the required values into the terminal environment.
+PowerShell does not load .env automatically.
 
-In a **dedicated demo database** where the migrations have already been applied:
+Never commit real passwords, .env, or .venv.
 
-```powershell
-psql "$env:DATABASE_URL" -v ON_ERROR_STOP=1 -f database/seeds/scenarios.sql
-```
+## Apply migrations
 
-Or open `database/seeds/scenarios.sql` using pgAdmin Query Tool, connected to **the new demo database**, and run once. Seed IDs are deterministic and inserts are idempotent by ID, but do not edit existing records and then expect the seed to overwrite them. Demo users are deliberately **disabled**, with placeholders instead of usable password hashes.
+    dbmate --url $env:DOCFLOW_DBMATE_DATABASE_URL --migrations-dir database/migrations --no-dump-schema up
 
-## 4. Verify and inspect
+## Migration status
 
-Run `database/scripts/inspect.sql` via pgAdmin/psql, and `database/scripts/explain_queries.sql` to inspect query plans. `EXPLAIN ANALYZE` depends on actual row counts and statistics; sequential scans on tiny seed sets are expected.
+    dbmate --url $env:DOCFLOW_DBMATE_DATABASE_URL --migrations-dir database/migrations status
 
-### Full destructive rebuild (only disposable test DB)
+## Prepare test database
 
-```powershell
-$env:DOCFLOW_REBUILD_DATABASE_URL = "postgres://postgres:YOUR_PASSWORD@localhost:5432/docflow_ai_rebuild_test?sslmode=disable"
-python database/scripts/verify_rebuild.py --allow-drop
-```
+Create an isolated PostgreSQL database ending in _test.
 
-This **drops only the explicitly provided `_rebuild_test` database**, applies migrations, seeds, runs pytest, rolls back all migration versions and reapplies. The script refuses unsafe target names and requires `--allow-drop`. It must never be run against shared or production data.
+    dbmate --url $env:DOCFLOW_TEST_DATABASE_URL --migrations-dir database/migrations --no-dump-schema up
 
-## 5. Database behavior and integration contracts
+## Run tests
 
-- Company-level **reference integrity** is enforced with composite FKs across tenant-owned data. **Read isolation requires Backend company-scoped queries or properly configured RLS**; FKs do not authorize SELECT requests.
-- A user belongs to one company. Case-insensitive trimmed emails are globally unique.
-- `documents` stores PDF/JPEG/PNG bytes in `BYTEA`, maximum 10 MiB, SHA-256 hex in `sha256`, and review/approval metadata. Real MIME sniffing, SHA calculation, file safety scanning and upload rules belong to Backend.
-- `users.password_hash` stores the Backend-generated salted Argon2id encoded hash. Database does not hash or authenticate passwords.
-- Invoice/PO are 0-or-1 child per document, with document-type triggers. Supplier/invoice numbers may repeat deliberately for duplicate detection.
-- PO matches are header-level pairs; detailed differences JSONB is calculated by Backend and stored as `po_matches.differences`.
-- Incorrect financial totals **must remain storable** for subsequent validation, so SQL does not reject them.
-- `v_dashboard_counts` groups by company, avoids multiplicative double counting and returns zero values for empty tenants. See `data-dictionary.md` for metric definitions.
+    python -m pytest -q database/tests
 
-## 6. GitHub / handoff
+Verified locally on 2026-11-29: 43 passing database tests (8.30 seconds).
 
-Push this package to a feature branch (e.g., `feature/db-01-foundation`), open a PR against `development`, and request reviews from M3 (Backend) and M6 (QA). CI tests PostgreSQL 16 automatically and exports logs. The actual GitHub PR/CI run requires access to the team repository and cannot be completed by local file generation alone.
+## Seed data
 
-**M3 handoffs:** Users/companies → documents → invoices and POs → matching/validation/duplicates/dashboard. M5 provides CI / docker / environments. M6 independently validates after database engineer's own tests.
+Run database/seeds/scenarios.sql against the development database using pgAdmin.
 
-## 7. Remaining integration decisions
+Do not run demonstration seeds against production.
 
-1. Confirm whether `companies.default_currency='EGP'` is a required **default** or a strictly enforced **only allowed value**.
-2. Confirm dashboard processed and potential duplicate definitions with M3.
-3. Approve if/when any file should be accepted before its SHA-256 hash is computed (this schema requires SHA-256 at insertion).
-4. Backend and DevOps must configure non-superuser access controls, scoped queries and TLS for hosted DB connections.
+## Rebuild verification
+
+WARNING: This script DROPS the configured rebuild database.
+
+Use only a disposable database whose name ends with _rebuild_test.
+
+    python database/scripts/verify_rebuild.py --allow-drop
+
+## Team integration
+
+- M1 owns database schema, migrations, tests and documentation.
+- M3 owns FastAPI integration and authentication.
+- M5 owns Docker, CI/CD and deployment.
+- M6 reviews automated tests and QA behavior.
+
+Communicate schema and environment variable changes before merging.
+
+All changes must be submitted through feature branches and reviewed
+Pull Requests targeting development.
