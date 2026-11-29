@@ -337,3 +337,27 @@ def test_pipeline_errors_cleanup_temporary_files(
 
     assert captured_path is not None
     assert not captured_path.exists()
+
+
+@pytest.mark.parametrize(
+    "document_type",
+    [DocumentType.INVOICE, DocumentType.PO],
+)
+def test_extraction_method_is_marked_as_provisional(document_type):
+    ai_result = make_ai_result(
+        AIDocumentType(document_type.value)
+    )
+
+    with patch(
+        "app.integrations.real_ai_adapter.process_document",
+        return_value=ai_result,
+    ):
+        result = RealAIAdapter().extract(
+            file_content=b"sample content",
+            file_name="sample.pdf",
+            document_type=document_type,
+        )
+
+    assert result.method.value == "HYBRID"
+    assert result.extraction_metadata["text_source_verified"] is False
+    assert result.extraction_metadata["method_mapping_pending"] is True

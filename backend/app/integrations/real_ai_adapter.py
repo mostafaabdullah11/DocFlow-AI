@@ -52,7 +52,7 @@ class RealAIAdapter:
         document_type = DocumentType(document_type)
 
         # The AI pipeline accepts a file path instead of bytes.
-        # The temporary file is removed after processing.
+        # The temporary file is always removed after processing.
         temp_path = None
 
         try:
@@ -64,7 +64,6 @@ class RealAIAdapter:
                 temp_file.write(file_content)
                 temp_path = Path(temp_file.name)
 
-           
             try:
                 ai_result = process_document(
                     file_path=temp_path,
@@ -92,7 +91,11 @@ class RealAIAdapter:
                 return ExtractionResult(
                     document_type=document_type,
                     outcome=ExtractionOutcome.FAILED,
+
+                    # Provisional value until the pipeline exposes
+                    # whether OCR was actually used.
                     method=ExtractionMethod.HYBRID,
+
                     warnings=[
                         ExtractionWarning(
                             code=warning_code,
@@ -104,11 +107,14 @@ class RealAIAdapter:
                     extraction_metadata={
                         "error_type": error_type,
                         "exception_class": type(exc).__name__,
+
+                        # Extraction method is not verified.
+                        "text_source_verified": False,
+                        "method_mapping_pending": True,
                     },
                 )
 
         finally:
-
             if temp_path is not None:
                 temp_path.unlink(missing_ok=True)
 
@@ -122,6 +128,8 @@ class RealAIAdapter:
         skipped_items = []
 
         for index, item in enumerate(items):
+            # Backend requires a non-empty description.
+            # Preserve incomplete rows for manual review.
             if not item.description or not item.description.strip():
                 skipped_items.append(
                     {
@@ -155,7 +163,10 @@ class RealAIAdapter:
             "UNREADABLE_DOCUMENT": WarningCode.UNREADABLE_DOCUMENT,
         }
 
-        code = mapping.get(prefix, WarningCode.VALIDATION_WARNING)
+        code = mapping.get(
+            prefix,
+            WarningCode.VALIDATION_WARNING,
+        )
 
         return ExtractionWarning(
             code=code,
@@ -185,6 +196,7 @@ class RealAIAdapter:
                     discount_amount=cls._decimal(header.discount_amount),
                     total_amount=cls._decimal(header.total_amount),
                 )
+
             else:
                 purchase_order = PurchaseOrderData(
                     po_number=header.number,
@@ -222,6 +234,7 @@ class RealAIAdapter:
 
         outcome = ExtractionOutcome(ai_result.outcome.value)
 
+        # Handle incomplete line items.
         if skipped_items:
             extraction_metadata["skipped_line_items"] = skipped_items
 
@@ -249,22 +262,36 @@ class RealAIAdapter:
             if outcome == ExtractionOutcome.SUCCESS:
                 outcome = ExtractionOutcome.PARTIAL
 
+        # Preserve review information.
         extraction_metadata["review_required"] = review_required
         extraction_metadata["review_reasons"] = review_reasons
+
+        # The AI pipeline currently does not expose used_ocr.
+        # The extraction method cannot be verified from its result.
+        # Do not re-run OCR or modify the AI Engineer's pipeline.
+        extraction_metadata["text_source_verified"] = False
+        extraction_metadata["method_mapping_pending"] = True
 
         return ExtractionResult(
             document_type=document_type,
             outcome=outcome,
+
             # TODO: Resolve actual text source (PDF_TEXT / OCR).
-            # This remains a known issue until the AI pipeline
-            # exposes whether OCR was used.
+            # HYBRID is provisional and must not be interpreted
+            # as proof that both text extraction methods were used.
             method=ExtractionMethod.HYBRID,
+
             invoice=invoice,
             purchase_order=purchase_order,
+
             confidences=[
-                FieldConfidence(field=field, score=score)
+                FieldConfidence(
+                    field=field,
+                    score=score,
+                )
                 for field, score in ai_result.field_confidence.items()
             ],
+
             warnings=warnings,
             ocr_text=ai_result.ocr_text,
             review_required=review_required,
