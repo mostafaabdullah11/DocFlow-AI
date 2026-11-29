@@ -95,7 +95,7 @@ jobs:
 
       - name: Run PostgreSQL integration tests
         env:
-          DOCFLOW_TEST_DATABASE_URL: postgresql://docflow_test_user:ci_test_password_only@127.0.0.1:5432/docflow_migration_test
+          DOCFLOW_TEST_DATABASE_URL: postgresql://docflow_test_user:ci_test_password_only@127.0.0.1:5432/docflow_migration_test?sslmode=disable
         run: |
           set -o pipefail
           python -m pytest -q database/tests -rs | tee /tmp/db-tests.txt
@@ -157,8 +157,8 @@ jobs:
 
       - name: Run full isolated database rebuild
         env:
-          DOCFLOW_TEST_DATABASE_URL: postgresql://docflow_test_user:ci_test_password_only@127.0.0.1:5432/docflow_migration_test
-          DOCFLOW_REBUILD_DATABASE_URL: postgresql://docflow_test_user:ci_test_password_only@127.0.0.1:5432/docflow_ci_rebuild_test
+          DOCFLOW_TEST_DATABASE_URL: postgresql://docflow_test_user:ci_test_password_only@127.0.0.1:5432/docflow_migration_test?sslmode=disable
+          DOCFLOW_REBUILD_DATABASE_URL: postgresql://docflow_test_user:ci_test_password_only@127.0.0.1:5432/docflow_ci_rebuild_test?sslmode=disable
         run: |
           python database/scripts/verify_rebuild.py --allow-drop
 
