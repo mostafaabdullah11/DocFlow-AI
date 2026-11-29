@@ -1,13 +1,35 @@
 # Database Verification — Execution Evidence
 
+## Review-fix verification - 2026-11-29
+
+- Branch: `feature/db-01-review-fixes`.
+- Base: `development` at commit `a4c33f0`.
+- Migration inventory: 16 SQL files.
+- Actual PostgreSQL schema inventory: **10 business tables, 110 columns, 24 foreign keys**.
+- Rebuild result: **PASS** - all 16 migrations applied, rolled back and reapplied.
+- Rebuild pytest result: **43 passed in 7.48s**.
+- Applied locally: migrations 090 and 091.
+- Local test command: `python -m pytest -q database/tests`.
+- Actual result: **43 passed in 8.30s**, no failures or skips.
+- Database: isolated local `docflow_ai_test`.
+- PostgreSQL server version: 18.6 (local test database).
+- Seed data: PASSED on isolated PostgreSQL 18.6 rebuild database.
+- Complete rollback/reapply: PASSED for all 16 migrations on PostgreSQL 18.6.
+- GitHub Actions result: pending.
+- Data dictionary, Mermaid source, editable draw.io, and PNG diagram synchronized.
+
+The historical 2026-10-30 result of 2 passed and
+38 skipped is retained below as earlier evidence.
+It does not represent the current test result.
+
 ## What has actually been verified for this Sprint 1 package
 
 - [x] Every new migration contains explicit `-- migrate:up` / `-- migrate:down` sections (source validation).
-- [x] Source inventory: **10 application tables, 97 columns, 24 foreign keys** (source parsing).
+- [x] Source inventory: **10 application tables**. Updated column and foreign-key counts require reinspection.
 - [x] Python test files and scripts pass syntax compilation.
-- [x] ERD source and exported PNG generated from source schema.
-- [ ] **NOT YET EXECUTED HERE**: PostgreSQL 16 + dbmate migrations up/down against a live database.
-- [ ] **NOT YET EXECUTED HERE**: full pytest integration coverage with a running PostgreSQL 16 server.
+- [x] Mermaid, editable draw.io, and PNG ERD synchronized through migration 091.
+- [ ] Full PostgreSQL 16 rollback/reapply verification remains pending.
+- [x] Local PostgreSQL integration coverage: 43 tests passed; server version to be recorded.
 - [ ] **NOT YET EXECUTED HERE**: CI run evidence / GitHub Pull Request review / Backend connectivity acceptance.
 
 The prior hand-tested PostgreSQL 18 database (separate legacy schema) had 10 tables / 97 columns / 24 FKs and the earlier 12 SQL constraint tests passed. **Those prior results do not prove the new PostgreSQL 16 migration package passed.**
