@@ -66,7 +66,7 @@ Original binary files, OCR/AI results, processing workflow and approvals.
 | `uploaded_by` | `UUID` | YES | `—` | — | users(company_id, id) |
 | `doc_type` | `TEXT` | YES | `—` | — | — |
 | `status` | `TEXT` | YES | `'UPLOADED'` | — | — |
-| `extraction_outcome` | `TEXT` | NO | `—` | — | — |
+| `extraction_outcome` | `TEXT` | YES | `—` | — | — |
 | `original_filename` | `TEXT` | YES | `—` | — | — |
 | `mime_type` | `TEXT` | YES | `—` | — | — |
 | `size_bytes` | `BIGINT` | YES | `—` | — | — |
@@ -390,4 +390,68 @@ Read-only aggregate per company, with zero counts for companies without document
 - Composite foreign keys prevent cross-company *references*. They do not prevent cross-company SELECT reads; backend scoping or PostgreSQL RLS is still needed.
 - `companies.default_currency` defaults to EGP while permitting other three-letter uppercase codes; product owner confirmation required if EGP must be immutable.
 - Field confidence and match differences are JSONB.
-- `extraction_outcome` remains unconstrained text because the assignment does not specify accepted values.
+- `extraction_outcome` is nullable TEXT. Migration 091 constrains non-NULL values to `SUCCESS`, `PARTIAL`, or `FAILED`.
+
+## Schema amendments through migration 091
+
+Verified on PostgreSQL 18.6, 2026-11-29.
+
+Current physical schema:
+- Business tables: 10
+- Columns: 110
+- Foreign keys: 24
+- SQL migrations: 16
+
+### Timestamp fields
+
+| Table | Column | Type | Nullable | Default |
+|---|---|---|---|---|
+| companies | created_at | TIMESTAMPTZ | No | now() |
+| users | created_at | TIMESTAMPTZ | No | now() |
+| documents | created_at | TIMESTAMPTZ | No | now() |
+| documents | updated_at | TIMESTAMPTZ | No | now() |
+| invoices | created_at | TIMESTAMPTZ | No | now() |
+| purchase_orders | created_at | TIMESTAMPTZ | No | now() |
+
+Document timestamps were introduced by migration 080.
+The other creation timestamps were introduced by migration 090.
+
+For existing rows, adding these fields supplies the migration-time
+default; it does not reconstruct historical creation times.
+
+The updated_at default does not automatically update on subsequent
+writes. The application must update this field explicitly or use
+an approved database trigger.
+
+### Extraction outcome
+
+Migration 091 adds the CHECK constraint:
+
+`ck_documents_extraction_outcome`
+
+Allowed values:
+- SUCCESS
+- PARTIAL
+- FAILED
+- NULL, before an extraction outcome is available
+
+### Seed data contract
+
+The unresolved duplicate demonstration document has status
+PENDING_REVIEW with a duplicate flag resolution of UNRESOLVED.
+
+Seed confidence JSON uses the key `header.total_amount`,
+matching the AI extraction field path.
+
+### Dashboard contract awaiting product confirmation
+
+The existing dashboard view counts a processed document when
+status is PENDING_REVIEW, REVIEWED, APPROVED, or DUPLICATE.
+
+Potential duplicates are counted using DUPLICATE status or an
+UNRESOLVED duplicate flag attached as document_id.
+
+The warning metric counts documents with any WARNING severity,
+including acknowledged warnings.
+
+These definitions remain unchanged pending M3/product approval.

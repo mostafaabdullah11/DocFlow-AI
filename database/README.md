@@ -1,10 +1,10 @@
-﻿# DocFlow AI - Database (M1)
+# DocFlow AI - Database (M1)
 
 This directory contains the PostgreSQL database implementation for DocFlow AI.
 
 ## Components
 
-- migrations/: 13 dbmate SQL migrations
+- migrations/: 16 dbmate SQL migrations
 - seeds/scenarios.sql: Demo and verification data
 - tests/: Automated PostgreSQL tests using pytest
 - scripts/: Inspection and rebuild verification scripts
@@ -64,7 +64,7 @@ Create an isolated PostgreSQL database ending in _test.
 
     python -m pytest -q database/tests
 
-Expected result: 40 passing database tests.
+Verified locally on 2026-11-29: 43 passing database tests (8.30 seconds).
 
 ## Seed data
 

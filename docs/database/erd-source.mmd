@@ -6,6 +6,7 @@ erDiagram
         UUID id PK
         TEXT name
         VARCHAR_3 default_currency
+        TIMESTAMPTZ created_at
     }
     users {
         UUID id PK
@@ -15,6 +16,7 @@ erDiagram
         TEXT password_hash
         TEXT role
         BOOLEAN is_active
+        TIMESTAMPTZ created_at
     }
     documents {
         UUID id PK
@@ -35,6 +37,8 @@ erDiagram
         TIMESTAMPTZ reviewed_at
         UUID approved_by FK
         TIMESTAMPTZ approved_at
+        TIMESTAMPTZ created_at
+        TIMESTAMPTZ updated_at
     }
     invoices {
         UUID id PK
@@ -51,6 +55,7 @@ erDiagram
         JSONB field_confidence
         TEXT normalized_number
         TEXT normalized_supplier
+        TIMESTAMPTZ created_at
     }
     invoice_items {
         UUID id PK
@@ -74,6 +79,7 @@ erDiagram
         JSONB field_confidence
         TEXT normalized_number
         TEXT normalized_supplier
+        TIMESTAMPTZ created_at
     }
     po_items {
         UUID id PK
