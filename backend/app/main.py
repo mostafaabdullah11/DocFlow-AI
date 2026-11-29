@@ -2,24 +2,30 @@ import logging
 
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import (
-    auth,
-    users,
-    documents,
-    workspace as local_workspace,
+from sqlalchemy.exc import (
+    IntegrityError,
+    OperationalError,
+    ProgrammingError,
+    SQLAlchemyError,
+    TimeoutError,
 )
+
+from app.api import auth, users, workspace
 
 from app.core.config import get_settings
 
 from app.core.exceptions import (
+    create_error_response,
     register_exception_handlers,
 )
 
 from app.db.session import (
     dispose_database_engine,
+    is_database_available,
+    is_database_schema_ready,
 )
 
 
@@ -61,14 +67,18 @@ async def lifespan(app: FastAPI):
     )
 
     logger.info(
-        "Authentication storage: %s",
+        "Storage mode: %s",
         settings.AUTH_STORAGE,
     )
 
-    logger.info(
-        "AI processing mode: %s",
-        settings.AI_PROCESSING_MODE,
-    )
+    if (
+        settings.is_production
+        and settings.AUTH_STORAGE != "postgres"
+    ):
+
+        raise RuntimeError(
+            "Production requires PostgreSQL storage."
+        )
 
     try:
 
@@ -87,9 +97,9 @@ app = FastAPI(
     title=settings.APP_NAME,
     version=settings.APP_VERSION,
     description=(
-        "DocFlow AI is an intelligent "
-        "invoice and purchase-order "
-        "processing platform."
+        "DocFlow AI is an intelligent document "
+        "processing platform for invoices "
+        "and purchase orders."
     ),
     debug=(
         settings.DEBUG
@@ -128,38 +138,62 @@ app.add_middleware(
 )
 
 
-register_exception_handlers(
-    app
-)
+register_exception_handlers(app)
 
 
-app.include_router(
-    auth.router
-)
-
-app.include_router(
-    users.router
-)
-
-
-# Keep the existing PostgreSQL implementation.
-# Select the temporary local workspace only
-# when running in memory mode outside production.
-
-if (
-    settings.AUTH_STORAGE == "memory"
-    and not settings.is_production
+@app.exception_handler(SQLAlchemyError)
+async def database_error_handler(
+    request: Request,
+    exc: SQLAlchemyError,
 ):
 
-    app.include_router(
-        local_workspace.router
+    # Do not expose SQL statements, passwords,
+    # private documents or query parameters.
+
+    logger.warning(
+        "Database operation failed: %s",
+        type(exc).__name__,
     )
 
-else:
+    if isinstance(
+        exc,
+        (OperationalError, TimeoutError),
+    ):
 
-    app.include_router(
-        documents.router
+        return create_error_response(
+            503,
+            "DATABASE_UNAVAILABLE",
+            "The database is currently unavailable.",
+        )
+
+    if isinstance(exc, IntegrityError):
+
+        return create_error_response(
+            409,
+            "DATABASE_CONFLICT",
+            "The operation conflicts with stored data.",
+        )
+
+    if isinstance(exc, ProgrammingError):
+
+        return create_error_response(
+            503,
+            "DATABASE_SCHEMA_ERROR",
+            "Database schema or query verification is required.",
+        )
+
+    return create_error_response(
+        500,
+        "DATABASE_ERROR",
+        "The database operation could not be completed.",
     )
+
+
+app.include_router(auth.router)
+
+app.include_router(users.router)
+
+app.include_router(workspace.router)
 
 
 @app.get(
@@ -186,4 +220,41 @@ def health_check():
 
     return {
         "status": "ok"
+    }
+
+
+@app.get(
+    "/ready",
+    tags=["System"],
+)
+def readiness_check():
+
+    if settings.AUTH_STORAGE != "postgres":
+
+        return {
+            "status": "ready",
+            "storage": "memory",
+            "persistent": False,
+        }
+
+    if not is_database_available():
+
+        raise HTTPException(
+            503,
+            "PostgreSQL is not reachable.",
+        )
+
+    if not is_database_schema_ready():
+
+        raise HTTPException(
+            503,
+            "Database migrations are incomplete.",
+        )
+
+    return {
+        "status": "ready",
+        "storage": "postgres",
+        "persistent": True,
+        "database": "connected",
+        "schema": "ready",
     }

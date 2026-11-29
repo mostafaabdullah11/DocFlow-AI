@@ -3,11 +3,15 @@ import {
   useState,
 } from "react";
 
-import { Link } from "react-router-dom";
+import {
+  Link,
+} from "react-router-dom";
 
 import AriesWorkspace from "../components/layout/AriesWorkspace";
 
-import { useAuth } from "../context/AuthContext";
+import {
+  useAuth,
+} from "../context/AuthContext";
 
 import {
   ResourceMessage,
@@ -17,6 +21,7 @@ import {
 
 import {
   errorMessage,
+  isLiveWorkspace,
   workspaceApi,
 } from "../services/workspaceService";
 
@@ -32,6 +37,7 @@ const CARDS: {
   path: string;
   symbol: string;
 }[] = [
+
   {
     key: "uploaded",
     title: "Total uploaded",
@@ -39,13 +45,15 @@ const CARDS: {
     path: "/documents",
     symbol: "▤",
   },
+
   {
     key: "processed",
     title: "Processed",
-    description: "Documents with extracted data",
+    description: "Documents that reached the review workflow",
     path: "/documents?bucket=processed",
     symbol: "✓",
   },
+
   {
     key: "awaiting_review",
     title: "Awaiting review",
@@ -53,6 +61,7 @@ const CARDS: {
     path: "/documents?bucket=review",
     symbol: "◷",
   },
+
   {
     key: "approved",
     title: "Approved",
@@ -60,20 +69,23 @@ const CARDS: {
     path: "/documents?status=APPROVED",
     symbol: "✓",
   },
+
   {
     key: "potential_duplicates",
     title: "Potential duplicates",
-    description: "Invoices with unresolved flags",
+    description: "Flagged duplicate invoices",
     path: "/documents?bucket=duplicates",
     symbol: "▣",
   },
+
   {
     key: "with_warnings",
     title: "Validation warnings",
-    description: "Documents with outstanding issues",
+    description: "Documents with validation warnings",
     path: "/documents?bucket=warnings",
     symbol: "!",
   },
+
 ];
 
 
@@ -87,18 +99,25 @@ export default function LocalDashboardPage() {
     [],
   );
 
-  const resource = useWorkspaceResource(load);
+  const resource =
+    useWorkspaceResource(load);
 
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] =
+    useState(false);
 
-  const [message, setMessage] = useState("");
+  const [message, setMessage] =
+    useState("");
 
-  const [error, setError] = useState("");
+  const [error, setError] =
+    useState("");
 
 
   async function createSamples() {
 
-    if (busy) return;
+    if (
+      busy
+      || isLiveWorkspace
+    ) return;
 
     setBusy(true);
     setMessage("");
@@ -106,7 +125,8 @@ export default function LocalDashboardPage() {
 
     try {
 
-      const result = await workspaceApi.seed();
+      const result =
+        await workspaceApi.seed();
 
       setMessage(result.message);
 
@@ -114,7 +134,9 @@ export default function LocalDashboardPage() {
 
     } catch (reason) {
 
-      setError(errorMessage(reason));
+      setError(
+        errorMessage(reason),
+      );
 
     } finally {
 
@@ -138,11 +160,13 @@ export default function LocalDashboardPage() {
         </Link>
       }
     >
+
       <WorkspaceNotice />
 
       <section className="local-welcome">
 
         <div>
+
           <div className="aries-eyebrow">
             COMPANY OVERVIEW
           </div>
@@ -155,6 +179,7 @@ export default function LocalDashboardPage() {
             Manage documents, review financial
             warnings and track workspace activity.
           </p>
+
         </div>
 
         <Link
@@ -170,41 +195,56 @@ export default function LocalDashboardPage() {
         loading={resource.loading}
         error={resource.error}
       >
+
         {resource.data && (
+
           <section
             className="local-kpi-grid"
             aria-label="Document statistics"
           >
+
             {CARDS.map(card => (
+
               <Link
                 key={card.key}
                 to={card.path}
                 className="local-kpi-card"
               >
+
                 <div className="local-kpi-icon">
                   {card.symbol}
                 </div>
 
-                <span>{card.title}</span>
+                <span>
+                  {card.title}
+                </span>
 
                 <strong>
                   {resource.data?.[card.key] ?? 0}
                 </strong>
 
-                <small>{card.description}</small>
+                <small>
+                  {card.description}
+                </small>
 
                 <span className="local-card-link">
                   View documents →
                 </span>
+
               </Link>
+
             ))}
+
           </section>
+
         )}
+
       </ResourceMessage>
 
       <section className="aries-panel">
 
         <div className="aries-panel-header">
+
           <div>
 
             <span className="aries-eyebrow">
@@ -218,6 +258,7 @@ export default function LocalDashboardPage() {
             </p>
 
           </div>
+
         </div>
 
         <div className="local-actions">
@@ -240,11 +281,13 @@ export default function LocalDashboardPage() {
             type="button"
             className="aries-btn aries-btn--outline"
             onClick={resource.refresh}
+            disabled={resource.loading}
           >
             Refresh statistics
           </button>
 
-          {isAdmin && (
+          {isAdmin && !isLiveWorkspace && (
+
             <button
               type="button"
               className="aries-btn aries-btn--primary"
@@ -255,29 +298,35 @@ export default function LocalDashboardPage() {
                 ? "Creating..."
                 : "Load test documents"}
             </button>
+
           )}
 
         </div>
 
         {message && (
+
           <div
             className="local-message local-message--success"
             role="status"
           >
             {message}
           </div>
+
         )}
 
         {error && (
+
           <div
             className="local-message local-message--error"
             role="alert"
           >
             {error}
           </div>
+
         )}
 
       </section>
+
     </AriesWorkspace>
   );
 }

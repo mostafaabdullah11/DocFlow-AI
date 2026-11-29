@@ -20,6 +20,87 @@ import type {
 } from "../../services/workspaceService";
 
 
+function PreviewImage({
+  documentId,
+  filename,
+  page,
+  zoom,
+}: {
+  documentId: string;
+  filename: string;
+  page: number;
+  zoom: number;
+}) {
+
+  const [url, setUrl] =
+    useState("");
+
+  const load = useCallback(
+    (signal: AbortSignal) =>
+
+      workspaceApi.preview(
+        documentId,
+        page,
+        signal,
+      ),
+
+    [documentId, page],
+  );
+
+  const preview =
+    useWorkspaceResource(load);
+
+
+  useEffect(() => {
+
+    setUrl("");
+
+    if (!preview.data) {
+      return;
+    }
+
+    const objectUrl =
+      URL.createObjectURL(
+        preview.data,
+      );
+
+    setUrl(objectUrl);
+
+    return () => {
+
+      URL.revokeObjectURL(
+        objectUrl,
+      );
+
+    };
+
+  }, [preview.data]);
+
+
+  return (
+    <ResourceMessage
+      loading={preview.loading}
+      error={preview.error}
+    >
+
+      {url && (
+
+        <img
+          src={url}
+          alt={`${filename}, page ${page}`}
+          style={{
+            width: `${zoom}%`,
+            maxWidth: "none",
+          }}
+        />
+
+      )}
+
+    </ResourceMessage>
+  );
+}
+
+
 export default function DocumentViewer({
   document,
 }: {
@@ -32,53 +113,22 @@ export default function DocumentViewer({
   const [zoom, setZoom] =
     useState(100);
 
-  const [url, setUrl] =
-    useState("");
-
   const [downloading, setDownloading] =
     useState(false);
 
   const [error, setError] =
     useState("");
 
+  const count =
+    document.page_count ?? 0;
 
-  const load = useCallback(
-    (signal: AbortSignal) =>
+  const canPreview =
+    count > 0;
 
-      workspaceApi.preview(
-        document.document_id,
-        page,
-        signal,
-      ),
-
-    [document.document_id, page],
+  const currentPage = Math.min(
+    page,
+    Math.max(1, count),
   );
-
-
-  const preview = useWorkspaceResource(load);
-
-
-  useEffect(() => {
-
-    setUrl("");
-
-    if (!preview.data) {
-      return;
-    }
-
-    const objectUrl = URL.createObjectURL(
-      preview.data,
-    );
-
-    setUrl(objectUrl);
-
-    return () => {
-
-      URL.revokeObjectURL(objectUrl);
-
-    };
-
-  }, [preview.data]);
 
 
   async function download() {
@@ -90,9 +140,10 @@ export default function DocumentViewer({
 
     try {
 
-      const blob = await workspaceApi.original(
-        document.document_id,
-      );
+      const blob =
+        await workspaceApi.original(
+          document.document_id,
+        );
 
       downloadBlob(
         blob,
@@ -119,11 +170,13 @@ export default function DocumentViewer({
       <div className="aries-panel-header">
 
         <div>
+
           <span className="aries-eyebrow">
             ORIGINAL FILE
           </span>
 
           <h3>Document preview</h3>
+
         </div>
 
         <button
@@ -139,102 +192,123 @@ export default function DocumentViewer({
 
       </div>
 
-      <div className="local-viewer-toolbar">
+      {canPreview && (
 
-        <button
-          type="button"
-          className="local-icon-button"
-          aria-label="Previous page"
-          disabled={page <= 1}
-          onClick={() =>
-            setPage(value => value - 1)
-          }
-        >
-          ‹
-        </button>
-
-        <span>
-          Page {page} of {document.page_count}
-        </span>
-
-        <button
-          type="button"
-          className="local-icon-button"
-          aria-label="Next page"
-          disabled={page >= document.page_count}
-          onClick={() =>
-            setPage(value => value + 1)
-          }
-        >
-          ›
-        </button>
-
-        <div className="local-zoom-controls">
+        <div className="local-viewer-toolbar">
 
           <button
             type="button"
             className="local-icon-button"
-            aria-label="Zoom out"
-            disabled={zoom <= 50}
+            aria-label="Previous page"
+            disabled={currentPage <= 1}
             onClick={() =>
-              setZoom(value =>
-                Math.max(50, value - 25)
+              setPage(
+                Math.max(
+                  1,
+                  currentPage - 1,
+                ),
               )
             }
           >
-            −
+            ‹
           </button>
 
-          <button
-            type="button"
-            className="local-zoom-label"
-            title="Reset zoom"
-            onClick={() => setZoom(100)}
-          >
-            {zoom}%
-          </button>
+          <span>
+            Page {currentPage} of {count}
+          </span>
 
           <button
             type="button"
             className="local-icon-button"
-            aria-label="Zoom in"
-            disabled={zoom >= 250}
+            aria-label="Next page"
+            disabled={currentPage >= count}
             onClick={() =>
-              setZoom(value =>
-                Math.min(250, value + 25)
+              setPage(
+                Math.min(
+                  count,
+                  currentPage + 1,
+                ),
               )
             }
           >
-            +
+            ›
           </button>
+
+          <div className="local-zoom-controls">
+
+            <button
+              type="button"
+              className="local-icon-button"
+              aria-label="Zoom out"
+              disabled={zoom <= 50}
+              onClick={() =>
+                setZoom(value =>
+                  Math.max(
+                    50,
+                    value - 25,
+                  )
+                )
+              }
+            >
+              −
+            </button>
+
+            <button
+              type="button"
+              className="local-zoom-label"
+              title="Reset zoom"
+              onClick={() =>
+                setZoom(100)
+              }
+            >
+              {zoom}%
+            </button>
+
+            <button
+              type="button"
+              className="local-icon-button"
+              aria-label="Zoom in"
+              disabled={zoom >= 250}
+              onClick={() =>
+                setZoom(value =>
+                  Math.min(
+                    250,
+                    value + 25,
+                  )
+                )
+              }
+            >
+              +
+            </button>
+
+          </div>
 
         </div>
 
-      </div>
+      )}
 
       <div className="local-viewer-content">
 
-        <ResourceMessage
-          loading={preview.loading}
-          error={preview.error}
-        >
+        {canPreview ? (
 
-          {url && (
+          <PreviewImage
+            documentId={document.document_id}
+            filename={document.file_name}
+            page={currentPage}
+            zoom={zoom}
+          />
 
-            <img
-              src={url}
-              alt={
-                `${document.file_name}, page ${page}`
-              }
-              style={{
-                width: `${zoom}%`,
-                maxWidth: "none",
-              }}
-            />
+        ) : (
 
-          )}
+          <div className="local-empty">
 
-        </ResourceMessage>
+            Preview is unavailable.
+            The original stored file can still
+            be downloaded.
+
+          </div>
+
+        )}
 
       </div>
 

@@ -39,7 +39,8 @@ function DocumentMetadata({
   document: LocalDocument;
 }) {
 
-  const extraction = document.extraction;
+  const extraction =
+    document.extraction;
 
   const data =
     document.document_type === "INVOICE"
@@ -53,11 +54,20 @@ function DocumentMetadata({
         ? data.po_number
         : null;
 
+  const businessDate =
+    data && "invoice_date" in data
+      ? data.invoice_date
+      : data && "order_date" in data
+        ? data.order_date
+        : null;
+
   const fields = [
+
     {
       label: "File name",
       value: document.file_name,
     },
+
     {
       label: "Document type",
       value:
@@ -65,36 +75,70 @@ function DocumentMetadata({
           ? "Invoice"
           : "Purchase Order",
     },
+
     {
       label: "File size",
-      value: sizeLabel(document.file_size),
+      value: sizeLabel(
+        document.file_size,
+      ),
     },
+
     {
       label: "Pages",
-      value: String(document.page_count),
+      value:
+        document.page_count === null
+          ? "Unknown"
+          : String(document.page_count),
     },
+
     {
       label: "Uploaded",
-      value: dateLabel(document.created_at),
+      value: dateLabel(
+        document.created_at,
+      ),
     },
+
     {
       label: "Document number",
-      value: number || "Not available",
+      value:
+        number || "Not available",
     },
+
     {
       label: "Supplier",
       value:
-        data?.supplier_name || "Not available",
+        data?.supplier_name
+        || "Not available",
     },
+
+    {
+      label: "Document date",
+      value:
+        businessDate
+        || "Not available",
+    },
+
     {
       label: "Total amount",
       value:
-        data?.total_amount !== null &&
-        data?.total_amount !== undefined
+        data?.total_amount !== null
+        && data?.total_amount !== undefined
           ? `${data.total_amount} ${data.currency ?? ""}`
           : "Not available",
     },
+
+    {
+      label: "Extraction outcome",
+      value:
+        extraction?.outcome
+          ? statusLabel(
+              extraction.outcome,
+            )
+          : "Not available",
+    },
+
   ];
+
 
   return (
     <section className="aries-panel">
@@ -102,14 +146,18 @@ function DocumentMetadata({
       <div className="aries-panel-header">
 
         <div>
+
           <span className="aries-eyebrow">
             DOCUMENT INFORMATION
           </span>
 
           <h3>Details</h3>
+
         </div>
 
-        <StatusPill status={document.status} />
+        <StatusPill
+          status={document.status}
+        />
 
       </div>
 
@@ -133,21 +181,113 @@ function DocumentMetadata({
 
       </dl>
 
-      {!extraction && (
+      {!data && (
 
         <div className="local-notice">
 
           <strong>
-            Extraction pending
+
+            {extraction?.outcome === "FAILED"
+              ? "Extraction failed"
+              : "Extraction pending"}
+
           </strong>
 
           <span>
+
             The original file is available.
-            AI-extracted information has not
-            been attached yet.
+            Structured document data has not
+            been completed yet.
+
           </span>
 
         </div>
+
+      )}
+
+      {data && (
+
+        <>
+
+          <div className="aries-panel-header">
+
+            <div>
+
+              <span className="aries-eyebrow">
+                STORED DATA
+              </span>
+
+              <h3>Line items</h3>
+
+            </div>
+
+          </div>
+
+          {data.line_items.length ? (
+
+            <div className="local-table-scroll">
+
+              <table
+                className="local-table"
+                style={{
+                  minWidth: 420,
+                }}
+              >
+
+                <thead>
+
+                  <tr>
+                    <th>Description</th>
+                    <th>Quantity</th>
+                    <th>Unit price</th>
+                    <th>Total</th>
+                  </tr>
+
+                </thead>
+
+                <tbody>
+
+                  {data.line_items.map(
+                    (item, index) => (
+
+                      <tr key={index}>
+
+                        <td>
+                          {item.description || "—"}
+                        </td>
+
+                        <td>
+                          {item.quantity ?? "—"}
+                        </td>
+
+                        <td>
+                          {item.unit_price ?? "—"}
+                        </td>
+
+                        <td>
+                          {item.line_total ?? "—"}
+                        </td>
+
+                      </tr>
+
+                    ),
+                  )}
+
+                </tbody>
+
+              </table>
+
+            </div>
+
+          ) : (
+
+            <div className="local-empty">
+              No line items available.
+            </div>
+
+          )}
+
+        </>
 
       )}
 
@@ -155,11 +295,15 @@ function DocumentMetadata({
 
         <div className="local-notice">
 
-          <strong>Sample data</strong>
+          <strong>
+            Sample data
+          </strong>
 
           <span>
-            This document contains prepared development
-            data, not real AI extraction results.
+
+            This document contains development
+            fixture data, not real AI results.
+
           </span>
 
         </div>
@@ -191,8 +335,43 @@ function ChecksPanel({
     useState("");
 
   const locked =
-    document.status === "APPROVED" ||
-    document.status === "DUPLICATE";
+    document.status === "APPROVED"
+    || document.status === "DUPLICATE";
+
+  const hasExtractedData =
+    Boolean(
+      document.extraction?.invoice
+      || document.extraction?.purchase_order,
+    );
+
+
+  async function recheck() {
+
+    if (busy || locked) return;
+
+    setBusy("refresh");
+    setError("");
+
+    try {
+
+      await workspaceApi.refreshChecks(
+        document.document_id,
+      );
+
+      refresh();
+
+    } catch (reason) {
+
+      setError(
+        errorMessage(reason),
+      );
+
+    } finally {
+
+      setBusy("");
+
+    }
+  }
 
 
   async function acknowledge(
@@ -200,11 +379,11 @@ function ChecksPanel({
     severity: string,
   ) {
 
-    if (busy) return;
+    if (busy || locked) return;
 
     if (
-      severity === "ERROR" &&
-      !note.trim()
+      severity === "ERROR"
+      && !note.trim()
     ) {
 
       setError(
@@ -212,6 +391,7 @@ function ChecksPanel({
       );
 
       return;
+
     }
 
     setBusy(id);
@@ -244,7 +424,9 @@ function ChecksPanel({
 
   async function resolve(
     id: string,
-    resolution: "CONFIRMED" | "DISMISSED",
+    resolution:
+      | "CONFIRMED"
+      | "DISMISSED",
   ) {
 
     if (busy) return;
@@ -256,6 +438,31 @@ function ChecksPanel({
       );
 
       return;
+
+    }
+
+    if (
+      resolution === "CONFIRMED"
+      && document.status === "APPROVED"
+    ) {
+
+      setError(
+        "Approved documents cannot be marked as duplicates.",
+      );
+
+      return;
+
+    }
+
+    if (
+      resolution === "CONFIRMED"
+      && !window.confirm(
+        "Confirm that this invoice is a duplicate?",
+      )
+    ) {
+
+      return;
+
     }
 
     setBusy(id);
@@ -295,16 +502,103 @@ function ChecksPanel({
         <div className="aries-panel-header">
 
           <div>
+
+            <span className="aries-eyebrow">
+              DOCUMENT CHECKS
+            </span>
+
+            <h3>Validation and duplicate checks</h3>
+
+            <p>
+
+              Run the business checks against the
+              currently stored document data.
+
+            </p>
+
+          </div>
+
+        </div>
+
+        <button
+          type="button"
+          className="aries-btn aries-btn--outline"
+          disabled={
+            Boolean(busy)
+            || locked
+            || document.status === "PROCESSING"
+          }
+          onClick={recheck}
+        >
+
+          {busy === "refresh"
+            ? "Checking document..."
+            : "Run checks"}
+
+        </button>
+
+        <div
+          className="local-form"
+          style={{
+            marginTop: 18,
+          }}
+        >
+
+          <label className="local-field">
+
+            <span>
+              Acknowledgement / resolution note
+            </span>
+
+            <textarea
+              rows={3}
+              value={note}
+              maxLength={500}
+              disabled={Boolean(busy)}
+              placeholder="Enter the reason for your decision..."
+              onChange={event =>
+                setNote(
+                  event.target.value,
+                )
+              }
+            />
+
+          </label>
+
+        </div>
+
+        <p className="local-muted">
+
+          Acknowledging an issue does not
+          correct the underlying financial value.
+
+        </p>
+
+        {error && (
+
+          <div
+            className="local-message local-message--error"
+            role="alert"
+          >
+            {error}
+          </div>
+
+        )}
+
+      </section>
+
+      <section className="aries-panel">
+
+        <div className="aries-panel-header">
+
+          <div>
+
             <span className="aries-eyebrow">
               FINANCIAL VALIDATION
             </span>
 
             <h3>Validation issues</h3>
 
-            <p>
-              Financial calculation checks
-              and extraction warnings.
-            </p>
           </div>
 
           <span className="aries-tag">
@@ -313,16 +607,20 @@ function ChecksPanel({
 
         </div>
 
-        {!document.extraction ? (
+        {!checks.issues.length ? (
 
-          <div className="local-empty">
-            Validation requires extracted document data.
-          </div>
+          <div
+            className={
+              hasExtractedData
+                ? "local-message local-message--success"
+                : "local-empty"
+            }
+          >
 
-        ) : checks.issues.length === 0 ? (
+            {hasExtractedData
+              ? "No stored validation issues. Run checks to verify the current data."
+              : "Financial validation requires extracted document data."}
 
-          <div className="local-message local-message--success">
-            No financial validation issues detected.
           </div>
 
         ) : (
@@ -341,7 +639,13 @@ function ChecksPanel({
                 <div className="local-check-heading">
 
                   <strong>
+
                     {issue.rule_code} · {issue.field_key}
+
+                    {issue.line_no
+                      ? ` · Line ${issue.line_no}`
+                      : ""}
+
                   </strong>
 
                   <span
@@ -358,21 +662,30 @@ function ChecksPanel({
 
                 </div>
 
-                <p>{issue.message}</p>
+                <p>
+                  {issue.message}
+                </p>
 
                 {issue.acknowledged ? (
 
                   <div>
 
                     <small>
+
                       Acknowledged
+
                       {issue.acknowledged_at
                         ? ` · ${dateLabel(issue.acknowledged_at)}`
                         : ""}
+
                     </small>
 
                     {issue.note && (
-                      <p>Note: {issue.note}</p>
+
+                      <p>
+                        Note: {issue.note}
+                      </p>
+
                     )}
 
                   </div>
@@ -383,7 +696,8 @@ function ChecksPanel({
                     type="button"
                     className="aries-btn aries-btn--outline"
                     disabled={
-                      locked || Boolean(busy)
+                      locked
+                      || Boolean(busy)
                     }
                     onClick={() =>
                       acknowledge(
@@ -392,9 +706,11 @@ function ChecksPanel({
                       )
                     }
                   >
+
                     {busy === issue.id
                       ? "Saving..."
                       : "Acknowledge"}
+
                   </button>
 
                 )}
@@ -414,6 +730,7 @@ function ChecksPanel({
         <div className="aries-panel-header">
 
           <div>
+
             <span className="aries-eyebrow">
               DUPLICATE DETECTION
             </span>
@@ -421,8 +738,12 @@ function ChecksPanel({
             <h3>Potential duplicates</h3>
 
             <p>
-              Matching invoice numbers and file hashes.
+
+              Matching invoice numbers
+              and original file hashes.
+
             </p>
+
           </div>
 
           <span className="aries-tag">
@@ -434,7 +755,10 @@ function ChecksPanel({
         {checks.duplicates.length === 0 ? (
 
           <div className="local-empty">
-            No potential duplicates detected.
+
+            No stored duplicate flags
+            for this document.
+
           </div>
 
         ) : (
@@ -461,10 +785,13 @@ function ChecksPanel({
                 </div>
 
                 <p>
+
                   Detection basis:{" "}
+
                   {flag.basis
                     .map(statusLabel)
                     .join(", ")}
+
                 </p>
 
                 <Link
@@ -483,7 +810,10 @@ function ChecksPanel({
                       className="aries-btn aries-btn--outline"
                       disabled={Boolean(busy)}
                       onClick={() =>
-                        resolve(flag.id, "DISMISSED")
+                        resolve(
+                          flag.id,
+                          "DISMISSED",
+                        )
                       }
                     >
                       Dismiss
@@ -493,25 +823,15 @@ function ChecksPanel({
                       type="button"
                       className="local-danger-button"
                       disabled={
-                        Boolean(busy) ||
-                        document.status === "APPROVED"
+                        Boolean(busy)
+                        || document.status === "APPROVED"
                       }
-                      onClick={() => {
-
-                        if (
-                          window.confirm(
-                            "Confirm that this invoice is a duplicate?",
-                          )
-                        ) {
-
-                          void resolve(
-                            flag.id,
-                            "CONFIRMED",
-                          );
-
-                        }
-
-                      }}
+                      onClick={() =>
+                        resolve(
+                          flag.id,
+                          "CONFIRMED",
+                        )
+                      }
                     >
                       Confirm duplicate
                     </button>
@@ -521,14 +841,39 @@ function ChecksPanel({
                 ) : (
 
                   <div>
+
                     <small>
+
                       Resolution:{" "}
-                      {statusLabel(flag.resolution)}
+
+                      {statusLabel(
+                        flag.resolution,
+                      )}
+
                     </small>
 
-                    {flag.note && (
-                      <p>Note: {flag.note}</p>
+                    {flag.resolved_at && (
+
+                      <small className="local-muted">
+
+                        Resolved on{" "}
+
+                        {dateLabel(
+                          flag.resolved_at,
+                        )}
+
+                      </small>
+
                     )}
+
+                    {flag.note && (
+
+                      <p>
+                        Note: {flag.note}
+                      </p>
+
+                    )}
+
                   </div>
 
                 )}
@@ -543,45 +888,6 @@ function ChecksPanel({
 
       </section>
 
-      <section className="aries-panel">
-
-        <label className="local-field">
-
-          <span>
-            Acknowledgement / resolution note
-          </span>
-
-          <textarea
-            rows={3}
-            value={note}
-            maxLength={500}
-            disabled={Boolean(busy)}
-            placeholder="Enter the reason for your decision..."
-            onChange={event =>
-              setNote(event.target.value)
-            }
-          />
-
-        </label>
-
-        <p className="local-muted">
-          Acknowledging an issue records your decision.
-          It does not correct the underlying financial value.
-        </p>
-
-        {error && (
-
-          <div
-            className="local-message local-message--error"
-            role="alert"
-          >
-            {error}
-          </div>
-
-        )}
-
-      </section>
-
     </>
   );
 }
@@ -589,14 +895,22 @@ function ChecksPanel({
 
 export default function LocalDocumentDetailsPage() {
 
-  const { id } = useParams<{
-    id: string;
-  }>();
+  const { id } =
+    useParams<{ id: string }>();
 
-  const documentId = id ?? "";
+  const documentId =
+    id ?? "";
 
   const load = useCallback(
     async (signal: AbortSignal) => {
+
+      if (!documentId) {
+
+        throw new Error(
+          "Document ID is missing.",
+        );
+
+      }
 
       const [document, checks] =
         await Promise.all([
@@ -623,14 +937,15 @@ export default function LocalDocumentDetailsPage() {
     [documentId],
   );
 
-  const resource = useWorkspaceResource(load);
+  const resource =
+    useWorkspaceResource(load);
 
 
   return (
     <AriesWorkspace
       active="documents"
       title="Document details"
-      description="Inspect the original file and document checks."
+      description="Inspect the original file and stored document checks."
       action={
         <Link
           to="/documents"

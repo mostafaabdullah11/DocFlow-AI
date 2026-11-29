@@ -18,6 +18,10 @@ from app.api.auth import AuthServiceDep
 from app.core.config import get_settings
 from app.core.dependencies import BearerTokenDep
 
+from app.repositories.postgres_workspace_repository import (
+    PostgresWorkspace,
+)
+
 from app.schemas.auth import UserRole
 
 from app.schemas.workspace import (
@@ -48,12 +52,23 @@ from app.services.file_service import (
 )
 
 from app.services.workspace_service import (
-    workspace,
+    MemoryWorkspace,
+    workspace as memory_workspace,
+)
+
+
+settings = get_settings()
+
+
+workspace = (
+    PostgresWorkspace()
+    if settings.AUTH_STORAGE == "postgres"
+    else memory_workspace
 )
 
 
 router = APIRouter(
-    tags=["Local Workspace"],
+    tags=["Workspace"],
 )
 
 
@@ -65,13 +80,13 @@ def workspace_user(
     settings = get_settings()
 
     if (
-        settings.AUTH_STORAGE != "memory"
-        or settings.is_production
+        settings.is_production
+        and settings.AUTH_STORAGE != "postgres"
     ):
 
         raise HTTPException(
             503,
-            "Local workspace is not available.",
+            "Persistent storage is required.",
         )
 
     return service.get_current_user_record(
@@ -114,10 +129,6 @@ def private_response(
     )
 
 
-# ==========================================
-# DOCUMENT UPLOAD
-# ==========================================
-
 @router.post(
     "/documents",
     response_model=WorkspaceDocument,
@@ -131,6 +142,16 @@ def upload_document(
 
     settings = get_settings()
 
+    max_size = min(
+        settings.MAX_UPLOAD_SIZE,
+        10 * 1024 * 1024,
+    )
+
+    max_pages = min(
+        settings.MAX_PDF_PAGES,
+        10,
+    )
+
     try:
 
         name = clean_filename(
@@ -138,7 +159,7 @@ def upload_document(
         )
 
         content = file.file.read(
-            settings.MAX_UPLOAD_SIZE + 1
+            max_size + 1
         )
 
         mime = file.content_type or ""
@@ -147,7 +168,7 @@ def upload_document(
 
         file.file.close()
 
-    if len(content) > settings.MAX_UPLOAD_SIZE:
+    if len(content) > max_size:
 
         raise HTTPException(
             413,
@@ -158,7 +179,7 @@ def upload_document(
         name,
         mime,
         content,
-        settings.MAX_PDF_PAGES,
+        max_pages,
     )
 
     return workspace.add(
@@ -171,10 +192,6 @@ def upload_document(
         page_count=page_count,
     )
 
-
-# ==========================================
-# DOCUMENT LIST
-# ==========================================
 
 @router.get(
     "/documents",
@@ -216,10 +233,6 @@ def list_documents(
     )
 
 
-# ==========================================
-# DOCUMENT DETAILS
-# ==========================================
-
 @router.get(
     "/documents/{document_id}",
     response_model=WorkspaceDocument,
@@ -234,10 +247,6 @@ def get_document(
         document_id,
     )
 
-
-# ==========================================
-# ORIGINAL FILE DOWNLOAD
-# ==========================================
 
 @router.get(
     "/documents/{document_id}/file",
@@ -259,10 +268,6 @@ def get_original_file(
     )
 
 
-# ==========================================
-# PDF AND IMAGE VIEWER
-# ==========================================
-
 @router.get(
     "/documents/{document_id}/preview/{page}",
 )
@@ -277,7 +282,14 @@ def get_preview(
         document_id,
     )
 
-    if not 1 <= page <= document.page_count:
+    if (
+        page < 1
+        or page > 10
+        or (
+            document.page_count is not None
+            and page > document.page_count
+        )
+    ):
 
         raise HTTPException(
             404,
@@ -296,10 +308,6 @@ def get_preview(
     )
 
 
-# ==========================================
-# VALIDATION AND DUPLICATE RESULTS
-# ==========================================
-
 @router.get(
     "/documents/{document_id}/checks",
     response_model=DocumentChecks,
@@ -313,6 +321,38 @@ def get_checks(
         user.company_id,
         document_id,
     )
+
+    return DocumentChecks(
+        issues=issues,
+        duplicates=duplicates,
+    )
+
+
+@router.post(
+    "/documents/{document_id}/checks/refresh",
+    response_model=DocumentChecks,
+)
+def refresh_checks(
+    document_id: UUID,
+    user: CurrentUser,
+):
+
+    if isinstance(
+        workspace,
+        PostgresWorkspace,
+    ):
+
+        issues, duplicates = workspace.refresh_checks(
+            user.company_id,
+            document_id,
+        )
+
+    else:
+
+        issues, duplicates = workspace.checks(
+            user.company_id,
+            document_id,
+        )
 
     return DocumentChecks(
         issues=issues,
@@ -391,10 +431,6 @@ def resolve_duplicate(
     )
 
 
-# ==========================================
-# DASHBOARD
-# ==========================================
-
 @router.get(
     "/dashboard",
     response_model=DashboardCounts,
@@ -407,10 +443,6 @@ def get_dashboard(
         user.company_id
     )
 
-
-# ==========================================
-# CSV / EXCEL EXPORT
-# ==========================================
 
 @router.post(
     "/exports",
@@ -451,10 +483,6 @@ def export_documents(
     )
 
 
-# ==========================================
-# DEVELOPMENT FIXTURES
-# ==========================================
-
 @router.post(
     "/dev/fixtures",
 )
@@ -462,7 +490,13 @@ def create_fixtures(
     user: CurrentUser,
 ):
 
-    if not get_settings().is_development:
+    if (
+        not get_settings().is_development
+        or not isinstance(
+            workspace,
+            MemoryWorkspace,
+        )
+    ):
 
         raise HTTPException(
             404,

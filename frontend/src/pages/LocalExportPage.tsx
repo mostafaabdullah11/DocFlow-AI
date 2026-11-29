@@ -1,10 +1,14 @@
-import { useState } from "react";
+import {
+  useState,
+} from "react";
 
 import type {
   FormEvent,
 } from "react";
 
-import { Link } from "react-router-dom";
+import {
+  Link,
+} from "react-router-dom";
 
 import AriesWorkspace from "../components/layout/AriesWorkspace";
 
@@ -15,6 +19,7 @@ import {
 import {
   downloadBlob,
   errorMessage,
+  isLiveWorkspace,
   workspaceApi,
 } from "../services/workspaceService";
 
@@ -61,39 +66,47 @@ export default function LocalExportPage() {
     setError("");
     setMessage("");
 
-    if (from && to && from > to) {
+    if (
+      from
+      && to
+      && from > to
+    ) {
 
       setError(
         "Start date must not follow end date.",
       );
 
       return;
+
     }
 
     setBusy(true);
 
     try {
 
-      const blob = await workspaceApi.export({
+      const blob =
+        await workspaceApi.export({
 
-        format,
+          format,
 
-        document_type:
-          type || undefined,
+          document_type:
+            type || undefined,
 
-        supplier:
-          supplier.trim(),
+          supplier:
+            supplier.trim(),
 
-        date_from:
-          from || undefined,
+          date_from:
+            from || undefined,
 
-        date_to:
-          to || undefined,
+          date_to:
+            to || undefined,
 
-      });
+        });
 
       const today =
-        new Date().toISOString().slice(0, 10);
+        new Date()
+          .toISOString()
+          .slice(0, 10);
 
       downloadBlob(
         blob,
@@ -140,6 +153,7 @@ export default function LocalExportPage() {
         <div className="aries-panel-header">
 
           <div>
+
             <span className="aries-eyebrow">
               DATA EXPORT
             </span>
@@ -147,9 +161,12 @@ export default function LocalExportPage() {
             <h3>Export configuration</h3>
 
             <p>
+
               Only approved documents belonging
               to your company are eligible.
+
             </p>
+
           </div>
 
         </div>
@@ -172,8 +189,11 @@ export default function LocalExportPage() {
               }
               aria-pressed={format === "xlsx"}
               disabled={busy}
-              onClick={() => setFormat("xlsx")}
+              onClick={() =>
+                setFormat("xlsx")
+              }
             >
+
               <strong>Excel</strong>
 
               <span>.xlsx</span>
@@ -181,6 +201,7 @@ export default function LocalExportPage() {
               <small>
                 Documents and Line Items sheets.
               </small>
+
             </button>
 
             <button
@@ -194,8 +215,11 @@ export default function LocalExportPage() {
               }
               aria-pressed={format === "csv"}
               disabled={busy}
-              onClick={() => setFormat("csv")}
+              onClick={() =>
+                setFormat("csv")
+              }
             >
+
               <strong>CSV</strong>
 
               <span>.csv</span>
@@ -203,6 +227,7 @@ export default function LocalExportPage() {
               <small>
                 One row for each line item.
               </small>
+
             </button>
 
           </div>
@@ -218,10 +243,12 @@ export default function LocalExportPage() {
                 disabled={busy}
                 onChange={event =>
                   setType(
-                    event.target.value as DocumentType | "",
+                    event.target.value as
+                      DocumentType | "",
                   )
                 }
               >
+
                 <option value="">
                   All types
                 </option>
@@ -233,6 +260,7 @@ export default function LocalExportPage() {
                 <option value="PO">
                   Purchase Orders
                 </option>
+
               </select>
 
             </label>
@@ -247,7 +275,9 @@ export default function LocalExportPage() {
                 disabled={busy}
                 placeholder="All suppliers"
                 onChange={event =>
-                  setSupplier(event.target.value)
+                  setSupplier(
+                    event.target.value,
+                  )
                 }
               />
 
@@ -263,7 +293,9 @@ export default function LocalExportPage() {
                 max={to || undefined}
                 disabled={busy}
                 onChange={event =>
-                  setFrom(event.target.value)
+                  setFrom(
+                    event.target.value,
+                  )
                 }
               />
 
@@ -279,7 +311,9 @@ export default function LocalExportPage() {
                 min={from || undefined}
                 disabled={busy}
                 onChange={event =>
-                  setTo(event.target.value)
+                  setTo(
+                    event.target.value,
+                  )
                 }
               />
 
@@ -287,10 +321,20 @@ export default function LocalExportPage() {
 
           </div>
 
-          <div className="local-message local-message--success">
-            Approved sample documents are included in
-            development exports and identified in the
-            Fixture column.
+          <div className="local-notice">
+
+            <strong>
+              Approved documents only
+            </strong>
+
+            <span>
+
+              {isLiveWorkspace
+                ? "The export reads approved records from PostgreSQL. If no records match, the file contains headers only."
+                : "Development fixtures may be included and identified in the Fixture column."}
+
+            </span>
+
           </div>
 
           <button
@@ -298,9 +342,11 @@ export default function LocalExportPage() {
             className="aries-btn aries-btn--primary aries-btn--full"
             disabled={busy}
           >
+
             {busy
               ? "Generating export..."
               : `Download ${format.toUpperCase()}`}
+
           </button>
 
           {error && (
@@ -328,6 +374,7 @@ export default function LocalExportPage() {
         </form>
 
       </section>
+
     </AriesWorkspace>
   );
 }

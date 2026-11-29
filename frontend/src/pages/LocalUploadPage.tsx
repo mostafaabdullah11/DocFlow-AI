@@ -8,7 +8,9 @@ import type {
   FormEvent,
 } from "react";
 
-import { Link } from "react-router-dom";
+import {
+  Link,
+} from "react-router-dom";
 
 import AriesWorkspace from "../components/layout/AriesWorkspace";
 
@@ -19,6 +21,7 @@ import {
 
 import {
   errorMessage,
+  isLiveWorkspace,
   sizeLabel,
   workspaceApi,
 } from "../services/workspaceService";
@@ -32,19 +35,23 @@ import type {
 } from "../types/documents";
 
 
-const MAX_SIZE = 10 * 1024 * 1024;
+const MAX_SIZE =
+  10 * 1024 * 1024;
 
 const MIME_TYPES: Record<string, string> = {
+
   ".pdf": "application/pdf",
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",
   ".png": "image/png",
+
 };
 
 
 export default function LocalUploadPage() {
 
-  const input = useRef<HTMLInputElement>(null);
+  const input =
+    useRef<HTMLInputElement>(null);
 
   const [type, setType] =
     useState<DocumentType>("INVOICE");
@@ -65,7 +72,9 @@ export default function LocalUploadPage() {
     useState<LocalDocument | null>(null);
 
 
-  function choose(selected?: File) {
+  function choose(
+    selected?: File,
+  ) {
 
     if (busy || !selected) return;
 
@@ -74,14 +83,19 @@ export default function LocalUploadPage() {
     setFile(null);
 
     const extension = selected.name
-      .slice(selected.name.lastIndexOf("."))
+      .slice(
+        selected.name.lastIndexOf("."),
+      )
       .toLowerCase();
 
+    const expectedMime =
+      MIME_TYPES[extension];
+
     if (
-      !MIME_TYPES[extension] ||
-      (
-        selected.type &&
-        selected.type !== MIME_TYPES[extension]
+      !expectedMime
+      || (
+        selected.type
+        && selected.type !== expectedMime
       )
     ) {
 
@@ -90,11 +104,12 @@ export default function LocalUploadPage() {
       );
 
       return;
+
     }
 
     if (
-      selected.size === 0 ||
-      selected.size > MAX_SIZE
+      selected.size === 0
+      || selected.size > MAX_SIZE
     ) {
 
       setError(
@@ -102,9 +117,21 @@ export default function LocalUploadPage() {
       );
 
       return;
+
     }
 
-    setFile(selected);
+    setFile(
+      selected.type
+        ? selected
+        : new File(
+            [selected],
+            selected.name,
+            {
+              type: expectedMime,
+              lastModified: selected.lastModified,
+            },
+          ),
+    );
   }
 
 
@@ -121,6 +148,7 @@ export default function LocalUploadPage() {
       choose(
         event.dataTransfer.files[0],
       );
+
     }
   }
 
@@ -131,7 +159,9 @@ export default function LocalUploadPage() {
     setError("");
 
     if (input.current) {
+
       input.current.value = "";
+
     }
   }
 
@@ -142,7 +172,10 @@ export default function LocalUploadPage() {
 
     event.preventDefault();
 
-    if (!file || busy) return;
+    if (
+      !file
+      || busy
+    ) return;
 
     setBusy(true);
     setError("");
@@ -150,10 +183,11 @@ export default function LocalUploadPage() {
 
     try {
 
-      const uploaded = await workspaceApi.upload(
-        file,
-        type,
-      );
+      const uploaded =
+        await workspaceApi.upload(
+          file,
+          type,
+        );
 
       setResult(uploaded);
 
@@ -179,6 +213,7 @@ export default function LocalUploadPage() {
       title="Upload Document"
       description="Add invoices and purchase orders to your workspace."
     >
+
       <WorkspaceNotice />
 
       <section className="aries-panel">
@@ -186,6 +221,7 @@ export default function LocalUploadPage() {
         <div className="aries-panel-header">
 
           <div>
+
             <span className="aries-eyebrow">
               DOCUMENT UPLOAD
             </span>
@@ -193,9 +229,13 @@ export default function LocalUploadPage() {
             <h3>Select a document</h3>
 
             <p>
-              Files are validated and stored temporarily
-              by the backend.
+
+              {isLiveWorkspace
+                ? "Files are validated and securely stored in your workspace."
+                : "Files are stored temporarily for development."}
+
             </p>
+
           </div>
 
         </div>
@@ -213,12 +253,16 @@ export default function LocalUploadPage() {
               value={type}
               disabled={busy}
               onChange={event => {
+
                 setType(
                   event.target.value as DocumentType,
                 );
+
                 setResult(null);
+
               }}
             >
+
               <option value="INVOICE">
                 Invoice
               </option>
@@ -226,6 +270,7 @@ export default function LocalUploadPage() {
               <option value="PO">
                 Purchase Order
               </option>
+
             </select>
 
           </label>
@@ -247,7 +292,9 @@ export default function LocalUploadPage() {
               }
 
             }}
-            onDragLeave={() => setDragging(false)}
+            onDragLeave={() =>
+              setDragging(false)
+            }
             onDrop={onDrop}
           >
 
@@ -285,7 +332,9 @@ export default function LocalUploadPage() {
               type="button"
               className="aries-btn aries-btn--primary"
               disabled={busy}
-              onClick={() => input.current?.click()}
+              onClick={() =>
+                input.current?.click()
+              }
             >
               Browse files
             </button>
@@ -302,11 +351,15 @@ export default function LocalUploadPage() {
             <div className="local-selected-file">
 
               <div>
-                <strong>{file.name}</strong>
+
+                <strong>
+                  {file.name}
+                </strong>
 
                 <small>
                   {sizeLabel(file.size)}
                 </small>
+
               </div>
 
               <button
@@ -360,11 +413,21 @@ export default function LocalUploadPage() {
               {result.file_name}
             </p>
 
-            <StatusPill status={result.status} />
+            <StatusPill
+              status={result.status}
+            />
 
             <p>
-              Original file stored.
-              AI extraction is not connected yet.
+
+              {isLiveWorkspace
+                ? "The original file is stored in PostgreSQL."
+                : "The original file is stored temporarily."}
+
+              {" "}
+
+              Extraction will be available after
+              the AI processing integration.
+
             </p>
 
             <Link
@@ -379,6 +442,7 @@ export default function LocalUploadPage() {
         )}
 
       </section>
+
     </AriesWorkspace>
   );
 }

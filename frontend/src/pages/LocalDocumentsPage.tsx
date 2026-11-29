@@ -81,7 +81,9 @@ export default function LocalDocumentsPage() {
       : undefined;
 
   const bucket =
-    BUCKETS.includes(rawBucket as Bucket)
+    BUCKETS.includes(
+      rawBucket as Bucket,
+    )
       ? rawBucket as Bucket
       : undefined;
 
@@ -91,12 +93,15 @@ export default function LocalDocumentsPage() {
   const to =
     params.get("to") ?? "";
 
-  const page = Math.max(
-    1,
-    Number.parseInt(
-      params.get("page") ?? "1",
-      10,
-    ) || 1,
+  const page = Math.min(
+    1000000,
+    Math.max(
+      1,
+      Number.parseInt(
+        params.get("page") ?? "1",
+        10,
+      ) || 1,
+    ),
   );
 
 
@@ -105,29 +110,35 @@ export default function LocalDocumentsPage() {
     value: string,
   ) {
 
-    setParams(current => {
+    setParams(
+      current => {
 
-      const next = new URLSearchParams(current);
+        const next =
+          new URLSearchParams(current);
 
-      if (value) {
+        if (value) {
 
-        next.set(key, value);
+          next.set(key, value);
 
-      } else {
+        } else {
 
-        next.delete(key);
+          next.delete(key);
 
-      }
+        }
 
-      if (key !== "page") {
+        if (key !== "page") {
 
-        next.delete("page");
+          next.delete("page");
 
-      }
+        }
 
-      return next;
+        return next;
 
-    });
+      },
+      {
+        replace: key === "search",
+      },
+    );
   }
 
 
@@ -160,13 +171,17 @@ export default function LocalDocumentsPage() {
   );
 
 
-  const resource = useWorkspaceResource(load);
+  const resource =
+    useWorkspaceResource(load);
 
-  const total = resource.data?.total ?? 0;
+  const total =
+    resource.data?.total ?? 0;
 
   const pages = Math.max(
     1,
-    Math.ceil(total / PAGE_SIZE),
+    Math.ceil(
+      total / PAGE_SIZE,
+    ),
   );
 
   const first =
@@ -176,7 +191,7 @@ export default function LocalDocumentsPage() {
 
   const last =
     resource.data?.items.length
-      ? Math.min(page * PAGE_SIZE, total)
+      ? first + resource.data.items.length - 1
       : 0;
 
 
@@ -194,6 +209,7 @@ export default function LocalDocumentsPage() {
         </Link>
       }
     >
+
       <WorkspaceNotice />
 
       <section className="aries-panel">
@@ -201,6 +217,7 @@ export default function LocalDocumentsPage() {
         <div className="aries-panel-header">
 
           <div>
+
             <span className="aries-eyebrow">
               DOCUMENT LIBRARY
             </span>
@@ -208,16 +225,31 @@ export default function LocalDocumentsPage() {
             <h3>All documents</h3>
 
             <p>
-              Search files, invoice numbers and suppliers.
+              Search files, document numbers
+              and suppliers.
             </p>
+
           </div>
 
-          <Link
-            to="/export"
-            className="aries-btn aries-btn--outline"
-          >
-            Export
-          </Link>
+          <div className="local-actions">
+
+            <button
+              type="button"
+              className="aries-btn aries-btn--outline"
+              onClick={resource.refresh}
+              disabled={resource.loading}
+            >
+              Refresh
+            </button>
+
+            <Link
+              to="/export"
+              className="aries-btn aries-btn--outline"
+            >
+              Export
+            </Link>
+
+          </div>
 
         </div>
 
@@ -232,7 +264,9 @@ export default function LocalDocumentsPage() {
             <button
               type="button"
               className="aries-btn aries-btn--outline"
-              onClick={() => update("bucket", "")}
+              onClick={() =>
+                update("bucket", "")
+              }
             >
               Clear filter
             </button>
@@ -252,7 +286,10 @@ export default function LocalDocumentsPage() {
               maxLength={255}
               placeholder="Filename, number or supplier..."
               onChange={event =>
-                update("search", event.target.value)
+                update(
+                  "search",
+                  event.target.value,
+                )
               }
             />
 
@@ -265,9 +302,13 @@ export default function LocalDocumentsPage() {
             <select
               value={type ?? ""}
               onChange={event =>
-                update("type", event.target.value)
+                update(
+                  "type",
+                  event.target.value,
+                )
               }
             >
+
               <option value="">
                 All types
               </option>
@@ -279,6 +320,7 @@ export default function LocalDocumentsPage() {
               <option value="PO">
                 Purchase Order
               </option>
+
             </select>
 
           </label>
@@ -290,9 +332,13 @@ export default function LocalDocumentsPage() {
             <select
               value={status ?? ""}
               onChange={event =>
-                update("status", event.target.value)
+                update(
+                  "status",
+                  event.target.value,
+                )
               }
             >
+
               <option value="">
                 All statuses
               </option>
@@ -307,6 +353,7 @@ export default function LocalDocumentsPage() {
                 </option>
 
               ))}
+
             </select>
 
           </label>
@@ -320,7 +367,10 @@ export default function LocalDocumentsPage() {
               value={from}
               max={to || undefined}
               onChange={event =>
-                update("from", event.target.value)
+                update(
+                  "from",
+                  event.target.value,
+                )
               }
             />
 
@@ -335,7 +385,10 @@ export default function LocalDocumentsPage() {
               value={to}
               min={from || undefined}
               onChange={event =>
-                update("to", event.target.value)
+                update(
+                  "to",
+                  event.target.value,
+                )
               }
             />
 
@@ -345,7 +398,9 @@ export default function LocalDocumentsPage() {
             type="button"
             className="aries-btn aries-btn--outline"
             onClick={() =>
-              setParams(new URLSearchParams())
+              setParams(
+                new URLSearchParams(),
+              )
             }
           >
             Reset filters
@@ -363,6 +418,7 @@ export default function LocalDocumentsPage() {
             <table className="local-table">
 
               <thead>
+
                 <tr>
                   <th>File name</th>
                   <th>Type</th>
@@ -371,6 +427,7 @@ export default function LocalDocumentsPage() {
                   <th>Uploaded</th>
                   <th>Action</th>
                 </tr>
+
               </thead>
 
               <tbody>
@@ -389,31 +446,62 @@ export default function LocalDocumentsPage() {
                       </Link>
 
                       {document.is_fixture && (
+
                         <small className="local-muted">
                           Sample document
+                        </small>
+
+                      )}
+
+                    </td>
+
+                    <td>
+
+                      {document.document_type === "INVOICE"
+                        ? "Invoice"
+                        : "Purchase Order"}
+
+                    </td>
+
+                    <td>
+
+                      <StatusPill
+                        status={document.status}
+                      />
+
+                      {document.extraction?.outcome === "FAILED" && (
+                        <small
+                          className="local-muted"
+                          style={{
+                            color: "#b83b35",
+                          }}
+                        >
+                          Extraction failed
+                        </small>
+                      )}
+
+                      {document.extraction?.outcome === "PARTIAL" && (
+                        <small className="local-muted">
+                          Partial extraction
                         </small>
                       )}
 
                     </td>
 
                     <td>
-                      {document.document_type === "INVOICE"
-                        ? "Invoice"
-                        : "Purchase Order"}
+
+                      {sizeLabel(
+                        document.file_size,
+                      )}
+
                     </td>
 
                     <td>
-                      <StatusPill
-                        status={document.status}
-                      />
-                    </td>
 
-                    <td>
-                      {sizeLabel(document.file_size)}
-                    </td>
+                      {dateLabel(
+                        document.created_at,
+                      )}
 
-                    <td>
-                      {dateLabel(document.created_at)}
                     </td>
 
                     <td>
@@ -432,6 +520,7 @@ export default function LocalDocumentsPage() {
                 ))}
 
               </tbody>
+
             </table>
 
           </div>
@@ -439,7 +528,32 @@ export default function LocalDocumentsPage() {
           {!resource.data?.items.length && (
 
             <div className="local-empty">
-              No documents match your filters.
+
+              <div>
+
+                <p>
+                  No documents match your filters.
+                </p>
+
+                {page > pages && (
+
+                  <button
+                    type="button"
+                    className="aries-btn aries-btn--outline"
+                    onClick={() =>
+                      update(
+                        "page",
+                        String(pages),
+                      )
+                    }
+                  >
+                    Return to available page
+                  </button>
+
+                )}
+
+              </div>
+
             </div>
 
           )}
@@ -447,7 +561,9 @@ export default function LocalDocumentsPage() {
           <div className="local-pagination">
 
             <span>
+
               Showing {first}–{last} of {total} documents
+
             </span>
 
             <div className="local-actions">
@@ -457,7 +573,10 @@ export default function LocalDocumentsPage() {
                 className="aries-btn aries-btn--outline"
                 disabled={page <= 1}
                 onClick={() =>
-                  update("page", String(page - 1))
+                  update(
+                    "page",
+                    String(page - 1),
+                  )
                 }
               >
                 Previous
@@ -472,7 +591,10 @@ export default function LocalDocumentsPage() {
                 className="aries-btn aries-btn--outline"
                 disabled={page >= pages}
                 onClick={() =>
-                  update("page", String(page + 1))
+                  update(
+                    "page",
+                    String(page + 1),
+                  )
                 }
               >
                 Next
@@ -485,6 +607,7 @@ export default function LocalDocumentsPage() {
         </ResourceMessage>
 
       </section>
+
     </AriesWorkspace>
   );
 }

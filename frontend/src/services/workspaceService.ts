@@ -8,13 +8,35 @@ import type {
   DocumentRecord,
   DocumentStatus,
   DocumentType,
+  ExtractionResult,
+  ExtractionMethod,
+  ExtractionOutcome,
 } from "../types/documents";
 
 
-export type LocalDocument = DocumentRecord & {
-  page_count: number;
-  is_fixture: boolean;
-};
+export const workspaceMode =
+  import.meta.env.VITE_DOCUMENTS_MODE ?? "demo";
+
+export const isLiveWorkspace =
+  workspaceMode === "live";
+
+
+export type WorkspaceExtraction =
+  Omit<
+    ExtractionResult,
+    "method" | "outcome"
+  > & {
+    method: ExtractionMethod | null;
+    outcome: ExtractionOutcome | null;
+  };
+
+
+export type LocalDocument =
+  Omit<DocumentRecord, "extraction"> & {
+    extraction: WorkspaceExtraction | null;
+    page_count: number | null;
+    is_fixture: boolean;
+  };
 
 
 export interface WorkspaceList {
@@ -43,11 +65,12 @@ export interface ValidationIssue {
   severity: "ERROR" | "WARNING";
 
   field_key: string;
+  line_no?: number | null;
   message: string;
 
   acknowledged: boolean;
-
   note: string | null;
+
   acknowledged_by: string | null;
   acknowledged_at: string | null;
 }
@@ -68,7 +91,6 @@ export interface DuplicateFlag {
     | "DISMISSED";
 
   note: string | null;
-
   resolved_by: string | null;
   resolved_at: string | null;
 }
@@ -108,32 +130,53 @@ export interface ExportFilters {
 }
 
 
-export const STATUS_OPTIONS: DocumentStatus[] = [
-  "UPLOADED",
-  "PROCESSING",
-  "PROCESSED",
-  "REVIEW_REQUIRED",
-  "PENDING_REVIEW",
-  "REVIEWED",
-  "APPROVED",
-  "DUPLICATE",
-  "FAILED",
-];
+export const STATUS_OPTIONS: DocumentStatus[] =
+  isLiveWorkspace
+    ? [
+        "UPLOADED",
+        "PROCESSING",
+        "PENDING_REVIEW",
+        "REVIEWED",
+        "APPROVED",
+        "DUPLICATE",
+        "FAILED",
+      ]
+    : [
+        "UPLOADED",
+        "PROCESSING",
+        "PROCESSED",
+        "REVIEW_REQUIRED",
+        "PENDING_REVIEW",
+        "REVIEWED",
+        "APPROVED",
+        "DUPLICATE",
+        "FAILED",
+      ];
 
 
 export function statusLabel(
-  status: string
+  status: string,
 ): string {
+
+  if (
+    status === "FAILED"
+    && isLiveWorkspace
+  ) {
+    return "Extraction failed";
+  }
 
   return status
     .replaceAll("_", " ")
     .toLowerCase()
-    .replace(/^./, value => value.toUpperCase());
+    .replace(
+      /^./,
+      value => value.toUpperCase(),
+    );
 }
 
 
 export function sizeLabel(
-  size: number
+  size: number,
 ): string {
 
   if (size < 1024) {
@@ -149,7 +192,7 @@ export function sizeLabel(
 
 
 export function dateLabel(
-  value: string
+  value: string,
 ): string {
 
   const date = new Date(value);
@@ -161,8 +204,15 @@ export function dateLabel(
 
 
 export function errorMessage(
-  error: unknown
+  error: unknown,
 ): string {
+
+  if (
+    error instanceof Error
+    && error.name === "AbortError"
+  ) {
+    return "The request timed out or was cancelled.";
+  }
 
   return error instanceof Error
     ? error.message
@@ -182,26 +232,34 @@ async function requestBlob(
   const token = getAccessToken();
 
   if (!token) {
-    throw new Error("Please sign in again.");
+    throw new Error(
+      "Please sign in again.",
+    );
   }
 
-  const controller = new AbortController();
+  const controller =
+    new AbortController();
 
-  const abort = () => controller.abort();
+  const abort = () =>
+    controller.abort();
 
   if (options.signal?.aborted) {
+
     controller.abort();
+
   } else {
+
     options.signal?.addEventListener(
       "abort",
       abort,
       { once: true },
     );
+
   }
 
   const timeout = setTimeout(
     abort,
-    30000,
+    60000,
   );
 
   try {
@@ -216,6 +274,7 @@ async function requestBlob(
         "Content-Type",
         "application/json",
       );
+
     }
 
     const response = await fetch(
@@ -223,10 +282,12 @@ async function requestBlob(
       {
         method: options.method ?? "GET",
         headers,
+
         body:
           options.body === undefined
             ? undefined
             : JSON.stringify(options.body),
+
         signal: controller.signal,
         cache: "no-store",
       },
@@ -247,6 +308,7 @@ async function requestBlob(
         )
         || `Request failed (${response.status}).`,
       );
+
     }
 
     return await response.blob();
@@ -259,6 +321,7 @@ async function requestBlob(
       "abort",
       abort,
     );
+
   }
 }
 
@@ -270,7 +333,8 @@ export function downloadBlob(
 
   const url = URL.createObjectURL(blob);
 
-  const link = document.createElement("a");
+  const link =
+    document.createElement("a");
 
   link.href = url;
   link.download = filename;
@@ -285,6 +349,10 @@ export function downloadBlob(
     1000,
   );
 }
+
+
+const documentPath = (id: string) =>
+  `/documents/${encodeURIComponent(id)}`;
 
 
 export const workspaceApi = {
@@ -342,7 +410,7 @@ export const workspaceApi = {
   ): Promise<LocalDocument> {
 
     return apiRequest<LocalDocument>(
-      `/documents/${encodeURIComponent(id)}`,
+      documentPath(id),
       {
         requiresAuth: true,
         signal,
@@ -358,7 +426,7 @@ export const workspaceApi = {
   ): Promise<Blob> {
 
     return requestBlob(
-      `/documents/${encodeURIComponent(id)}/preview/${page}`,
+      `${documentPath(id)}/preview/${page}`,
       { signal },
     );
   },
@@ -369,7 +437,7 @@ export const workspaceApi = {
   ): Promise<Blob> {
 
     return requestBlob(
-      `/documents/${encodeURIComponent(id)}/file`,
+      `${documentPath(id)}/file`,
     );
   },
 
@@ -380,10 +448,25 @@ export const workspaceApi = {
   ): Promise<DocumentChecks> {
 
     return apiRequest<DocumentChecks>(
-      `/documents/${encodeURIComponent(id)}/checks`,
+      `${documentPath(id)}/checks`,
       {
         requiresAuth: true,
         signal,
+      },
+    );
+  },
+
+
+  refreshChecks(
+    id: string,
+  ): Promise<DocumentChecks> {
+
+    return apiRequest<DocumentChecks>(
+      `${documentPath(id)}/checks/refresh`,
+      {
+        method: "POST",
+        requiresAuth: true,
+        timeoutMs: 60000,
       },
     );
   },
@@ -407,7 +490,9 @@ export const workspaceApi = {
 
   resolve(
     id: string,
-    resolution: "CONFIRMED" | "DISMISSED",
+    resolution:
+      | "CONFIRMED"
+      | "DISMISSED",
     note: string,
   ): Promise<DuplicateFlag> {
 

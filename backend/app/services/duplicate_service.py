@@ -1,7 +1,7 @@
+from unicodedata import normalize as unicode_normalize
 from uuid import NAMESPACE_URL, uuid5
 
 from app.schemas.workspace import DuplicateFlag
-
 from app.services.validation_service import (
     get_extracted_data,
 )
@@ -9,9 +9,23 @@ from app.services.validation_service import (
 
 def normalize(value) -> str:
 
+    text = unicode_normalize(
+        "NFKC",
+        str(value or ""),
+    )
+
     return " ".join(
-        str(value or "").split()
+        text.split()
     ).casefold()
+
+
+def normalize_number(value) -> str:
+
+    return "".join(
+        character
+        for character in normalize(value)
+        if character.isalnum()
+    )
 
 
 def document_number(document) -> str:
@@ -25,15 +39,49 @@ def document_number(document) -> str:
     )
 
 
+def match_basis(
+    supplier_a,
+    number_a,
+    hash_a,
+    supplier_b,
+    number_b,
+    hash_b,
+) -> list[str]:
+
+    supplier_a = normalize(supplier_a)
+    supplier_b = normalize(supplier_b)
+
+    number_a = normalize_number(number_a)
+    number_b = normalize_number(number_b)
+
+    basis = []
+
+    if (
+        supplier_a
+        and number_a
+        and supplier_a == supplier_b
+        and number_a == number_b
+    ):
+        basis.append(
+            "SUPPLIER_AND_NUMBER"
+        )
+
+    if hash_a and hash_b and hash_a == hash_b:
+        basis.append(
+            "SAME_FILE_HASH"
+        )
+
+    return basis
+
+
 def detect_duplicates(
     entries,
 ) -> list[DuplicateFlag]:
 
-    result: list[DuplicateFlag] = []
+    result = []
 
-    # Python sorting is stable.
-    # Preserve insertion order when timestamps are equal.
-    # Do not use random UUIDs to determine upload order.
+    # Stable sorting preserves insertion order
+    # when two upload timestamps are identical.
 
     ordered = sorted(
         entries,
@@ -49,18 +97,6 @@ def detect_duplicates(
 
         current_data = get_extracted_data(current)
 
-        current_supplier = normalize(
-            getattr(
-                current_data,
-                "supplier_name",
-                None,
-            )
-        )
-
-        current_number = normalize(
-            document_number(current)
-        )
-
         for older in ordered[:index]:
 
             matched = older.document
@@ -73,36 +109,14 @@ def detect_duplicates(
 
             matched_data = get_extracted_data(matched)
 
-            matched_supplier = normalize(
-                getattr(
-                    matched_data,
-                    "supplier_name",
-                    None,
-                )
+            basis = match_basis(
+                getattr(current_data, "supplier_name", None),
+                document_number(current),
+                newer.digest,
+                getattr(matched_data, "supplier_name", None),
+                document_number(matched),
+                older.digest,
             )
-
-            matched_number = normalize(
-                document_number(matched)
-            )
-
-            basis: list[str] = []
-
-            if (
-                current_supplier
-                and current_number
-                and current_supplier == matched_supplier
-                and current_number == matched_number
-            ):
-
-                basis.append(
-                    "SUPPLIER_AND_NUMBER"
-                )
-
-            if newer.digest == older.digest:
-
-                basis.append(
-                    "SAME_FILE_HASH"
-                )
 
             if not basis:
                 continue
@@ -111,8 +125,8 @@ def detect_duplicates(
                 f"{current.document_id}:"
                 f"{matched.document_id}:"
                 f"{basis}:"
-                f"{current_supplier}:"
-                f"{current_number}"
+                f"{normalize(getattr(current_data, 'supplier_name', None))}:"
+                f"{normalize_number(document_number(current))}"
             )
 
             result.append(
