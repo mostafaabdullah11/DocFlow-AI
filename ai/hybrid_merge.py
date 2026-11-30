@@ -16,32 +16,48 @@ Decision rules (see docs/ai/extraction-contract.md):
                                      4. otherwise the rules value is kept and
                                         FIELD_CONFLICT requires review.
  E. both missing                  -> MISSING
+ F. the rules found several different values for one field (ai.rules_extractor
+    UNRESOLVED): a grounded Gemini value equal to one of them settles it;
+    otherwise every candidate stays open for the arithmetic check and, if
+    nothing settles it, FIELD_CONFLICT requires review.
 
-Confidence numbers are HEURISTIC ranking scores, not calibrated probabilities.
+Confidence numbers are HEURISTIC ranking scores, not calibrated probabilities
+(see ai.confidence for the policy).
 """
 from __future__ import annotations
 
+import itertools
 import re
 from dataclasses import dataclass, field
-from datetime import date as _date
 from decimal import Decimal, InvalidOperation
 from typing import Callable, Iterable
 
 from ai.arithmetic import amount_mismatches, row_is_consistent
+from ai.confidence import (  # re-exported: the merge's score vocabulary
+    CONF_AGREE,
+    CONF_CONFLICT,
+    CONF_GEMINI_ONLY,
+    CONF_RESOLVED,
+    CONF_RULES_ALONE,
+    CONF_RULES_UNCONFIRMED,
+    rule_item_scores,
+)
 from ai.line_items_extractor import clean_description
 from ai.llm_extractor import LLMItem
-from ai.rules_extractor import canonical_date, canonical_money
+from ai.rules_extractor import LABEL, canonical_date, canonical_money
 from ai.schemas import DocumentType, FieldSource, Header, LineItem
+
+__all__ = [
+    "CONF_AGREE", "CONF_CONFLICT", "CONF_GEMINI_ONLY", "CONF_RESOLVED",
+    "CONF_RULES_ALONE", "CONF_RULES_UNCONFIRMED", "MONEY_FIELDS",
+    "HeaderMerge", "ItemsMerge", "MergedItem", "merge_header", "merge_items",
+    "resolve_by_ocr_confidence", "resolve_financial_conflicts",
+]
 
 MONEY_FIELDS = frozenset({"subtotal", "tax_amount", "discount_amount", "total_amount"})
 
-# Heuristic confidence scores. Ordered by evidence strength, not probabilities.
-CONF_AGREE = 0.90          # two sources read the same value
-CONF_RULES_ALONE = 0.75    # rules only; Gemini did not run or failed
-CONF_RULES_UNCONFIRMED = 0.70   # rules value that Gemini ran but did not return
-CONF_GEMINI_ONLY = 0.65    # Gemini value that rules did not find
-CONF_RESOLVED = 0.60       # sources differed; a validation settled it
-CONF_CONFLICT = 0.40       # sources differ and nothing settled it
+RULES = "RULES"
+GEMINI = "GEMINI"
 
 
 # ----------------------------------------------------------------------
@@ -201,8 +217,12 @@ class HeaderMerge:
     scores: dict[str, float] = field(default_factory=dict)
     sources: dict[str, FieldSource] = field(default_factory=dict)
     warnings: list[str] = field(default_factory=list)
-    # Unresolved conflicts, settled later by validation: field -> (rules, gemini).
-    conflicts: dict[str, tuple[str, str]] = field(default_factory=dict)
+    # Unresolved conflicts, settled later by validation: field -> candidate
+    # values, the kept (provisional) value first. For a rules-vs-Gemini
+    # conflict this is (rules value, Gemini value).
+    conflicts: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    # field -> {candidate value: "RULES" | "GEMINI"}
+    conflict_origins: dict[str, dict[str, str]] = field(default_factory=dict)
     gemini_values: dict[str, str] = field(default_factory=dict)
 
 
@@ -213,18 +233,29 @@ def merge_header(
     document_type: DocumentType,
     *,
     gemini_ok: bool,
+    rule_fields: dict | None = None,
+    rule_scores: dict[str, float] | None = None,
 ) -> HeaderMerge:
     """Merge rule candidates with an (untrusted) Gemini header proposal.
 
     `rules` maps field -> (value, evidence); pass {} when rules did not run.
     `proposal` is an LLMHeader/LLMDocument, or None when Gemini did not run.
+    `rule_fields` (ai.rules_extractor.RuleField per field) exposes candidate
+    conflicts inside the rules; `rule_scores` holds the rules evidence score
+    of each field (ai.confidence.rule_field_score). Both are optional for
+    callers that only have (value, evidence) pairs.
     """
 
     merged = HeaderMerge()
+    rule_fields = rule_fields or {}
+    rule_scores = rule_scores or {}
 
     for name in Header.model_fields:
         key = f"header.{name}"
         rule = rules.get(name)
+        decision = rule_fields.get(name)
+        options = decision.options if decision is not None and decision.conflicting else ()
+        rule_score = rule_scores.get(name, CONF_RULES_ALONE)
         gemini = None
 
         candidate = getattr(proposal, name, None) if proposal is not None else None
@@ -242,7 +273,27 @@ def merge_header(
                 gemini = (normalized, candidate.evidence)
                 merged.gemini_values[name] = normalized
 
-        if rule and gemini:
+        if rule and options:
+            # The rules themselves found different values (rule F).
+            if gemini and gemini[0] in options:
+                merged.values[name] = gemini[0]
+                merged.scores[key] = CONF_RESOLVED
+                merged.sources[key] = FieldSource.CONFLICT_RESOLVED_GEMINI
+                merged.warnings.append(
+                    f"FIELD_CONFLICT_RESOLVED:{key}:GEMINI:CANDIDATE_MATCH"
+                )
+            else:
+                extra = (gemini[0],) if gemini and gemini[0] not in options else ()
+                merged.values[name] = rule[0]
+                merged.scores[key] = CONF_CONFLICT
+                merged.sources[key] = FieldSource.CONFLICT_RULES_KEPT
+                merged.warnings.append(f"FIELD_CONFLICT:{key}")
+                merged.conflicts[name] = tuple(options) + extra
+                merged.conflict_origins[name] = {
+                    **{value: RULES for value in options},
+                    **{value: GEMINI for value in extra},
+                }
+        elif rule and gemini:
             if rule[0] == gemini[0]:
                 merged.values[name] = rule[0]
                 merged.scores[key] = CONF_AGREE
@@ -261,16 +312,31 @@ def merge_header(
                 merged.sources[key] = FieldSource.CONFLICT_RULES_KEPT
                 merged.warnings.append(f"FIELD_CONFLICT:{key}")
                 merged.conflicts[name] = (rule[0], gemini[0])
+                merged.conflict_origins[name] = {rule[0]: RULES, gemini[0]: GEMINI}
         elif rule:
             merged.values[name] = rule[0]
-            merged.scores[key] = CONF_RULES_UNCONFIRMED if gemini_ok else CONF_RULES_ALONE
-            merged.sources[key] = FieldSource.RULES_ONLY
+            merged.scores[key] = (
+                min(rule_score, CONF_RULES_UNCONFIRMED) if gemini_ok else rule_score
+            )
+            merged.sources[key] = (
+                FieldSource.CONFLICT_RESOLVED_RULES
+                if decision is not None and decision.resolution == LABEL
+                else FieldSource.RULES_ONLY
+            )
         elif gemini:
             merged.values[name] = gemini[0]
             merged.scores[key] = CONF_GEMINI_ONLY
             merged.sources[key] = FieldSource.GEMINI_ONLY
         else:
             merged.sources[key] = FieldSource.MISSING
+
+        if (
+            decision is not None
+            and decision.resolution == LABEL
+            and merged.values.get(name) == decision.value
+        ):
+            # Candidates differed; the most specific label settled it.
+            merged.warnings.append(f"FIELD_CONFLICT_RESOLVED:{key}:RULES:LABEL_SPECIFICITY")
 
     declared = getattr(proposal, "document_type", None)
 
@@ -312,10 +378,11 @@ def resolve_by_ocr_confidence(
 def resolve_financial_conflicts(
     header: Header,
     items: list[LineItem],
-    conflicts: dict[str, tuple[str, str]],
+    conflicts: dict[str, tuple[str, ...]],
 ) -> dict[str, str]:
     """Settle unresolved money conflicts by amount consistency.
 
+    `conflicts` maps a money field to its competing values (two or more).
     Tries every combination of the competing values and keeps the one with the
     fewest amount mismatches, but only if it is the unique best AND clean.
     Returns {field: chosen_value} for the fields that were settled. If the
@@ -325,6 +392,11 @@ def resolve_financial_conflicts(
     names = sorted(conflicts)
 
     if not names:
+        return {}
+
+    # Combinations grow multiplicatively; a document with this many competing
+    # amounts is left for review rather than searched exhaustively.
+    if sum(len(conflicts[name]) for name in names) > 16:
         return {}
 
     def mismatches(choice: dict[str, str]) -> int:
@@ -346,11 +418,8 @@ def resolve_financial_conflicts(
 
     scored: list[tuple[int, dict[str, str]]] = []
 
-    for mask in range(2 ** len(names)):
-        choice = {
-            name: conflicts[name][(mask >> position) & 1]
-            for position, name in enumerate(names)
-        }
+    for values in itertools.product(*(tuple(dict.fromkeys(conflicts[name])) for name in names)):
+        choice = dict(zip(names, values))
         scored.append((mismatches(choice), choice))
 
     best = min(count for count, _ in scored)
@@ -373,6 +442,41 @@ class MergedItem:
     scores: dict[str, float]   # field -> heuristic score
     position: int
     notes: list[str] = field(default_factory=list)   # warnings; '{i}' = final index
+    rule: object | None = None   # the rules LineItemCandidate this row came from
+
+
+def rules_alone_scores(candidate, *, gemini_ok: bool) -> dict[str, float]:
+    """Evidence score of an unconfirmed rules row (capped when Gemini ran but missed it)."""
+
+    scores = rule_item_scores(candidate)
+
+    if gemini_ok:
+        scores = {name: min(score, CONF_RULES_UNCONFIRMED) for name, score in scores.items()}
+
+    return scores
+
+
+def rules_only_items(candidates) -> ItemsMerge:
+    """Rule rows in document order, scored on their own evidence (no Gemini)."""
+
+    merged = ItemsMerge()
+
+    for index, candidate in enumerate(candidates, start=1):
+        merged.items.append(MergedItem(
+            item=LineItem(
+                line_no=index,
+                description=candidate.description,
+                quantity=candidate.quantity,
+                unit_price=candidate.unit_price,
+                line_total=candidate.line_total,
+            ),
+            source=FieldSource.RULES_ONLY,
+            scores=rules_alone_scores(candidate, gemini_ok=False),
+            position=-1,
+            rule=candidate,
+        ))
+
+    return merged
 
 
 @dataclass
@@ -480,6 +584,7 @@ def merge_items(
 
     merged = ItemsMerge()
     squashed = squash(text)
+    rule_candidates = list(rule_candidates)
 
     rule_rows = [
         _Row(
@@ -537,17 +642,22 @@ def merge_items(
     for order, rule in enumerate(rule_rows):
         slot = match(rule)
         position = _position(squashed, rule.evidence)
+        candidate = rule_candidates[order]
 
         if slot is None:
-            alone = CONF_RULES_UNCONFIRMED if gemini_ok else CONF_RULES_ALONE
-            entries.append((position, order, _build(
-                rule, FieldSource.RULES_ONLY, {n: alone for n in _ITEM_FIELDS}, position,
-            )))
+            built = _build(
+                rule, FieldSource.RULES_ONLY,
+                rules_alone_scores(candidate, gemini_ok=gemini_ok), position,
+            )
+            built.rule = candidate
+            entries.append((position, order, built))
             continue
 
         used.add(slot)
         gemini_index, gemini = gemini_rows[slot]
-        entries.append((position, order, _merge_pair(rule, gemini, position)))
+        paired = _merge_pair(rule, gemini, position)
+        paired.rule = candidate
+        entries.append((position, order, paired))
 
     base = len(rule_rows)
 

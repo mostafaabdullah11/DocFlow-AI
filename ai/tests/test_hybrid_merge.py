@@ -418,8 +418,10 @@ def test_rows_found_only_by_rules_are_kept_and_marked_unconfirmed():
 
 
 def test_a_grounded_row_found_only_by_gemini_is_added_in_document_order():
-    # The middle row is in a layout the rules cannot parse (qty/price/total
-    # are not three plain columns), so only Gemini can supply it.
+    # The middle row is not three plain columns. The rules keep it as an
+    # INCOMPLETE row (line total only, AI-01 M2-3: rows are never dropped
+    # silently); Gemini supplies the complete row, and quantity x price =
+    # total settles the difference in Gemini's favour.
     text = (
         "Description Qty Unit Price Total\n"
         "Laptop 2 1500.00 3000.00\n"
@@ -436,7 +438,9 @@ def test_a_grounded_row_found_only_by_gemini_is_added_in_document_order():
     assert [m.item.description for m in result.items] == [
         "Laptop", "Wireless Mouse", "Keyboard",
     ]
-    assert result.items[1].source == FieldSource.GEMINI_ONLY
+    assert result.items[1].source == FieldSource.CONFLICT_RESOLVED_GEMINI
+    assert (result.items[1].item.quantity, result.items[1].item.unit_price) == ("3", "100.00")
+    assert "FIELD_CONFLICT_RESOLVED:items.1:GEMINI:ARITHMETIC" in result.warnings
     assert [m.item.line_no for m in result.items] == [1, 2, 3]
 
 
@@ -559,10 +563,16 @@ def test_unresolvable_row_conflict_keeps_rules_and_warns_with_the_final_index():
 
 
 def test_without_gemini_rows_all_rows_are_rules_only():
+    """Rules-alone rows are scored on their own evidence (AI-01 M2-10), not a
+    flat 0.75: a row whose quantity x price = total is strongly supported."""
+
+    from ai.confidence import ITEM_DESCRIPTION, ITEM_NUMBERS_CONSISTENT
+
     result = merged_rows(INVOICE_TEXT, None, gemini_ok=False)
 
     assert [m.source for m in result.items] == [FieldSource.RULES_ONLY] * 2
-    assert result.items[0].scores["line_total"] == CONF_RULES_ALONE
+    assert result.items[0].scores["line_total"] == ITEM_NUMBERS_CONSISTENT
+    assert result.items[0].scores["description"] == ITEM_DESCRIPTION
 
 
 def test_gemini_only_rows_when_rules_found_nothing():

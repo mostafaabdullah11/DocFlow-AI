@@ -1,0 +1,129 @@
+{
+  "document_type": "PO",
+  "header": {
+    "number": "PO-PNG-006",
+    "supplier_name": "Summit Industrial Parts",
+    "date": "2026-11-06",
+    "currency": "AED",
+    "subtotal": "2650.00",
+    "tax_amount": "132.50",
+    "discount_amount": null,
+    "total_amount": "2782.50"
+  },
+  "items": [
+    {
+      "line_no": 1,
+      "description": "Hydraulic Hose 2m",
+      "quantity": "10",
+      "unit_price": "85.00",
+      "line_total": "850.00"
+    },
+    {
+      "line_no": 2,
+      "description": "Pressure Gauge",
+      "quantity": "6",
+      "unit_price": "120.00",
+      "line_total": "720.00"
+    },
+    {
+      "line_no": 3,
+      "description": "Seal Kit",
+      "quantity": "12",
+      "unit_price": "40.00",
+      "line_total": "480.00"
+    },
+    {
+      "line_no": 4,
+      "description": "Ball Valve",
+      "quantity": "8",
+      "unit_price": "75.00",
+      "line_total": "600.00"
+    }
+  ],
+  "field_confidence": {
+    "header.number": 0.8,
+    "header.supplier_name": 0.8,
+    "header.date": 0.8,
+    "header.currency": 0.8,
+    "header.subtotal": 0.85,
+    "header.tax_amount": 0.85,
+    "header.total_amount": 0.85,
+    "items.0.description": 0.8,
+    "items.0.quantity": 0.85,
+    "items.0.unit_price": 0.85,
+    "items.0.line_total": 0.85,
+    "items.1.description": 0.8,
+    "items.1.quantity": 0.85,
+    "items.1.unit_price": 0.85,
+    "items.1.line_total": 0.85,
+    "items.2.description": 0.8,
+    "items.2.quantity": 0.85,
+    "items.2.unit_price": 0.85,
+    "items.2.line_total": 0.85,
+    "items.3.description": 0.8,
+    "items.3.quantity": 0.85,
+    "items.3.unit_price": 0.85,
+    "items.3.line_total": 0.85
+  },
+  "ocr_text": "PURCHASE ORDER\nPO Number: PO-PNG-006\nSupplier: Summit Industrial Parts\nOrder Date: 06/11/2026\nDelivery Date: 20/11/2026\nCurrency: AED\nDescription Quantity Unit Price Line Total\nHydraulic Hose 2m 10 85.00 850.00\nPressure Gauge 6 120.00 720.00\nSeal Kit 12 40.00 480.00\nBall Valve 8 75.00 600.00\nSubtotal: 2650.00\nVAT: 132.50\nGrand Total: 2782.50",
+  "outcome": "SUCCESS",
+  "warnings": [],
+  "extraction": {
+    "mode": "RULES_ONLY",
+    "execution": "RULES_ONLY",
+    "rules": {
+      "executed": true,
+      "ok": true,
+      "error": null,
+      "attempts": 0,
+      "latency_ms": 0,
+      "header_fields": 7,
+      "items": 4,
+      "cached": false,
+      "model": null,
+      "input_tokens": null,
+      "output_tokens": null,
+      "thought_tokens": null
+    },
+    "gemini": {
+      "executed": false,
+      "ok": false,
+      "error": null,
+      "attempts": 0,
+      "latency_ms": null,
+      "header_fields": 0,
+      "items": 0,
+      "cached": false,
+      "model": null,
+      "input_tokens": null,
+      "output_tokens": null,
+      "thought_tokens": null
+    },
+    "field_sources": {
+      "header.number": "RULES_ONLY",
+      "header.supplier_name": "RULES_ONLY",
+      "header.date": "RULES_ONLY",
+      "header.currency": "RULES_ONLY",
+      "header.subtotal": "RULES_ONLY",
+      "header.tax_amount": "RULES_ONLY",
+      "header.discount_amount": "MISSING",
+      "header.total_amount": "RULES_ONLY",
+      "items.0": "RULES_ONLY",
+      "items.1": "RULES_ONLY",
+      "items.2": "RULES_ONLY",
+      "items.3": "RULES_ONLY"
+    },
+    "review_required": false,
+    "review_reasons": [],
+    "document": {
+      "format": "PNG",
+      "pages": 1,
+      "embedded_text_pages": 0,
+      "ocr_pages": 1,
+      "empty_pages": 0,
+      "failed_pages": [],
+      "text_source": "OCR",
+      "error": null
+    }
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "document_type": "INVOICE",
+  "header": {
+    "number": "INV-COLS-010",
+    "supplier_name": "Future Labs",
+    "date": "2026-10-21",
+    "currency": "USD",
+    "subtotal": "330.00",
+    "tax_amount": "33.00",
+    "discount_amount": null,
+    "total_amount": "363.00"
+  },
+  "items": [
+    {
+      "line_no": 1,
+      "description": "Optical Sensor",
+      "quantity": "3",
+      "unit_price": "80.00",
+      "line_total": "240.00"
+    },
+    {
+      "line_no": 2,
+      "description": "Power Module",
+      "quantity": "2",
+      "unit_price": "45.00",
+      "line_total": "90.00"
+    }
+  ],
+  "field_confidence": {
+    "header.number": 0.85,
+    "header.supplier_name": 0.85,
+    "header.date": 0.85,
+    "header.currency": 0.85,
+    "header.subtotal": 0.9,
+    "header.tax_amount": 0.9,
+    "header.total_amount": 0.9,
+    "items.0.description": 0.8,
+    "items.0.quantity": 0.85,
+    "items.0.unit_price": 0.85,
+    "items.0.line_total": 0.85,
+    "items.1.description": 0.8,
+    "items.1.quantity": 0.85,
+    "items.1.unit_price": 0.85,
+    "items.1.line_total": 0.85
+  },
+  "ocr_text": "INVOICE\n\n\nInvoice #: INV-COLS-010\nSupplier: Future Labs\nInvoice Date: 21/10/2026\nCurrency: USD\n\nDescription                                  Qty          Unit Price          Amount\nOptical Sensor                                  3              80.00              240.00\nPower Module                                  2              45.00                90.00\n\n\n                                                         Subtotal: 330.00\n                                             Tax Amount: 33.00\n                                                Balance Due: 363.00",
+  "outcome": "SUCCESS",
+  "warnings": [],
+  "extraction": {
+    "mode": "RULES_ONLY",
+    "execution": "RULES_ONLY",
+    "rules": {
+      "executed": true,
+      "ok": true,
+      "error": null,
+      "attempts": 0,
+      "latency_ms": 0,
+      "header_fields": 7,
+      "items": 2,
+      "cached": false,
+      "model": null,
+      "input_tokens": null,
+      "output_tokens": null,
+      "thought_tokens": null
+    },
+    "gemini": {
+      "executed": false,
+      "ok": false,
+      "error": null,
+      "attempts": 0,
+      "latency_ms": null,
+      "header_fields": 0,
+      "items": 0,
+      "cached": false,
+      "model": null,
+      "input_tokens": null,
+      "output_tokens": null,
+      "thought_tokens": null
+    },
+    "field_sources": {
+      "header.number": "RULES_ONLY",
+      "header.supplier_name": "RULES_ONLY",
+      "header.date": "RULES_ONLY",
+      "header.currency": "RULES_ONLY",
+      "header.subtotal": "RULES_ONLY",
+      "header.tax_amount": "RULES_ONLY",
+      "header.discount_amount": "MISSING",
+      "header.total_amount": "RULES_ONLY",
+      "items.0": "RULES_ONLY",
+      "items.1": "RULES_ONLY"
+    },
+    "review_required": false,
+    "review_reasons": [],
+    "document": {
+      "format": "PDF",
+      "pages": 1,
+      "embedded_text_pages": 1,
+      "ocr_pages": 0,
+      "empty_pages": 0,
+      "failed_pages": [],
+      "text_source": "PDF_TEXT",
+      "error": null
+    }
+  }
+}

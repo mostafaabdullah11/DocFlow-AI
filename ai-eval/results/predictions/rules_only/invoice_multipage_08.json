@@ -1,0 +1,129 @@
+{
+  "document_type": "INVOICE",
+  "header": {
+    "number": "INV-MP-008",
+    "supplier_name": "Metro Supplies",
+    "date": "2026-10-19",
+    "currency": "USD",
+    "subtotal": "320.00",
+    "tax_amount": "32.00",
+    "discount_amount": null,
+    "total_amount": "352.00"
+  },
+  "items": [
+    {
+      "line_no": 1,
+      "description": "Keyboard",
+      "quantity": "2",
+      "unit_price": "35.00",
+      "line_total": "70.00"
+    },
+    {
+      "line_no": 2,
+      "description": "Mouse",
+      "quantity": "5",
+      "unit_price": "12.00",
+      "line_total": "60.00"
+    },
+    {
+      "line_no": 3,
+      "description": "Dock Station",
+      "quantity": "1",
+      "unit_price": "110.00",
+      "line_total": "110.00"
+    },
+    {
+      "line_no": 4,
+      "description": "Webcam",
+      "quantity": "2",
+      "unit_price": "40.00",
+      "line_total": "80.00"
+    }
+  ],
+  "field_confidence": {
+    "header.number": 0.85,
+    "header.supplier_name": 0.85,
+    "header.date": 0.85,
+    "header.currency": 0.85,
+    "header.subtotal": 0.9,
+    "header.tax_amount": 0.9,
+    "header.total_amount": 0.9,
+    "items.0.description": 0.8,
+    "items.0.quantity": 0.85,
+    "items.0.unit_price": 0.85,
+    "items.0.line_total": 0.85,
+    "items.1.description": 0.8,
+    "items.1.quantity": 0.85,
+    "items.1.unit_price": 0.85,
+    "items.1.line_total": 0.85,
+    "items.2.description": 0.8,
+    "items.2.quantity": 0.85,
+    "items.2.unit_price": 0.85,
+    "items.2.line_total": 0.85,
+    "items.3.description": 0.8,
+    "items.3.quantity": 0.85,
+    "items.3.unit_price": 0.85,
+    "items.3.line_total": 0.85
+  },
+  "ocr_text": "INVOICE\n\n\nInvoice No: INV-MP-008\nSupplier: Metro Supplies\nInvoice Date: 19/10/2026\nCurrency: USD\n\n\nDescription                      Qty    Unit Price    Line Total\nKeyboard                           2         35.00         70.00\nMouse                              5         12.00         60.00\n\n\n\n\n\nPage 1 of 2\n\nINVOICE (continued)\n\n\nInvoice No: INV-MP-008 (continued)\nSupplier: Metro Supplies\n\n\nDescription                      Qty    Unit Price    Line Total\nDock Station                       1        110.00        110.00\nWebcam                             2         40.00         80.00\n\n                                                         Subtotal: 320.00\n                                                   Tax: 32.00\n                                                        Total Amount: 352.00\n\n\n\n\n\nPage 2 of 2",
+  "outcome": "SUCCESS",
+  "warnings": [],
+  "extraction": {
+    "mode": "RULES_ONLY",
+    "execution": "RULES_ONLY",
+    "rules": {
+      "executed": true,
+      "ok": true,
+      "error": null,
+      "attempts": 0,
+      "latency_ms": 0,
+      "header_fields": 7,
+      "items": 4,
+      "cached": false,
+      "model": null,
+      "input_tokens": null,
+      "output_tokens": null,
+      "thought_tokens": null
+    },
+    "gemini": {
+      "executed": false,
+      "ok": false,
+      "error": null,
+      "attempts": 0,
+      "latency_ms": null,
+      "header_fields": 0,
+      "items": 0,
+      "cached": false,
+      "model": null,
+      "input_tokens": null,
+      "output_tokens": null,
+      "thought_tokens": null
+    },
+    "field_sources": {
+      "header.number": "RULES_ONLY",
+      "header.supplier_name": "RULES_ONLY",
+      "header.date": "RULES_ONLY",
+      "header.currency": "RULES_ONLY",
+      "header.subtotal": "RULES_ONLY",
+      "header.tax_amount": "RULES_ONLY",
+      "header.discount_amount": "MISSING",
+      "header.total_amount": "RULES_ONLY",
+      "items.0": "RULES_ONLY",
+      "items.1": "RULES_ONLY",
+      "items.2": "RULES_ONLY",
+      "items.3": "RULES_ONLY"
+    },
+    "review_required": false,
+    "review_reasons": [],
+    "document": {
+      "format": "PDF",
+      "pages": 2,
+      "embedded_text_pages": 2,
+      "ocr_pages": 0,
+      "empty_pages": 0,
+      "failed_pages": [],
+      "text_source": "PDF_TEXT",
+      "error": null
+    }
+  }
+}

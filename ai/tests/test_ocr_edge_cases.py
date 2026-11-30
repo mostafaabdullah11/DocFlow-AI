@@ -173,12 +173,28 @@ def test_preprocessing_returns_a_black_and_white_image():
     assert set(np.unique(np.asarray(processed))) <= {0, 255}
 
 
-def test_preprocessing_upscales_small_images_only():
-    small = preprocess_image(Image.new("RGB", (400, 300), "white"))
-    large = preprocess_image(Image.new("RGB", (1500, 900), "white"))
+def test_legacy_preprocessing_upscales_small_images_only():
+    from ai.preprocessing import VARIANTS
+
+    legacy = VARIANTS["legacy"]
+    small = preprocess_image(Image.new("RGB", (400, 300), "white"), legacy)
+    large = preprocess_image(Image.new("RGB", (1500, 900), "white"), legacy)
 
     assert small.size == (800, 600)
     assert large.size == (1500, 900)
+
+
+def test_default_preprocessing_brings_pages_to_about_300_dpi():
+    """The measured default (AI-01 M2-8) enlarges a page to ~2400 px width,
+    at most 3x, and leaves pages that are already that large alone."""
+
+    a4_200dpi = preprocess_image(Image.new("RGB", (1654, 2339), "white"))
+    tiny = preprocess_image(Image.new("RGB", (400, 300), "white"))
+    large = preprocess_image(Image.new("RGB", (2480, 3508), "white"))
+
+    assert a4_200dpi.width == 2400
+    assert tiny.size == (1200, 900)
+    assert large.size == (2480, 3508)
 
 
 def test_preprocessing_rejects_empty_images():
@@ -191,7 +207,9 @@ def test_preprocessing_accepts_skewed_noisy_input():
 
     processed = preprocess_image(page)
 
-    assert processed.size == page.size
+    # Same page proportions (possibly enlarged), still black-and-white.
+    assert abs(processed.width / processed.height - page.width / page.height) < 0.01
+    assert processed.width >= page.width
     assert np.asarray(processed).min() == 0
 
 

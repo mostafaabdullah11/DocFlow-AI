@@ -1,0 +1,171 @@
+name: Database CI
+
+on:
+  pull_request:
+    branches:
+      - development
+      - main
+  push:
+    branches:
+      - feature/devops-final-integration
+      - development
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  database-ci:
+    name: PostgreSQL Migrations
+    runs-on: ubuntu-latest
+
+    env:
+      POSTGRES_DB: docflow_migration_test
+      POSTGRES_USER: docflow_test_user
+      POSTGRES_PASSWORD: ci_test_password_only
+      JWT_SECRET: ci-test-secret-not-for-production
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate Docker Compose
+        run: docker compose config --quiet
+
+      - name: Start PostgreSQL
+        run: docker compose up -d db
+
+      - name: Wait for PostgreSQL
+        run: |
+          for i in $(seq 1 30); do
+            if docker compose exec -T db \
+              pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker compose logs db
+          exit 1
+
+      - name: Ensure isolated test database exists
+        run: |
+          if ! docker compose exec -T db \
+            psql -U "$POSTGRES_USER" -d postgres -Atqc \
+            "SELECT 1 FROM pg_database WHERE datname = 'docflow_migration_test'" | grep -qx '1'; then
+            docker compose exec -T db \
+              createdb -U "$POSTGRES_USER" docflow_migration_test
+          fi
+
+      - name: Require migration files
+        run: |
+          if ! find database/migrations -maxdepth 1 -type f -name '*.sql' | grep -q .; then
+            echo '::error::No SQL migrations found; failing instead of silently skipping.'
+            exit 1
+          fi
+
+      - name: Apply migrations
+        run: make db-up
+
+      - name: Verify all migrations applied
+        run: |
+          make db-status
+          expected=$(find database/migrations -maxdepth 1 -type f -name '*.sql' | wc -l)
+          applied=$(docker compose exec -T db \
+            psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atqc \
+            'SELECT count(*) FROM schema_migrations;' | tr -d '\r')
+          echo "SQL files: $expected; applied migrations: $applied"
+          test "$applied" -eq "$expected"
+
+      - name: Verify document timestamp migration
+        run: |
+          docker compose exec -T db \
+            psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -c \
+            "SELECT created_at, updated_at FROM documents LIMIT 0;"
+          docker compose exec -T db \
+            psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atqc \
+            "SELECT 1 FROM pg_indexes WHERE tablename = 'documents' AND indexname = 'ix_documents_company_created';" | grep -qx '1'
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install database test dependencies
+        run: python -m pip install -r requirements-dev.txt
+
+      - name: Run PostgreSQL integration tests
+        env:
+          DOCFLOW_TEST_DATABASE_URL: postgresql://docflow_test_user:ci_test_password_only@127.0.0.1:5432/docflow_migration_test?sslmode=disable
+        run: |
+          set -o pipefail
+          python -m pytest -q database/tests -rs | tee /tmp/db-tests.txt
+
+          if grep -Eq '[0-9]+ skipped' /tmp/db-tests.txt; then
+            echo "::error::Database tests were skipped."
+            exit 1
+          fi
+
+      - name: Load and validate demo seed data
+        run: |
+          docker compose exec -T db \
+            psql -v ON_ERROR_STOP=1 \
+            -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
+            < database/seeds/scenarios.sql
+
+          result=$(docker compose exec -T db \
+            psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atqc "
+              SELECT CASE WHEN
+                EXISTS (
+                  SELECT 1 FROM documents
+                  WHERE id = '70f8eadd-7e16-5083-8ed3-ad005993f62f'
+                    AND status = 'PENDING_REVIEW'
+                )
+                AND EXISTS (
+                  SELECT 1 FROM duplicate_flags
+                  WHERE document_id = '70f8eadd-7e16-5083-8ed3-ad005993f62f'
+                    AND resolution = 'UNRESOLVED'
+                )
+                AND (
+                  SELECT COUNT(*) FROM invoices
+                  WHERE field_confidence ? 'header.total_amount'
+                ) = 2
+                AND (
+                  SELECT COUNT(*) FROM purchase_orders
+                  WHERE field_confidence ? 'header.total_amount'
+                ) = 1
+                AND NOT EXISTS (
+                  SELECT 1 FROM invoices
+                  WHERE field_confidence ? 'total_amount'
+                )
+                AND NOT EXISTS (
+                  SELECT 1 FROM purchase_orders
+                  WHERE field_confidence ? 'total_amount'
+                )
+              THEN 'ok' ELSE 'bad' END;
+            ")
+
+          test "$(echo "$result" | tr -d '\r\n')" = "ok"
+
+      - name: Install pinned dbmate CLI
+        run: |
+          curl -fsSL \
+            -o /tmp/dbmate \
+            https://github.com/amacneil/dbmate/releases/download/v2.37.0/dbmate-linux-amd64
+
+          sudo install -m 0755 /tmp/dbmate /usr/local/bin/dbmate
+          dbmate --version
+
+      - name: Run full isolated database rebuild
+        env:
+          DOCFLOW_TEST_DATABASE_URL: postgresql://docflow_test_user:ci_test_password_only@127.0.0.1:5432/docflow_migration_test?sslmode=disable
+          DOCFLOW_REBUILD_DATABASE_URL: postgresql://docflow_test_user:ci_test_password_only@127.0.0.1:5432/docflow_ci_rebuild_test?sslmode=disable
+        run: |
+          python database/scripts/verify_rebuild.py --allow-drop
+
+      - name: Show PostgreSQL logs on failure
+        if: failure()
+        run: docker compose logs db
+
+      - name: Stop containers
+        if: always()
+        run: docker compose down
