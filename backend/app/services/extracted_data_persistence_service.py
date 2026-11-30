@@ -39,6 +39,121 @@ class PersistenceSummary:
     line_items_saved: int
 
 
+def normalize_number(value: str | None) -> str | None:
+    """Normalize invoice and PO identifiers for matching."""
+    if not value or not value.strip():
+        return None
+
+    return "".join(
+        char for char in value.upper() if char.isalnum()
+    ) or None
+
+
+def normalize_supplier(value: str | None) -> str | None:
+    """Normalize supplier names while preserving word boundaries."""
+    if not value or not value.strip():
+        return None
+
+    return " ".join(value.upper().split())
+
+
+def _validate_decimal(
+    value,
+    field_name: str,
+    precision: int,
+    scale: int,
+) -> None:
+    """Check exact fit for a nonnegative PostgreSQL NUMERIC column.
+
+    Reject values that PostgreSQL would round or that exceed the
+    column's precision. None remains valid for nullable columns.
+    """
+    if value is None:
+        return
+
+    if not value.is_finite() or value < 0:
+        raise ExtractionPersistenceError(
+            f"{field_name} must be a finite, nonnegative decimal."
+        )
+
+    maximum_exclusive = 10 ** (precision - scale)
+    if value >= maximum_exclusive:
+        raise ExtractionPersistenceError(
+            f"{field_name} exceeds NUMERIC({precision},{scale})."
+        )
+
+    shifted = value.scaleb(scale)
+    if shifted != shifted.to_integral_value():
+        raise ExtractionPersistenceError(
+            f"{field_name} exceeds {scale} decimal places."
+        )
+
+
+def _validate_extracted_amounts(extraction: ExtractionResult) -> None:
+    """Validate extracted numeric fields before starting a transaction."""
+    if extraction.document_type == DocumentType.INVOICE:
+        data = extraction.invoice
+        assert data is not None
+
+        for field in (
+            "subtotal",
+            "tax_amount",
+            "discount_amount",
+            "total_amount",
+        ):
+            _validate_decimal(
+                getattr(data, field),
+                field,
+                14,
+                2,
+            )
+    else:
+        data = extraction.purchase_order
+        assert data is not None
+
+        _validate_decimal(
+            data.total_amount,
+            "total_amount",
+            14,
+            2,
+        )
+
+    if data.currency is not None:
+        code = data.currency.upper()
+
+        if len(code) != 3 or not all(
+            "A" <= character <= "Z"
+            for character in code
+        ):
+            raise ExtractionPersistenceError(
+                "currency must be a three-letter ASCII code."
+            )
+
+    for index, item in enumerate(data.line_items, start=1):
+        prefix = f"line_items[{index}]"
+
+        _validate_decimal(
+            item.quantity,
+            f"{prefix}.quantity",
+            18,
+            3,
+        )
+
+        _validate_decimal(
+            item.unit_price,
+            f"{prefix}.unit_price",
+            14,
+            4,
+        )
+
+        _validate_decimal(
+            item.line_total,
+            f"{prefix}.line_total",
+            14,
+            2,
+        )
+
+
 def persist_extraction(
     document_id: UUID,
     company_id: UUID,
@@ -71,6 +186,8 @@ def persist_extraction(
         raise ExtractionPersistenceError(
             "Unsupported document type."
         )
+
+    _validate_extracted_amounts(extraction)
 
     session_factory = get_session_factory()
 
@@ -163,7 +280,9 @@ def _persist_invoice(
                 tax_amount,
                 discount_amount,
                 total_amount,
-                field_confidence
+                field_confidence,
+                normalized_number,
+                normalized_supplier
             )
             VALUES (
                 :company_id,
@@ -176,7 +295,9 @@ def _persist_invoice(
                 :tax_amount,
                 :discount_amount,
                 :total_amount,
-                CAST(:field_confidence AS JSONB)
+                CAST(:field_confidence AS JSONB),
+                :normalized_number,
+                :normalized_supplier
             )
             ON CONFLICT (document_id)
             DO UPDATE SET
@@ -188,7 +309,9 @@ def _persist_invoice(
                 tax_amount = EXCLUDED.tax_amount,
                 discount_amount = EXCLUDED.discount_amount,
                 total_amount = EXCLUDED.total_amount,
-                field_confidence = EXCLUDED.field_confidence
+                field_confidence = EXCLUDED.field_confidence,
+                normalized_number = EXCLUDED.normalized_number,
+                normalized_supplier = EXCLUDED.normalized_supplier
             WHERE invoices.company_id = EXCLUDED.company_id
             RETURNING id
             """
@@ -209,6 +332,12 @@ def _persist_invoice(
             "discount_amount": invoice.discount_amount,
             "total_amount": invoice.total_amount,
             "field_confidence": confidences_json,
+            "normalized_number": normalize_number(
+                invoice.invoice_number
+            ),
+            "normalized_supplier": normalize_supplier(
+                invoice.supplier_name
+            ),
         },
     ).scalar_one_or_none()
 
@@ -233,7 +362,10 @@ def _persist_invoice(
     )
 
     # Insert the current extracted items.
-    for line_no, item in enumerate(invoice.line_items, start=1):
+    for line_no, item in enumerate(
+        invoice.line_items,
+        start=1,
+    ):
         session.execute(
             text(
                 """
@@ -299,7 +431,9 @@ def _persist_purchase_order(
                 order_date,
                 currency,
                 total_amount,
-                field_confidence
+                field_confidence,
+                normalized_number,
+                normalized_supplier
             )
             VALUES (
                 :company_id,
@@ -309,7 +443,9 @@ def _persist_purchase_order(
                 :order_date,
                 :currency,
                 :total_amount,
-                CAST(:field_confidence AS JSONB)
+                CAST(:field_confidence AS JSONB),
+                :normalized_number,
+                :normalized_supplier
             )
             ON CONFLICT (document_id)
             DO UPDATE SET
@@ -318,7 +454,9 @@ def _persist_purchase_order(
                 order_date = EXCLUDED.order_date,
                 currency = EXCLUDED.currency,
                 total_amount = EXCLUDED.total_amount,
-                field_confidence = EXCLUDED.field_confidence
+                field_confidence = EXCLUDED.field_confidence,
+                normalized_number = EXCLUDED.normalized_number,
+                normalized_supplier = EXCLUDED.normalized_supplier
             WHERE purchase_orders.company_id = EXCLUDED.company_id
             RETURNING id
             """
@@ -336,6 +474,12 @@ def _persist_purchase_order(
             ),
             "total_amount": po.total_amount,
             "field_confidence": confidences_json,
+            "normalized_number": normalize_number(
+                po.po_number
+            ),
+            "normalized_supplier": normalize_supplier(
+                po.supplier_name
+            ),
         },
     ).scalar_one_or_none()
 
@@ -358,7 +502,10 @@ def _persist_purchase_order(
         },
     )
 
-    for line_no, item in enumerate(po.line_items, start=1):
+    for line_no, item in enumerate(
+        po.line_items,
+        start=1,
+    ):
         session.execute(
             text(
                 """

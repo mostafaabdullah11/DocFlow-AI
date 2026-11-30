@@ -377,3 +377,255 @@ def test_partial_extraction_can_be_persisted(fake_database):
 
     assert result.line_items_saved == 2
     assert transaction["committed"]
+
+@pytest.mark.parametrize(
+    ("original", "expected"),
+    [
+        (" inv-001 ", "INV001"),
+        ("PO-2026/100", "PO2026100"),
+        ("  ab 123 ", "AB123"),
+        ("", None),
+        (None, None),
+        ("---", None),
+    ],
+)
+def test_normalize_number(original, expected):
+    assert service.normalize_number(original) == expected
+
+
+@pytest.mark.parametrize(
+    ("original", "expected"),
+    [
+        (" Acme   Trading ", "ACME TRADING"),
+        ("alpha supplier", "ALPHA SUPPLIER"),
+        ("  ABC   LTD  ", "ABC LTD"),
+        ("", None),
+        (None, None),
+    ],
+)
+def test_normalize_supplier(original, expected):
+    assert service.normalize_supplier(original) == expected
+
+
+def test_invoice_normalized_values_are_persisted(fake_database):
+    session, _ = fake_database
+
+    service.persist_extraction(uuid4(), uuid4(), make_invoice())
+
+    _, params = find_statements(
+        session, "INSERT INTO invoices"
+    )[0]
+
+    assert params["normalized_number"] == "INV100"
+    assert params["normalized_supplier"] == "EXAMPLE SUPPLIER"
+
+
+def test_po_normalized_values_are_persisted(fake_database):
+    session, _ = fake_database
+    session.document_type = "PO"
+
+    service.persist_extraction(uuid4(), uuid4(), make_po())
+
+    _, params = find_statements(
+        session, "INSERT INTO purchase_orders"
+    )[0]
+
+    assert params["normalized_number"] == "PO200"
+    assert params["normalized_supplier"] == "EXAMPLE SUPPLIER"
+
+# B-03: Numeric precision and additional safety tests
+
+
+@pytest.mark.parametrize(
+    ("field", "bad_value"),
+    [
+        ("subtotal", "1000000000000.00"),
+        ("tax_amount", "1.001"),
+        ("discount_amount", "0.009"),
+        ("total_amount", "999999999999.999"),
+    ],
+)
+def test_invoice_numeric_limits_rejected_before_session(
+    fake_database, field, bad_value
+):
+    session, transaction = fake_database
+    extraction = make_invoice()
+    setattr(extraction.invoice, field, Decimal(bad_value))
+
+    with pytest.raises(service.ExtractionPersistenceError, match=field):
+        service.persist_extraction(uuid4(), uuid4(), extraction)
+
+    assert not session.statements
+    assert not transaction["committed"]
+    assert not transaction["rolled_back"]
+
+
+@pytest.mark.parametrize(
+    ("field", "bad_value"),
+    [
+        ("quantity", "999999999999999.9999"),
+        ("quantity", "1000000000000000.000"),
+        ("unit_price", "10000000000.0000"),
+        ("unit_price", "1.00001"),
+        ("line_total", "1000000000000"),
+        ("line_total", "2.123"),
+    ],
+)
+@pytest.mark.parametrize("kind", ["INVOICE", "PO"])
+def test_line_item_numeric_limits_rejected_before_session(
+    fake_database, kind, field, bad_value
+):
+    session, transaction = fake_database
+    session.document_type = kind
+
+    extraction = make_invoice() if kind == "INVOICE" else make_po()
+    data = (
+        extraction.invoice
+        if kind == "INVOICE"
+        else extraction.purchase_order
+    )
+
+    setattr(data.line_items[0], field, Decimal(bad_value))
+
+    with pytest.raises(service.ExtractionPersistenceError, match=field):
+        service.persist_extraction(uuid4(), uuid4(), extraction)
+
+    assert not session.statements
+    assert not transaction["committed"]
+
+
+@pytest.mark.parametrize("kind", ["INVOICE", "PO"])
+def test_boundary_maximum_values_are_accepted(fake_database, kind):
+    session, transaction = fake_database
+    session.document_type = kind
+
+    extraction = make_invoice() if kind == "INVOICE" else make_po()
+    data = (
+        extraction.invoice
+        if kind == "INVOICE"
+        else extraction.purchase_order
+    )
+
+    data.total_amount = Decimal("999999999999.99")
+    data.line_items[0].quantity = Decimal("999999999999999.999")
+    data.line_items[0].unit_price = Decimal("9999999999.9999")
+    data.line_items[0].line_total = Decimal("999999999999.99")
+
+    service.persist_extraction(uuid4(), uuid4(), extraction)
+
+    assert transaction["committed"]
+
+
+def test_trailing_decimal_zeroes_are_valid(fake_database):
+    _, transaction = fake_database
+    extraction = make_invoice()
+
+    extraction.invoice.total_amount = Decimal("114.0000")
+    extraction.invoice.line_items[0].quantity = Decimal("2.00000")
+
+    service.persist_extraction(uuid4(), uuid4(), extraction)
+
+    assert transaction["committed"]
+
+
+@pytest.mark.parametrize("kind", ["INVOICE", "PO"])
+def test_purchase_or_invoice_currency_is_ascii_letters(
+    fake_database, kind
+):
+    session, transaction = fake_database
+    session.document_type = kind
+
+    extraction = make_invoice() if kind == "INVOICE" else make_po()
+    data = (
+        extraction.invoice
+        if kind == "INVOICE"
+        else extraction.purchase_order
+    )
+
+    data.currency = "12A"
+
+    with pytest.raises(
+        service.ExtractionPersistenceError,
+        match="currency",
+    ):
+        service.persist_extraction(uuid4(), uuid4(), extraction)
+
+    assert not session.statements
+    assert not transaction["committed"]
+
+
+def test_purchase_order_total_precision_rejected(fake_database):
+    session, transaction = fake_database
+    session.document_type = "PO"
+
+    extraction = make_po()
+    extraction.purchase_order.total_amount = Decimal("1000000000000.00")
+
+    with pytest.raises(
+        service.ExtractionPersistenceError,
+        match="total_amount",
+    ):
+        service.persist_extraction(uuid4(), uuid4(), extraction)
+
+    assert not session.statements
+    assert not transaction["committed"]
+
+
+def test_precision_validator_accepts_null_and_zero():
+    service._validate_decimal(None, "amount", 14, 2)
+    service._validate_decimal(Decimal("0"), "amount", 14, 2)
+    service._validate_decimal(Decimal("1.2300"), "amount", 14, 2)
+
+
+def test_precision_validator_rejects_nonfinite_values():
+    for value in (Decimal("NaN"), Decimal("Infinity")):
+        with pytest.raises(service.ExtractionPersistenceError):
+            service._validate_decimal(value, "amount", 14, 2)
+
+
+def test_missing_document_is_rejected_and_rolled_back(
+    fake_database, monkeypatch
+):
+    session, transaction = fake_database
+    original_execute = session.execute
+
+    def no_document(statement, params=None):
+        if "FROM documents" in str(statement):
+            session.statements.append((str(statement), params or {}))
+            return FakeResult(row=None)
+        return original_execute(statement, params)
+
+    monkeypatch.setattr(session, "execute", no_document)
+
+    with pytest.raises(
+        service.ExtractionPersistenceError,
+        match="not found",
+    ):
+        service.persist_extraction(uuid4(), uuid4(), make_invoice())
+
+    assert transaction["rolled_back"]
+    assert not find_statements(session, "INSERT INTO invoices")
+
+
+def test_upsert_cannot_update_different_company(
+    fake_database, monkeypatch
+):
+    session, transaction = fake_database
+    original_execute = session.execute
+
+    def upsert_rejected(statement, params=None):
+        if "INSERT INTO invoices" in str(statement):
+            session.statements.append((str(statement), params or {}))
+            return FakeResult(value=None)
+        return original_execute(statement, params)
+
+    monkeypatch.setattr(session, "execute", upsert_rejected)
+
+    with pytest.raises(
+        service.ExtractionPersistenceError,
+        match="could not be saved",
+    ):
+        service.persist_extraction(uuid4(), uuid4(), make_invoice())
+
+    assert transaction["rolled_back"]
+    assert not find_statements(session, "DELETE FROM invoice_items")
