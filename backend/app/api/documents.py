@@ -1,4 +1,4 @@
-"""PostgreSQL-backed document upload and listing API.
+﻿"""PostgreSQL-backed document upload and listing API.
 
 This module persists original document files.
 It does not trigger OCR or AI extraction.
@@ -14,6 +14,7 @@ from uuid import UUID, uuid4
 
 from fastapi import (
     APIRouter,
+    BackgroundTasks,
     File,
     Form,
     HTTPException,
@@ -29,6 +30,7 @@ from app.api.auth import AuthServiceDep
 from app.core.config import get_settings
 from app.core.dependencies import BearerTokenDep
 from app.db.session import get_session_factory
+from app.services.background_worker import schedule_document_processing
 
 
 router = APIRouter(
@@ -196,6 +198,7 @@ def check_signature(
 async def upload_document(
     token: BearerTokenDep,
     service: AuthServiceDep,
+    background_tasks: BackgroundTasks,
     document_type: Literal[
         "INVOICE",
         "PO"
@@ -310,6 +313,12 @@ async def upload_document(
         ).mappings().one()
 
         result = to_document(row)
+
+    schedule_document_processing(
+        background_tasks=background_tasks,
+        document_id=document_id,
+        company_id=current_user.company_id,
+    )
 
     return result
 
@@ -528,4 +537,178 @@ def download_document(
             ),
             "X-Content-Type-Options": "nosniff",
         },
+    )
+
+
+# ==========================================
+# DOCUMENT PROCESSING STATUS
+# ==========================================
+
+class DocumentProcessingStatus(BaseModel):
+    document_id: UUID
+    status: Literal[
+        "UPLOADED",
+        "PROCESSING",
+        "PENDING_REVIEW",
+        "REVIEWED",
+        "APPROVED",
+        "DUPLICATE",
+    ]
+    extraction_outcome: Literal[
+        "SUCCESS",
+        "PARTIAL",
+        "FAILED",
+    ] | None = None
+    error_message: str | None = None
+    updated_at: datetime
+
+
+@router.get(
+    "/{document_id}/status",
+    response_model=DocumentProcessingStatus,
+)
+def get_document_processing_status(
+    document_id: UUID,
+    token: BearerTokenDep,
+    service: AuthServiceDep,
+):
+    current_user = service.get_current_user_record(token)
+    require_postgres()
+
+    with get_session_factory()() as session:
+        row = session.execute(
+            text(
+                """
+                SELECT
+                    id,
+                    status,
+                    extraction_outcome,
+                    error_message,
+                    updated_at
+                FROM documents
+                WHERE id = :document_id
+                  AND company_id = :company_id
+                """
+            ),
+            {
+                "document_id": document_id,
+                "company_id": current_user.company_id,
+            },
+        ).mappings().first()
+
+    if row is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Document not found.",
+        )
+
+    return DocumentProcessingStatus(
+        document_id=row["id"],
+        status=row["status"],
+        extraction_outcome=row["extraction_outcome"],
+        error_message=row["error_message"],
+        updated_at=row["updated_at"],
+    )
+
+# ==========================================
+# REPROCESS FAILED DOCUMENT
+# ==========================================
+
+@router.post(
+    "/{document_id}/reprocess",
+    response_model=DocumentProcessingStatus,
+    status_code=202,
+)
+def reprocess_document(
+    document_id: UUID,
+    background_tasks: BackgroundTasks,
+    token: BearerTokenDep,
+    service: AuthServiceDep,
+):
+    """Schedule a new extraction attempt for a failed document.
+
+    Atomically reserves the document by moving it back to
+    UPLOADED. This prevents duplicate reprocess requests
+    from scheduling competing background jobs.
+    """
+
+    current_user = service.get_current_user_record(token)
+    require_postgres()
+
+    with get_session_factory().begin() as session:
+
+        row = session.execute(
+            text(
+                """
+                UPDATE documents
+                SET
+                    status = 'UPLOADED',
+                    extraction_outcome = NULL,
+                    ai_raw = NULL,
+                    ocr_text = NULL,
+                    error_message = NULL,
+                    updated_at = NOW()
+                WHERE id = :document_id
+                  AND company_id = :company_id
+                  AND status = 'PENDING_REVIEW'
+                  AND extraction_outcome = 'FAILED'
+                RETURNING
+                    id,
+                    status,
+                    extraction_outcome,
+                    error_message,
+                    updated_at
+                """
+            ),
+            {
+                "document_id": document_id,
+                "company_id": current_user.company_id,
+            },
+        ).mappings().first()
+
+        if row is None:
+            existing = session.execute(
+                text(
+                    """
+                    SELECT id
+                    FROM documents
+                    WHERE id = :document_id
+                      AND company_id = :company_id
+                    """
+                ),
+                {
+                    "document_id": document_id,
+                    "company_id": current_user.company_id,
+                },
+            ).first()
+
+            if existing is None:
+                raise HTTPException(
+                    status_code=404,
+                    detail="Document not found.",
+                )
+
+            raise HTTPException(
+                status_code=409,
+                detail=(
+                    "Document cannot be reprocessed. "
+                    "Only documents with a failed extraction "
+                    "are eligible."
+                ),
+            )
+
+    # The database transaction has committed.
+    # The worker can now claim the UPLOADED document.
+    schedule_document_processing(
+        background_tasks=background_tasks,
+        document_id=document_id,
+        company_id=current_user.company_id,
+    )
+
+    return DocumentProcessingStatus(
+        document_id=row["id"],
+        status=row["status"],
+        extraction_outcome=row["extraction_outcome"],
+        error_message=row["error_message"],
+        updated_at=row["updated_at"],
     )

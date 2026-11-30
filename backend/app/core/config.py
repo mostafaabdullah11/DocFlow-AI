@@ -110,10 +110,28 @@ class Settings(BaseSettings):
     # AI PROCESSING CONFIGURATION
     # --------------------------------------
 
+
     AI_PROCESSING_MODE: Literal[
         "fake",
         "real"
     ] = "fake"
+
+    # --------------------------------------
+    # BACKGROUND RECOVERY CONFIGURATION
+    # --------------------------------------
+
+    # Recovery is disabled by default.
+    # Enable only after validating database access
+    # and the recovery execution strategy.
+    DOCUMENT_RECOVERY_ENABLED: bool = False
+
+    # Maximum documents selected per recovery batch.
+    DOCUMENT_RECOVERY_BATCH_SIZE: int = Field(
+        default=100,
+        ge=1,
+        le=1000
+    )
+
 
 
     # --------------------------------------
