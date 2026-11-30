@@ -1,15 +1,8 @@
-import {
-  useCallback,
-  useState,
-} from "react";
+import { useCallback, useState } from "react";
 
-import {
-  Link,
-  useParams,
-} from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 
 import AriesWorkspace from "../components/layout/AriesWorkspace";
-
 import DocumentViewer from "../components/workspace/DocumentViewer";
 
 import {
@@ -18,6 +11,13 @@ import {
   WorkspaceNotice,
   useWorkspaceResource,
 } from "../components/workspace/WorkspaceUI";
+
+import {
+  DuplicateIdentity,
+  fieldIssues,
+  IssueHint,
+  issueStyle,
+} from "../components/workspace/ReviewExtras";
 
 import {
   dateLabel,
@@ -35,31 +35,19 @@ import type {
 
 function DocumentMetadata({
   document,
+  checks,
 }: {
   document: LocalDocument;
+  checks: DocumentChecks;
 }) {
 
-  const extraction =
-    document.extraction;
+  const extraction = document.extraction;
 
-  const data =
-    document.document_type === "INVOICE"
-      ? extraction?.invoice
-      : extraction?.purchase_order;
+  const invoice = extraction?.invoice;
 
-  const number =
-    data && "invoice_number" in data
-      ? data.invoice_number
-      : data && "po_number" in data
-        ? data.po_number
-        : null;
+  const po = extraction?.purchase_order;
 
-  const businessDate =
-    data && "invoice_date" in data
-      ? data.invoice_date
-      : data && "order_date" in data
-        ? data.order_date
-        : null;
+  const data = invoice ?? po;
 
   const fields = [
 
@@ -78,9 +66,7 @@ function DocumentMetadata({
 
     {
       label: "File size",
-      value: sizeLabel(
-        document.file_size,
-      ),
+      value: sizeLabel(document.file_size),
     },
 
     {
@@ -93,54 +79,69 @@ function DocumentMetadata({
 
     {
       label: "Uploaded",
-      value: dateLabel(
-        document.created_at,
-      ),
+      value: dateLabel(document.created_at),
     },
 
     {
       label: "Document number",
       value:
-        number || "Not available",
+        invoice?.invoice_number
+        ?? po?.po_number
+        ?? "Not available",
+      key:
+        document.document_type === "INVOICE"
+          ? "invoice_number"
+          : "po_number",
     },
 
     {
       label: "Supplier",
       value:
-        data?.supplier_name
-        || "Not available",
+        data?.supplier_name || "Not available",
+      key: "supplier_name",
     },
 
     {
       label: "Document date",
       value:
-        businessDate
-        || "Not available",
+        invoice?.invoice_date
+        ?? po?.order_date
+        ?? "Not available",
+      key:
+        document.document_type === "INVOICE"
+          ? "invoice_date"
+          : "order_date",
     },
 
     {
       label: "Total amount",
       value:
-        data?.total_amount !== null
-        && data?.total_amount !== undefined
+        data?.total_amount != null
           ? `${data.total_amount} ${data.currency ?? ""}`
           : "Not available",
+      key: "total_amount",
     },
 
     {
       label: "Extraction outcome",
       value:
         extraction?.outcome
-          ? statusLabel(
-              extraction.outcome,
-            )
+          ? statusLabel(extraction.outcome)
           : "Not available",
     },
 
   ];
 
+  const itemFields = [
+    "description",
+    "quantity",
+    "unit_price",
+    "line_total",
+  ] as const;
+
 
   return (
+
     <section className="aries-panel">
 
       <div className="aries-panel-header">
@@ -155,31 +156,44 @@ function DocumentMetadata({
 
         </div>
 
-        <StatusPill
-          status={document.status}
-        />
+        <StatusPill status={document.status} />
 
       </div>
 
+
       <dl className="local-metadata">
 
-        {fields.map(field => (
+        {fields.map(field => {
 
-          <div key={field.label}>
+          const issues = field.key
+            ? fieldIssues(checks.issues, field.key)
+            : [];
 
-            <dt>
-              {field.label}
-            </dt>
+          return (
 
-            <dd>
-              {field.value}
-            </dd>
+            <div
+              key={field.label}
+              style={issueStyle(issues)}
+            >
 
-          </div>
+              <dt>{field.label}</dt>
 
-        ))}
+              <dd>
+
+                {field.value}
+
+                <IssueHint issues={issues} />
+
+              </dd>
+
+            </div>
+
+          );
+
+        })}
 
       </dl>
+
 
       {!data && (
 
@@ -194,16 +208,15 @@ function DocumentMetadata({
           </strong>
 
           <span>
-
             The original file is available.
             Structured document data has not
             been completed yet.
-
           </span>
 
         </div>
 
       )}
+
 
       {data && (
 
@@ -229,9 +242,7 @@ function DocumentMetadata({
 
               <table
                 className="local-table"
-                style={{
-                  minWidth: 420,
-                }}
+                style={{ minWidth: 420 }}
               >
 
                 <thead>
@@ -247,31 +258,38 @@ function DocumentMetadata({
 
                 <tbody>
 
-                  {data.line_items.map(
-                    (item, index) => (
+                  {data.line_items.map((item, index) => (
 
-                      <tr key={index}>
+                    <tr key={index}>
 
-                        <td>
-                          {item.description || "—"}
-                        </td>
+                      {itemFields.map(field => {
 
-                        <td>
-                          {item.quantity ?? "—"}
-                        </td>
+                        const issues = fieldIssues(
+                          checks.issues,
+                          field,
+                          index,
+                        );
 
-                        <td>
-                          {item.unit_price ?? "—"}
-                        </td>
+                        return (
 
-                        <td>
-                          {item.line_total ?? "—"}
-                        </td>
+                          <td
+                            key={field}
+                            style={issueStyle(issues)}
+                          >
 
-                      </tr>
+                            {item[field] ?? "—"}
 
-                    ),
-                  )}
+                            <IssueHint issues={issues} />
+
+                          </td>
+
+                        );
+
+                      })}
+
+                    </tr>
+
+                  ))}
 
                 </tbody>
 
@@ -291,19 +309,16 @@ function DocumentMetadata({
 
       )}
 
+
       {document.is_fixture && (
 
         <div className="local-notice">
 
-          <strong>
-            Sample data
-          </strong>
+          <strong>Sample data</strong>
 
           <span>
-
             This document contains development
             fixture data, not real AI results.
-
           </span>
 
         </div>
@@ -311,7 +326,9 @@ function DocumentMetadata({
       )}
 
     </section>
+
   );
+
 }
 
 
@@ -325,117 +342,93 @@ function ChecksPanel({
   refresh: () => void;
 }) {
 
-  const [note, setNote] =
-    useState("");
+  const [note, setNote] = useState("");
 
-  const [busy, setBusy] =
-    useState("");
+  const [busy, setBusy] = useState("");
 
-  const [error, setError] =
-    useState("");
+  const [error, setError] = useState("");
 
   const locked =
     document.status === "APPROVED"
     || document.status === "DUPLICATE";
 
-  const hasExtractedData =
-    Boolean(
-      document.extraction?.invoice
-      || document.extraction?.purchase_order,
-    );
+  const disabled =
+    locked
+    || document.status === "PROCESSING"
+    || !!busy;
+
+  const hasData = !!(
+    document.extraction?.invoice
+    || document.extraction?.purchase_order
+  );
 
 
-  async function recheck() {
+  async function execute(
+    id: string,
+    task: () => Promise<unknown>,
+  ) {
 
-    if (busy || locked) return;
+    if (busy) return;
 
-    setBusy("refresh");
+    setBusy(id);
     setError("");
 
     try {
 
-      await workspaceApi.refreshChecks(
-        document.document_id,
-      );
+      await task();
+
+      setNote("");
 
       refresh();
 
     } catch (reason) {
 
-      setError(
-        errorMessage(reason),
-      );
+      setError(errorMessage(reason));
 
     } finally {
 
       setBusy("");
 
     }
+
   }
 
 
-  async function acknowledge(
+  function acknowledge(
     id: string,
     severity: string,
   ) {
-
-    if (busy || locked) return;
 
     if (
       severity === "ERROR"
       && !note.trim()
     ) {
 
-      setError(
-        "Enter an acknowledgement note.",
-      );
+      setError("Enter an acknowledgement note.");
 
       return;
 
     }
 
-    setBusy(id);
-    setError("");
-
-    try {
-
-      await workspaceApi.acknowledge(
+    void execute(
+      id,
+      () => workspaceApi.acknowledge(
         id,
         note,
-      );
+      ),
+    );
 
-      setNote("");
-
-      refresh();
-
-    } catch (reason) {
-
-      setError(
-        errorMessage(reason),
-      );
-
-    } finally {
-
-      setBusy("");
-
-    }
   }
 
 
-  async function resolve(
+  function resolve(
     id: string,
-    resolution:
-      | "CONFIRMED"
-      | "DISMISSED",
+    resolution: "CONFIRMED" | "DISMISSED",
   ) {
-
-    if (busy) return;
 
     if (!note.trim()) {
 
-      setError(
-        "Enter a duplicate resolution note.",
-      );
+      setError("Enter a duplicate resolution note.");
 
       return;
 
@@ -443,58 +436,30 @@ function ChecksPanel({
 
     if (
       resolution === "CONFIRMED"
-      && document.status === "APPROVED"
-    ) {
-
-      setError(
-        "Approved documents cannot be marked as duplicates.",
-      );
-
-      return;
-
-    }
-
-    if (
-      resolution === "CONFIRMED"
-      && !window.confirm(
-        "Confirm that this invoice is a duplicate?",
+      && (
+        locked
+        || !window.confirm(
+          "Confirm that this invoice is a duplicate?",
+        )
       )
     ) {
-
       return;
-
     }
 
-    setBusy(id);
-    setError("");
-
-    try {
-
-      await workspaceApi.resolve(
+    void execute(
+      id,
+      () => workspaceApi.resolve(
         id,
         resolution,
         note,
-      );
+      ),
+    );
 
-      setNote("");
-
-      refresh();
-
-    } catch (reason) {
-
-      setError(
-        errorMessage(reason),
-      );
-
-    } finally {
-
-      setBusy("");
-
-    }
   }
 
 
   return (
+
     <>
 
       <section className="aries-panel">
@@ -507,28 +472,30 @@ function ChecksPanel({
               DOCUMENT CHECKS
             </span>
 
-            <h3>Validation and duplicate checks</h3>
+            <h3>
+              Validation and duplicate checks
+            </h3>
 
             <p>
-
               Run the business checks against the
               currently stored document data.
-
             </p>
 
           </div>
 
         </div>
 
+
         <button
           type="button"
           className="aries-btn aries-btn--outline"
-          disabled={
-            Boolean(busy)
-            || locked
-            || document.status === "PROCESSING"
-          }
-          onClick={recheck}
+          disabled={disabled}
+          onClick={() => void execute(
+            "refresh",
+            () => workspaceApi.refreshChecks(
+              document.document_id,
+            ),
+          )}
         >
 
           {busy === "refresh"
@@ -537,11 +504,10 @@ function ChecksPanel({
 
         </button>
 
+
         <div
           className="local-form"
-          style={{
-            marginTop: 18,
-          }}
+          style={{ marginTop: 18 }}
         >
 
           <label className="local-field">
@@ -554,12 +520,10 @@ function ChecksPanel({
               rows={3}
               value={note}
               maxLength={500}
-              disabled={Boolean(busy)}
+              disabled={!!busy}
               placeholder="Enter the reason for your decision..."
               onChange={event =>
-                setNote(
-                  event.target.value,
-                )
+                setNote(event.target.value)
               }
             />
 
@@ -568,10 +532,8 @@ function ChecksPanel({
         </div>
 
         <p className="local-muted">
-
           Acknowledging an issue does not
           correct the underlying financial value.
-
         </p>
 
         {error && (
@@ -586,6 +548,7 @@ function ChecksPanel({
         )}
 
       </section>
+
 
       <section className="aries-panel">
 
@@ -611,13 +574,13 @@ function ChecksPanel({
 
           <div
             className={
-              hasExtractedData
+              hasData
                 ? "local-message local-message--success"
                 : "local-empty"
             }
           >
 
-            {hasExtractedData
+            {hasData
               ? "No stored validation issues. Run checks to verify the current data."
               : "Financial validation requires extracted document data."}
 
@@ -631,9 +594,7 @@ function ChecksPanel({
 
               <article
                 key={issue.id}
-                className={
-                  `local-check local-check--${issue.severity.toLowerCase()}`
-                }
+                className={`local-check local-check--${issue.severity.toLowerCase()}`}
               >
 
                 <div className="local-check-heading">
@@ -649,22 +610,18 @@ function ChecksPanel({
                   </strong>
 
                   <span
-                    className={
-                      `local-status ${
-                        issue.severity === "ERROR"
-                          ? "local-status--failed"
-                          : "local-status--pending_review"
-                      }`
-                    }
+                    className={`local-status ${
+                      issue.severity === "ERROR"
+                        ? "local-status--failed"
+                        : "local-status--pending_review"
+                    }`}
                   >
                     {issue.severity}
                   </span>
 
                 </div>
 
-                <p>
-                  {issue.message}
-                </p>
+                <p>{issue.message}</p>
 
                 {issue.acknowledged ? (
 
@@ -681,11 +638,7 @@ function ChecksPanel({
                     </small>
 
                     {issue.note && (
-
-                      <p>
-                        Note: {issue.note}
-                      </p>
-
+                      <p>Note: {issue.note}</p>
                     )}
 
                   </div>
@@ -695,16 +648,11 @@ function ChecksPanel({
                   <button
                     type="button"
                     className="aries-btn aries-btn--outline"
-                    disabled={
-                      locked
-                      || Boolean(busy)
-                    }
-                    onClick={() =>
-                      acknowledge(
-                        issue.id,
-                        issue.severity,
-                      )
-                    }
+                    disabled={disabled}
+                    onClick={() => acknowledge(
+                      issue.id,
+                      issue.severity,
+                    )}
                   >
 
                     {busy === issue.id
@@ -725,6 +673,7 @@ function ChecksPanel({
 
       </section>
 
+
       <section className="aries-panel">
 
         <div className="aries-panel-header">
@@ -738,10 +687,8 @@ function ChecksPanel({
             <h3>Potential duplicates</h3>
 
             <p>
-
               Matching invoice numbers
               and original file hashes.
-
             </p>
 
           </div>
@@ -752,7 +699,7 @@ function ChecksPanel({
 
         </div>
 
-        {checks.duplicates.length === 0 ? (
+        {!checks.duplicates.length ? (
 
           <div className="local-empty">
 
@@ -778,19 +725,19 @@ function ChecksPanel({
                     {flag.matched_file_name}
                   </strong>
 
-                  <StatusPill
-                    status={flag.resolution}
-                  />
+                  <StatusPill status={flag.resolution} />
 
                 </div>
+
+                <DuplicateIdentity
+                  id={flag.matched_document_id}
+                />
 
                 <p>
 
                   Detection basis:{" "}
 
-                  {flag.basis
-                    .map(statusLabel)
-                    .join(", ")}
+                  {flag.basis.map(statusLabel).join(", ")}
 
                 </p>
 
@@ -801,6 +748,7 @@ function ChecksPanel({
                   View matched document
                 </Link>
 
+
                 {flag.resolution === "UNRESOLVED" ? (
 
                   <div className="local-actions">
@@ -808,13 +756,14 @@ function ChecksPanel({
                     <button
                       type="button"
                       className="aries-btn aries-btn--outline"
-                      disabled={Boolean(busy)}
-                      onClick={() =>
-                        resolve(
-                          flag.id,
-                          "DISMISSED",
-                        )
+                      disabled={
+                        !!busy
+                        || document.status === "PROCESSING"
                       }
+                      onClick={() => resolve(
+                        flag.id,
+                        "DISMISSED",
+                      )}
                     >
                       Dismiss
                     </button>
@@ -822,16 +771,11 @@ function ChecksPanel({
                     <button
                       type="button"
                       className="local-danger-button"
-                      disabled={
-                        Boolean(busy)
-                        || document.status === "APPROVED"
-                      }
-                      onClick={() =>
-                        resolve(
-                          flag.id,
-                          "CONFIRMED",
-                        )
-                      }
+                      disabled={disabled}
+                      onClick={() => resolve(
+                        flag.id,
+                        "CONFIRMED",
+                      )}
                     >
                       Confirm duplicate
                     </button>
@@ -846,9 +790,7 @@ function ChecksPanel({
 
                       Resolution:{" "}
 
-                      {statusLabel(
-                        flag.resolution,
-                      )}
+                      {statusLabel(flag.resolution)}
 
                     </small>
 
@@ -856,11 +798,9 @@ function ChecksPanel({
 
                       <small className="local-muted">
 
-                        Resolved on{" "}
+                        {" "}Resolved on{" "}
 
-                        {dateLabel(
-                          flag.resolved_at,
-                        )}
+                        {dateLabel(flag.resolved_at)}
 
                       </small>
 
@@ -889,22 +829,22 @@ function ChecksPanel({
       </section>
 
     </>
+
   );
+
 }
 
 
 export default function LocalDocumentDetailsPage() {
 
-  const { id } =
-    useParams<{ id: string }>();
-
-  const documentId =
-    id ?? "";
+  const {
+    id = "",
+  } = useParams<{ id: string }>();
 
   const load = useCallback(
     async (signal: AbortSignal) => {
 
-      if (!documentId) {
+      if (!id) {
 
         throw new Error(
           "Document ID is missing.",
@@ -912,20 +852,16 @@ export default function LocalDocumentDetailsPage() {
 
       }
 
-      const [document, checks] =
-        await Promise.all([
+      const [
+        document,
+        checks,
+      ] = await Promise.all([
 
-          workspaceApi.get(
-            documentId,
-            signal,
-          ),
+        workspaceApi.get(id, signal),
 
-          workspaceApi.checks(
-            documentId,
-            signal,
-          ),
+        workspaceApi.checks(id, signal),
 
-        ]);
+      ]);
 
       return {
         document,
@@ -933,26 +869,27 @@ export default function LocalDocumentDetailsPage() {
       };
 
     },
-
-    [documentId],
+    [id],
   );
 
-  const resource =
-    useWorkspaceResource(load);
+  const resource = useWorkspaceResource(load);
 
 
   return (
+
     <AriesWorkspace
       active="documents"
       title="Document details"
       description="Inspect the original file and stored document checks."
       action={
+
         <Link
           to="/documents"
           className="aries-btn aries-btn--outline"
         >
           Back to documents
         </Link>
+
       }
     >
 
@@ -976,6 +913,7 @@ export default function LocalDocumentDetailsPage() {
 
               <DocumentMetadata
                 document={resource.data.document}
+                checks={resource.data.checks}
               />
 
               <ChecksPanel
@@ -994,5 +932,7 @@ export default function LocalDocumentDetailsPage() {
       </ResourceMessage>
 
     </AriesWorkspace>
+
   );
+
 }

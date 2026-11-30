@@ -17,9 +17,8 @@ import {
 } from "@testing-library/react";
 
 import {
-  MemoryRouter,
-  Route,
-  Routes,
+  createMemoryRouter,
+  RouterProvider,
 } from "react-router-dom";
 
 import DocumentReviewPage from "./DocumentReviewPage";
@@ -28,6 +27,7 @@ import { workspaceApi } from "../services/workspaceService";
 
 import type {
   LocalDocument,
+  DocumentChecks,
 } from "../services/workspaceService";
 
 import { workflowApi } from "../services/workflowService";
@@ -38,408 +38,468 @@ import type {
 
 
 vi.mock("../context/AuthContext", () => ({
-
   useAuth: () => ({
     isAdmin: true,
   }),
-
 }));
 
 
 vi.mock("../components/layout/AriesWorkspace", () => ({
-
   default: ({
     children,
+    action,
   }: {
     children: ReactNode;
+    action?: ReactNode;
   }) => (
-
     <main>
+      {action}
       {children}
     </main>
-
   ),
-
 }));
 
 
 vi.mock("../components/workspace/DocumentViewer", () => ({
-
   default: () => (
-
-    <div>
-      Original document viewer
-    </div>
-
+    <div>Original document viewer</div>
   ),
-
 }));
 
 
 const document: LocalDocument = {
-
   document_id: "invoice-100",
-
   company_id: "company-100",
-
   uploaded_by: "user-100",
-
   document_type: "INVOICE",
-
   status: "PENDING_REVIEW",
-
   file_name: "invoice.pdf",
-
   content_type: "application/pdf",
-
   file_size: 1024,
-
   page_count: 1,
-
   created_at: "2026-11-30T12:00:00Z",
-
   updated_at: "2026-11-30T12:00:00Z",
-
   is_fixture: false,
 
   extraction: {
-
     document_type: "INVOICE",
-
     outcome: "SUCCESS",
-
     method: "PDF_TEXT",
-
     purchase_order: null,
 
     invoice: {
-
       invoice_number: "INV-100",
-
       supplier_name: "Workflow Supplier",
-
       invoice_date: "2026-11-30",
-
       currency: "EGP",
-
       subtotal: "100",
-
       tax_amount: "0",
-
       discount_amount: "0",
-
       total_amount: "100",
 
       line_items: [
-
         {
           description: "Office supplies",
           quantity: "2",
           unit_price: "50",
           line_total: "100",
         },
-
       ],
-
     },
 
     confidences: [
-
       {
         field: "invoice_number",
         score: 0.97,
       },
-
       {
         field: "items.0.quantity",
         score: 0.91,
       },
-
     ],
 
     warnings: [],
-
   },
-
 };
 
 
 const status: WorkflowStatus = {
-
   document_id: document.document_id,
-
   status: document.status,
-
   outcome: "SUCCESS",
-
   updated_at: document.updated_at,
-
   message: null,
-
   reviewed_by: null,
-
   reviewed_at: null,
-
   approved_by: null,
-
   approved_at: null,
-
   is_mock: false,
-
   manual_edit: null,
-
 };
 
 
 function setup(
   currentDocument = document,
+  checks: DocumentChecks = {
+    issues: [],
+    duplicates: [],
+  },
 ) {
 
   vi.spyOn(
     workspaceApi,
     "get",
-  ).mockResolvedValue(
-    currentDocument,
-  );
+  ).mockImplementation(async id => {
+
+    if (id === "matched-200") {
+      return {
+        ...document,
+        document_id: id,
+
+        extraction: {
+          ...document.extraction!,
+
+          invoice: {
+            ...document.extraction!.invoice!,
+            invoice_number: "INV-MATCHED",
+            supplier_name: "Matched Supplier Ltd",
+          },
+        },
+      };
+    }
+
+    return currentDocument;
+  });
+
 
   vi.spyOn(
     workspaceApi,
     "checks",
+  ).mockResolvedValue(checks);
+
+
+  vi.spyOn(
+    workspaceApi,
+    "ocrText",
   ).mockResolvedValue({
-
-    issues: [],
-
-    duplicates: [],
-
+    document_id: document.document_id,
+    text: "Extracted invoice source text",
   });
+
 
   vi.spyOn(
     workflowApi,
     "status",
   ).mockResolvedValue({
-
     ...status,
-
     status: currentDocument.status,
-
   });
+
 
   vi.spyOn(
     workflowApi,
     "candidates",
   ).mockResolvedValue([]);
 
+
   vi.spyOn(
     workflowApi,
     "matches",
   ).mockResolvedValue([]);
-
 }
 
 
 function renderPage() {
 
-  return render(
-
-    <MemoryRouter
-      initialEntries={[
+  const router = createMemoryRouter(
+    [
+      {
+        path: "/documents/:id/review",
+        element: <DocumentReviewPage />,
+      },
+      {
+        path: "/documents/:id",
+        element: <h1>Document details destination</h1>,
+      },
+    ],
+    {
+      initialEntries: [
         "/documents/invoice-100/review",
-      ]}
-    >
-
-      <Routes>
-
-        <Route
-          path="/documents/:id/review"
-          element={<DocumentReviewPage />}
-        />
-
-      </Routes>
-
-    </MemoryRouter>,
-
+      ],
+    },
   );
 
+  render(
+    <RouterProvider router={router} />,
+  );
+
+  return router;
 }
 
 
 afterEach(() => {
-
   cleanup();
-
   vi.restoreAllMocks();
-
 });
 
 
 describe("Document review workflow", () => {
 
-  it(
-    "displays extracted data and confidence",
+  it("displays extracted data and confidence", async () => {
 
-    async () => {
+    setup();
+    renderPage();
 
-      setup();
+    expect(
+      await screen.findByDisplayValue("INV-100"),
+    ).toBeTruthy();
 
-      renderPage();
+    expect(
+      screen.getByDisplayValue("Workflow Supplier"),
+    ).toBeTruthy();
 
-      expect(
+    expect(
+      screen.getByText("97%"),
+    ).toBeTruthy();
 
-        await screen.findByDisplayValue(
-          "INV-100",
-        ),
+    expect(
+      screen.getByText("91%"),
+    ).toBeTruthy();
 
-      ).toBeTruthy();
-
-      expect(
-
-        screen.getByDisplayValue(
-          "Workflow Supplier",
-        ),
-
-      ).toBeTruthy();
-
-      expect(
-
-        screen.getByText("97%"),
-
-      ).toBeTruthy();
-
-      expect(
-
-        screen.getByText("91%"),
-
-      ).toBeTruthy();
-
-    },
-
-  );
+    expect(
+      await screen.findByText(
+        "Extracted invoice source text",
+      ),
+    ).toBeTruthy();
+  });
 
 
-  it(
-    "saves corrected data using the document revision",
+  it("saves corrected data using the document revision", async () => {
 
-    async () => {
+    setup();
 
-      setup();
+    const save = vi.spyOn(
+      workflowApi,
+      "save",
+    ).mockResolvedValue(document);
 
-      const save = vi.spyOn(
-        workflowApi,
-        "save",
-      ).mockResolvedValue(
-        document,
-      );
+    renderPage();
 
-      renderPage();
-
-      const number =
-        await screen.findByDisplayValue("INV-100");
-
-      fireEvent.change(
-        number,
-        {
-
-          target: {
-            value: "INV-CORRECTED",
-          },
-
+    fireEvent.change(
+      await screen.findByDisplayValue("INV-100"),
+      {
+        target: {
+          value: "INV-CORRECTED",
         },
-      );
+      },
+    );
 
-      fireEvent.change(
-
-        screen.getByLabelText(
-          "Manual verification note",
-        ),
-
-        {
-
-          target: {
-            value: "Corrected invoice number.",
-          },
-
+    fireEvent.change(
+      screen.getByLabelText("Manual verification note"),
+      {
+        target: {
+          value: "Corrected invoice number.",
         },
+      },
+    );
 
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Save verified data",
+      }),
+    );
+
+    await waitFor(() => {
+      expect(save).toHaveBeenCalledWith(
+        "invoice-100",
+        document.updated_at,
+        expect.objectContaining({
+          number: "INV-CORRECTED",
+        }),
+        "Corrected invoice number.",
       );
-
-      fireEvent.click(
-
-        screen.getByRole(
-          "button",
-          {
-            name: "Save verified data",
-          },
-        ),
-
-      );
-
-      await waitFor(() => {
-
-        expect(save).toHaveBeenCalledWith(
-
-          "invoice-100",
-
-          document.updated_at,
-
-          expect.objectContaining({
-
-            number: "INV-CORRECTED",
-
-          }),
-
-          "Corrected invoice number.",
-
-        );
-
-      });
-
-    },
-
-  );
+    });
+  });
 
 
-  it(
-    "prevents editing an approved document",
+  it("prevents editing an approved document", async () => {
 
-    async () => {
+    setup({
+      ...document,
+      status: "APPROVED",
+    });
 
-      setup({
+    renderPage();
 
-        ...document,
+    const input = await screen.findByDisplayValue(
+      "INV-100",
+    ) as HTMLInputElement;
 
-        status: "APPROVED",
+    expect(input.disabled).toBe(true);
 
-      });
+    const saveButton = screen.getByRole(
+      "button",
+      {
+        name: "Save verified data",
+      },
+    ) as HTMLButtonElement;
 
-      renderPage();
+    expect(saveButton.disabled).toBe(true);
 
-      const input =
-        await screen.findByDisplayValue(
-          "INV-100",
-        ) as HTMLInputElement;
+    expect(
+      screen.getByText("Read-only document"),
+    ).toBeTruthy();
+  });
 
-      expect(input.disabled).toBe(true);
 
-      const saveButton = screen.getByRole(
+  it("blocks internal navigation until the user confirms", async () => {
 
-        "button",
+    setup();
 
-        {
-          name: "Save verified data",
+    const confirm = vi.spyOn(
+      window,
+      "confirm",
+    ).mockReturnValue(false);
+
+    const router = renderPage();
+
+    fireEvent.change(
+      await screen.findByLabelText("Invoice number"),
+      {
+        target: {
+          value: "UNSAVED",
         },
+      },
+    );
 
-      ) as HTMLButtonElement;
+    fireEvent.click(
+      screen.getByRole("link", {
+        name: "Back to document",
+      }),
+    );
 
-      expect(saveButton.disabled).toBe(true);
+    await waitFor(() => {
+      expect(confirm).toHaveBeenCalledTimes(1);
+    });
 
-      expect(
+    expect(
+      router.state.location.pathname,
+    ).toBe(
+      "/documents/invoice-100/review",
+    );
 
-        screen.getByText("Read-only document"),
+    expect(
+      screen.getByDisplayValue("UNSAVED"),
+    ).toBeTruthy();
 
-      ).toBeTruthy();
+    confirm.mockReturnValue(true);
 
-    },
+    fireEvent.click(
+      screen.getByRole("link", {
+        name: "Back to document",
+      }),
+    );
 
-  );
+    expect(
+      await screen.findByText(
+        "Document details destination",
+      ),
+    ).toBeTruthy();
+  });
+
+
+  it("marks affected header and line item fields and displays matched identity", async () => {
+
+    const issue = {
+      id: "issue-1",
+      document_id: document.document_id,
+      rule_code: "R1",
+      severity: "ERROR" as const,
+      field_key: "total_amount",
+      message: "Invalid total",
+      acknowledged: false,
+      note: null,
+      acknowledged_by: null,
+      acknowledged_at: null,
+    };
+
+    setup(document, {
+      issues: [
+        issue,
+        {
+          ...issue,
+          id: "issue-2",
+          field_key: "line_items[0]",
+          line_no: 1,
+        },
+      ],
+
+      duplicates: [
+        {
+          id: "flag-1",
+          document_id: document.document_id,
+          matched_document_id: "matched-200",
+          matched_file_name: "other.pdf",
+          basis: ["SAME_FILE_HASH"],
+          resolution: "UNRESOLVED",
+          note: null,
+          resolved_by: null,
+          resolved_at: null,
+        },
+      ],
+    });
+
+    renderPage();
+
+    const totalInput = await screen.findByLabelText(
+      "Total amount",
+    );
+
+    expect(
+      totalInput.getAttribute("aria-invalid"),
+    ).toBe("true");
+
+    expect(
+      screen.getByLabelText(
+        "Quantity item 1",
+      ).getAttribute("aria-invalid"),
+    ).toBe("true");
+
+    expect(
+      screen.getByLabelText(
+        "Supplier",
+      ).getAttribute("aria-invalid"),
+    ).toBe("false");
+
+    expect(
+      await screen.findByText("INV-MATCHED"),
+    ).toBeTruthy();
+
+    expect(
+      screen.getByText("Matched Supplier Ltd"),
+    ).toBeTruthy();
+  });
+
+
+  it("keeps the review usable when OCR text cannot be fetched", async () => {
+
+    setup();
+
+    vi.mocked(
+      workspaceApi.ocrText,
+    ).mockRejectedValue(
+      new Error("Text unavailable"),
+    );
+
+    renderPage();
+
+    expect(
+      await screen.findByText("Text unavailable"),
+    ).toBeTruthy();
+
+    expect(
+      screen.getByDisplayValue("INV-100"),
+    ).toBeTruthy();
+  });
 
 });

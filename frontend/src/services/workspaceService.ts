@@ -1,7 +1,6 @@
 import {
   apiRequest,
-  buildApiUrl,
-  getAccessToken,
+  apiRequestBlob,
 } from "./api";
 
 import type {
@@ -14,8 +13,34 @@ import type {
 } from "../types/documents";
 
 
-export const workspaceMode =
-  import.meta.env.VITE_DOCUMENTS_MODE ?? "demo";
+export type WorkspaceMode =
+  | "demo"
+  | "local"
+  | "live";
+
+
+export function resolveWorkspaceMode(
+  configured: string | undefined,
+  production: boolean,
+): WorkspaceMode {
+
+  if (production) {
+    return "live";
+  }
+
+  return configured === "local"
+    || configured === "live"
+    || configured === "demo"
+      ? configured
+      : "demo";
+
+}
+
+
+export const workspaceMode = resolveWorkspaceMode(
+  import.meta.env.VITE_DOCUMENTS_MODE,
+  import.meta.env.PROD,
+);
 
 export const isLiveWorkspace =
   workspaceMode === "live";
@@ -60,17 +85,13 @@ export interface DashboardCounts {
 export interface ValidationIssue {
   id: string;
   document_id: string;
-
   rule_code: string;
   severity: "ERROR" | "WARNING";
-
   field_key: string;
   line_no?: number | null;
   message: string;
-
   acknowledged: boolean;
   note: string | null;
-
   acknowledged_by: string | null;
   acknowledged_at: string | null;
 }
@@ -78,11 +99,9 @@ export interface ValidationIssue {
 
 export interface DuplicateFlag {
   id: string;
-
   document_id: string;
   matched_document_id: string;
   matched_file_name: string;
-
   basis: string[];
 
   resolution:
@@ -154,9 +173,7 @@ export const STATUS_OPTIONS: DocumentStatus[] =
       ];
 
 
-export function statusLabel(
-  status: string,
-): string {
+export function statusLabel(status: string) {
 
   if (
     status === "FAILED"
@@ -172,12 +189,11 @@ export function statusLabel(
       /^./,
       value => value.toUpperCase(),
     );
+
 }
 
 
-export function sizeLabel(
-  size: number,
-): string {
+export function sizeLabel(size: number) {
 
   if (size < 1024) {
     return `${size} B`;
@@ -188,141 +204,36 @@ export function sizeLabel(
   }
 
   return `${(size / 1048576).toFixed(2)} MB`;
+
 }
 
 
-export function dateLabel(
-  value: string,
-): string {
+export function dateLabel(value: string) {
 
   const date = new Date(value);
 
   return Number.isNaN(date.getTime())
     ? "—"
     : date.toLocaleDateString("en-US");
+
 }
 
 
-export function errorMessage(
-  error: unknown,
-): string {
+export function errorMessage(error: unknown) {
 
   if (
     error instanceof Error
     && error.name === "AbortError"
   ) {
+
     return "The request timed out or was cancelled.";
+
   }
 
   return error instanceof Error
     ? error.message
     : "The request could not be completed.";
-}
 
-
-async function requestBlob(
-  path: string,
-  options: {
-    method?: "GET" | "POST";
-    body?: unknown;
-    signal?: AbortSignal;
-  } = {},
-): Promise<Blob> {
-
-  const token = getAccessToken();
-
-  if (!token) {
-    throw new Error(
-      "Please sign in again.",
-    );
-  }
-
-  const controller =
-    new AbortController();
-
-  const abort = () =>
-    controller.abort();
-
-  if (options.signal?.aborted) {
-
-    controller.abort();
-
-  } else {
-
-    options.signal?.addEventListener(
-      "abort",
-      abort,
-      { once: true },
-    );
-
-  }
-
-  const timeout = setTimeout(
-    abort,
-    60000,
-  );
-
-  try {
-
-    const headers = new Headers({
-      Authorization: `Bearer ${token}`,
-    });
-
-    if (options.body !== undefined) {
-
-      headers.set(
-        "Content-Type",
-        "application/json",
-      );
-
-    }
-
-    const response = await fetch(
-      buildApiUrl(path),
-      {
-        method: options.method ?? "GET",
-        headers,
-
-        body:
-          options.body === undefined
-            ? undefined
-            : JSON.stringify(options.body),
-
-        signal: controller.signal,
-        cache: "no-store",
-      },
-    );
-
-    if (!response.ok) {
-
-      const error = await response
-        .json()
-        .catch(() => null);
-
-      throw new Error(
-        error?.error?.message
-        || (
-          typeof error?.detail === "string"
-            ? error.detail
-            : ""
-        )
-        || `Request failed (${response.status}).`,
-      );
-
-    }
-
-    return await response.blob();
-
-  } finally {
-
-    clearTimeout(timeout);
-
-    options.signal?.removeEventListener(
-      "abort",
-      abort,
-    );
-
-  }
 }
 
 
@@ -333,8 +244,7 @@ export function downloadBlob(
 
   const url = URL.createObjectURL(blob);
 
-  const link =
-    document.createElement("a");
+  const link = document.createElement("a");
 
   link.href = url;
   link.download = filename;
@@ -348,6 +258,7 @@ export function downloadBlob(
     () => URL.revokeObjectURL(url),
     1000,
   );
+
 }
 
 
@@ -360,7 +271,7 @@ export const workspaceApi = {
   upload(
     file: File,
     type: DocumentType,
-  ): Promise<LocalDocument> {
+  ) {
 
     const body = new FormData();
 
@@ -376,19 +287,21 @@ export const workspaceApi = {
         timeoutMs: 60000,
       },
     );
+
   },
 
 
   list(
     filters: DocumentFilters = {},
     signal?: AbortSignal,
-  ): Promise<WorkspaceList> {
+  ) {
 
     return apiRequest<WorkspaceList>(
       "/documents",
       {
         requiresAuth: true,
         signal,
+
         query: {
           page: filters.page ?? 1,
           page_size: filters.page_size ?? 5,
@@ -401,13 +314,14 @@ export const workspaceApi = {
         },
       },
     );
+
   },
 
 
   get(
     id: string,
     signal?: AbortSignal,
-  ): Promise<LocalDocument> {
+  ) {
 
     return apiRequest<LocalDocument>(
       documentPath(id),
@@ -416,6 +330,27 @@ export const workspaceApi = {
         signal,
       },
     );
+
+  },
+
+
+  ocrText(
+    id: string,
+    signal?: AbortSignal,
+  ) {
+
+    return apiRequest<{
+      document_id: string;
+      text: string | null;
+    }>(
+      `${documentPath(id)}/ocr-text`,
+      {
+        requiresAuth: true,
+        signal,
+        cache: "no-store",
+      },
+    );
+
   },
 
 
@@ -423,29 +358,39 @@ export const workspaceApi = {
     id: string,
     page: number,
     signal?: AbortSignal,
-  ): Promise<Blob> {
+  ) {
 
-    return requestBlob(
+    return apiRequestBlob(
       `${documentPath(id)}/preview/${page}`,
-      { signal },
+      {
+        requiresAuth: true,
+        signal,
+        timeoutMs: 60000,
+        cache: "no-store",
+      },
     );
+
   },
 
 
-  original(
-    id: string,
-  ): Promise<Blob> {
+  original(id: string) {
 
-    return requestBlob(
+    return apiRequestBlob(
       `${documentPath(id)}/file`,
+      {
+        requiresAuth: true,
+        timeoutMs: 60000,
+        cache: "no-store",
+      },
     );
+
   },
 
 
   checks(
     id: string,
     signal?: AbortSignal,
-  ): Promise<DocumentChecks> {
+  ) {
 
     return apiRequest<DocumentChecks>(
       `${documentPath(id)}/checks`,
@@ -454,12 +399,11 @@ export const workspaceApi = {
         signal,
       },
     );
+
   },
 
 
-  refreshChecks(
-    id: string,
-  ): Promise<DocumentChecks> {
+  refreshChecks(id: string) {
 
     return apiRequest<DocumentChecks>(
       `${documentPath(id)}/checks/refresh`,
@@ -469,13 +413,14 @@ export const workspaceApi = {
         timeoutMs: 60000,
       },
     );
+
   },
 
 
   acknowledge(
     id: string,
     note: string,
-  ): Promise<ValidationIssue> {
+  ) {
 
     return apiRequest<ValidationIssue>(
       `/issues/${encodeURIComponent(id)}/acknowledge`,
@@ -485,16 +430,15 @@ export const workspaceApi = {
         body: { note },
       },
     );
+
   },
 
 
   resolve(
     id: string,
-    resolution:
-      | "CONFIRMED"
-      | "DISMISSED",
+    resolution: "CONFIRMED" | "DISMISSED",
     note: string,
-  ): Promise<DuplicateFlag> {
+  ) {
 
     return apiRequest<DuplicateFlag>(
       `/duplicate-flags/${encodeURIComponent(id)}/resolve`,
@@ -507,12 +451,11 @@ export const workspaceApi = {
         },
       },
     );
+
   },
 
 
-  dashboard(
-    signal?: AbortSignal,
-  ): Promise<DashboardCounts> {
+  dashboard(signal?: AbortSignal) {
 
     return apiRequest<DashboardCounts>(
       "/dashboard",
@@ -521,36 +464,40 @@ export const workspaceApi = {
         signal,
       },
     );
+
   },
 
 
-  seed(): Promise<{
-    created: number;
-    temporary: boolean;
-    message: string;
-  }> {
+  seed() {
 
-    return apiRequest(
+    return apiRequest<{
+      created: number;
+      temporary: boolean;
+      message: string;
+    }>(
       "/dev/fixtures",
       {
         method: "POST",
         requiresAuth: true,
       },
     );
+
   },
 
 
-  export(
-    filters: ExportFilters,
-  ): Promise<Blob> {
+  export(filters: ExportFilters) {
 
-    return requestBlob(
+    return apiRequestBlob(
       "/exports",
       {
         method: "POST",
         body: filters,
+        requiresAuth: true,
+        timeoutMs: 60000,
+        cache: "no-store",
       },
     );
+
   },
 
 };

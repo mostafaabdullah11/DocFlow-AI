@@ -4,10 +4,7 @@ import {
   useState,
 } from "react";
 
-import {
-  Link,
-  useParams,
-} from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 
 import AriesWorkspace from "../components/layout/AriesWorkspace";
 import DocumentViewer from "../components/workspace/DocumentViewer";
@@ -17,6 +14,18 @@ import {
   StatusPill,
   useWorkspaceResource,
 } from "../components/workspace/WorkspaceUI";
+
+import {
+  DuplicateIdentity,
+  fieldIssues,
+  issueStyle,
+  IssueHint,
+  OcrTextPanel,
+} from "../components/workspace/ReviewExtras";
+
+import {
+  useUnsavedChanges,
+} from "../hooks/useUnsavedChanges";
 
 import { useAuth } from "../context/AuthContext";
 
@@ -55,6 +64,19 @@ type WorkspaceData = {
   matches: SavedMatch[];
 };
 
+const ITEM_FIELDS: (keyof EditableItem)[] = [
+  "description",
+  "quantity",
+  "unit_price",
+  "line_total",
+];
+
+const ITEM_LABELS = {
+  description: "Description",
+  quantity: "Quantity",
+  unit_price: "Unit price",
+  line_total: "Line total",
+};
 
 const EMPTY_ITEM: EditableItem = {
   description: null,
@@ -63,63 +85,23 @@ const EMPTY_ITEM: EditableItem = {
   line_total: null,
 };
 
-const ITEM_FIELDS: (keyof EditableItem)[] = [
-  "description",
-  "quantity",
-  "unit_price",
-  "line_total",
-];
-
-const ITEM_LABELS: Record<keyof EditableItem, string> = {
-  description: "Description",
-  quantity: "Quantity",
-  unit_price: "Unit price",
-  line_total: "Line total",
-};
-
 
 function initialData(document: LocalDocument): EditableData {
 
   const invoice = document.extraction?.invoice;
   const po = document.extraction?.purchase_order;
-  const extracted = invoice ?? po;
+  const data = invoice ?? po;
 
   return {
-    number:
-      invoice?.invoice_number
-      ?? po?.po_number
-      ?? null,
-
-    supplier_name:
-      extracted?.supplier_name ?? null,
-
-    business_date:
-      invoice?.invoice_date
-      ?? po?.order_date
-      ?? null,
-
-    currency:
-      extracted?.currency ?? null,
-
-    subtotal:
-      invoice?.subtotal ?? null,
-
-    tax_amount:
-      invoice?.tax_amount ?? null,
-
-    discount_amount:
-      invoice?.discount_amount ?? null,
-
-    total_amount:
-      extracted?.total_amount ?? null,
-
-    items:
-      extracted?.line_items.map(item => ({
-        description: item.description,
-        quantity: item.quantity,
-        unit_price: item.unit_price,
-        line_total: item.line_total,
-      })) ?? [],
+    number: invoice?.invoice_number ?? po?.po_number ?? null,
+    supplier_name: data?.supplier_name ?? null,
+    business_date: invoice?.invoice_date ?? po?.order_date ?? null,
+    currency: data?.currency ?? null,
+    subtotal: invoice?.subtotal ?? null,
+    tax_amount: invoice?.tax_amount ?? null,
+    discount_amount: invoice?.discount_amount ?? null,
+    total_amount: data?.total_amount ?? null,
+    items: data?.line_items.map(item => ({ ...item })) ?? [],
   };
 
 }
@@ -131,25 +113,25 @@ function Confidence({
   value: number | undefined;
 }) {
 
-  if (value === undefined) {
-    return (
-      <small className="wf-confidence wf-confidence--none">
-        Not scored
-      </small>
-    );
-  }
-
   const level =
-    value >= 0.8
-      ? "high"
-      : value >= 0.5
-        ? "medium"
-        : "low";
+    value === undefined
+      ? "none"
+      : value >= 0.8
+        ? "high"
+        : value >= 0.5
+          ? "medium"
+          : "low";
 
   return (
+
     <small className={`wf-confidence wf-confidence--${level}`}>
-      {Math.round(value * 100)}%
+
+      {value === undefined
+        ? "Not scored"
+        : `${Math.round(value * 100)}%`}
+
     </small>
+
   );
 
 }
@@ -164,14 +146,21 @@ function SectionTitle({
 }) {
 
   return (
+
     <div className="aries-panel-header">
+
       <div>
+
         <span className="aries-eyebrow">
           {eyebrow}
         </span>
+
         <h3>{title}</h3>
+
       </div>
+
     </div>
+
   );
 
 }
@@ -191,6 +180,7 @@ function ComparisonTable({
     : [];
 
   return (
+
     <div className="wf-match">
 
       <div className="local-check-heading">
@@ -204,17 +194,18 @@ function ComparisonTable({
       </div>
 
       {match.stale && (
+
         <div className="local-notice">
 
           <strong>Outdated comparison</strong>
 
           <span>
-            Document data has changed or the
-            comparison uses an older format.
+            Document data has changed.
             Run matching again.
           </span>
 
         </div>
+
       )}
 
       {rows.length ? (
@@ -224,12 +215,14 @@ function ComparisonTable({
           <table className="local-table wf-comparison">
 
             <thead>
+
               <tr>
                 <th>Field</th>
                 <th>Invoice</th>
                 <th>Purchase Order</th>
                 <th>Difference</th>
               </tr>
+
             </thead>
 
             <tbody>
@@ -266,13 +259,13 @@ function ComparisonTable({
       ) : (
 
         <p className="local-muted">
-          This comparison was stored using
-          a previous database format.
+          This comparison was stored using a previous database format.
         </p>
 
       )}
 
     </div>
+
   );
 
 }
@@ -296,11 +289,15 @@ function ReviewWorkspace({
 
   const { isAdmin } = useAuth();
 
-  const [draft, setDraft] = useState<EditableData>(
-    () => initialData(document),
-  );
+  const [draft, setDraft] =
+    useState(() => initialData(document));
 
-  const [dirty, setDirty] = useState(false);
+  const [dirty, setDirty] =
+    useState(false);
+
+  const [itemsStructureChanged, setItemsStructureChanged] =
+    useState(false);
+
   const [note, setNote] = useState("");
   const [decisionNote, setDecisionNote] = useState("");
   const [selectedPO, setSelectedPO] = useState("");
@@ -322,9 +319,14 @@ function ReviewWorkspace({
     document.status === "PROCESSING";
 
   const canEdit =
-    !locked
-    && !processing
-    && !busy;
+    !locked && !processing && !busy;
+
+  const unsaved =
+    dirty
+    || !!note.trim()
+    || !!decisionNote.trim();
+
+  useUnsavedChanges(unsaved || !!busy);
 
   const failed =
     document.extraction?.outcome === "FAILED"
@@ -341,21 +343,23 @@ function ReviewWorkspace({
   useEffect(() => {
 
     if (
-      dirty
+      unsaved
       || busy
-      || ![
-        "UPLOADED",
-        "PROCESSING",
-      ].includes(document.status)
+      || !["UPLOADED", "PROCESSING"].includes(document.status)
     ) {
       return;
     }
 
     let active = true;
+    let polling = false;
 
     const controller = new AbortController();
 
-    async function poll() {
+    const poll = async () => {
+
+      if (polling || !active) return;
+
+      polling = true;
 
       try {
 
@@ -364,9 +368,7 @@ function ReviewWorkspace({
           controller.signal,
         );
 
-        if (!active) {
-          return;
-        }
+        if (!active) return;
 
         setPollError("");
 
@@ -376,6 +378,7 @@ function ReviewWorkspace({
         ) {
 
           active = false;
+
           refresh();
 
         }
@@ -386,12 +389,18 @@ function ReviewWorkspace({
           setPollError(errorMessage(reason));
         }
 
+      } finally {
+
+        polling = false;
+
       }
 
-    }
+    };
 
     const interval = window.setInterval(() => {
+
       void poll();
+
     }, 2500);
 
     return () => {
@@ -399,6 +408,7 @@ function ReviewWorkspace({
       active = false;
 
       window.clearInterval(interval);
+
       controller.abort();
 
     };
@@ -407,40 +417,15 @@ function ReviewWorkspace({
     id,
     revision,
     document.status,
-    dirty,
+    unsaved,
     busy,
     refresh,
   ]);
 
 
-  useEffect(() => {
-
-    if (!dirty) {
-      return;
-    }
-
-    function preventLoss(event: BeforeUnloadEvent) {
-
-      event.preventDefault();
-      event.returnValue = "";
-
-    }
-
-    window.addEventListener(
-      "beforeunload",
-      preventLoss,
-    );
-
-    return () => {
-
-      window.removeEventListener(
-        "beforeunload",
-        preventLoss,
-      );
-
-    };
-
-  }, [dirty]);
+  const discard = () =>
+    !unsaved
+    || window.confirm("Discard unsaved changes?");
 
 
   function updateHeader(
@@ -450,11 +435,7 @@ function ReviewWorkspace({
 
     setDraft(current => ({
       ...current,
-
-      [field]:
-        value === ""
-          ? null
-          : value,
+      [field]: value || null,
     }));
 
     setDirty(true);
@@ -469,51 +450,17 @@ function ReviewWorkspace({
   ) {
 
     setDraft(current => ({
+
       ...current,
 
-      items: current.items.map((item, itemIndex) =>
-        itemIndex === index
-          ? {
-              ...item,
+      items: current.items.map((item, i) =>
 
-              [field]:
-                value === ""
-                  ? null
-                  : value,
-            }
+        i === index
+          ? { ...item, [field]: value || null }
           : item,
+
       ),
-    }));
 
-    setDirty(true);
-
-  }
-
-
-  function addItem() {
-
-    setDraft(current => ({
-      ...current,
-
-      items: [
-        ...current.items,
-        { ...EMPTY_ITEM },
-      ],
-    }));
-
-    setDirty(true);
-
-  }
-
-
-  function removeItem(index: number) {
-
-    setDraft(current => ({
-      ...current,
-
-      items: current.items.filter(
-        (_, itemIndex) => itemIndex !== index,
-      ),
     }));
 
     setDirty(true);
@@ -526,11 +473,10 @@ function ReviewWorkspace({
     task: () => Promise<unknown>,
   ) {
 
-    if (busy) {
-      return;
-    }
+    if (busy) return;
 
     setBusy(action);
+
     setError("");
 
     try {
@@ -538,6 +484,10 @@ function ReviewWorkspace({
       await task();
 
       setDirty(false);
+
+      setNote("");
+
+      setDecisionNote("");
 
       refresh();
 
@@ -566,6 +516,15 @@ function ReviewWorkspace({
 
     }
 
+    if (
+      decisionNote.trim()
+      && !window.confirm(
+        "Saving verified data will discard the unused decision note. Continue?",
+      )
+    ) {
+      return;
+    }
+
     void execute(
       "save",
       () => workflowApi.save(
@@ -582,18 +541,12 @@ function ReviewWorkspace({
   function startProcessing(retry: boolean) {
 
     if (
-      dirty
-      && !window.confirm(
-        "Discard unsaved changes and start extraction?",
-      )
-    ) {
-      return;
-    }
-
-    if (
-      retry
-      && !window.confirm(
-        "Reprocessing may replace existing extracted data. Continue?",
+      !discard()
+      || (
+        retry
+        && !window.confirm(
+          "Reprocessing may replace existing extracted data. Continue?",
+        )
       )
     ) {
       return;
@@ -604,38 +557,6 @@ function ReviewWorkspace({
       () => retry
         ? workflowApi.reprocess(id)
         : workflowApi.process(id),
-    );
-
-  }
-
-
-  function markReviewed() {
-
-    void execute(
-      "review",
-      () => workflowApi.review(
-        id,
-        revision,
-      ),
-    );
-
-  }
-
-
-  function approve() {
-
-    if (!window.confirm(
-      "Approve this document? It will become read-only and eligible for export.",
-    )) {
-      return;
-    }
-
-    void execute(
-      "approve",
-      () => workflowApi.approve(
-        id,
-        revision,
-      ),
     );
 
   }
@@ -706,44 +627,6 @@ function ReviewWorkspace({
   }
 
 
-  function matchPO() {
-
-    if (!selectedPO) {
-      return;
-    }
-
-    void execute(
-      "match",
-      () => workflowApi.match(
-        id,
-        selectedPO,
-        revision,
-      ),
-    );
-
-  }
-
-
-  function removeMatch(matchId: string) {
-
-    if (!window.confirm(
-      "Remove this saved PO comparison?",
-    )) {
-      return;
-    }
-
-    void execute(
-      "remove-match",
-      () => workflowApi.removeMatch(
-        id,
-        matchId,
-        revision,
-      ),
-    );
-
-  }
-
-
   const fields: {
     key: HeaderField;
     label: string;
@@ -753,16 +636,8 @@ function ReviewWorkspace({
 
     {
       key: "number",
-
-      label:
-        isInvoice
-          ? "Invoice number"
-          : "PO number",
-
-      confidenceKey:
-        isInvoice
-          ? "invoice_number"
-          : "po_number",
+      label: isInvoice ? "Invoice number" : "PO number",
+      confidenceKey: isInvoice ? "invoice_number" : "po_number",
     },
 
     {
@@ -774,11 +649,7 @@ function ReviewWorkspace({
       key: "business_date",
       label: "Document date",
       type: "date",
-
-      confidenceKey:
-        isInvoice
-          ? "invoice_date"
-          : "order_date",
+      confidenceKey: isInvoice ? "invoice_date" : "order_date",
     },
 
     {
@@ -786,22 +657,24 @@ function ReviewWorkspace({
       label: "Currency",
     },
 
-    ...(isInvoice
-      ? [
-          {
-            key: "subtotal" as const,
-            label: "Subtotal",
-          },
-          {
-            key: "tax_amount" as const,
-            label: "Tax amount",
-          },
-          {
-            key: "discount_amount" as const,
-            label: "Discount amount",
-          },
-        ]
-      : []),
+    ...(isInvoice ? [
+
+      {
+        key: "subtotal" as const,
+        label: "Subtotal",
+      },
+
+      {
+        key: "tax_amount" as const,
+        label: "Tax amount",
+      },
+
+      {
+        key: "discount_amount" as const,
+        label: "Discount amount",
+      },
+
+    ] : []),
 
     {
       key: "total_amount",
@@ -811,7 +684,16 @@ function ReviewWorkspace({
   ];
 
 
+  const blockActions =
+    locked
+    || processing
+    || dirty
+    || !!busy
+    || !!note.trim();
+
+
   return (
+
     <>
 
       <section className="aries-panel wf-status-panel">
@@ -844,21 +726,15 @@ function ReviewWorkspace({
 
         </div>
 
+
         <div className="local-actions">
 
           <button
             type="button"
             className="aries-btn aries-btn--outline"
-            disabled={Boolean(busy)}
+            disabled={!!busy}
             onClick={() => {
-
-              if (
-                !dirty
-                || window.confirm("Discard unsaved changes?")
-              ) {
-                refresh();
-              }
-
+              if (discard()) refresh();
             }}
           >
             Refresh
@@ -869,7 +745,7 @@ function ReviewWorkspace({
             <button
               type="button"
               className="aries-btn aries-btn--primary"
-              disabled={Boolean(busy)}
+              disabled={!!busy}
               onClick={() => startProcessing(false)}
             >
               Start extraction
@@ -884,17 +760,20 @@ function ReviewWorkspace({
               <button
                 type="button"
                 className="aries-btn aries-btn--outline"
-                disabled={Boolean(busy)}
+                disabled={!!busy}
                 onClick={() => startProcessing(true)}
               >
+
                 {processing
                   ? "Retry stalled processing"
                   : "Reprocess document"}
+
               </button>
 
             )}
 
         </div>
+
 
         {processing && (
 
@@ -928,9 +807,8 @@ function ReviewWorkspace({
 
             <span>
               These values are development data,
-              not real OCR results. Verify them
-              against the original file and save
-              before approval.
+              not real OCR results. Verify against
+              the original file and save before approval.
             </span>
 
           </div>
@@ -958,7 +836,9 @@ function ReviewWorkspace({
 
             <strong>Human-verified data</strong>
 
-            <span>{status.manual_edit.note}</span>
+            <span>
+              {status.manual_edit.note}
+            </span>
 
           </div>
 
@@ -967,11 +847,8 @@ function ReviewWorkspace({
         {status.approved_at && (
 
           <p className="local-muted">
-
             Approved at{" "}
-
             {new Date(status.approved_at).toLocaleString()}
-
           </p>
 
         )}
@@ -992,7 +869,17 @@ function ReviewWorkspace({
 
       <div className="local-details-grid">
 
-        <DocumentViewer document={document} />
+        <div className="local-details-column">
+
+          <DocumentViewer document={document} />
+
+          <OcrTextPanel
+            id={id}
+            revision={revision}
+          />
+
+        </div>
+
 
         <div className="local-details-column">
 
@@ -1021,66 +908,82 @@ function ReviewWorkspace({
             {dirty && (
 
               <div className="local-notice">
-                Unsaved changes
+                Unsaved changes. Validation highlights refer
+                to the last saved data; save to recalculate.
               </div>
 
             )}
 
             <div className="wf-fields">
 
-              {fields.map(field => (
+              {fields.map(field => {
 
-                <label
-                  key={field.key}
-                  className="local-field"
-                >
+                const key =
+                  field.confidenceKey ?? field.key;
 
-                  <span className="wf-label">
+                const issues =
+                  fieldIssues(checks.issues, key);
 
-                    {field.label}
+                return (
 
-                    <Confidence
-                      value={scores.get(
-                        field.confidenceKey ?? field.key,
+                  <label
+                    key={field.key}
+                    className="local-field"
+                  >
+
+                    <span className="wf-label">
+
+                      {field.label}
+
+                      <Confidence
+                        value={
+                          dirty
+                            ? undefined
+                            : scores.get(key)
+                        }
+                      />
+
+                    </span>
+
+                    <input
+                      aria-label={field.label}
+                      aria-invalid={
+                        issues.some(i => i.severity === "ERROR")
+                      }
+                      style={issueStyle(issues)}
+                      type={field.type ?? "text"}
+                      value={draft[field.key] ?? ""}
+                      disabled={!canEdit}
+                      maxLength={
+                        field.key === "currency"
+                          ? 3
+                          : undefined
+                      }
+                      inputMode={
+                        [
+                          "subtotal",
+                          "tax_amount",
+                          "discount_amount",
+                          "total_amount",
+                        ].includes(field.key)
+                          ? "decimal"
+                          : undefined
+                      }
+                      onChange={event => updateHeader(
+                        field.key,
+                        field.key === "currency"
+                          ? event.target.value.toUpperCase()
+                          : event.target.value,
                       )}
                     />
 
-                  </span>
+                    <IssueHint issues={issues} />
 
-                  <input
-                    type={field.type ?? "text"}
-                    value={draft[field.key] ?? ""}
-                    disabled={!canEdit}
+                  </label>
 
-                    maxLength={
-                      field.key === "currency"
-                        ? 3
-                        : undefined
-                    }
+                );
 
-                    inputMode={
-                      [
-                        "subtotal",
-                        "tax_amount",
-                        "discount_amount",
-                        "total_amount",
-                      ].includes(field.key)
-                        ? "decimal"
-                        : undefined
-                    }
-
-                    onChange={event => updateHeader(
-                      field.key,
-
-                      field.key === "currency"
-                        ? event.target.value.toUpperCase()
-                        : event.target.value,
-                    )}
-                  />
-
-                </label>
-
-              ))}
+              })}
 
             </div>
 
@@ -1094,13 +997,29 @@ function ReviewWorkspace({
               title="Line items"
             />
 
+            {itemsStructureChanged && (
+
+              <p className="local-muted">
+                Save the changed item list to
+                recalculate row-specific validation highlights.
+              </p>
+
+            )}
+
+            <IssueHint
+              issues={checks.issues.filter(
+                i => i.field_key === "line_items"
+                  || i.field_key === "items",
+              )}
+            />
+
             <div className="wf-items">
 
               {draft.items.map((item, index) => (
 
                 <div
-                  className="wf-item"
                   key={index}
+                  className="wf-item"
                 >
 
                   <div className="wf-item-header">
@@ -1111,69 +1030,93 @@ function ReviewWorkspace({
                       type="button"
                       className="local-danger-button"
                       disabled={!canEdit}
-                      onClick={() => removeItem(index)}
+                      onClick={() => {
+
+                        setDraft(current => ({
+
+                          ...current,
+
+                          items: current.items.filter(
+                            (_, i) => i !== index,
+                          ),
+
+                        }));
+
+                        setDirty(true);
+
+                        setItemsStructureChanged(true);
+
+                      }}
                     >
                       Remove
                     </button>
 
                   </div>
 
+
                   <div className="wf-fields">
 
-                    {ITEM_FIELDS.map(field => (
+                    {ITEM_FIELDS.map(field => {
 
-                      <label
-                        key={field}
-                        className="local-field"
-                      >
+                      const issues =
+                        itemsStructureChanged
+                          ? []
+                          : fieldIssues(
+                            checks.issues,
+                            field,
+                            index,
+                          );
 
-                        <span className="wf-label">
+                      const score =
+                        dirty ? undefined
 
-                          {ITEM_LABELS[field]}
+                        : scores.get(`items[${index}].${field}`)
+                          ?? scores.get(`items.${index}.${field}`)
+                          ?? scores.get(`line_items[${index}].${field}`)
+                          ?? scores.get(`line_items.${index}.${field}`);
 
-                          <Confidence
-                            value={
-                              dirty
-                                ? undefined
-                                : (
-                                  scores.get(
-                                    `items[${index}].${field}`,
-                                  )
-                                  ?? scores.get(
-                                    `items.${index}.${field}`,
-                                  )
-                                  ?? scores.get(
-                                    `line_items[${index}].${field}`,
-                                  )
-                                  ?? scores.get(
-                                    `line_items.${index}.${field}`,
-                                  )
-                                )
+                      return (
+
+                        <label
+                          key={field}
+                          className="local-field"
+                        >
+
+                          <span className="wf-label">
+
+                            {ITEM_LABELS[field]}
+
+                            <Confidence value={score} />
+
+                          </span>
+
+                          <input
+                            aria-label={`${ITEM_LABELS[field]} item ${index + 1}`}
+                            aria-invalid={
+                              issues.some(i => i.severity === "ERROR")
                             }
+                            style={issueStyle(issues)}
+                            value={item[field] ?? ""}
+                            disabled={!canEdit}
+                            inputMode={
+                              field === "description"
+                                ? "text"
+                                : "decimal"
+                            }
+                            onChange={event => updateItem(
+                              index,
+                              field,
+                              event.target.value,
+                            )}
                           />
 
-                        </span>
+                          <IssueHint issues={issues} />
 
-                        <input
-                          value={item[field] ?? ""}
-                          disabled={!canEdit}
+                        </label>
 
-                          inputMode={
-                            field === "description"
-                              ? "text"
-                              : "decimal"
-                          }
+                      );
 
-                          onChange={event => updateItem(
-                            index,
-                            field,
-                            event.target.value,
-                          )}
-                        />
-
-                      </label>
-
-                    ))}
+                    })}
 
                   </div>
 
@@ -1191,6 +1134,7 @@ function ReviewWorkspace({
 
             </div>
 
+
             <button
               type="button"
               className="aries-btn aries-btn--outline"
@@ -1198,10 +1142,28 @@ function ReviewWorkspace({
                 !canEdit
                 || draft.items.length >= 500
               }
-              onClick={addItem}
+              onClick={() => {
+
+                setDraft(current => ({
+
+                  ...current,
+
+                  items: [
+                    ...current.items,
+                    { ...EMPTY_ITEM },
+                  ],
+
+                }));
+
+                setDirty(true);
+
+                setItemsStructureChanged(true);
+
+              }}
             >
               + Add line item
             </button>
+
 
             <div className="local-form">
 
@@ -1214,8 +1176,8 @@ function ReviewWorkspace({
                   value={note}
                   maxLength={500}
                   disabled={!canEdit}
-                  placeholder="Describe the correction or confirm that you verified the data..."
                   onChange={event => setNote(event.target.value)}
+                  placeholder="Describe the correction or confirm that you verified the data..."
                 />
 
               </label>
@@ -1226,9 +1188,11 @@ function ReviewWorkspace({
                 disabled={!canEdit}
                 onClick={save}
               >
+
                 {busy === "save"
                   ? "Saving..."
                   : "Save verified data"}
+
               </button>
 
             </div>
@@ -1236,43 +1200,41 @@ function ReviewWorkspace({
           </section>
 
 
-          {document.extraction?.warnings.length
-            ? (
+          {!!document.extraction?.warnings.length && (
 
-              <section className="aries-panel">
+            <section className="aries-panel">
 
-                <SectionTitle
-                  eyebrow="AI OUTPUT"
-                  title="Extraction warnings"
-                />
+              <SectionTitle
+                eyebrow="AI OUTPUT"
+                title="Extraction warnings"
+              />
 
-                <div className="local-check-list">
+              <div className="local-check-list">
 
-                  {document.extraction.warnings.map(
-                    (warning, index) => (
+                {document.extraction.warnings.map(
+                  (warning, index) => (
 
-                      <article
-                        key={index}
-                        className="local-check local-check--warning"
-                      >
+                    <article
+                      key={index}
+                      className="local-check local-check--warning"
+                    >
 
-                        <strong>
-                          {statusLabel(warning.code)}
-                        </strong>
+                      <strong>
+                        {statusLabel(warning.code)}
+                      </strong>
 
-                        <p>{warning.message}</p>
+                      <p>{warning.message}</p>
 
-                      </article>
+                    </article>
 
-                    ),
-                  )}
+                  ),
+                )}
 
-                </div>
+              </div>
 
-              </section>
+            </section>
 
-            )
-            : null}
+          )}
 
         </div>
 
@@ -1297,11 +1259,11 @@ function ReviewWorkspace({
             disabled={
               locked
               || processing
-              || Boolean(busy)
+              || !!busy
             }
-            onChange={event => setDecisionNote(
-              event.target.value,
-            )}
+            onChange={event =>
+              setDecisionNote(event.target.value)
+            }
           />
 
         </label>
@@ -1310,22 +1272,17 @@ function ReviewWorkspace({
           type="button"
           className="aries-btn aries-btn--outline"
           disabled={
-            locked
-            || processing
-            || dirty
-            || Boolean(busy)
+            blockActions
+            || !!decisionNote.trim()
           }
-          onClick={() => {
-
-            void execute(
-              "checks",
-              () => workspaceApi.refreshChecks(id),
-            );
-
-          }}
+          onClick={() => void execute(
+            "checks",
+            () => workspaceApi.refreshChecks(id),
+          )}
         >
           Run financial checks
         </button>
+
 
         <div className="local-check-list">
 
@@ -1339,9 +1296,7 @@ function ReviewWorkspace({
               <div className="local-check-heading">
 
                 <strong>
-                  {issue.rule_code}
-                  {" · "}
-                  {issue.field_key}
+                  {issue.rule_code} · {issue.field_key}
                 </strong>
 
                 <span className="aries-tag">
@@ -1369,12 +1324,7 @@ function ReviewWorkspace({
                 <button
                   type="button"
                   className="aries-btn aries-btn--outline"
-                  disabled={
-                    locked
-                    || processing
-                    || dirty
-                    || Boolean(busy)
-                  }
+                  disabled={blockActions}
                   onClick={() => acknowledge(
                     issue.id,
                     issue.severity,
@@ -1393,11 +1343,12 @@ function ReviewWorkspace({
 
             <p className="local-muted">
               No stored validation issues.
-              Complete the document data and
-              run checks before approval.
+              Complete the document data and run
+              checks before approval.
             </p>
 
           )}
+
 
           {checks.duplicates.map(flag => (
 
@@ -1415,6 +1366,10 @@ function ReviewWorkspace({
               </div>
 
               <p>{flag.matched_file_name}</p>
+
+              <DuplicateIdentity
+                id={flag.matched_document_id}
+              />
 
               <Link
                 className="local-document-link"
@@ -1434,12 +1389,7 @@ function ReviewWorkspace({
                   <button
                     type="button"
                     className="aries-btn aries-btn--outline"
-                    disabled={
-                      locked
-                      || processing
-                      || dirty
-                      || Boolean(busy)
-                    }
+                    disabled={blockActions}
                     onClick={() => resolveDuplicate(
                       flag.id,
                       "DISMISSED",
@@ -1451,12 +1401,7 @@ function ReviewWorkspace({
                   <button
                     type="button"
                     className="local-danger-button"
-                    disabled={
-                      locked
-                      || processing
-                      || dirty
-                      || Boolean(busy)
-                    }
+                    disabled={blockActions}
                     onClick={() => resolveDuplicate(
                       flag.id,
                       "CONFIRMED",
@@ -1509,12 +1454,12 @@ function ReviewWorkspace({
                   value={selectedPO}
                   disabled={
                     processing
-                    || dirty
-                    || Boolean(busy)
+                    || unsaved
+                    || !!busy
                   }
-                  onChange={event => setSelectedPO(
-                    event.target.value,
-                  )}
+                  onChange={event =>
+                    setSelectedPO(event.target.value)
+                  }
                 >
 
                   <option value="">
@@ -1551,11 +1496,18 @@ function ReviewWorkspace({
                 className="aries-btn aries-btn--primary"
                 disabled={
                   !selectedPO
-                  || dirty
+                  || unsaved
                   || processing
-                  || Boolean(busy)
+                  || !!busy
                 }
-                onClick={matchPO}
+                onClick={() => void execute(
+                  "match",
+                  () => workflowApi.match(
+                    id,
+                    selectedPO,
+                    revision,
+                  ),
+                )}
               >
                 Compare documents
               </button>
@@ -1564,17 +1516,15 @@ function ReviewWorkspace({
 
           )}
 
-          {!candidates.length
-            && !locked
-            && (
+          {!candidates.length && !locked && (
 
-              <p className="local-muted">
-                No eligible purchase orders
-                were found for the current
-                saved supplier.
-              </p>
+            <p className="local-muted">
+              No eligible purchase orders were found
+              for the current saved supplier.
+            </p>
 
-            )}
+          )}
+
 
           {matches.map(match => (
 
@@ -1598,10 +1548,29 @@ function ReviewWorkspace({
                     className="local-danger-button"
                     disabled={
                       processing
-                      || dirty
-                      || Boolean(busy)
+                      || unsaved
+                      || !!busy
                     }
-                    onClick={() => removeMatch(match.id)}
+                    onClick={() => {
+
+                      if (
+                        window.confirm(
+                          "Remove this saved PO comparison?",
+                        )
+                      ) {
+
+                        void execute(
+                          "remove-match",
+                          () => workflowApi.removeMatch(
+                            id,
+                            match.id,
+                            revision,
+                          ),
+                        );
+
+                      }
+
+                    }}
                   >
                     Remove comparison
                   </button>
@@ -1627,18 +1596,16 @@ function ReviewWorkspace({
         />
 
         <p className="local-muted">
-
           Required fields must be complete.
-          Unacknowledged financial errors and
-          unresolved duplicate flags prevent approval.
-
+          Unacknowledged financial errors and unresolved
+          duplicate flags prevent approval.
         </p>
 
-        {dirty && (
+        {unsaved && (
 
           <div className="local-notice">
-            Save your changes before review
-            or approval.
+            Save your changes or clear unused notes
+            before review or approval.
           </div>
 
         )}
@@ -1650,10 +1617,16 @@ function ReviewWorkspace({
             className="aries-btn aries-btn--outline"
             disabled={
               document.status !== "PENDING_REVIEW"
-              || dirty
-              || Boolean(busy)
+              || unsaved
+              || !!busy
             }
-            onClick={markReviewed}
+            onClick={() => void execute(
+              "review",
+              () => workflowApi.review(
+                id,
+                revision,
+              ),
+            )}
           >
             Mark reviewed
           </button>
@@ -1665,10 +1638,28 @@ function ReviewWorkspace({
               className="aries-btn aries-btn--primary"
               disabled={
                 document.status !== "REVIEWED"
-                || dirty
-                || Boolean(busy)
+                || unsaved
+                || !!busy
               }
-              onClick={approve}
+              onClick={() => {
+
+                if (
+                  window.confirm(
+                    "Approve this document? It will become read-only and eligible for export.",
+                  )
+                ) {
+
+                  void execute(
+                    "approve",
+                    () => workflowApi.approve(
+                      id,
+                      revision,
+                    ),
+                  );
+
+                }
+
+              }}
             >
               Approve document
             </button>
@@ -1680,10 +1671,8 @@ function ReviewWorkspace({
         {!isAdmin && (
 
           <p className="local-muted">
-
             Only a company administrator
             can approve documents.
-
           </p>
 
         )}
@@ -1691,28 +1680,24 @@ function ReviewWorkspace({
         {document.status === "APPROVED" && (
 
           <div className="local-message local-message--success">
-
             Document approved successfully.
             It is now available for export.
-
           </div>
 
         )}
 
         {error && (
 
-          <div
-            role="alert"
-            className="local-message local-message--error"
-          >
+          <p className="local-message local-message--error">
             {error}
-          </div>
+          </p>
 
         )}
 
       </section>
 
     </>
+
   );
 
 }
@@ -1720,18 +1705,21 @@ function ReviewWorkspace({
 
 export default function DocumentReviewPage() {
 
-  const { id } = useParams<{ id: string }>();
-
-  const documentId = id ?? "";
+  const {
+    id = "",
+  } = useParams<{ id: string }>();
 
   const load = useCallback(
-
     async (
       signal: AbortSignal,
     ): Promise<WorkspaceData> => {
 
-      if (!documentId) {
-        throw new Error("Document ID is missing.");
+      if (!id) {
+
+        throw new Error(
+          "Document ID is missing.",
+        );
+
       }
 
       const [
@@ -1740,20 +1728,11 @@ export default function DocumentReviewPage() {
         checks,
       ] = await Promise.all([
 
-        workspaceApi.get(
-          documentId,
-          signal,
-        ),
+        workspaceApi.get(id, signal),
 
-        workflowApi.status(
-          documentId,
-          signal,
-        ),
+        workflowApi.status(id, signal),
 
-        workspaceApi.checks(
-          documentId,
-          signal,
-        ),
+        workspaceApi.checks(id, signal),
 
       ]);
 
@@ -1764,15 +1743,9 @@ export default function DocumentReviewPage() {
 
         ? await Promise.all([
 
-            workflowApi.candidates(
-              documentId,
-              signal,
-            ),
+            workflowApi.candidates(id, signal),
 
-            workflowApi.matches(
-              documentId,
-              signal,
-            ),
+            workflowApi.matches(id, signal),
 
           ])
 
@@ -1787,9 +1760,7 @@ export default function DocumentReviewPage() {
       };
 
     },
-
-    [documentId],
-
+    [id],
   );
 
   const resource = useWorkspaceResource(load);
@@ -1800,12 +1771,11 @@ export default function DocumentReviewPage() {
       active="documents"
       title="AI Processing & Review"
       description="Verify extraction, compare purchase orders and approve documents."
-
       action={
 
         <Link
           className="aries-btn aries-btn--outline"
-          to={`/documents/${documentId}`}
+          to={`/documents/${id}`}
         >
           Back to document
         </Link>

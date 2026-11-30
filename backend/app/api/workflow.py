@@ -7,14 +7,17 @@ from fastapi import (
     BackgroundTasks,
     Depends,
     HTTPException,
+    Response,
 )
 
 from fastapi.encoders import jsonable_encoder
 
-from app.api.auth import AuthServiceDep
+from sqlalchemy import select
 
+from app.api.auth import AuthServiceDep
 from app.core.config import get_settings
 from app.core.dependencies import BearerTokenDep
+from app.db.models import Document
 
 from app.repositories.postgres_workflow_repository import (
     PostgresWorkflow,
@@ -36,9 +39,7 @@ from app.services.processing_service import (
 )
 
 
-router = APIRouter(
-    tags=["Document Workflow"],
-)
+router = APIRouter(tags=["Document Workflow"])
 
 
 def workflow_user(
@@ -46,9 +47,7 @@ def workflow_user(
     service: AuthServiceDep,
 ) -> UserRecord:
 
-    user = service.get_current_user_record(
-        token
-    )
+    user = service.get_current_user_record(token)
 
     if get_settings().AUTH_STORAGE != "postgres":
 
@@ -67,7 +66,6 @@ CurrentUser = Annotated[
 
 
 def get_workflow():
-
     return PostgresWorkflow()
 
 
@@ -77,9 +75,7 @@ WorkflowDep = Annotated[
 ]
 
 
-@router.get(
-    "/documents/{document_id}/status",
-)
+@router.get("/documents/{document_id}/status")
 def document_status(
     document_id: UUID,
     user: CurrentUser,
@@ -90,6 +86,70 @@ def document_status(
         user.company_id,
         document_id,
     )
+
+
+@router.get("/documents/{document_id}/ocr-text")
+def document_ocr_text(
+    document_id: UUID,
+    user: CurrentUser,
+    workflow: WorkflowDep,
+    response: Response,
+):
+
+    response.headers["Cache-Control"] = "private, no-store"
+
+    with workflow.sessions()() as session:
+
+        row = session.execute(
+            select(Document.ocr_text).where(
+                Document.id == document_id,
+                Document.company_id == user.company_id,
+            )
+        ).one_or_none()
+
+    if row is None:
+
+        raise HTTPException(
+            404,
+            "Document not found.",
+        )
+
+    return {
+        "document_id": document_id,
+        "text": row[0],
+    }
+
+
+def schedule_processing(
+    document_id,
+    background,
+    user,
+    workflow,
+    retry=False,
+):
+
+    verify_processing_configuration()
+
+    revision = workflow.begin_processing(
+        user.company_id,
+        user.id,
+        document_id,
+        retry=retry,
+    )
+
+    background.add_task(
+        run_processing,
+        user.company_id,
+        document_id,
+        revision,
+        session_factory=workflow.sessions(),
+    )
+
+    return {
+        "document_id": document_id,
+        "status": "PROCESSING",
+        "updated_at": revision,
+    }
 
 
 @router.post(
@@ -103,27 +163,12 @@ def start_processing(
     workflow: WorkflowDep,
 ):
 
-    verify_processing_configuration()
-
-    revision = workflow.begin_processing(
-        user.company_id,
-        user.id,
+    return schedule_processing(
         document_id,
+        background,
+        user,
+        workflow,
     )
-
-    background.add_task(
-        run_processing,
-        user.company_id,
-        document_id,
-        revision,
-        session_factory=workflow.sessions(),
-    )
-
-    return {
-        "document_id": document_id,
-        "status": "PROCESSING",
-        "updated_at": revision,
-    }
 
 
 @router.post(
@@ -137,28 +182,13 @@ def reprocess_document(
     workflow: WorkflowDep,
 ):
 
-    verify_processing_configuration()
-
-    revision = workflow.begin_processing(
-        user.company_id,
-        user.id,
+    return schedule_processing(
         document_id,
+        background,
+        user,
+        workflow,
         retry=True,
     )
-
-    background.add_task(
-        run_processing,
-        user.company_id,
-        document_id,
-        revision,
-        session_factory=workflow.sessions(),
-    )
-
-    return {
-        "document_id": document_id,
-        "status": "PROCESSING",
-        "updated_at": revision,
-    }
 
 
 @router.put(
@@ -218,9 +248,7 @@ def approve_document(
     )
 
 
-@router.get(
-    "/documents/{document_id}/po-candidates",
-)
+@router.get("/documents/{document_id}/po-candidates")
 def po_candidates(
     document_id: UUID,
     user: CurrentUser,
@@ -238,10 +266,7 @@ def po_candidates(
     )
 
 
-@router.post(
-    "/matches",
-    status_code=201,
-)
+@router.post("/matches", status_code=201)
 def create_match(
     request: MatchRequest,
     user: CurrentUser,
@@ -255,9 +280,7 @@ def create_match(
     )
 
 
-@router.get(
-    "/documents/{document_id}/matches",
-)
+@router.get("/documents/{document_id}/matches")
 def get_matches(
     document_id: UUID,
     user: CurrentUser,
@@ -270,9 +293,7 @@ def get_matches(
     )
 
 
-@router.delete(
-    "/documents/{document_id}/matches/{match_id}",
-)
+@router.delete("/documents/{document_id}/matches/{match_id}")
 def remove_match(
     document_id: UUID,
     match_id: UUID,

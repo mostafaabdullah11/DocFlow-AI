@@ -1,31 +1,3 @@
-// ==========================================
-// DOCFLOW AI - AUTH CONTEXT
-// ==========================================
-//
-// Project: DocFlow AI
-// Sprint: 1
-//
-// Purpose:
-// Manage authentication state globally.
-//
-// Features:
-// - Login
-// - Register company
-// - Logout
-// - Current user
-// - Authentication status
-// - Role checks
-// - Loading states
-// - Error handling
-// - Refresh current user
-//
-// ==========================================
-
-
-// ==========================================
-// REACT IMPORTS
-// ==========================================
-
 import {
   createContext,
   useCallback,
@@ -35,25 +7,16 @@ import {
   useState,
 } from "react";
 
-import type {
-  ReactNode,
-} from "react";
-
-
-// ==========================================
-// AUTH SERVICE IMPORTS
-// ==========================================
+import type { ReactNode } from "react";
 
 import authService from "../services/authService";
 
 import {
   getAccessToken,
+  getSessionVersion,
+  subscribeSessionExpired,
+  SESSION_EXPIRED_MESSAGE,
 } from "../services/api";
-
-
-// ==========================================
-// AUTH TYPES
-// ==========================================
 
 import type {
   User,
@@ -64,237 +27,113 @@ import type {
 } from "../types/auth";
 
 
-// ==========================================
-// AUTH CONTEXT INTERFACE
-// ==========================================
-
 export interface AuthContextValue {
-
-  // Current authenticated user
 
   user: User | null;
 
-
-  // Authentication status
-
   isAuthenticated: boolean;
 
-
-  // User permissions
-
   isAdmin: boolean;
-
   isEmployee: boolean;
 
-
-  // Loading states
-
   isLoading: boolean;
-
   isInitializing: boolean;
-
-
-  // Error state
 
   error: string | null;
 
-
-  // Authentication actions
-
   login: (
-    credentials: LoginRequest
+    credentials: LoginRequest,
   ) => Promise<LoginResponse>;
 
-
   registerCompany: (
-    data: RegisterCompanyRequest
+    data: RegisterCompanyRequest,
   ) => Promise<RegisterCompanyResponse>;
-
 
   logout: () => void;
 
-
-  // Refresh current user
-
   refreshCurrentUser: () => Promise<User | null>;
-
-
-  // Clear displayed error
 
   clearError: () => void;
 
 }
 
 
-// ==========================================
-// PROVIDER PROPS
-// ==========================================
-
-interface AuthProviderProps {
-
-  children: ReactNode;
-
-}
-
-
-// ==========================================
-// CREATE AUTH CONTEXT
-// ==========================================
-
 export const AuthContext =
   createContext<AuthContextValue | undefined>(
-    undefined
+    undefined,
   );
 
 
-// ==========================================
-// ERROR MESSAGE HELPER
-// ==========================================
+const message = (error: unknown) =>
 
-function getErrorMessage(
-  error: unknown
-): string {
+  error instanceof Error
+  && error.message.trim()
 
-  if (
-    error instanceof Error &&
-    error.message.trim().length > 0
-  ) {
+    ? error.message
 
-    return error.message;
+    : "An unexpected error occurred.";
 
-  }
-
-  return "An unexpected error occurred.";
-
-}
-
-
-// ==========================================
-// UNAUTHORIZED ERROR HELPER
-// ==========================================
-//
-// Used to identify HTTP 401 errors.
-//
-// ==========================================
-
-function isUnauthorizedError(
-  error: unknown
-): boolean {
-
-  if (
-    typeof error !== "object" ||
-    error === null
-  ) {
-
-    return false;
-
-  }
-
-  if ("status" in error) {
-
-    return error.status === 401;
-
-  }
-
-  return false;
-
-}
-
-
-// ==========================================
-// AUTH PROVIDER
-// ==========================================
 
 export function AuthProvider({
   children,
-}: AuthProviderProps) {
-
-
-  // ========================================
-  // USER STATE
-  // ========================================
+}: {
+  children: ReactNode;
+}) {
 
   const [user, setUser] =
     useState<User | null>(null);
 
-
-  // ========================================
-  // LOADING STATE
-  // ========================================
-
   const [isLoading, setIsLoading] =
-    useState<boolean>(false);
+    useState(false);
 
-
-  // ========================================
-  // INITIALIZATION STATE
-  // ========================================
-
-  const [
-    isInitializing,
-    setIsInitializing,
-  ] = useState<boolean>(true);
-
-
-  // ========================================
-  // ERROR STATE
-  // ========================================
+  const [isInitializing, setIsInitializing] =
+    useState(true);
 
   const [error, setError] =
     useState<string | null>(null);
 
 
-  // ========================================
-  // CLEAR ERROR
-  // ========================================
-
-  const clearError = useCallback((): void => {
+  const clearError = useCallback(() => {
 
     setError(null);
 
   }, []);
 
 
-  // ========================================
-  // LOGOUT
-  // ========================================
-
-  const logout = useCallback((): void => {
-
-    // Clear token from API client
+  const logout = useCallback(() => {
 
     authService.logout();
 
-
-    // Clear current user
-
     setUser(null);
 
-
-    // Clear existing errors
-
     setError(null);
-
-
-    // Reset loading state
 
     setIsLoading(false);
 
   }, []);
 
 
-  // ========================================
-  // REFRESH CURRENT USER
-  // ========================================
+  useEffect(() =>
+
+    subscribeSessionExpired(() => {
+
+      setUser(null);
+
+      setIsLoading(false);
+
+      setIsInitializing(false);
+
+      setError(SESSION_EXPIRED_MESSAGE);
+
+    }),
+
+  []);
+
 
   const refreshCurrentUser =
-    useCallback(async (): Promise<User | null> => {
+    useCallback(async () => {
 
-      // Check whether a token exists
-
-      const token = getAccessToken();
-
-      if (!token) {
+      if (!getAccessToken()) {
 
         setUser(null);
 
@@ -302,304 +141,179 @@ export function AuthProvider({
 
       }
 
+      const version = getSessionVersion();
+
       try {
 
-        // Request the authenticated user
-
-        const currentUser =
+        const current =
           await authService.getCurrentUser();
 
+        if (version !== getSessionVersion()) {
+          return null;
+        }
 
-        // Update user state
-
-        setUser(currentUser);
-
-
-        // Clear errors
+        setUser(current);
 
         setError(null);
 
+        return current;
 
-        return currentUser;
+      } catch (reason) {
 
-      } catch (requestError) {
+        if (version === getSessionVersion()) {
 
-        // Remove invalid authentication
-
-        if (isUnauthorizedError(requestError)) {
-
-          authService.logout();
-
-          setUser(null);
+          setError(message(reason));
 
         }
 
-
-        // Save error message
-
-        setError(
-          getErrorMessage(requestError)
-        );
-
-
-        // Allow callers to handle errors
-
-        throw requestError;
+        throw reason;
 
       }
 
     }, []);
 
 
-  // ========================================
-  // INITIAL AUTHENTICATION CHECK
-  // ========================================
-  //
-  // If an access token is available,
-  // attempt to retrieve the current user.
-  //
-  // Sprint 1 stores tokens in memory.
-  // After a full page refresh, the
-  // token will normally be unavailable.
-  //
-  // ========================================
-
   useEffect(() => {
 
-    let isMounted = true;
+    let active = true;
 
+    const version = getSessionVersion();
 
-    const initializeAuth = async (): Promise<void> => {
+    if (!getAccessToken()) {
 
-      // Check token
+      setIsInitializing(false);
 
-      const token = getAccessToken();
+      return;
 
+    }
 
-      // No token means no active session
+    authService.getCurrentUser()
 
-      if (!token) {
+      .then(current => {
 
-        if (isMounted) {
+        if (
+          active
+          && version === getSessionVersion()
+        ) {
 
-          setUser(null);
-
-          setIsInitializing(false);
-
-        }
-
-        return;
-
-      }
-
-
-      try {
-
-        // Retrieve current user
-
-        const currentUser =
-          await authService.getCurrentUser();
-
-
-        if (isMounted) {
-
-          setUser(currentUser);
+          setUser(current);
 
           setError(null);
 
         }
 
-      } catch (requestError) {
+      })
 
-        if (isMounted) {
+      .catch(reason => {
 
-          // Clear an invalid token
-
-          if (isUnauthorizedError(requestError)) {
-
-            authService.logout();
-
-          }
+        if (
+          active
+          && version === getSessionVersion()
+        ) {
 
           setUser(null);
 
-          setError(
-            getErrorMessage(requestError)
-          );
+          setError(message(reason));
 
         }
 
-      } finally {
+      })
 
-        if (isMounted) {
+      .finally(() => {
 
+        if (active) {
           setIsInitializing(false);
-
         }
 
-      }
-
-    };
-
-
-    void initializeAuth();
-
-
-    // Cleanup on unmount
+      });
 
     return () => {
 
-      isMounted = false;
+      active = false;
 
     };
 
   }, []);
 
 
-  // ========================================
-  // LOGIN
-  // ========================================
-
   const login = useCallback(
-    async (
-      credentials: LoginRequest
-    ): Promise<LoginResponse> => {
-
-      // Start loading
+    async (credentials: LoginRequest) => {
 
       setIsLoading(true);
 
       setError(null);
 
-
       try {
-
-        // Send login request
 
         const response =
           await authService.login(credentials);
 
-
-        // Store authenticated user
-
         setUser(response.user);
-
-
-        // Return complete response
 
         return response;
 
-      } catch (requestError) {
+      } catch (reason) {
 
-        // Save error message
+        setError(message(reason));
 
-        setError(
-          getErrorMessage(requestError)
-        );
-
-
-        // Preserve the error for the UI
-
-        throw requestError;
+        throw reason;
 
       } finally {
-
-        // Stop loading
 
         setIsLoading(false);
 
       }
 
     },
-    []
+    [],
   );
 
 
-  // ========================================
-  // REGISTER COMPANY
-  // ========================================
-
   const registerCompany = useCallback(
-    async (
-      data: RegisterCompanyRequest
-    ): Promise<RegisterCompanyResponse> => {
-
-      // Start loading
+    async (data: RegisterCompanyRequest) => {
 
       setIsLoading(true);
 
       setError(null);
 
-
       try {
 
-        // Send registration request
-
-        const response =
-          await authService.registerCompany(data);
-
-
-        // Registration does not
-        // automatically log the user in.
-
-        return response;
-
-      } catch (requestError) {
-
-        // Save error message
-
-        setError(
-          getErrorMessage(requestError)
+        return await authService.registerCompany(
+          data,
         );
 
+      } catch (reason) {
 
-        throw requestError;
+        setError(message(reason));
+
+        throw reason;
 
       } finally {
-
-        // Stop loading
 
         setIsLoading(false);
 
       }
 
     },
-    []
+    [],
   );
 
 
-  // ========================================
-  // AUTHENTICATION STATUS
-  // ========================================
-
   const isAuthenticated =
-    user !== null &&
-    Boolean(getAccessToken());
-
-
-  // ========================================
-  // ADMIN ROLE CHECK
-  // ========================================
+    user !== null
+    && Boolean(getAccessToken());
 
   const isAdmin =
-    isAuthenticated &&
-    user?.role === "ADMIN";
-
-
-  // ========================================
-  // EMPLOYEE ROLE CHECK
-  // ========================================
+    isAuthenticated
+    && user?.role === "ADMIN";
 
   const isEmployee =
-    isAuthenticated &&
-    user?.role === "EMPLOYEE";
+    isAuthenticated
+    && user?.role === "EMPLOYEE";
 
-
-  // ========================================
-  // CONTEXT VALUE
-  // ========================================
 
   const contextValue = useMemo<AuthContextValue>(
+
     () => ({
 
       user,
@@ -607,17 +321,14 @@ export function AuthProvider({
       isAuthenticated,
 
       isAdmin,
-
       isEmployee,
 
       isLoading,
-
       isInitializing,
 
       error,
 
       login,
-
       registerCompany,
 
       logout,
@@ -627,39 +338,24 @@ export function AuthProvider({
       clearError,
 
     }),
+
     [
-
       user,
-
       isAuthenticated,
-
       isAdmin,
-
       isEmployee,
-
       isLoading,
-
       isInitializing,
-
       error,
-
       login,
-
       registerCompany,
-
       logout,
-
       refreshCurrentUser,
-
       clearError,
+    ],
 
-    ]
   );
 
-
-  // ========================================
-  // PROVIDE AUTHENTICATION STATE
-  // ========================================
 
   return (
 
@@ -674,40 +370,21 @@ export function AuthProvider({
 }
 
 
-// ==========================================
-// CUSTOM AUTH HOOK
-// ==========================================
-//
-// Allows components to access
-// authentication information.
-//
-// Example:
-//
-// const { user, login, logout } = useAuth();
-//
-// ==========================================
-
-export function useAuth(): AuthContextValue {
+export function useAuth() {
 
   const context = useContext(AuthContext);
 
-
-  if (context === undefined) {
+  if (!context) {
 
     throw new Error(
-      "useAuth must be used inside AuthProvider."
+      "useAuth must be used inside AuthProvider.",
     );
 
   }
-
 
   return context;
 
 }
 
-
-// ==========================================
-// DEFAULT EXPORT
-// ==========================================
 
 export default AuthProvider;
