@@ -1,11 +1,10 @@
 import { useCallback } from "react";
 
-import type {
-  ReactNode,
-} from "react";
+import type { ReactNode } from "react";
 
 import {
-  BrowserRouter,
+  createBrowserRouter,
+  RouterProvider,
   Link,
   Navigate,
   Route,
@@ -31,7 +30,6 @@ import LocalUploadPage from "./pages/LocalUploadPage";
 import LocalDocumentsPage from "./pages/LocalDocumentsPage";
 import LocalDocumentDetailsPage from "./pages/LocalDocumentDetailsPage";
 import LocalExportPage from "./pages/LocalExportPage";
-
 import DocumentReviewPage from "./pages/DocumentReviewPage";
 
 import Icon from "./components/common/Icon";
@@ -41,9 +39,7 @@ import {
   useWorkspaceResource,
 } from "./components/workspace/WorkspaceUI";
 
-import {
-  apiRequest,
-} from "./services/api";
+import { apiRequest } from "./services/api";
 
 import {
   isLiveWorkspace,
@@ -60,9 +56,7 @@ interface ReadinessResponse {
 
   status: string;
 
-  storage:
-    | "memory"
-    | "postgres";
+  storage: "memory" | "postgres";
 
   persistent: boolean;
 
@@ -98,7 +92,9 @@ function WorkspaceConnectionGate({
 
       if (
         response.status !== "ready"
+
         || response.storage !== expectedStorage
+
         || (
           workspaceMode === "live"
           && !response.persistent
@@ -116,17 +112,16 @@ function WorkspaceConnectionGate({
       return response;
 
     },
-
     [],
   );
 
-  const resource =
-    useWorkspaceResource(load);
+  const resource = useWorkspaceResource(load);
 
 
   if (resource.loading) {
 
     return (
+
       <div
         className="df-state-loading"
         role="status"
@@ -137,17 +132,16 @@ function WorkspaceConnectionGate({
         Checking workspace connection...
 
       </div>
+
     );
 
   }
 
 
-  if (
-    resource.error
-    || !resource.data
-  ) {
+  if (resource.error || !resource.data) {
 
     return (
+
       <main className="df-state-screen">
 
         <div className="df-state-card">
@@ -163,27 +157,18 @@ function WorkspaceConnectionGate({
 
           <Brand to="/" />
 
-          <h1 style={{
-            marginTop: 27,
-          }}>
-
+          <h1 style={{ marginTop: 27 }}>
             Workspace unavailable
-
           </h1>
 
           <p role="alert">
-
-            {resource.error
-              || "The backend is not ready."}
-
+            {resource.error || "The backend is not ready."}
           </p>
 
           <p>
-
             Verify the backend connection,
             storage configuration and
             database migrations.
-
           </p>
 
           <button
@@ -197,10 +182,10 @@ function WorkspaceConnectionGate({
         </div>
 
       </main>
+
     );
 
   }
-
 
   return <>{children}</>;
 
@@ -214,10 +199,10 @@ function Home() {
     isInitializing,
   } = useAuth();
 
-
   if (isInitializing) {
 
     return (
+
       <div
         className="df-state-loading"
         role="status"
@@ -228,12 +213,13 @@ function Home() {
         Preparing DocFlow AI...
 
       </div>
+
     );
 
   }
 
-
   return (
+
     <Navigate
       to={
         isAuthenticated
@@ -242,6 +228,7 @@ function Home() {
       }
       replace
     />
+
   );
 
 }
@@ -249,17 +236,15 @@ function Home() {
 
 function NotFound() {
 
-  const {
-    isAuthenticated,
-  } = useAuth();
+  const { isAuthenticated } = useAuth();
 
   const destination =
     isAuthenticated
       ? "/dashboard"
       : "/login";
 
-
   return (
+
     <main className="df-state-screen">
 
       <div className="df-state-card">
@@ -275,19 +260,13 @@ function NotFound() {
 
         <Brand to={destination} />
 
-        <h1 style={{
-          marginTop: 27,
-        }}>
-
+        <h1 style={{ marginTop: 27 }}>
           This page went missing.
-
         </h1>
 
         <p>
-
           This address does not exist.
           Return to your workspace.
-
         </p>
 
         <Link
@@ -311,6 +290,7 @@ function NotFound() {
       </div>
 
     </main>
+
   );
 
 }
@@ -319,6 +299,7 @@ function NotFound() {
 function AppRoutes() {
 
   return (
+
     <Routes>
 
       <Route
@@ -336,9 +317,7 @@ function AppRoutes() {
         element={<RegisterPage />}
       />
 
-      <Route
-        element={<ProtectedRoute />}
-      >
+      <Route element={<ProtectedRoute />}>
 
         <Route
           path="/dashboard"
@@ -423,6 +402,7 @@ function AppRoutes() {
       />
 
     </Routes>
+
   );
 
 }
@@ -431,36 +411,49 @@ function AppRoutes() {
 function AuthenticatedApplication() {
 
   return (
+
     <AuthProvider>
 
       <AppRoutes />
 
     </AuthProvider>
+
   );
 
 }
 
 
+function ApplicationRoot() {
+
+  return integratedWorkspace ? (
+
+    <WorkspaceConnectionGate>
+
+      <AuthenticatedApplication />
+
+    </WorkspaceConnectionGate>
+
+  ) : (
+
+    <AuthenticatedApplication />
+
+  );
+
+}
+
+
+const router = createBrowserRouter([
+
+  {
+    path: "*",
+    element: <ApplicationRoot />,
+  },
+
+]);
+
+
 export default function App() {
 
-  return (
-    <BrowserRouter>
-
-      {integratedWorkspace ? (
-
-        <WorkspaceConnectionGate>
-
-          <AuthenticatedApplication />
-
-        </WorkspaceConnectionGate>
-
-      ) : (
-
-        <AuthenticatedApplication />
-
-      )}
-
-    </BrowserRouter>
-  );
+  return <RouterProvider router={router} />;
 
 }

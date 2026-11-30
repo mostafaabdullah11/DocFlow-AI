@@ -1,11 +1,10 @@
 import {
+  useCallback,
   useEffect,
   useState,
 } from "react";
 
-import type {
-  ReactNode,
-} from "react";
+import type { ReactNode } from "react";
 
 import {
   errorMessage,
@@ -43,10 +42,13 @@ export function useWorkspaceResource<T>(
     let active = true;
 
     setLoading(true);
+
     setError("");
+
     setData(null);
 
     loader(controller.signal)
+
       .then(result => {
 
         if (active) {
@@ -54,6 +56,7 @@ export function useWorkspaceResource<T>(
         }
 
       })
+
       .catch(reason => {
 
         if (
@@ -68,6 +71,7 @@ export function useWorkspaceResource<T>(
         }
 
       })
+
       .finally(() => {
 
         if (active) {
@@ -87,28 +91,31 @@ export function useWorkspaceResource<T>(
   }, [loader, version]);
 
 
+  const refresh = useCallback(() => {
+
+    setVersion(value => value + 1);
+
+  }, []);
+
+
   return {
     data,
     loading,
     error,
-
-    refresh: () =>
-      setVersion(
-        value => value + 1,
-      ),
+    refresh,
   };
+
 }
 
 
 export function WorkspaceNotice() {
 
   if (isLiveWorkspace) {
-
     return null;
-
   }
 
   return (
+
     <div className="local-notice">
 
       <strong>
@@ -122,7 +129,9 @@ export function WorkspaceNotice() {
       </span>
 
     </div>
+
   );
+
 }
 
 
@@ -133,14 +142,17 @@ export function StatusPill({
 }) {
 
   return (
+
     <span
-      className={
-        `local-status local-status--${status.toLowerCase()}`
-      }
+      className={`local-status local-status--${status.toLowerCase()}`}
     >
+
       {statusLabel(status)}
+
     </span>
+
   );
+
 }
 
 
@@ -157,6 +169,7 @@ export function ResourceMessage({
   if (loading) {
 
     return (
+
       <div
         className="local-empty"
         role="status"
@@ -167,6 +180,7 @@ export function ResourceMessage({
         Loading...
 
       </div>
+
     );
 
   }
@@ -174,15 +188,20 @@ export function ResourceMessage({
   if (error) {
 
     return (
+
       <div
         className="local-message local-message--error"
         role="alert"
       >
+
         {error}
+
       </div>
+
     );
 
   }
 
   return <>{children}</>;
+
 }
