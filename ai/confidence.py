@@ -20,6 +20,10 @@ Evidence that lowers or caps a score
 * the value was read by OCR rather than from a PDF text layer (capped at
   0.80 unless an amount relation confirms it);
 * the OCR engine itself was unsure about the words (capped at 0.40, warned);
+  for free text (supplier, number, description), middling engine confidence
+  (70-85 at the place the value was read) caps it at 0.70, warned;
+* a table line next to a row could not be read (its description may be
+  incomplete: capped at 0.70, warned);
 * other candidates with a different value exist (0.60 when a validation
   settled it, 0.40 when nothing did);
 * an amount relation fails (fields involved capped at 0.40);
@@ -77,10 +81,21 @@ OCR_AGREEMENT_CAP = 0.80
 OCR_TEXT_CAP = 0.80
 CAP_CONTRADICTION = 0.40
 CAP_OCR_UNCERTAIN = 0.40
+CAP_OCR_WEAK = 0.70             # free text read with middling OCR confidence
+CAP_UNREAD_NEIGHBOUR = 0.70     # description next to a table line that was not read
 LOW_CONFIDENCE = 0.50
 
 # Tesseract word confidence (0-100) below which a word is treated as uncertain.
 OCR_WORD_CONFIDENCE_THRESHOLD = 70.0
+# Free text (supplier, number, description) has no arithmetic or format check,
+# so the engine's own confidence is its only evidence. Measured on the stress
+# set (docs/ai/evaluation.md, "Confidence"): values whose weakest word, at the
+# place it was read, scored 70-85 were right 81% of the time (13/16); 85 and
+# above, 98% (474/483). Below this a free-text value is capped at CAP_OCR_WEAK.
+OCR_WORD_CONFIDENT = 85.0
+
+# Fields whose value is free text: nothing but OCR vouches for it.
+FREE_TEXT_FIELDS = ("header.supplier_name", "header.number")
 
 ITEM_FIELDS = ("description", "quantity", "unit_price", "line_total")
 _NUMERIC_ITEM_FIELDS = ("quantity", "unit_price", "line_total")
@@ -251,7 +266,7 @@ def review_reasons(
             add("MISSING_CORE_FIELD")
         elif warning.startswith((
             "LINE_ITEM_INCOMPLETE:", "LINE_ITEM_UNREADABLE_CELL:",
-            "LINE_ITEM_AMBIGUOUS_COLUMNS:",
+            "LINE_ITEM_AMBIGUOUS_COLUMNS:", "LINE_ITEM_UNREAD_NEIGHBOUR:",
         )):
             add("INCOMPLETE_LINE_ITEM")
         elif warning.startswith("LINE_ITEM_SKIPPED:"):
@@ -262,7 +277,7 @@ def review_reasons(
             add("DOCUMENT_TYPE_MISMATCH")
         elif warning == "HEADER_VALIDATION_FAILED":
             add("HEADER_VALIDATION_FAILED")
-        elif warning.startswith("OCR_UNCERTAIN:") or warning == "OCR_LOW_CONFIDENCE":
+        elif warning.startswith(("OCR_UNCERTAIN:", "OCR_WEAK:")) or warning == "OCR_LOW_CONFIDENCE":
             add("OCR_UNCERTAIN")
 
     if any(score < LOW_CONFIDENCE for score in scores.values()):

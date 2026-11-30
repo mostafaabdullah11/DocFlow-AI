@@ -258,3 +258,101 @@ def test_a_clean_searchable_invoice_is_not_flagged_by_the_backend_threshold(run)
 
     assert all(score >= 0.8 for score in result.field_confidence.values())
     assert result.outcome == Outcome.SUCCESS and not result.extraction.review_required
+
+
+# ----------------------------------------------------------------------
+# Overconfidence regressions (AI-01 follow-up, stress evaluation)
+# ----------------------------------------------------------------------
+
+OCR_PAGE = HEAD + TABLE + "Subtotal: 10.00\nTax: 1.40\nGrand Total: 11.40\n"
+
+
+@pytest.fixture
+def run_ocr(monkeypatch):
+    """Pipeline on OCR text with Tesseract word confidences in reading order."""
+
+    from ai.ocr_engine import build_confidence_index
+
+    def go(text, low=None):
+        low = low or {}
+        words = tuple((word, low.get(word, 96.0)) for word in text.split())
+        monkeypatch.setattr(
+            "ai.pipeline.extract_document_text",
+            lambda path: SimpleNamespace(
+                text=text, used_ocr=True, text_source="OCR", ocr_text=text,
+                ocr_words=words, ocr_word_confidence=build_confidence_index(list(words)),
+            ),
+        )
+        return process_document("doc.jpg", "INVOICE")
+
+    return go
+
+
+def test_confidently_read_ocr_text_keeps_its_score(run_ocr):
+    result = run_ocr(OCR_PAGE)
+
+    assert result.field_confidence["header.supplier_name"] == 0.80
+    assert result.field_confidence["items.0.description"] == 0.80
+    assert not result.extraction.review_required
+
+
+def test_free_text_read_with_middling_ocr_confidence_drops_below_the_backend_threshold(run_ocr):
+    """'PO-LO-007' for 'PO-LQ-007' (word confidence 77) and 'Deka' for 'Delta' (80)
+    scored 0.80 on the stress set: exactly the Backend threshold, so unflagged."""
+
+    result = run_ocr(OCR_PAGE, low={"INV-1": 77.0, "ABC": 80.0, "Cable": 84.0})
+
+    for key in ("header.number", "header.supplier_name", "items.0.description"):
+        assert result.field_confidence[key] == 0.70 < 0.8
+        assert f"OCR_WEAK:{key}" in result.warnings
+    assert "OCR_UNCERTAIN" in result.extraction.review_reasons
+
+
+def test_middling_confidence_does_not_override_arithmetic_for_amounts(run_ocr):
+    result = run_ocr(OCR_PAGE, low={"11.40": 78.0})
+
+    assert result.field_confidence["header.total_amount"] >= 0.80   # confirmed by the amounts
+    assert "OCR_WEAK:header.total_amount" not in result.warnings
+
+
+def test_a_misread_judged_where_it_was_read_not_by_a_good_copy_elsewhere(run_ocr):
+    """The supplier's words also appear confidently in a footer; the copy the
+    value was read from is weak. Only the place it was read counts."""
+
+    text = OCR_PAGE.replace("Supplier: ABC Supplies", "Supplier: ABC Supp1ies") + "ABC Supplies\n"
+    result = run_ocr(text, low={"Supp1ies": 74.0})
+
+    assert result.header.supplier_name == "ABC Supp1ies"
+    assert result.field_confidence["header.supplier_name"] == 0.70
+
+
+def test_an_unread_line_inside_the_table_flags_its_neighbours(run):
+    """'Food Grade Container' + an unreadable wrapped '500m)': the description
+    looked complete and scored 0.80 although its second line was lost."""
+
+    text = HEAD + (
+        "Description Qty Unit Price Total\n"
+        "Food Grade Container 2 5.00 10.00\n"
+        "500m) 0\n"
+        "Kraft Paper Bag 4 2.50 10.00\n"
+        "Steel Tray 1 5.00 5.00\n"
+        "Subtotal: 25.00\nTotal: 25.00\n"
+    )
+
+    result = run(text)
+    scores = result.field_confidence
+
+    assert [item.description for item in result.items] == [
+        "Food Grade Container", "Kraft Paper Bag", "Steel Tray"]
+    assert scores["items.0.description"] == scores["items.1.description"] == 0.70
+    assert scores["items.2.description"] == 0.80
+    assert "LINE_ITEM_UNREAD_NEIGHBOUR:1" in result.warnings
+    assert "INCOMPLETE_LINE_ITEM" in result.extraction.review_reasons
+
+
+def test_scan_noise_lines_inside_a_table_flag_nothing(run):
+    text = HEAD + TABLE + ": ; . _\n" + "Subtotal: 10.00\nTotal: 10.00\n"
+
+    result = run(text)
+
+    assert not any(w.startswith("LINE_ITEM_UNREAD_NEIGHBOUR") for w in result.warnings)

@@ -101,7 +101,7 @@ python -c "from ai.pipeline import process_document; print(process_document('ai-
 |---|---|---|
 | `DOCFLOW_ENABLE_LLM` | unset (= off) | `1` authorizes Gemini |
 | `DOCFLOW_EXTRACTION_MODE` | `hybrid` once authorized | `rules_only` / `gemini_only` / `hybrid` |
-| `DOCFLOW_OCR_PREPROCESSING` | `gray_300dpi_median_otsu` | a variant name from `ai.preprocessing.VARIANTS` |
+| `DOCFLOW_OCR_PREPROCESSING` | `gray_deskew_300dpi_median_otsu` | a variant name from `ai.preprocessing.VARIANTS` |
 | `DOCFLOW_OCR_TIMEOUT_SECONDS` | `30` | Tesseract limit per page |
 | `DOCFLOW_MAX_FILE_BYTES` / `DOCFLOW_MAX_PDF_PAGES` | 10 MB / 10 | input limits |
 | `TESSERACT_CMD` | auto-detected | Tesseract executable |

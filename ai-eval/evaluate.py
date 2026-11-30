@@ -53,6 +53,10 @@ RESULTS_DIR = PROJECT_ROOT / "ai-eval" / "results"
 SUPPORTED = {".pdf", ".png", ".jpg", ".jpeg"}
 FORMATS = {".pdf": "PDF", ".png": "PNG", ".jpg": "JPG", ".jpeg": "JPG"}
 CONFIDENCE_BUCKETS = ((0.0, 0.5), (0.5, 0.7), (0.7, 0.8), (0.8, 0.9), (0.9, 1.01))
+# The Backend's initial low-confidence threshold (validation_service,
+# read-only reference). A wrong value scored at or above it is a
+# "high-confidence error": nothing per-field would draw attention to it.
+BACKEND_THRESHOLD = 0.80
 
 
 def _ratio(numerator: int, denominator: int) -> float | None:
@@ -80,10 +84,15 @@ def _attribute(key: str, truth_value: str | None, text: str) -> str:
     return "EXTRACTION_ERROR" if value_in_text(key, truth_value, text) else "OCR_ERROR"
 
 
-def evaluate_document(path: Path, mode: str, llm=None) -> tuple[dict, dict]:
-    """(per-document record, serialized prediction) for one document."""
+def evaluate_document(path: Path, mode: str, llm=None, *, truth_path: Path | None = None,
+                      label: str | None = None) -> tuple[dict, dict]:
+    """(per-document record, serialized prediction) for one document.
 
-    truth = load_ground_truth(GROUND_TRUTH_DIR / f"{path.stem}.json")
+    ``truth_path`` defaults to the ground truth of the same stem; the stress
+    evaluation passes the original's ground truth for a degraded copy.
+    """
+
+    truth = load_ground_truth(truth_path or GROUND_TRUTH_DIR / f"{path.stem}.json")
     document_type = DocumentType(truth["document_type"])
     expected_header = Header.model_validate(truth["header"])
     expected_items = [LineItem.model_validate(item) for item in truth["items"]]
@@ -141,9 +150,10 @@ def evaluate_document(path: Path, mode: str, llm=None) -> tuple[dict, dict]:
         and rows["correct_rows"] == rows["expected_rows"] == rows["predicted_rows"]
     )
     metadata = result.extraction
+    confidence = _confidence_records(result, header, rows)
 
     record = {
-        "name": path.stem,
+        "name": label or path.stem,
         "file": path.name,
         "format": FORMATS[path.suffix.lower()],
         "document_type": document_type.value,
@@ -167,26 +177,33 @@ def evaluate_document(path: Path, mode: str, llm=None) -> tuple[dict, dict]:
         )} | {"rows": rows["details"]},
         "errors": errors,
         "warnings": list(result.warnings),
-        "confidence": _confidence_records(result, header, rows),
+        "high_confidence_errors": [
+            {"field": key, "predicted": predicted, "score": score}
+            for score, correct, key, predicted in confidence
+            if not correct and score >= BACKEND_THRESHOLD
+        ],
+        "confidence": [(score, correct) for score, correct, _, _ in confidence],
     }
 
     return record, result.model_dump(mode="json")
 
 
-def _confidence_records(result, header, rows) -> list[tuple[float, bool]]:
-    """(score, value was correct) for every scored, evaluated value."""
+def _confidence_records(result, header, rows) -> list[tuple[float, bool, str, str]]:
+    """(score, value was correct, field, predicted) for every scored, evaluated value."""
 
-    pairs = []
+    records = []
     for name, detail in header["details"].items():
-        score = result.field_confidence.get(f"header.{name}")
+        key = f"header.{name}"
+        score = result.field_confidence.get(key)
         if score is not None and detail["predicted"] is not None:
-            pairs.append((score, detail["status"] == "CORRECT"))
+            records.append((score, detail["status"] == "CORRECT", key, detail["predicted"]))
     for row in rows["details"]:
         for name, detail in row.get("fields", {}).items():
-            score = result.field_confidence.get(f"items.{row['line_no'] - 1}.{name}")
+            key = f"items.{row['line_no'] - 1}.{name}"
+            score = result.field_confidence.get(key)
             if score is not None and detail["predicted"] is not None:
-                pairs.append((score, detail["matches"]))
-    return pairs
+                records.append((score, detail["matches"], key, detail["predicted"]))
+    return records
 
 
 def summarize(records: list[dict]) -> dict:
@@ -242,6 +259,8 @@ def summarize(records: list[dict]) -> dict:
         "outcomes": dict(Counter(record["outcome"] for record in records)),
         "review_required_documents": sum(record["review_required"] for record in records),
         "unflagged_wrong_successes": sum(record["unflagged_wrong_success"] for record in records),
+        "high_confidence_errors": sum(
+            len(record.get("high_confidence_errors", ())) for record in records),
         "header": {
             "expected_fields": header_expected,
             "correct": h["correct"], "wrong": h["wrong"],
@@ -352,6 +371,8 @@ def render_markdown(report: dict) -> str:
         f"| {s['line_items']['field_correct']}/{s['line_items']['field_total']} cells |",
         f"| Wrong results reported as unflagged SUCCESS | {s['unflagged_wrong_successes']} "
         f"| of {s['documents']} documents |",
+        f"| Wrong values scored >= {BACKEND_THRESHOLD:.2f} (high-confidence errors) "
+        f"| {s['high_confidence_errors']} | Backend low-confidence threshold |",
         "",
         f"Outcomes: {s['outcomes']}. Review required: {s['review_required_documents']} documents. "
         f"Error causes: {s['error_causes'] or 'none'}.",
@@ -404,6 +425,16 @@ def render_markdown(report: dict) -> str:
             f"{'yes' if record['fully_correct'] else 'no'} | "
             f"{', '.join(f'{k}={v}' for k, v in causes.items()) or '-'} |")
 
+    confident = [(record["name"], error) for record in report["documents"]
+                 for error in record.get("high_confidence_errors", ())]
+    lines += ["", f"## Wrong values scored >= {BACKEND_THRESHOLD:.2f}", ""]
+    if confident:
+        lines += ["| Document | Field | Predicted | Score |", "|---|---|---|---:|"]
+        lines += [f"| {name} | {error['field']} | {error['predicted']} | {error['score']:.2f} |"
+                  for name, error in confident]
+    else:
+        lines.append("None.")
+
     wrong = [(record["name"], error) for record in report["documents"] for error in record["errors"]]
     if wrong:
         lines += ["", "## Every error", "", "| Document | Field | Expected | Predicted | Cause |",
@@ -441,6 +472,7 @@ def main(argv: list[str] | None = None) -> int:
           f"{_pct(s['line_items']['row_recall'])} / {_pct(s['line_items']['row_f1'])}")
     print(f"  item field accuracy    {_pct(s['line_items']['field_accuracy'])}")
     print(f"  unflagged wrong SUCCESS {s['unflagged_wrong_successes']}")
+    print(f"  wrong values >= {BACKEND_THRESHOLD:.2f}   {s['high_confidence_errors']}")
     print(f"  error causes           {s['error_causes'] or 'none'}")
     print(f"Results in {args.results_dir}")
     return 0

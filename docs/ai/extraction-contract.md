@@ -120,6 +120,7 @@ Warnings are plain strings, `CODE` or `CODE:detail`. Backend adapters can map th
 | `LINE_ITEM_INCOMPLETE:<n>` | Row `n` (1-based) has a `null` cell | yes | `INCOMPLETE_LINE_ITEM` |
 | `LINE_ITEM_UNREADABLE_CELL:<n>:<f>` | A cell was there but not readable as a number | yes | `INCOMPLETE_LINE_ITEM` |
 | `LINE_ITEM_AMBIGUOUS_COLUMNS:<n>` | Which column a value belongs to was not unique | yes | `INCOMPLETE_LINE_ITEM` |
+| `LINE_ITEM_UNREAD_NEIGHBOUR:<n>` | A table line next to row `n` was not readable as a row or as text; the description may be incomplete (score ≤ 0.70) | no | `INCOMPLETE_LINE_ITEM` |
 | `LINE_ITEM_WRAPPED_DESCRIPTION:<n>` | Description joined from several lines | no | (score 0.70) |
 | `LINE_ITEM_SKIPPED:<reason>` | A row was not returned (`NON_POSITIVE_QUANTITY`, `NEGATIVE_AMOUNT`) | yes | `LINE_ITEM_SKIPPED` |
 | `LINE_ITEM_CALCULATION_MISMATCH:<n>` | quantity × unit price ≠ line total | yes | `AMOUNT_MISMATCH` |
@@ -130,6 +131,7 @@ Warnings are plain strings, `CODE` or `CODE:detail`. Backend adapters can map th
 | `FIELD_CONFLICT:<key>` | Different candidate values, nothing settled them; first kept | yes | `UNRESOLVED_CONFLICT` |
 | `FIELD_CONFLICT_RESOLVED:<key>:<RULES\|GEMINI>:<reason>` | Settled by `LABEL_SPECIFICITY`, `WRONG_LABEL`, `ARITHMETIC`, `OCR_CONFIDENCE` or `CANDIDATE_MATCH`; kept for traceability | no | (score 0.60) |
 | `OCR_UNCERTAIN:<key>` | Built from OCR words with engine confidence < 70 | no | `OCR_UNCERTAIN` |
+| `OCR_WEAK:<key>` | Free text (supplier, number, description) read with engine confidence 70–85 where it was read (score ≤ 0.70) | no | `OCR_UNCERTAIN` |
 | `HEADER_VALIDATION_FAILED` | A value failed schema validation and was dropped | yes | `HEADER_VALIDATION_FAILED` |
 | `DOCUMENT_TYPE_MISMATCH` | Gemini read the other document type | no | `DOCUMENT_TYPE_MISMATCH` |
 | `LLM_NOT_AUTHORIZED` | Gemini requested but not authorized; nothing sent | no | `GEMINI_UNAVAILABLE` |
@@ -157,6 +159,8 @@ Other review reasons: `GEMINI_UNAVAILABLE` (degraded Hybrid), `LOW_CONFIDENCE` (
 | Gemini alone (grounded in the text) | 0.65 |
 | Row cell whose column was inferred / is ambiguous | 0.60 / 0.50 |
 | Candidates differed and a validation settled it | 0.60 |
+| Free text (supplier, number, description) whose weakest OCR word, where it was read, scored 70–85 | ≤ 0.70 |
+| Row description next to an unreadable table line | ≤ 0.70 |
 | Unresolved conflict; amount or row contradiction; OCR word confidence < 70 | 0.40 |
 
 On the synthetic evaluation set, all 355 values scored ≥ 0.80 were correct, and every wrong value scored ≤ 0.70 ([evaluation.md](evaluation.md#confidence-against-observed-correctness)). That set is small and in-distribution, so this is not a calibration.

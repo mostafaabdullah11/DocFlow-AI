@@ -187,6 +187,22 @@ def test_misread_digit_cell_is_flagged_unreadable():
     assert (item.description, item.quantity, item.unreadable) == ("Carton Box", None, ("quantity",))
 
 
+def test_a_lone_lowercase_letter_in_a_numeric_slot_is_an_unreadable_cell():
+    """Degraded JPG: Tesseract read the quantity '2' as 'a' (word confidence 96).
+    The letter is the unreadable cell, not part of the description, and the
+    quantity is left empty for review rather than guessed from the amounts."""
+
+    items = extract_line_items(
+        "Item Description Qty Unit Price Line Total\n"
+        '" cordless Drill Battery a . 64.00 128.00\n'
+        "Pack\n"
+        "Bolt Set B 2 4.00 8.00\n")
+
+    assert (items[0].description, items[0].quantity) == ("cordless Drill Battery Pack", None)
+    assert items[0].unreadable == ("quantity",) and items[0].missing == ("quantity",)
+    assert (items[1].description, items[1].quantity) == ("Bolt Set B", "2")   # upper case: text
+
+
 def test_space_after_the_decimal_mark_is_rejoined():
     assert rows("Description Unit Price Qty Total\npH Meter : 215,00 4 860, 00\n") == [
         ("pH Meter", "4", "215.00", "860.00")]

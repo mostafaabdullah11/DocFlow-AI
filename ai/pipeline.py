@@ -32,8 +32,12 @@ from ai.arithmetic import amount_mismatches, row_is_consistent, verified_amounts
 from ai.confidence import (
     CAP_CONTRADICTION,
     CAP_OCR_UNCERTAIN,
+    CAP_OCR_WEAK,
+    CAP_UNREAD_NEIGHBOUR,
+    FREE_TEXT_FIELDS,
     OCR_TEXT_CAP,
     OCR_WORD_CONFIDENCE_THRESHOLD,
+    OCR_WORD_CONFIDENT,
     apply_amount_caps,
     cap_scores,
     confirm_amounts,
@@ -525,6 +529,10 @@ def _score_item(index: int, entry, scores: dict, sources: dict, warnings: list[s
     if getattr(rule, "wrapped", False) and item.description == rule.description:
         warnings.append(f"LINE_ITEM_WRAPPED_DESCRIPTION:{number}")
 
+    if getattr(rule, "adjacent_unread", False) and item.description == rule.description:
+        cap_scores(scores, [f"items.{index}.description"], CAP_UNREAD_NEIGHBOUR)
+        warnings.append(f"LINE_ITEM_UNREAD_NEIGHBOUR:{number}")
+
     if (
         getattr(rule, "ambiguous", False)
         and missing
@@ -575,6 +583,13 @@ def _flag_uncertain_ocr_words(text_result, header, items, scores, warnings) -> N
 
     Needs per-word OCR confidence (text_result.ocr_word_confidence). Without it
     nothing is inferred about OCR quality.
+
+    * Any field whose weakest word is below OCR_WORD_CONFIDENCE_THRESHOLD:
+      capped at CAP_OCR_UNCERTAIN, warned OCR_UNCERTAIN.
+    * Free text (supplier, number, description) below OCR_WORD_CONFIDENT:
+      capped at CAP_OCR_WEAK, warned OCR_WEAK. Free text is judged where it
+      was read (the run of words in reading order), so a word read well
+      elsewhere on the page cannot vouch for a misread here.
     """
 
     words = getattr(text_result, "ocr_word_confidence", None)
@@ -582,17 +597,29 @@ def _flag_uncertain_ocr_words(text_result, header, items, scores, warnings) -> N
     if not words:
         return
 
-    from ai.ocr_engine import field_ocr_confidence
+    from ai.ocr_engine import field_ocr_confidence, sequence_ocr_confidence
+
+    sequence = getattr(text_result, "ocr_words", None) or ()
 
     def check(key: str, value: str | None) -> None:
         if value is None or key not in scores:
             return
 
-        confidence = field_ocr_confidence(value, words)
+        free_text = key in FREE_TEXT_FIELDS or key.endswith(".description")
+        confidence = sequence_ocr_confidence(value, sequence) if free_text and sequence else None
 
-        if confidence is not None and confidence < OCR_WORD_CONFIDENCE_THRESHOLD:
+        if confidence is None:
+            confidence = field_ocr_confidence(value, words)
+
+        if confidence is None:
+            return
+
+        if confidence < OCR_WORD_CONFIDENCE_THRESHOLD:
             cap_scores(scores, [key], CAP_OCR_UNCERTAIN)
             warnings.append(f"OCR_UNCERTAIN:{key}")
+        elif free_text and confidence < OCR_WORD_CONFIDENT:
+            cap_scores(scores, [key], CAP_OCR_WEAK)
+            warnings.append(f"OCR_WEAK:{key}")
 
     for name in Header.model_fields:
         check(f"header.{name}", getattr(header, name))

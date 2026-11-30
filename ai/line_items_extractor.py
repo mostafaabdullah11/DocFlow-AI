@@ -224,8 +224,10 @@ _INTEGER = re.compile(r"\d+|\d{1,3}(?:,\d{3})+")
 _PLACEHOLDERS = frozenset({"-", "--", "–", "—", "n/a", "na"})
 
 # A one- or two-character token made only of letters OCR confuses with digits
-# ('io' for '10', 'l' for '1') standing where a numeric cell is missing.
-_MISREAD_DIGITS = re.compile(r"[oOiIlL|sSzZbBgq]{1,2}")
+# ('io' for '10', 'l' for '1'), or a lone lower-case letter ('a' for a blurred
+# '2'), standing where a numeric cell is missing. No description ends in a
+# lone lower-case letter, so the token is the unreadable cell, not text.
+_MISREAD_DIGITS = re.compile(r"[oOiIlL|sSzZbBgq]{1,2}|[a-z]")
 
 
 def _is_number(token: str) -> bool:
@@ -340,6 +342,9 @@ class LineItemCandidate:
     unreadable: tuple[str, ...] = ()   # cells present but not readable as numbers
     wrapped: bool = False              # description joined from several lines
     ambiguous: bool = False            # column of a value not uniquely determined
+    # A table line next to this row could not be read as a row or as
+    # description text (e.g. '500m)'): the description may be incomplete.
+    adjacent_unread: bool = False
 
 
 @dataclass
@@ -358,6 +363,7 @@ class _ParsedRow:
     unreadable: tuple[str, ...]
     prefix: list[str] = field(default_factory=list)
     suffix: list[str] = field(default_factory=list)
+    adjacent_unread: bool = False
 
     def complete(self, columns: tuple[str, ...]) -> bool:
         return all(
@@ -633,6 +639,7 @@ def _candidate(row: _ParsedRow, warnings: list[str]) -> LineItemCandidate | None
         unreadable=tuple(name for name in row.unreadable if values[name] is None),
         wrapped=bool(row.prefix or row.suffix),
         ambiguous=row.ambiguous and bool(missing),
+        adjacent_unread=row.adjacent_unread,
     )
 
 
@@ -642,6 +649,8 @@ def extract_line_items_detailed(text: str) -> LineItemsResult:
     result = LineItemsResult()
     columns: tuple[str, ...] | None = None
     events: list[tuple[str, object]] = []
+    last_row: _ParsedRow | None = None
+    unread_pending = False
 
     for raw in text.splitlines():
         line = raw.strip()
@@ -654,6 +663,7 @@ def extract_line_items_detailed(text: str) -> LineItemsResult:
         if heading is not None:
             columns = heading
             events.append(("break", None))
+            last_row, unread_pending = None, False
             continue
 
         if columns is None:
@@ -666,17 +676,31 @@ def extract_line_items_detailed(text: str) -> LineItemsResult:
 
         if row is not None and row.complete(columns):
             events.append(("row", row))
-            continue
-
-        if END_PATTERN.match(line):
+        elif END_PATTERN.match(line):
             break
-
-        if row is not None:
+        elif row is not None:
             events.append(("row", row))   # kept, flagged incomplete later
         elif _structural(line):
             events.append(("break", None))
+            last_row, unread_pending = None, False
+            continue
         elif _fragment(line):
             events.append(("text", line))
+            continue
+        elif any(char.isalnum() for char in line):
+            # Neither a row nor description text, yet not pure scan noise:
+            # a wrapped cell OCR could not read. Its neighbours are suspect.
+            if last_row is not None:
+                last_row.adjacent_unread = True
+            unread_pending = True
+            continue
+        else:
+            continue
+
+        last_row = events[-1][1]   # type: ignore[assignment]
+        if unread_pending:
+            last_row.adjacent_unread = True
+            unread_pending = False
 
     if columns is None:
         return result

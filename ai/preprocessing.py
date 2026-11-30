@@ -17,7 +17,8 @@ upscale_300dpi   enlarge so an A4-proportioned page is at least ~300 dpi
 gaussian_blur    3x3 Gaussian blur (smooths sensor noise; softens strokes)
 median_blur      3x3 median blur (removes salt-and-pepper specks)
 clahe            local contrast equalization (uneven lighting)
-deskew           rotate by the dominant text angle (|angle| 0.3-10 degrees)
+deskew           level a tilted scan (projection-profile estimate); only a tilt
+                 of 1.8-6 degrees is corrected, other pages are returned unchanged
 otsu             global Otsu binarization
 adaptive         adaptive Gaussian binarization (uneven background)
 
@@ -60,22 +61,63 @@ def _clahe(gray: np.ndarray) -> np.ndarray:
     return cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8)).apply(gray)
 
 
+# Deskew range (degrees). Measured (docs/ai/evaluation.md, "Skew"): Tesseract
+# reads pages tilted up to ~1.5 degrees well, and re-rotating a noisy scan
+# that little costs more than it gains (5/9 fully correct OCR fixtures at a
+# 1.0 threshold against 7/9 without deskew). From 2 degrees on, Tesseract
+# starts misreading ('invoice' for 'Invoice', '18/1 0/2026'): Tesseract 5.5.0
+# at 2 degrees, 5.5.3 at 3. Pages tilted more than MAX_SKEW are left alone:
+# that is a rotated page, not a skewed one.
+MIN_SKEW = 1.8
+MAX_SKEW = 6.0
+_DESKEW_WIDTH = 800
+
+
+def _row_sharpness(ink: np.ndarray, angle: float) -> float:
+    """How crisp the horizontal ink profile is after rotating by `angle`.
+
+    Text lines that are level give tall, narrow peaks in the row sums, so
+    the energy of the row-to-row differences is highest at the right angle.
+    """
+
+    height, width = ink.shape
+    matrix = cv2.getRotationMatrix2D((width / 2, height / 2), angle, 1.0)
+    rotated = cv2.warpAffine(ink, matrix, (width, height), flags=cv2.INTER_NEAREST,
+                             borderMode=cv2.BORDER_CONSTANT, borderValue=0)
+    rows = rotated.sum(axis=1, dtype=np.float64)
+    return float(np.square(np.diff(rows)).sum())
+
+
+def estimate_skew(gray: np.ndarray) -> float:
+    """Text skew in degrees (projection-profile search), 0.0 when unsure.
+
+    Coarse search over +-MAX_SKEW in 0.5 degree steps, then 0.1 degree
+    refinement. Works on a reduced copy, so it costs a few milliseconds.
+    """
+
+    height, width = gray.shape[:2]
+    scale = min(1.0, _DESKEW_WIDTH / width) if width else 1.0
+    small = cv2.resize(gray, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)         if scale < 1.0 else gray
+    _, ink = cv2.threshold(small, 0, 1, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
+
+    # Too little ink (blank page) or too much (photo, dark scan): no estimate.
+    if not 0.002 <= ink.mean() <= 0.4:
+        return 0.0
+
+    def best(angles: np.ndarray) -> float:
+        return float(max(angles, key=lambda angle: _row_sharpness(ink, angle)))
+
+    coarse = best(np.arange(-MAX_SKEW, MAX_SKEW + 0.01, 0.5))
+    fine = best(np.arange(coarse - 0.5, coarse + 0.51, 0.1))
+    return round(fine, 1)
+
+
 def _deskew(gray: np.ndarray) -> np.ndarray:
-    """Rotate by the dominant angle of the text pixels, when it is clearly skewed."""
+    """Rotate a tilted scan level; a page within +-MIN_SKEW is returned unchanged."""
 
-    _, inverted = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
-    points = cv2.findNonZero(inverted)
+    angle = estimate_skew(gray)
 
-    if points is None or len(points) < 50:
-        return gray
-
-    angle = cv2.minAreaRect(points)[-1]
-
-    # OpenCV reports the rectangle angle in [0, 90); map it to [-45, 45).
-    if angle > 45:
-        angle -= 90
-
-    if not 0.3 <= abs(angle) <= 10:
+    if not MIN_SKEW <= abs(angle) <= MAX_SKEW:
         return gray
 
     height, width = gray.shape[:2]
@@ -124,13 +166,18 @@ VARIANTS: dict[str, tuple[str, ...]] = {
     "gray_300dpi_clahe_otsu": ("grayscale", "clahe", "upscale_300dpi", "otsu"),
     "gray_300dpi_adaptive": ("grayscale", "upscale_300dpi", "adaptive"),
     "gray_deskew_300dpi": ("grayscale", "deskew", "upscale_300dpi"),
+    "gray_deskew_300dpi_median_otsu": (
+        "grayscale", "deskew", "upscale_300dpi", "median_blur", "otsu",
+    ),
 }
 
 # Chosen by measurement (docs/ai/evaluation.md, "Preprocessing"): on the nine
-# OCR fixtures it raised ground-truth values found in the OCR text from 93.8%
-# to 96.3%, header accuracy from 95.3% to 100% and fully correct documents
-# from 4 to 7 versus 'legacy', at about twice the OCR time.
-DEFAULT_VARIANT = "gray_300dpi_median_otsu"
+# OCR fixtures 'gray_300dpi_median_otsu' raised ground-truth values found in
+# the OCR text from 93.8% to 96.3%, header accuracy from 95.3% to 100% and
+# fully correct documents from 4 to 7 versus 'legacy'. The deskew step leaves
+# those nine pages untouched (all tilted under 1.8 degrees: identical results)
+# and fixes pages tilted 2-5 degrees (stress evaluation, skew tests).
+DEFAULT_VARIANT = "gray_deskew_300dpi_median_otsu"
 
 
 def selected_steps() -> tuple[str, ...]:

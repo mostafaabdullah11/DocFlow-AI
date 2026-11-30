@@ -284,3 +284,58 @@ def field_ocr_confidence(value: str, index: dict[str, float]) -> float | None:
     found = [index[key] for key in keys if key in index]
 
     return min(found) if found else None
+
+
+# Punctuation OCR glues to the edge of a word ('Adapter,', '(50'); the
+# extracted value is cleaned the same way, so it is ignored when matching.
+_WORD_EDGE = ".,;:_-|'\"`~()[]{}"
+
+
+def _bare(word: str) -> str:
+    return word.strip(_WORD_EDGE)
+
+
+def sequence_ocr_confidence(
+    value: str,
+    words: list[tuple[str, float]] | tuple[tuple[str, float], ...],
+    max_gap: int = 4,
+) -> float | None:
+    """OCR confidence of `value` at the place it was actually read, or None.
+
+    ``words`` are (word, confidence) in reading order. The value's words are
+    looked for as one run in that order (up to ``max_gap`` other words between
+    two of them: a wrapped description continues after the row's numbers).
+    The score of an occurrence is its weakest word; with several occurrences
+    the best one counts. Unlike field_ocr_confidence, a common word read well
+    elsewhere on the page ('a', 'Box') cannot vouch for a misread here.
+    """
+
+    tokens = [_bare(token) for token in value.split()]
+    tokens = [token for token in tokens if token]
+    sequence = [(_bare(word), score) for word, score in words]
+
+    if not tokens:
+        return None
+
+    best: float | None = None
+
+    for start, (word, score) in enumerate(sequence):
+        if word != tokens[0]:
+            continue
+
+        scores, position = [score], start
+
+        for token in tokens[1:]:
+            window = range(position + 1, min(len(sequence), position + 2 + max_gap))
+            match = next((index for index in window if sequence[index][0] == token), None)
+
+            if match is None:
+                break
+
+            scores.append(sequence[match][1])
+            position = match
+        else:
+            weakest = min(scores)
+            best = weakest if best is None else max(best, weakest)
+
+    return best
