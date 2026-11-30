@@ -8,9 +8,7 @@ import type {
   FormEvent,
 } from "react";
 
-import {
-  Link,
-} from "react-router-dom";
+import { Link } from "react-router-dom";
 
 import AriesWorkspace from "../components/layout/AriesWorkspace";
 
@@ -38,13 +36,12 @@ import type {
 const MAX_SIZE =
   10 * 1024 * 1024;
 
-const MIME_TYPES: Record<string, string> = {
 
+const MIME_TYPES: Record<string, string> = {
   ".pdf": "application/pdf",
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",
   ".png": "image/png",
-
 };
 
 
@@ -121,6 +118,7 @@ export default function LocalUploadPage() {
     }
 
     setFile(
+
       selected.type
         ? selected
         : new File(
@@ -131,7 +129,9 @@ export default function LocalUploadPage() {
               lastModified: selected.lastModified,
             },
           ),
+
     );
+
   }
 
 
@@ -150,6 +150,7 @@ export default function LocalUploadPage() {
       );
 
     }
+
   }
 
 
@@ -163,6 +164,7 @@ export default function LocalUploadPage() {
       input.current.value = "";
 
     }
+
   }
 
 
@@ -204,6 +206,7 @@ export default function LocalUploadPage() {
       setBusy(false);
 
     }
+
   }
 
 
@@ -231,7 +234,9 @@ export default function LocalUploadPage() {
             <p>
 
               {isLiveWorkspace
-                ? "Files are validated and securely stored in your workspace."
+
+                ? "Files are stored in PostgreSQL and scheduled for background extraction."
+
                 : "Files are stored temporarily for development."}
 
             </p>
@@ -247,7 +252,9 @@ export default function LocalUploadPage() {
 
           <label className="local-field">
 
-            <span>Document type</span>
+            <span>
+              Document type
+            </span>
 
             <select
               value={type}
@@ -303,11 +310,15 @@ export default function LocalUploadPage() {
             </div>
 
             <h3>
+
               Drag and drop your document here
+
             </h3>
 
             <p>
+
               Or select a file from your computer.
+
             </p>
 
             <input
@@ -340,8 +351,10 @@ export default function LocalUploadPage() {
             </button>
 
             <small>
+
               PDF, JPG, JPEG, PNG · 10 MB maximum
               · 10 PDF pages maximum
+
             </small>
 
           </div>
@@ -391,9 +404,11 @@ export default function LocalUploadPage() {
             className="aries-btn aries-btn--primary aries-btn--full"
             disabled={!file || busy}
           >
+
             {busy
               ? "Uploading document..."
               : "Upload document"}
+
           </button>
 
         </form>
@@ -420,22 +435,34 @@ export default function LocalUploadPage() {
             <p>
 
               {isLiveWorkspace
-                ? "The original file is stored in PostgreSQL."
-                : "The original file is stored temporarily."}
 
-              {" "}
+                ? "Your file is stored in PostgreSQL. Open the review workspace to track extraction or start it manually if needed."
 
-              Extraction will be available after
-              the AI processing integration.
+                : "The original file is stored temporarily in memory."}
 
             </p>
 
-            <Link
-              to={`/documents/${result.document_id}`}
-              className="aries-btn aries-btn--outline"
-            >
-              Open document
-            </Link>
+            <div className="local-actions">
+
+              <Link
+                to={`/documents/${result.document_id}`}
+                className="aries-btn aries-btn--outline"
+              >
+                Open document
+              </Link>
+
+              {isLiveWorkspace && (
+
+                <Link
+                  to={`/documents/${result.document_id}/review`}
+                  className="aries-btn aries-btn--primary"
+                >
+                  Track extraction & review
+                </Link>
+
+              )}
+
+            </div>
 
           </div>
 
@@ -445,4 +472,5 @@ export default function LocalUploadPage() {
 
     </AriesWorkspace>
   );
+
 }

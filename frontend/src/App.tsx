@@ -1,6 +1,4 @@
-import {
-  useCallback,
-} from "react";
+import { useCallback } from "react";
 
 import type {
   ReactNode,
@@ -25,7 +23,6 @@ import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import DashboardPage from "./pages/DashboardPage";
 import UsersPage from "./pages/UsersPage";
-
 import UploadPage from "./pages/UploadPage";
 import DocumentsPage from "./pages/DocumentsPage";
 
@@ -34,6 +31,8 @@ import LocalUploadPage from "./pages/LocalUploadPage";
 import LocalDocumentsPage from "./pages/LocalDocumentsPage";
 import LocalDocumentDetailsPage from "./pages/LocalDocumentDetailsPage";
 import LocalExportPage from "./pages/LocalExportPage";
+
+import DocumentReviewPage from "./pages/DocumentReviewPage";
 
 import Icon from "./components/common/Icon";
 import Brand from "./components/common/Brand";
@@ -47,6 +46,7 @@ import {
 } from "./services/api";
 
 import {
+  isLiveWorkspace,
   workspaceMode,
 } from "./services/workspaceService";
 
@@ -138,6 +138,7 @@ function WorkspaceConnectionGate({
 
       </div>
     );
+
   }
 
 
@@ -165,7 +166,9 @@ function WorkspaceConnectionGate({
           <h1 style={{
             marginTop: 27,
           }}>
+
             Workspace unavailable
+
           </h1>
 
           <p role="alert">
@@ -188,19 +191,19 @@ function WorkspaceConnectionGate({
             className="df-btn df-btn--primary"
             onClick={resource.refresh}
           >
-
             Retry connection
-
           </button>
 
         </div>
 
       </main>
     );
+
   }
 
 
   return <>{children}</>;
+
 }
 
 
@@ -226,6 +229,7 @@ function Home() {
 
       </div>
     );
+
   }
 
 
@@ -239,6 +243,7 @@ function Home() {
       replace
     />
   );
+
 }
 
 
@@ -307,6 +312,7 @@ function NotFound() {
 
     </main>
   );
+
 }
 
 
@@ -383,6 +389,17 @@ function AppRoutes() {
 
         )}
 
+        {isLiveWorkspace && (
+
+          <Route
+            path="/documents/:id/review"
+            element={
+              <DocumentReviewPage />
+            }
+          />
+
+        )}
+
       </Route>
 
       <Route
@@ -407,6 +424,7 @@ function AppRoutes() {
 
     </Routes>
   );
+
 }
 
 
@@ -419,6 +437,7 @@ function AuthenticatedApplication() {
 
     </AuthProvider>
   );
+
 }
 
 
@@ -443,4 +462,5 @@ export default function App() {
 
     </BrowserRouter>
   );
+
 }

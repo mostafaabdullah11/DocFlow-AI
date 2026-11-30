@@ -5,6 +5,11 @@ import {
 } from "react";
 
 import {
+  Link,
+  useLocation,
+} from "react-router-dom";
+
+import {
   ResourceMessage,
   useWorkspaceResource,
 } from "./WorkspaceUI";
@@ -12,6 +17,7 @@ import {
 import {
   downloadBlob,
   errorMessage,
+  isLiveWorkspace,
   workspaceApi,
 } from "../../services/workspaceService";
 
@@ -50,7 +56,6 @@ function PreviewImage({
   const preview =
     useWorkspaceResource(load);
 
-
   useEffect(() => {
 
     setUrl("");
@@ -75,7 +80,6 @@ function PreviewImage({
     };
 
   }, [preview.data]);
-
 
   return (
     <ResourceMessage
@@ -107,6 +111,9 @@ export default function DocumentViewer({
   document: LocalDocument;
 }) {
 
+  const location =
+    useLocation();
+
   const [page, setPage] =
     useState(1);
 
@@ -129,6 +136,9 @@ export default function DocumentViewer({
     page,
     Math.max(1, count),
   );
+
+  const reviewPath =
+    `/documents/${document.document_id}/review`;
 
 
   async function download() {
@@ -191,6 +201,22 @@ export default function DocumentViewer({
         </button>
 
       </div>
+
+      {isLiveWorkspace
+        && location.pathname !== reviewPath && (
+
+          <div className="local-actions">
+
+            <Link
+              className="aries-btn aries-btn--primary"
+              to={reviewPath}
+            >
+              AI processing & review
+            </Link>
+
+          </div>
+
+      )}
 
       {canPreview && (
 

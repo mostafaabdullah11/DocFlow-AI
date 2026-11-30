@@ -5,6 +5,7 @@ from uuid import UUID
 
 from fastapi import (
     APIRouter,
+    BackgroundTasks,
     Depends,
     File,
     Form,
@@ -15,6 +16,8 @@ from fastapi import (
 )
 
 from app.api.auth import AuthServiceDep
+from app.api.workflow import router as workflow_router
+
 from app.core.config import get_settings
 from app.core.dependencies import BearerTokenDep
 
@@ -40,15 +43,16 @@ from app.schemas.workspace import (
 )
 
 from app.services.auth_service import UserRecord
-
-from app.services.export_service import (
-    generate_export,
-)
+from app.services.export_service import generate_export
 
 from app.services.file_service import (
     clean_filename,
     inspect_file,
     render_preview,
+)
+
+from app.services.processing_service import (
+    process_new_upload,
 )
 
 from app.services.workspace_service import (
@@ -59,13 +63,11 @@ from app.services.workspace_service import (
 
 settings = get_settings()
 
-
 workspace = (
     PostgresWorkspace()
     if settings.AUTH_STORAGE == "postgres"
     else memory_workspace
 )
-
 
 router = APIRouter(
     tags=["Workspace"],
@@ -83,7 +85,6 @@ def workspace_user(
         settings.is_production
         and settings.AUTH_STORAGE != "postgres"
     ):
-
         raise HTTPException(
             503,
             "Persistent storage is required.",
@@ -136,6 +137,7 @@ def private_response(
 )
 def upload_document(
     user: CurrentUser,
+    background: BackgroundTasks,
     document_type: Kind = Form(...),
     file: UploadFile = File(...),
 ):
@@ -182,7 +184,7 @@ def upload_document(
         max_pages,
     )
 
-    return workspace.add(
+    document = workspace.add(
         user.company_id,
         user.id,
         document_type,
@@ -192,6 +194,24 @@ def upload_document(
         page_count=page_count,
     )
 
+    if (
+    isinstance(
+        workspace,
+        PostgresWorkspace,
+    )
+    and settings.AUTH_STORAGE == "postgres"
+    ):
+
+        background.add_task(
+            process_new_upload,
+            user.company_id,
+            user.id,
+            document.document_id,
+            session_factory=workspace.sessions(),
+        )
+
+    return document
+
 
 @router.get(
     "/documents",
@@ -199,9 +219,19 @@ def upload_document(
 )
 def list_documents(
     user: CurrentUser,
-    page: int = Query(default=1, ge=1),
-    page_size: int = Query(default=5, ge=1, le=100),
-    search: str = Query(default="", max_length=255),
+    page: int = Query(
+        default=1,
+        ge=1,
+    ),
+    page_size: int = Query(
+        default=5,
+        ge=1,
+        le=100,
+    ),
+    search: str = Query(
+        default="",
+        max_length=255,
+    ),
     document_type: Kind | None = None,
     status: State | None = None,
     date_from: date | None = None,
@@ -524,3 +554,8 @@ def create_fixtures(
             else "Development fixtures already exist."
         ),
     }
+
+
+router.include_router(
+    workflow_router
+)
