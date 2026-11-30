@@ -1,91 +1,84 @@
-# ==========================================
-# DOCFLOW AI - MAIN BACKEND APPLICATION
-# ==========================================
-
 import logging
 
 from contextlib import asynccontextmanager
-from typing import AsyncIterator
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+
+from sqlalchemy.exc import (
+    IntegrityError,
+    OperationalError,
+    ProgrammingError,
+    SQLAlchemyError,
+    TimeoutError,
+)
+
+from app.api import auth, users, workspace
 
 from app.core.config import get_settings
 
 from app.core.exceptions import (
-    register_exception_handlers
+    create_error_response,
+    register_exception_handlers,
 )
 
 from app.db.session import (
-    dispose_database_engine
+    dispose_database_engine,
+    is_database_available,
+    is_database_schema_ready,
 )
 
-from app.api import (
-    auth,
-    users,
-    documents
-)
-
-
-# ==========================================
-# LOAD APPLICATION SETTINGS
-# ==========================================
 
 settings = get_settings()
 
-
-# ==========================================
-# LOGGING CONFIGURATION
-# ==========================================
 
 logging.basicConfig(
     level=getattr(
         logging,
         settings.LOG_LEVEL,
-        logging.INFO
+        logging.INFO,
     ),
     format=(
         "%(asctime)s | "
         "%(levelname)s | "
         "%(name)s | "
         "%(message)s"
-    )
+    ),
 )
 
-logger = logging.getLogger("docflow")
 
+logger = logging.getLogger(
+    "docflow"
+)
 
-# ==========================================
-# APPLICATION LIFESPAN
-# ==========================================
 
 @asynccontextmanager
-async def lifespan(
-    app: FastAPI
-) -> AsyncIterator[None]:
-
-    """
-    Manage application startup and shutdown.
-
-    PostgreSQL connections are initialized
-    when database operations are requested.
-    """
+async def lifespan(app: FastAPI):
 
     logger.info(
         "Starting %s version %s",
         settings.APP_NAME,
-        settings.APP_VERSION
+        settings.APP_VERSION,
     )
 
     logger.info(
         "Application environment: %s",
-        settings.APP_ENV
+        settings.APP_ENV,
     )
 
     logger.info(
-        "AI processing mode: %s",
-        settings.AI_PROCESSING_MODE
+        "Storage mode: %s",
+        settings.AUTH_STORAGE,
     )
+
+    if (
+        settings.is_production
+        and settings.AUTH_STORAGE != "postgres"
+    ):
+
+        raise RuntimeError(
+            "Production requires PostgreSQL storage."
+        )
 
     try:
 
@@ -93,120 +86,119 @@ async def lifespan(
 
     finally:
 
-        logger.info(
-            "Shutting down DocFlow AI Backend"
-        )
-
         dispose_database_engine()
 
         logger.info(
-            "Database resources released"
+            "DocFlow AI backend stopped."
         )
 
 
-# ==========================================
-# CREATE FASTAPI APPLICATION
-# ==========================================
-
 app = FastAPI(
     title=settings.APP_NAME,
-
+    version=settings.APP_VERSION,
     description=(
         "DocFlow AI is an intelligent document "
         "processing platform for invoices "
-        "and purchase orders. "
-        "It provides authentication, "
-        "document management, AI extraction, "
-        "validation, matching, review, "
-        "approval, and export APIs."
+        "and purchase orders."
     ),
-
-    version=settings.APP_VERSION,
-
     debug=(
         settings.DEBUG
         and not settings.is_production
     ),
-
     docs_url="/docs",
-
     redoc_url="/redoc",
-
     openapi_url="/openapi.json",
-
-    lifespan=lifespan
+    lifespan=lifespan,
 )
 
-
-# ==========================================
-# STORE APPLICATION SETTINGS
-# ==========================================
 
 app.state.settings = settings
 
 
-# ==========================================
-# CORS CONFIGURATION
-# ==========================================
-
 app.add_middleware(
     CORSMiddleware,
-
     allow_origins=settings.cors_origins,
-
     allow_credentials=True,
-
     allow_methods=[
         "GET",
         "POST",
         "PUT",
         "PATCH",
         "DELETE",
-        "OPTIONS"
+        "OPTIONS",
     ],
-
     allow_headers=[
         "Authorization",
         "Content-Type",
-        "Accept"
-    ]
+        "Accept",
+    ],
+    expose_headers=[
+        "Content-Disposition",
+    ],
 )
 
 
-# ==========================================
-# REGISTER GLOBAL EXCEPTION HANDLERS
-# ==========================================
-
-register_exception_handlers(
-    app
-)
+register_exception_handlers(app)
 
 
-# ==========================================
-# REGISTER APPLICATION ROUTERS
-# ==========================================
+@app.exception_handler(SQLAlchemyError)
+async def database_error_handler(
+    request: Request,
+    exc: SQLAlchemyError,
+):
 
-app.include_router(
-    auth.router
-)
+    # Do not expose SQL statements, passwords,
+    # private documents or query parameters.
 
-app.include_router(
-    users.router
-)
+    logger.warning(
+        "Database operation failed: %s",
+        type(exc).__name__,
+    )
 
-app.include_router(
-    documents.router
-)
+    if isinstance(
+        exc,
+        (OperationalError, TimeoutError),
+    ):
+
+        return create_error_response(
+            503,
+            "DATABASE_UNAVAILABLE",
+            "The database is currently unavailable.",
+        )
+
+    if isinstance(exc, IntegrityError):
+
+        return create_error_response(
+            409,
+            "DATABASE_CONFLICT",
+            "The operation conflicts with stored data.",
+        )
+
+    if isinstance(exc, ProgrammingError):
+
+        return create_error_response(
+            503,
+            "DATABASE_SCHEMA_ERROR",
+            "Database schema or query verification is required.",
+        )
+
+    return create_error_response(
+        500,
+        "DATABASE_ERROR",
+        "The database operation could not be completed.",
+    )
 
 
-# ==========================================
-# ROOT ENDPOINT
-# ==========================================
+app.include_router(auth.router)
+
+app.include_router(users.router)
+
+app.include_router(workspace.router)
+
 
 @app.get(
     "/",
     tags=["General"],
-    summary="API Information"
 )
 def root():
 
@@ -216,28 +208,53 @@ def root():
         "message": "Welcome to DocFlow AI Backend API",
         "status": "running",
         "documentation": "/docs",
-        "health_check": "/health"
+        "health_check": "/health",
     }
 
-
-# ==========================================
-# HEALTH CHECK ENDPOINT
-# ==========================================
 
 @app.get(
     "/health",
     tags=["System"],
-    summary="Backend Health Check"
 )
 def health_check():
 
-    """
-    Reports application liveness.
-
-    Does not guarantee that PostgreSQL
-    or the AI service is available.
-    """
-
     return {
         "status": "ok"
+    }
+
+
+@app.get(
+    "/ready",
+    tags=["System"],
+)
+def readiness_check():
+
+    if settings.AUTH_STORAGE != "postgres":
+
+        return {
+            "status": "ready",
+            "storage": "memory",
+            "persistent": False,
+        }
+
+    if not is_database_available():
+
+        raise HTTPException(
+            503,
+            "PostgreSQL is not reachable.",
+        )
+
+    if not is_database_schema_ready():
+
+        raise HTTPException(
+            503,
+            "Database migrations are incomplete.",
+        )
+
+    return {
+        "status": "ready",
+        "storage": "postgres",
+        "persistent": True,
+        "database": "connected",
+        "schema": "ready",
     }

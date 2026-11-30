@@ -1,3 +1,9 @@
+import { useCallback } from "react";
+
+import type {
+  ReactNode,
+} from "react";
+
 import {
   BrowserRouter,
   Link,
@@ -17,25 +23,188 @@ import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import DashboardPage from "./pages/DashboardPage";
 import UsersPage from "./pages/UsersPage";
-
 import UploadPage from "./pages/UploadPage";
 import DocumentsPage from "./pages/DocumentsPage";
 
-import LiveUploadPage from "./pages/LiveUploadPage";
-import LiveDocumentsPage from "./pages/LiveDocumentsPage";
+import LocalDashboardPage from "./pages/LocalDashboardPage";
+import LocalUploadPage from "./pages/LocalUploadPage";
+import LocalDocumentsPage from "./pages/LocalDocumentsPage";
+import LocalDocumentDetailsPage from "./pages/LocalDocumentDetailsPage";
+import LocalExportPage from "./pages/LocalExportPage";
+
+import DocumentReviewPage from "./pages/DocumentReviewPage";
 
 import Icon from "./components/common/Icon";
 import Brand from "./components/common/Brand";
 
+import {
+  useWorkspaceResource,
+} from "./components/workspace/WorkspaceUI";
 
-const liveDocuments =
-  (
-    import.meta as {
-      env?: {
-        VITE_DOCUMENTS_MODE?: string;
-      };
-    }
-  ).env?.VITE_DOCUMENTS_MODE === "live";
+import {
+  apiRequest,
+} from "./services/api";
+
+import {
+  isLiveWorkspace,
+  workspaceMode,
+} from "./services/workspaceService";
+
+
+const integratedWorkspace =
+  workspaceMode === "local"
+  || workspaceMode === "live";
+
+
+interface ReadinessResponse {
+
+  status: string;
+
+  storage:
+    | "memory"
+    | "postgres";
+
+  persistent: boolean;
+
+  database?: string;
+
+  schema?: string;
+
+}
+
+
+function WorkspaceConnectionGate({
+  children,
+}: {
+  children: ReactNode;
+}) {
+
+  const load = useCallback(
+    async (signal: AbortSignal) => {
+
+      const response =
+        await apiRequest<ReadinessResponse>(
+          "/ready",
+          {
+            signal,
+            timeoutMs: 20000,
+          },
+        );
+
+      const expectedStorage =
+        workspaceMode === "live"
+          ? "postgres"
+          : "memory";
+
+      if (
+        response.status !== "ready"
+        || response.storage !== expectedStorage
+        || (
+          workspaceMode === "live"
+          && !response.persistent
+        )
+      ) {
+
+        throw new Error(
+          `Storage configuration mismatch. ` +
+          `Expected ${expectedStorage}, ` +
+          `received ${response.storage}.`,
+        );
+
+      }
+
+      return response;
+
+    },
+
+    [],
+  );
+
+  const resource =
+    useWorkspaceResource(load);
+
+
+  if (resource.loading) {
+
+    return (
+      <div
+        className="df-state-loading"
+        role="status"
+      >
+
+        <div className="df-state-spinner" />
+
+        Checking workspace connection...
+
+      </div>
+    );
+
+  }
+
+
+  if (
+    resource.error
+    || !resource.data
+  ) {
+
+    return (
+      <main className="df-state-screen">
+
+        <div className="df-state-card">
+
+          <div className="df-state-icon">
+
+            <Icon
+              name="file"
+              size={32}
+            />
+
+          </div>
+
+          <Brand to="/" />
+
+          <h1 style={{
+            marginTop: 27,
+          }}>
+
+            Workspace unavailable
+
+          </h1>
+
+          <p role="alert">
+
+            {resource.error
+              || "The backend is not ready."}
+
+          </p>
+
+          <p>
+
+            Verify the backend connection,
+            storage configuration and
+            database migrations.
+
+          </p>
+
+          <button
+            type="button"
+            className="df-btn df-btn--primary"
+            onClick={resource.refresh}
+          >
+            Retry connection
+          </button>
+
+        </div>
+
+      </main>
+    );
+
+  }
+
+
+  return <>{children}</>;
+
+}
 
 
 function Home() {
@@ -45,6 +214,7 @@ function Home() {
     isInitializing,
   } = useAuth();
 
+
   if (isInitializing) {
 
     return (
@@ -52,11 +222,16 @@ function Home() {
         className="df-state-loading"
         role="status"
       >
+
         <div className="df-state-spinner" />
+
         Preparing DocFlow AI...
+
       </div>
     );
+
   }
+
 
   return (
     <Navigate
@@ -68,6 +243,7 @@ function Home() {
       replace
     />
   );
+
 }
 
 
@@ -77,37 +253,48 @@ function NotFound() {
     isAuthenticated,
   } = useAuth();
 
-  const destination = isAuthenticated
-    ? "/dashboard"
-    : "/login";
+  const destination =
+    isAuthenticated
+      ? "/dashboard"
+      : "/login";
+
 
   return (
     <main className="df-state-screen">
+
       <div className="df-state-card">
 
         <div className="df-state-icon">
+
           <Icon
             name="file"
             size={32}
           />
+
         </div>
 
         <Brand to={destination} />
 
-        <h1 style={{ marginTop: 27 }}>
+        <h1 style={{
+          marginTop: 27,
+        }}>
+
           This page went missing.
+
         </h1>
 
         <p>
-          Looks like this address doesn&apos;t exist.
-          Let&apos;s get you back to where the good
-          work happens.
+
+          This address does not exist.
+          Return to your workspace.
+
         </p>
 
         <Link
           className="df-btn df-btn--primary"
           to={destination}
         >
+
           Back to {
             isAuthenticated
               ? "dashboard"
@@ -118,11 +305,14 @@ function NotFound() {
             name="arrow-right"
             size={17}
           />
+
         </Link>
 
       </div>
+
     </main>
   );
+
 }
 
 
@@ -146,18 +336,24 @@ function AppRoutes() {
         element={<RegisterPage />}
       />
 
-      <Route element={<ProtectedRoute />}>
+      <Route
+        element={<ProtectedRoute />}
+      >
 
         <Route
           path="/dashboard"
-          element={<DashboardPage />}
+          element={
+            integratedWorkspace
+              ? <LocalDashboardPage />
+              : <DashboardPage />
+          }
         />
 
         <Route
           path="/upload"
           element={
-            liveDocuments
-              ? <LiveUploadPage />
+            integratedWorkspace
+              ? <LocalUploadPage />
               : <UploadPage />
           }
         />
@@ -165,11 +361,44 @@ function AppRoutes() {
         <Route
           path="/documents"
           element={
-            liveDocuments
-              ? <LiveDocumentsPage />
+            integratedWorkspace
+              ? <LocalDocumentsPage />
               : <DocumentsPage />
           }
         />
+
+        {integratedWorkspace && (
+
+          <>
+
+            <Route
+              path="/documents/:id"
+              element={
+                <LocalDocumentDetailsPage />
+              }
+            />
+
+            <Route
+              path="/export"
+              element={
+                <LocalExportPage />
+              }
+            />
+
+          </>
+
+        )}
+
+        {isLiveWorkspace && (
+
+          <Route
+            path="/documents/:id/review"
+            element={
+              <DocumentReviewPage />
+            }
+          />
+
+        )}
 
       </Route>
 
@@ -195,6 +424,20 @@ function AppRoutes() {
 
     </Routes>
   );
+
+}
+
+
+function AuthenticatedApplication() {
+
+  return (
+    <AuthProvider>
+
+      <AppRoutes />
+
+    </AuthProvider>
+  );
+
 }
 
 
@@ -202,9 +445,22 @@ export default function App() {
 
   return (
     <BrowserRouter>
-      <AuthProvider>
-        <AppRoutes />
-      </AuthProvider>
+
+      {integratedWorkspace ? (
+
+        <WorkspaceConnectionGate>
+
+          <AuthenticatedApplication />
+
+        </WorkspaceConnectionGate>
+
+      ) : (
+
+        <AuthenticatedApplication />
+
+      )}
+
     </BrowserRouter>
   );
+
 }

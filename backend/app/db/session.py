@@ -1,58 +1,22 @@
-# ==========================================
-# DOCFLOW AI - DATABASE SESSION MANAGEMENT
-# ==========================================
-
 from functools import lru_cache
 from typing import Annotated, Generator
 
 from fastapi import Depends
 
-from sqlalchemy import (
-    create_engine,
-    text
-)
-
+from sqlalchemy import create_engine, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import SQLAlchemyError
-
-from sqlalchemy.orm import (
-    Session,
-    sessionmaker
-)
+from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import get_settings
 
 
-# ==========================================
-# DATABASE ENGINE CONFIGURATION
-# ==========================================
-
 @lru_cache(maxsize=1)
 def get_engine() -> Engine:
 
-    """
-    Create and cache the SQLAlchemy Engine.
-
-    The Engine manages PostgreSQL
-    connections and connection pooling.
-
-    The Engine is initialized lazily.
-
-    This allows Sprint 1 to use
-    Fake Repositories without requiring
-    a running PostgreSQL database.
-    """
-
-    settings = get_settings()
-
-    database_url = settings.DATABASE_URL
-
-    # --------------------------------------
-    # VALIDATE DATABASE CONFIGURATION
-    # --------------------------------------
+    database_url = get_settings().DATABASE_URL
 
     if not database_url:
-
         raise RuntimeError(
             "DATABASE_URL is not configured."
         )
@@ -60,114 +24,44 @@ def get_engine() -> Engine:
     if not database_url.startswith(
         "postgresql+psycopg://"
     ):
-
         raise RuntimeError(
-            "DATABASE_URL must use "
-            "the PostgreSQL psycopg driver."
+            "DATABASE_URL must use postgresql+psycopg."
         )
 
-    # --------------------------------------
-    # CREATE SQLALCHEMY ENGINE
-    # --------------------------------------
-
-    engine = create_engine(
+    return create_engine(
         database_url,
-
-        # Verify connections before reuse.
         pool_pre_ping=True,
-
-        # Base connection pool size.
         pool_size=5,
-
-        # Additional temporary connections.
         max_overflow=10,
-
-        # Maximum time to wait for a connection.
-        pool_timeout=30,
-
-        # Recycle connections after 30 minutes.
+        pool_timeout=5,
         pool_recycle=1800,
-
-        # Avoid logging SQL statements
-        # and potentially sensitive values.
-        echo=False
+        connect_args={
+            "connect_timeout": 5,
+        },
+        echo=False,
+        hide_parameters=True,
     )
 
-    return engine
-
-
-# ==========================================
-# DATABASE SESSION FACTORY
-# ==========================================
 
 @lru_cache(maxsize=1)
 def get_session_factory() -> sessionmaker:
 
-    """
-    Create a reusable SQLAlchemy
-    Session factory.
-
-    Sessions are created when needed
-    rather than shared globally.
-    """
-
-    engine = get_engine()
-
-    SessionFactory = sessionmaker(
-        bind=engine,
-
-        # Do not flush automatically.
+    return sessionmaker(
+        bind=get_engine(),
         autoflush=False,
-
-        # Keep loaded attributes available
-        # after a successful commit.
-        expire_on_commit=False
+        expire_on_commit=False,
     )
 
-    return SessionFactory
 
+def get_db_session() -> Generator[Session, None, None]:
 
-# ==========================================
-# DATABASE SESSION DEPENDENCY
-# ==========================================
-
-def get_db_session() -> Generator[
-    Session,
-    None,
-    None
-]:
-
-    """
-    Provide a database session
-    for one API request.
-
-    The session is closed after use.
-
-    If an exception occurs,
-    pending changes are rolled back.
-
-    Important:
-    Successful writes must be committed
-    explicitly by the transaction owner.
-    """
-
-    SessionFactory = get_session_factory()
-
-    session = SessionFactory()
+    session = get_session_factory()()
 
     try:
-
-        # ----------------------------------
-        # PROVIDE SESSION
-        # ----------------------------------
 
         yield session
 
     except Exception:
-
-        # ----------------------------------
-        # ROLLBACK FAILED TRANSACTION
-        # ----------------------------------
 
         session.rollback()
 
@@ -175,44 +69,20 @@ def get_db_session() -> Generator[
 
     finally:
 
-        # ----------------------------------
-        # CLOSE SESSION
-        # ----------------------------------
-
         session.close()
 
 
-# ==========================================
-# REUSABLE DATABASE DEPENDENCY
-# ==========================================
-
 DatabaseSessionDep = Annotated[
     Session,
-    Depends(get_db_session)
+    Depends(get_db_session),
 ]
 
 
-# ==========================================
-# DATABASE CONNECTION HEALTH CHECK
-# ==========================================
-
 def is_database_available() -> bool:
-
-    """
-    Check whether PostgreSQL
-    can be reached successfully.
-
-    Returns True if the connection works.
-
-    Returns False if the database
-    is unavailable or not configured.
-    """
 
     try:
 
-        engine = get_engine()
-
-        with engine.connect() as connection:
+        with get_engine().connect() as connection:
 
             connection.execute(
                 text("SELECT 1")
@@ -220,47 +90,84 @@ def is_database_available() -> bool:
 
         return True
 
-    except (
-        SQLAlchemyError,
-        RuntimeError
-    ):
+    except (SQLAlchemyError, RuntimeError):
 
         return False
 
 
-# ==========================================
-# DATABASE CONNECTION CLEANUP
-# ==========================================
+def is_database_schema_ready() -> bool:
+
+    try:
+
+        with get_engine().connect() as connection:
+
+            statements = [
+                """
+                SELECT id, created_at
+                FROM companies LIMIT 0
+                """,
+                """
+                SELECT id, company_id, created_at
+                FROM users LIMIT 0
+                """,
+                """
+                SELECT id, file_data, page_count,
+                       extraction_outcome, created_at, updated_at
+                FROM documents LIMIT 0
+                """,
+                """
+                SELECT id, document_id, field_confidence
+                FROM invoices LIMIT 0
+                """,
+                """
+                SELECT id, invoice_id, line_total
+                FROM invoice_items LIMIT 0
+                """,
+                """
+                SELECT id, document_id, field_confidence
+                FROM purchase_orders LIMIT 0
+                """,
+                """
+                SELECT id, purchase_order_id, line_total
+                FROM po_items LIMIT 0
+                """,
+                """
+                SELECT id, invoice_id, purchase_order_id
+                FROM po_matches LIMIT 0
+                """,
+                """
+                SELECT id, workspace_managed
+                FROM validation_issues LIMIT 0
+                """,
+                """
+                SELECT id, resolution_note, workspace_managed
+                FROM duplicate_flags LIMIT 0
+                """,
+                """
+                SELECT company_id, total_uploaded_documents
+                FROM v_dashboard_counts LIMIT 0
+                """,
+            ]
+
+            for statement in statements:
+
+                connection.execute(
+                    text(statement)
+                )
+
+        return True
+
+    except (SQLAlchemyError, RuntimeError):
+
+        return False
+
 
 def dispose_database_engine() -> None:
 
-    """
-    Dispose the SQLAlchemy connection pool.
-
-    Intended to be called during
-    application shutdown.
-
-    Also clears cached database objects.
-    """
-
-    # --------------------------------------
-    # DISPOSE EXISTING ENGINE
-    # --------------------------------------
-
     if get_engine.cache_info().currsize > 0:
 
-        engine = get_engine()
-
-        engine.dispose()
-
-    # --------------------------------------
-    # CLEAR SESSION FACTORY CACHE
-    # --------------------------------------
+        get_engine().dispose()
 
     get_session_factory.cache_clear()
-
-    # --------------------------------------
-    # CLEAR ENGINE CACHE
-    # --------------------------------------
 
     get_engine.cache_clear()
