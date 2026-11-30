@@ -1,0 +1,30 @@
+
+{
+  "document_type": "PO",
+  "header": {
+    "number": "PO-LAYOUT-002",
+    "supplier_name": "Cairo Tech Distribution",
+    "date": "2026-10-28",
+    "currency": "USD",
+    "subtotal": "260.00",
+    "tax_amount": "26.00",
+    "discount_amount": null,
+    "total_amount": "286.00"
+  },
+  "items": [
+    {
+      "line_no": 1,
+      "description": "Router",
+      "quantity": "2",
+      "unit_price": "85.00",
+      "line_total": "170.00"
+    },
+    {
+      "line_no": 2,
+      "description": "USB Hub",
+      "quantity": "3",
+      "unit_price": "30.00",
+      "line_total": "90.00"
+    }
+  ]
+}

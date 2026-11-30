@@ -1,0 +1,29 @@
+{
+  "document_type": "INVOICE",
+  "header": {
+    "number": "INV-SCAN-007",
+    "supplier_name": "Nile Packaging",
+    "date": "2026-10-18",
+    "currency": "EGP",
+    "subtotal": "250.00",
+    "tax_amount": "35.00",
+    "discount_amount": null,
+    "total_amount": "285.00"
+  },
+  "items": [
+    {
+      "line_no": 1,
+      "description": "Carton Box",
+      "quantity": "10",
+      "unit_price": "15.00",
+      "line_total": "150.00"
+    },
+    {
+      "line_no": 2,
+      "description": "Packing Tape",
+      "quantity": "4",
+      "unit_price": "25.00",
+      "line_total": "100.00"
+    }
+  ]
+}

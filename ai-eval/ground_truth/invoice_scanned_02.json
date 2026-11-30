@@ -1,0 +1,30 @@
+
+{
+  "document_type": "INVOICE",
+  "header": {
+    "number": "INV-SCAN-002",
+    "supplier_name": "Nile Office Supplies",
+    "date": "2026-10-24",
+    "currency": "EGP",
+    "subtotal": "420.00",
+    "tax_amount": "58.80",
+    "discount_amount": null,
+    "total_amount": "478.80"
+  },
+  "items": [
+    {
+      "line_no": 1,
+      "description": "Notebook",
+      "quantity": "4",
+      "unit_price": "75.00",
+      "line_total": "300.00"
+    },
+    {
+      "line_no": 2,
+      "description": "Pen Set",
+      "quantity": "2",
+      "unit_price": "60.00",
+      "line_total": "120.00"
+    }
+  ]
+}

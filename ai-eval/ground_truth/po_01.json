@@ -1,0 +1,30 @@
+
+{
+  "document_type": "PO",
+  "header": {
+    "number": "PO-EVAL-001",
+    "supplier_name": "Delta Tech",
+    "date": "2026-10-22",
+    "currency": "USD",
+    "subtotal": "1050.00",
+    "tax_amount": "0.00",
+    "discount_amount": null,
+    "total_amount": "1050.00"
+  },
+  "items": [
+    {
+      "line_no": 1,
+      "description": "Monitor",
+      "quantity": "2",
+      "unit_price": "450.00",
+      "line_total": "900.00"
+    },
+    {
+      "line_no": 2,
+      "description": "Keyboard",
+      "quantity": "3",
+      "unit_price": "50.00",
+      "line_total": "150.00"
+    }
+  ]
+}
