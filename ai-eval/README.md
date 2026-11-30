@@ -22,6 +22,8 @@ ai-eval/
 ├── generate_dataset.py     reproducible generator for documents 6-21
 ├── evaluate.py             comprehensive evaluation (AI-01 deliverable)
 ├── compare_preprocessing.py  preprocessing measurement (AI-01 M2-8)
+├── stress_evaluate.py      all 21 fixtures re-scanned with seeded degradations;
+│                           confidence vs correctness (docs/ai/evaluation.md)
 ├── make_samples.py         Backend handoff samples in docs/ai/samples/
 └── scan_robustness.py      stress test with scans that are not in the dataset
 ```
@@ -91,6 +93,7 @@ python ai-eval/generate_dataset.py --force    # regenerate the generated fixture
 ```powershell
 python ai-eval/evaluate.py                 # all metrics, writes ai-eval/results/
 python ai-eval/compare_preprocessing.py    # OCR preprocessing variants
+python ai-eval/stress_evaluate.py          # 105 degraded copies, confidence audit
 python -m ai.batch_evaluation              # the original summary report (below)
 ```
 
@@ -248,8 +251,10 @@ Rules-only on the full default stress set (80 variants, offline, report
 * A single separator followed by exactly three digits (`1,500`, `1.500`) is read
   as a thousands separator. Three-decimal currencies are outside the MVP schema
   (two decimal places).
-* Skew is handled by OCR itself up to the tested range (about 2 degrees); there
-  is no deskew step. A page much more tilted than that is not covered.
+* Skew: tilts of 1.8-6 degrees are levelled by the deskew preprocessing step;
+  smaller tilts are left to Tesseract (measured: re-rotating them hurt). 90/180
+  degree rotation is not corrected. (This note is from the original scan study;
+  current measurements are in docs/ai/evaluation.md.)
 * A table is recognized by its heading line, which must contain a description-like
   word (description / item / product), a quantity word (qty / quantity), a price
   word (unit price / price) and a total word (total / amount), in that order.

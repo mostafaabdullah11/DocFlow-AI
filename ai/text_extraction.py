@@ -98,6 +98,11 @@ class TextExtractionResult:
         return index
 
     @property
+    def ocr_words(self) -> tuple[tuple[str, float], ...]:
+        """(word, OCR confidence) of every OCR page, in reading order."""
+        return tuple(word for page in self.pages for word in page.words)
+
+    @property
     def used_ocr(self) -> bool:
         """Whether OCR produced text for any page."""
         return any(

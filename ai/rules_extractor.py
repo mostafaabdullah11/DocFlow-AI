@@ -259,6 +259,36 @@ def _following_value_segment(segments: list[str], label_index: int) -> str | Non
     return None
 
 
+# OCR collapses the gap between two columns to one space, so
+# 'Supplier: Acme Parts    Due Date: 01/02/2026' arrives as
+# 'Supplier: Acme Parts Due Date: 01/02/2026' and the supplier would swallow
+# the date. A KNOWN header label followed by ':' or '=' that comes after a
+# complete 'label: value' pair therefore starts a new segment. Unknown words
+# never split ('Supplier: Total Supplies Ltd' has no separator after 'Total').
+_EXTRA_LABELS = (
+    r"due[ \t]+date|delivery[ \t]+date|ship(?:ping)?[ \t]+date|payment[ \t]+terms|terms"
+)
+_KNOWN_LABEL = "|".join(
+    [*_FIELD_ALIASES.values(), *_NUMBER_ALIASES.values(), _EXTRA_LABELS]
+)
+_INLINE_LABEL_SPLIT = re.compile(
+    rf"[ \t]+(?=(?:{_KNOWN_LABEL})[ \t]*[:=](?:[ \t]|$))",
+    re.IGNORECASE,
+)
+# A segment holds a complete pair once a separator is followed by a value.
+_PAIR_SO_FAR = re.compile(r"[:=][ \t]*\S")
+
+
+def _split_inline_labels(segment: str) -> Iterator[str]:
+    start = 0
+    for boundary in _INLINE_LABEL_SPLIT.finditer(segment):
+        if boundary.start() <= start or not _PAIR_SO_FAR.search(segment, start, boundary.start()):
+            continue
+        yield segment[start:boundary.start()]
+        start = boundary.end()
+    yield segment[start:]
+
+
 def _iter_layout_segments(text: str) -> Iterator[str]:
     """Yield exact substrings of source lines, separating adjacent columns.
 
@@ -268,9 +298,9 @@ def _iter_layout_segments(text: str) -> Iterator[str]:
     for line in text.splitlines():
         start = 0
         for boundary in _COLUMN_SPLIT.finditer(line):
-            yield line[start:boundary.start()]
+            yield from _split_inline_labels(line[start:boundary.start()])
             start = boundary.end()
-        yield line[start:]
+        yield from _split_inline_labels(line[start:])
 
 
 def _normalize_multicolumn_text(text: str) -> str:

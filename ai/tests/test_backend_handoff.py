@@ -190,11 +190,20 @@ def test_confidence_and_warning_metadata_are_consistent():
 # Invoice / PO entry points (M2-14)
 # ----------------------------------------------------------------------
 
+def without_timings(payload):
+    """Wall-clock latencies differ between two identical runs; nothing else may."""
+
+    for source in ("rules", "gemini"):
+        payload["extraction"][source]["latency_ms"] = None
+    return payload
+
+
 def test_invoice_and_po_facades_are_thin_wrappers():
     invoice = invoice_extractor.extract_invoice(DOCUMENTS / "invoice_noisy_09.pdf")
     order = po_extractor.extract_purchase_order(DOCUMENTS / "po_discount_03.pdf")
 
-    assert invoice == process_document(DOCUMENTS / "invoice_noisy_09.pdf", "INVOICE")
+    assert without_timings(invoice.model_dump(mode="json")) == without_timings(
+        process_document(DOCUMENTS / "invoice_noisy_09.pdf", "INVOICE").model_dump(mode="json"))
     assert order.document_type == DocumentType.PO and order.header.number == "PO-DISC-003"
     assert invoice_extractor.extract_invoice_header("Invoice No: INV-9\n").header.number == "INV-9"
     assert po_extractor.extract_purchase_order_header("PO Number: PO-9\n").header.number == "PO-9"
@@ -234,11 +243,6 @@ def test_handoff_samples_are_valid_results(sample):
 ])
 def test_text_layer_samples_match_what_the_pipeline_returns_today(sample, file, kind):
     """The samples are real outputs; drop timings, everything else must match."""
-
-    def without_timings(payload):
-        for source in ("rules", "gemini"):
-            payload["extraction"][source]["latency_ms"] = None
-        return payload
 
     stored = without_timings(json.loads((SAMPLES / sample).read_text(encoding="utf-8"))["response"])
     current = without_timings(process_document(DOCUMENTS / file, kind).model_dump(mode="json"))

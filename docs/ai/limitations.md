@@ -25,7 +25,8 @@ The caller declares `INVOICE` or `PO`. The AI never classifies the document. In 
 | **Multi-page** | All pages are read in order. Repeated headers and table headings on later pages are recognized. A table that continues on the next page *without* a repeated heading is still read. |
 | **JPG / PNG** | OCR of the whole image. Content is checked against the extension (`FORMAT_MISMATCH` otherwise). |
 | **Low-quality images** (low resolution, blur, noise, heavy JPEG compression) | OCR misreads digits and letters. In the evaluation, 4 values on 2 degraded JPGs were wrong. All were flagged (incomplete row, wrapped description, OCR uncertainty), so no wrong result was an unflagged SUCCESS. Expect more errors on real phone photos than on the synthetic set. |
-| **Rotation** | Small tilts (≈ ±2°) are handled by Tesseract. **90°/180° rotated pages are not corrected** (no orientation detection). Deskew was measured and gave no benefit on the fixtures, so it is not enabled. |
+| **Tilt (skew)** | Tilts of 1.8–6° are levelled before OCR (projection-profile deskew). Smaller tilts are left to Tesseract: re-rotating a noisy scan by ~1° was measured to cost more than it gains. Above 6° the page is treated as rotated and left alone. |
+| **Rotation** | **90°/180° rotated pages are not corrected** (no orientation detection). |
 | **Uneven lighting / shadows** | Moderately handled by Otsu after a median filter. CLAHE and adaptive thresholding were measured and made results *worse*, so they are not used. Strong shadows and phone-camera perspective distortion are not corrected. |
 | **OCR unavailable / timeout** | Image: `FAILED`, `UNREADABLE_DOCUMENT:OCR_UNAVAILABLE` / `OCR_TIMEOUT`. PDF page: that page is skipped, `OCR_PAGE_FAILED:<page>:<code>`, outcome `PARTIAL`. Tesseract gets 30 s per page (`DOCFLOW_OCR_TIMEOUT_SECONDS`). |
 | **No text at all** (blank page, a photo) | `FAILED`, `UNREADABLE_DOCUMENT:NO_TEXT_FOUND`. |
@@ -42,6 +43,7 @@ The caller declares `INVOICE` or `PO`. The AI never classifies the document. In 
 | **Currency** | From a currency label, or else from an uppercase ISO code in the text (22 known codes). Symbols (`$`, `€`, `£`) are not mapped to codes, because `$` is ambiguous. Two different bare codes → `FIELD_CONFLICT`. |
 | **Amounts** | Decimal strings, two decimals. US (`1,234.50`), European (`1.234,50`) and space-grouped formats. Note: `1,500` and `1.500` are read as one thousand five hundred. Negative amounts and credit notes are not supported. |
 | **Charges without a schema field** (shipping, rounding, deposit) | Not extracted. If they make the total differ from subtotal − discount + tax, the result carries `HEADER_TOTAL_MISMATCH` and is reviewed. |
+| **Two columns on one OCR line** | OCR collapses a column gap to one space (`Supplier: Acme Parts Due Date: 03/11/2026`). A *known* header label followed by `:` after a complete `label: value` pair starts a new field, so the supplier stops before `Due Date`. An unknown label in that position (`Attn:`, `Ref. Contact:`) is not recognized and stays part of the value. |
 | **Supplier vs. buyer** | Supplier labels (Supplier, Vendor, Seller, From, …) are required. A letterhead company name without a label is not recognized as the supplier. |
 
 ## Line items and tables
@@ -52,7 +54,8 @@ The caller declares `INVOICE` or `PO`. The AI never classifies the document. In 
 | **Missing cells** | The row is kept. Values are placed by position (right-most value → right-most column) and format (integer → quantity, `12.50` → money). The missing cells stay `null`. Flags: `LINE_ITEM_INCOMPLETE:<n>`, `MISSING:items.<i>.<field>`. Scores of the inferred cells are 0.60. Outcome `PARTIAL`. |
 | **Ambiguous placement** | If two placements fit equally, the right-aligned one is used and the row is flagged `LINE_ITEM_AMBIGUOUS_COLUMNS:<n>` (score 0.50). |
 | **Wrapped descriptions** | Text-only lines are joined to the row they belong to. The table's alignment is detected (numbers on the first or on the last line of a cell). Joined rows are flagged `LINE_ITEM_WRAPPED_DESCRIPTION:<n>` (description score 0.70). **A stray text line inside the table (a section title such as "Hardware") is joined to a neighboring row** and must be caught in review. Cells whose numbers sit on a middle line are joined imperfectly. |
-| **Unreadable cell** (`io` for `10`) | The value stays `null`, the junk is removed from the description, `LINE_ITEM_UNREADABLE_CELL:<n>:<field>`. |
+| **Unreadable cell** (`io` for `10`, a lone lower-case `a` for a blurred `2`) | The value stays `null` (it is **not** derived from line total ÷ unit price), the junk is removed from the description, `LINE_ITEM_UNREADABLE_CELL:<n>:<field>`, review. |
+| **Unreadable line inside the table** (a wrapped cell OCR could not read, e.g. `500m)`) | The line cannot be attached safely, so it is dropped, and the descriptions of the rows above and below are capped at 0.70 with `LINE_ITEM_UNREAD_NEIGHBOUR:<n>` (review): either may be missing its second line. Lines of pure scan noise (`; . _`) flag nothing. |
 | **Wrong row arithmetic** | `LINE_ITEM_CALCULATION_MISMATCH:<n>`, scores capped at 0.40, `PARTIAL`. |
 | **Rows with quantity ≤ 0 or negative amounts** | Not returned. `LINE_ITEM_SKIPPED:<reason>`, `PARTIAL`. |
 | **Item codes** | When the heading has a code / `#` column, the code is dropped from the description (the schema has no code field). Without such a column, a code stays part of the description. |

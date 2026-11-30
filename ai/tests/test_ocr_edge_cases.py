@@ -16,7 +16,7 @@ import pytesseract
 from PIL import Image
 
 from ai.ocr_engine import clean_ocr_text, extract_text_from_image
-from ai.preprocessing import preprocess_image
+from ai.preprocessing import estimate_skew, preprocess_image
 from ai.rules_extractor import extract_rule_candidates
 from ai.schemas import DocumentType
 
@@ -226,14 +226,58 @@ def test_ocr_reads_a_clean_page():
 
 
 @requires_tesseract
-@pytest.mark.parametrize("angle", [-2.0, -1.0, 1.0, 2.0])
+@pytest.mark.parametrize("angle", [-3.0, -2.0, -1.0, 1.0, 2.0, 3.0])
 def test_ocr_tolerates_mild_skew(angle):
-    text = extract_text_from_image(degrade(render_lines(LINES), angle=angle))
+    """A tilted scan still yields every label line and every exact value.
 
-    assert "Invoice No: INV-SCAN-777" in text
-    assert "Supplier: Nile Packaging" in text
-    assert "Subtotal: 250.00" in text
-    assert "Total: 285.00" in text
+    Label capitalization is not an acceptance requirement: the rules match
+    labels case-insensitively, and Tesseract versions differ on the first
+    letter of a tilted line (5.5.0 read 'invoice No:' at 2 degrees before the
+    deskew step existed). Labels are therefore compared case-insensitively;
+    the values (identifier, name, amounts, date) are compared exactly, both in
+    the text and as extracted fields.
+    """
+
+    text = extract_text_from_image(degrade(render_lines(LINES), angle=angle))
+    lines = [" ".join(line.split()).casefold() for line in text.splitlines()]
+
+    for expected in LINES:
+        assert expected.casefold() in lines, f"{expected!r} not read at {angle} degrees"
+
+    for value in ("INV-SCAN-777", "Nile Packaging", "18/10/2026", "250.00", "35.00", "285.00"):
+        assert value in text
+
+    values = {
+        field: value
+        for field, (value, _) in extract_rule_candidates(text, DocumentType.INVOICE).items()
+    }
+    assert values["number"] == "INV-SCAN-777"
+    assert values["supplier_name"] == "Nile Packaging"
+    assert values["date"] == "2026-10-18"
+    assert values["subtotal"] == "250.00"
+    assert values["tax_amount"] == "35.00"
+    assert values["total_amount"] == "285.00"
+
+
+def test_deskew_estimates_the_tilt_and_leaves_level_pages_untouched():
+    page = np.asarray(render_lines(LINES).convert("L"))
+
+    assert estimate_skew(page) == 0.0
+    assert np.array_equal(preprocess_image(Image.fromarray(page), ("grayscale", "deskew")), page)
+
+    for angle in (-4.0, -2.5, 2.5, 4.0):
+        tilted = np.asarray(degrade(render_lines(LINES), angle=angle).convert("L"))
+        # PIL turns counter-clockwise by `angle`; the correction is the opposite.
+        assert abs(estimate_skew(tilted) + angle) <= 0.2
+
+
+def test_deskew_leaves_small_tilts_to_tesseract():
+    """Below MIN_SKEW the page is not resampled (measured: it hurt more than helped)."""
+
+    tilted = np.asarray(degrade(render_lines(LINES), angle=1.0).convert("L"))
+
+    assert np.array_equal(
+        np.asarray(preprocess_image(Image.fromarray(tilted), ("grayscale", "deskew"))), tilted)
 
 
 @requires_tesseract

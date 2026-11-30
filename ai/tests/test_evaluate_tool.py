@@ -102,3 +102,45 @@ def test_committed_rules_only_results_are_consistent():
     assert summary["documents"] == len(report["documents"]) == 21
     assert summary["documents_fully_correct"] == sum(d["fully_correct"] for d in report["documents"])
     assert summary["unflagged_wrong_successes"] == 0
+
+
+def test_high_confidence_errors_are_counted_against_the_backend_threshold(evaluate, tmp_path):
+    summary = evaluate.run(only=["po_01"], results_dir=tmp_path)["summary"]
+
+    assert evaluate.BACKEND_THRESHOLD == 0.80
+    assert summary["high_confidence_errors"] == 0
+    assert "Wrong values scored >= 0.80" in (tmp_path / "evaluation_rules_only.md").read_text(
+        encoding="utf-8")
+
+
+@pytest.fixture(scope="module")
+def stress(evaluate):
+    spec = importlib.util.spec_from_file_location(
+        "stress_evaluate", ROOT / "ai-eval" / "stress_evaluate.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_stress_copies_are_degraded_deterministically_and_keep_the_original(stress, tmp_path):
+    original = ROOT / "ai-eval" / "documents" / "po_01.pdf"
+    before = original.read_bytes()
+
+    (tmp_path / "a").mkdir()
+    (tmp_path / "b").mkdir()
+    first = stress.write_degraded(original, "noise_jpeg", tmp_path / "a")
+    second = stress.write_degraded(original, "noise_jpeg", tmp_path / "b")
+
+    assert first.read_bytes() == second.read_bytes()
+    assert original.read_bytes() == before
+
+
+@pytest.mark.ocr
+def test_stress_run_scores_a_degraded_copy_against_the_original_truth(stress, tmp_path):
+    report = stress.run(["skew_+2"], only=["po_01"], results_dir=tmp_path)
+
+    assert report["summary"]["documents"] == 1
+    assert report["documents"][0]["name"] == "po_01__skew_+2"
+    assert report["documents"][0]["text_source"] == "OCR"
+    assert "high_confidence_errors" in report["by_variant"]["skew_+2"]
+    assert (tmp_path / "stress_rules_only.md").is_file()
