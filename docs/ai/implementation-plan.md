@@ -1,5 +1,7 @@
 # AI-01 — Sprint 1 Hybrid Implementation Plan (v0.3)
 
+> **Status update (2026-11-30, AI-01 remediation):** stages 1-5 are implemented on the AI side: PDF/OCR, headers and line items, confidence, evaluation (21 documents incl. JPG/PNG), `process_document`, documentation and sequence diagram. Gemini is now **opt-in** (Rules only by default). Still open: M3 approval of the contract, merged Backend integration, live Gemini re-evaluation, and testing on approved real documents. Current state: [architecture.md](architecture.md), [evaluation.md](evaluation.md), [limitations.md](limitations.md). The text below is the original plan.
+
 **Owner:** M2 AI/OCR Engineer. **Review:** M3 Backend + M6 QA. **Integration branch:** `development` through PR (team policy). The MVP supports English printed invoices and purchase orders, PDF/JPG/PNG, up to 10 MB and 10 PDF pages per project upload limits.
 
 ## Design choice
@@ -26,7 +28,7 @@ The default adapter uses a **hosted Cloud API** (Gemini Developer API). It requi
 - [x] Hybrid candidates with verbatim evidence checks and conflict warning.
 - [x] Automated tests with mocked model; executed results recorded.
 - [ ] Backend (M3) approves field contract and enum choices.
-- [ ] Live cloud model inference verified using synthetic documents and a team-approved API key.
+- [x] Live cloud model inference verified on synthetic documents (earlier session; see ai-eval/README.md). Not repeated for the remediation.
 
 **Next implementation task:** implement `ai/pdf_reader.py`, `ai/ocr_engine.py`, `ai/preprocessing.py`, `ai/text_extraction.py`, then connect them to this text-only hybrid step.
 

@@ -11,7 +11,30 @@ from pathlib import Path
 import pytesseract
 from PIL import Image
 
+from ai.errors import OCR_FAILED, OCR_TIMEOUT, OCR_UNAVAILABLE, OCRError
 from ai.preprocessing import preprocess_image
+
+# Seconds Tesseract may spend on one page image before it is stopped.
+DEFAULT_OCR_TIMEOUT_SECONDS = 30
+
+
+def ocr_timeout_seconds() -> int:
+    value = os.getenv("DOCFLOW_OCR_TIMEOUT_SECONDS", "").strip()
+
+    return int(value) if value.isdigit() and int(value) > 0 else DEFAULT_OCR_TIMEOUT_SECONDS
+
+
+def _ocr_error(exc: BaseException) -> OCRError:
+    """Map a pytesseract failure to a typed OCRError with a stable code."""
+
+    if isinstance(exc, pytesseract.TesseractNotFoundError):
+        return OCRError(
+            "Tesseract OCR is not installed or cannot be found", OCR_UNAVAILABLE
+        )
+
+    code = OCR_TIMEOUT if "timeout" in str(exc).lower() else OCR_FAILED
+
+    return OCRError(f"OCR processing failed: {exc}", code)
 
 
 # Characters that Tesseract produces for dust, specks and scan edges. A token
@@ -141,6 +164,11 @@ def extract_text_from_image(
 
     Returns:
         Recognized text as a string.
+
+    Raises:
+        OCRError (a RuntimeError) with code OCR_UNAVAILABLE when Tesseract is
+        not installed, OCR_TIMEOUT when it exceeds the time limit, and
+        OCR_FAILED for any other engine failure.
     """
 
     if not isinstance(image, Image.Image):
@@ -159,18 +187,11 @@ def extract_text_from_image(
             processed_image,
             lang=language,
             config="--psm 6",
-            timeout=30,
+            timeout=ocr_timeout_seconds(),
         )
 
-    except pytesseract.TesseractNotFoundError as exc:
-        raise RuntimeError(
-            "Tesseract OCR is not installed or cannot be found"
-        ) from exc
-
-    except RuntimeError as exc:
-        raise RuntimeError(
-            f"OCR processing failed: {exc}"
-        ) from exc
+    except (pytesseract.TesseractNotFoundError, RuntimeError) as exc:
+        raise _ocr_error(exc) from exc
 
     return clean_ocr_text(text).strip()
 
@@ -201,13 +222,16 @@ def extract_words_with_confidence(
         else image
     )
 
-    data = pytesseract.image_to_data(
-        processed_image,
-        lang=language,
-        config="--psm 6",
-        timeout=30,
-        output_type=pytesseract.Output.DICT,
-    )
+    try:
+        data = pytesseract.image_to_data(
+            processed_image,
+            lang=language,
+            config="--psm 6",
+            timeout=ocr_timeout_seconds(),
+            output_type=pytesseract.Output.DICT,
+        )
+    except (pytesseract.TesseractNotFoundError, RuntimeError) as exc:
+        raise _ocr_error(exc) from exc
 
     words: list[tuple[str, float]] = []
 

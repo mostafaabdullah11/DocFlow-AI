@@ -1,0 +1,29 @@
+{
+  "document_type": "INVOICE",
+  "header": {
+    "number": "INV-LQ-014",
+    "supplier_name": "Delta Lab Instruments",
+    "date": "2026-11-05",
+    "currency": "EUR",
+    "subtotal": "1310.00",
+    "tax_amount": "248.90",
+    "discount_amount": null,
+    "total_amount": "1558.90"
+  },
+  "items": [
+    {
+      "line_no": 1,
+      "description": "Digital Thermometer",
+      "quantity": "10",
+      "unit_price": "45.00",
+      "line_total": "450.00"
+    },
+    {
+      "line_no": 2,
+      "description": "pH Meter",
+      "quantity": "4",
+      "unit_price": "215.00",
+      "line_total": "860.00"
+    }
+  ]
+}

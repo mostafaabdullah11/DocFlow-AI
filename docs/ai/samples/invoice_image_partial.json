@@ -1,0 +1,133 @@
+{
+  "request": {
+    "call": "process_document(file_path, document_type)",
+    "file": "invoice_jpg_lowq_13.jpg",
+    "document_type": "INVOICE",
+    "note": "Degraded JPG: OCR lost one quantity, so the row is incomplete, the outcome is PARTIAL and review is required. Nothing was invented."
+  },
+  "response": {
+    "document_type": "INVOICE",
+    "header": {
+      "number": "INV-LQ-013",
+      "supplier_name": "Cedar Hardware Supply",
+      "date": "2026-11-04",
+      "currency": "USD",
+      "subtotal": "286.00",
+      "tax_amount": "22.88",
+      "discount_amount": "10.00",
+      "total_amount": "298.88"
+    },
+    "items": [
+      {
+        "line_no": 1,
+        "description": "Heavy Duty Shelf Bracket with Mounting Screws",
+        "quantity": "4",
+        "unit_price": "18.50",
+        "line_total": "74.00"
+      },
+      {
+        "line_no": 2,
+        "description": "cordless Drill Battery a Pack",
+        "quantity": null,
+        "unit_price": "64.00",
+        "line_total": "128.00"
+      },
+      {
+        "line_no": 3,
+        "description": "Galvanized Wall Anchor Kit (50 pes)",
+        "quantity": "6",
+        "unit_price": "14.00",
+        "line_total": "84.00"
+      }
+    ],
+    "field_confidence": {
+      "header.number": 0.8,
+      "header.supplier_name": 0.8,
+      "header.date": 0.8,
+      "header.currency": 0.8,
+      "header.subtotal": 0.85,
+      "header.tax_amount": 0.85,
+      "header.discount_amount": 0.85,
+      "header.total_amount": 0.85,
+      "items.0.description": 0.7,
+      "items.0.quantity": 0.85,
+      "items.0.unit_price": 0.85,
+      "items.0.line_total": 0.85,
+      "items.1.description": 0.7,
+      "items.1.unit_price": 0.6,
+      "items.1.line_total": 0.6,
+      "items.2.description": 0.7,
+      "items.2.quantity": 0.85,
+      "items.2.unit_price": 0.85,
+      "items.2.line_total": 0.85
+    },
+    "ocr_text": "INVOICE\n‘invoice Number: INV-LQ-013 \"os\nVendor: Cedar Hardware Supply\nInvoice Date: 04/11/2026 4 od\nDue Date: 18/11/2026\nCurrency: USD ) so\nItem Description Qty unit Price Line Total\nHeavy Duty Shelf Bracket 4 18.50 74.00\nwith Mounting Screws\ncordless Drill Battery a 64.00 128.00\nPack\nGalvanized Wall Anchor 6 14.00 84.00\nKit (50 pes)\nSubtotal: 286.00\nDiscount: 10.00\nSales Tax: 22.88\nGrand Total: 298.88",
+    "outcome": "PARTIAL",
+    "warnings": [
+      "LINE_ITEM_WRAPPED_DESCRIPTION:1",
+      "LINE_ITEM_INCOMPLETE:2",
+      "MISSING:items.1.quantity",
+      "LINE_ITEM_WRAPPED_DESCRIPTION:2",
+      "LINE_ITEM_WRAPPED_DESCRIPTION:3"
+    ],
+    "extraction": {
+      "mode": "RULES_ONLY",
+      "execution": "RULES_ONLY",
+      "rules": {
+        "executed": true,
+        "ok": true,
+        "error": null,
+        "attempts": 0,
+        "latency_ms": 0,
+        "header_fields": 8,
+        "items": 3,
+        "cached": false,
+        "model": null,
+        "input_tokens": null,
+        "output_tokens": null,
+        "thought_tokens": null
+      },
+      "gemini": {
+        "executed": false,
+        "ok": false,
+        "error": null,
+        "attempts": 0,
+        "latency_ms": null,
+        "header_fields": 0,
+        "items": 0,
+        "cached": false,
+        "model": null,
+        "input_tokens": null,
+        "output_tokens": null,
+        "thought_tokens": null
+      },
+      "field_sources": {
+        "header.number": "RULES_ONLY",
+        "header.supplier_name": "RULES_ONLY",
+        "header.date": "RULES_ONLY",
+        "header.currency": "RULES_ONLY",
+        "header.subtotal": "RULES_ONLY",
+        "header.tax_amount": "RULES_ONLY",
+        "header.discount_amount": "RULES_ONLY",
+        "header.total_amount": "RULES_ONLY",
+        "items.0": "RULES_ONLY",
+        "items.1": "RULES_ONLY",
+        "items.2": "RULES_ONLY"
+      },
+      "review_required": true,
+      "review_reasons": [
+        "INCOMPLETE_LINE_ITEM"
+      ],
+      "document": {
+        "format": "JPEG",
+        "pages": 1,
+        "embedded_text_pages": 0,
+        "ocr_pages": 1,
+        "empty_pages": 0,
+        "failed_pages": [],
+        "text_source": "OCR",
+        "error": null
+      }
+    }
+  }
+}

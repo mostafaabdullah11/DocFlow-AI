@@ -1,197 +1,176 @@
-# AI -> Backend Extraction Contract (PROPOSED, v0.1)
+# AI → Backend Extraction Contract (implemented, v1.0)
 
-**To review with M3 before integration.** Initial code follows these field names in `ai/schemas.py`.
+**Owner:** M2 (AI/OCR). **Reviewer:** M3 (Backend). Implemented in `ai/schemas.py` and `ai/pipeline.py`; covered by `ai/tests/test_backend_handoff.py` and `ai/tests/test_document_failures.py`. Field definitions: [fields.md](fields.md). Behavior limits: [limitations.md](limitations.md). Real sample requests and responses: [samples/](samples/).
 
-## Planned final entry point
+## Status and open decisions
+
+The interface is implemented and tested on the AI side. The Backend's draft adapter (`backend/app/integrations/real_ai_adapter.py` on branch `feature/seif-b01-ai-integration`, commit `5fac845`) was run against this AI module **outside the repository** on 2026-11-30: its 17 adapter tests passed, and unmocked calls on PDF, scanned-PDF, PNG, JPG and corrupt uploads returned without exceptions. **No formal M3 approval of this contract exists in the repository**, and that adapter is not merged into `development`. Open decisions for M3:
+
+1. **Confidence threshold.** The Backend draft validation (`validation_service.py`, `CONFIDENCE_THRESHOLD = 0.8`) warns on every score below 0.8. The AI's own `review_required` fires below 0.50 or on specific reasons. Proposal: keep 0.8 as an informational warning, and drive the "needs review" status from `extraction.review_required` (see [Confidence](#confidence)).
+2. **Extraction method.** The adapter currently sends `method = HYBRID` as a provisional value because the AI did not expose the text source. It now does: map `extraction.document.text_source` `PDF_TEXT` → `PDF_TEXT`, `OCR`/`MIXED` → `OCR`, and use `HYBRID` only when `extraction.execution == HYBRID_COMPLETED`.
+3. **Exceptions.** The adapter's `except (ValueError, RuntimeError, TimeoutError)` is still correct for caller errors and Backend-side problems, but unreadable documents no longer raise. They arrive as `FAILED` results whose warning `UNREADABLE_DOCUMENT:<CODE>` the adapter already maps to `WarningCode.UNREADABLE_DOCUMENT`.
+4. **Upload validation.** The adapter checks only the file extension. `ai.file_validation.validate_document_file(path)` (or `sniff_format(first_bytes)`) applies the same content rules as the pipeline, without OCR.
+5. Still open from the original draft: `PO` vs. `PURCHASE_ORDER` naming (the code uses `PO`), and whether `ocr_text` may be stored (privacy/retention).
+
+## Calling the pipeline
 
 ```python
 from ai.pipeline import process_document
-result = process_document(file_path="samples/invoice_01.pdf", document_type="INVOICE")
-# result.model_dump(mode="json")
+
+result = process_document(
+    file_path="path/to/invoice.pdf",   # str or pathlib.Path; .pdf .jpg .jpeg .png
+    document_type="INVOICE",           # "INVOICE" or "PO", case-insensitive
+)
+payload = result.model_dump(mode="json")   # plain JSON: strings, numbers, lists
 ```
 
-**Implemented Phase 1 entry point** (requires recognized text rather than file):
+* **Synchronous.** Text PDFs take milliseconds, OCR roughly 0.3–2 s per page, and Hybrid adds a Gemini request (seconds; worst case minutes on retries). Call it from a worker, not the request thread.
+* **Stateless.** No database, no network in the default mode, no files written.
+* Optional keyword arguments: `mode` (`"rules_only"` default, `"hybrid"`, `"gemini_only"`) and `llm` (inject a model object; tests and evaluation). Gemini also needs authorization: see [Gemini authorization](#gemini-authorization).
+* Thin aliases: `ai.invoice_extractor.extract_invoice(path)` and `ai.po_extractor.extract_purchase_order(path)`.
 
-```python
-from ai.hybrid_extractor import process_text
-result = process_text("Invoice No: INV-1\nTotal: 100 EGP", "INVOICE")
-print(result.model_dump_json(indent=2))
-```
+### What raises and what does not
 
-## Output example (synthetic illustration, not measured result)
+| Problem | Behavior |
+|---|---|
+| Unknown `document_type`, unknown `mode` | `ValueError` (a bug in the caller) |
+| `file_path` not a path (e.g. `None`) | `TypeError` |
+| Missing, empty, damaged, wrong-format, encrypted, oversized file; OCR unavailable or timed out; no text | **returns** `outcome = FAILED` (below) |
+| Gemini error, timeout, quota, invalid output | **returns** the rules result, `HYBRID_DEGRADED` |
+| A bug inside the AI code | propagates (not hidden) |
+
+## Result JSON
+
+Real output for `ai-eval/documents/invoice_noisy_09.pdf` (Rules only; `ocr_text` shortened). Full file: [samples/invoice_pdf_success.json](samples/invoice_pdf_success.json).
 
 ```json
 {
   "document_type": "INVOICE",
-  "header": {
-    "number": "INV-2026-105",
-    "supplier_name": "ABC Supplies",
-    "date": "2026-10-20",
-    "currency": "EGP",
-    "subtotal": "3000.00",
-    "tax_amount": "420.00",
-    "discount_amount": null,
-    "total_amount": "3420.00"
-  },
+  "header": {"number": "INV-NOISE-009", "supplier_name": "Sigma Works", "date": "2026-10-20",
+             "currency": "GBP", "subtotal": "146.00", "tax_amount": "28.00",
+             "discount_amount": "6.00", "total_amount": "168.00"},
   "items": [
-    {
-      "line_no": 1,
-      "description": "Keyboard",
-      "quantity": "2",
-      "unit_price": "500.00",
-      "line_total": "1000.00"
-    }
+    {"line_no": 1, "description": "Steel Bracket", "quantity": "6", "unit_price": "18.00", "line_total": "108.00"},
+    {"line_no": 2, "description": "Bolt Kit", "quantity": "4", "unit_price": "9.50", "line_total": "38.00"}
   ],
-  "field_confidence": {
-    "header.number": 0.75,
-    "header.total_amount": 0.9
-  },
-  "ocr_text": "...",
-  "outcome": "PARTIAL",
-  "warnings": ["PHASE1_LINE_ITEMS_NOT_IMPLEMENTED"]
-}
-```
-
-Heuristic scores above are illustrative, **not calibrated probabilities**. Sample JSON is representative of the full planned contract, not a claim that Phase 1 extracts rows. Outcomes: `SUCCESS`, `PARTIAL`, `FAILED`. Even with successful schema validation, business validation/approval remains with Backend and human review.
-
-## Warning codes in Phase 1
-
-- `MISSING:header.FIELD` — business-critical value missing.
-- `LLM_UNGROUNDED:header.FIELD` — model candidate lacks verifying source evidence.
-- `FIELD_CONFLICT:header.FIELD` — model and rules disagree.
-- `LLM_FALLBACK:ExceptionName` — cloud model unavailable or failed; no secrets in warnings.
-
-Cloud Gemini API is attempted by default in the text-only vertical slice. If a model ID/key is not configured or the API fails, a warning is added and rule-derived values remain. The cloud model does not perform OCR.
-- `HEADER_VALIDATION_FAILED` — invalid field discarded.
-- `PHASE1_LINE_ITEMS_NOT_IMPLEMENTED` — text-only prototype is incomplete.
-
-## Warning codes from line items and arithmetic validation
-
-Each of the conflict warnings below prevents `SUCCESS`; the outcome becomes `PARTIAL`. Only extracted values are compared, nothing is inferred, and a one-cent rounding tolerance applies. A total equal to `subtotal - discount` is accepted as a tax-inclusive total.
-
-- `LINE_ITEMS_NOT_FOUND` — no item table rows were recognized.
-- `LINE_ITEM_CALCULATION_MISMATCH:N` (conflict) — row `N` has `quantity × unit_price ≠ line_total`.
-- `ITEMS_SUBTOTAL_MISMATCH` (conflict) — the rows do not add up to the extracted subtotal (a dropped, misread or mis-scaled row).
-- `HEADER_TOTAL_MISMATCH` (conflict) — `subtotal - discount + tax` is not the extracted total (for example subtotal and total confused).
-- `ITEMS_TOTAL_MISMATCH` (conflict) — no subtotal was extracted and `rows - discount + tax` is not the extracted total.
-
-## Hybrid extraction (rules + Gemini): backend contract
-
-Method, merge rules and confidence are explained in [hybrid-extraction.md](hybrid-extraction.md). This section is what the backend needs.
-
-### Calling the pipeline
-
-```python
-from ai.pipeline import process_document
-
-result = process_document("path/to/file.pdf", "INVOICE")   # or "PO"
-payload = result.model_dump(mode="json")
-```
-
-* **Inputs:** a PDF, PNG or JPG path; the document type `"INVOICE"` or `"PO"` (case-insensitive). The pipeline never guesses the type; if Gemini disagrees with it the result carries `DOCUMENT_TYPE_MISMATCH` and `review_required`.
-* **Optional keyword arguments** (defaults keep old callers working): `mode` (`"rules_only"`, `"gemini_only"`, `"hybrid"`) and `llm` (inject a model object; tests and evaluation only).
-* **Default mode:** `HYBRID` when `DOCFLOW_ENABLE_LLM` is not `0`. `DOCFLOW_ENABLE_LLM=0` always forces `RULES_ONLY` (offline / deterministic). `DOCFLOW_EXTRACTION_MODE` can select `rules_only`, `gemini_only` or `hybrid`.
-* **In `HYBRID` mode both the rules extractor and Gemini always run**, even when the rules already found every field. One Gemini request is made per document and returns header and line items together.
-* The call is synchronous. A document may take seconds in Hybrid mode (observed on one sample, flash-lite model: about 2-4 s per request; the configured `gemini-3.8-flash` took 35 s on one request). Run it off the request thread.
-
-### Result JSON
-
-All pre-existing fields are unchanged. One optional field, `extraction`, is added. Older callers can ignore it; `null` means the result came from a caller that does not set it.
-
-```json
-{
-  "document_type": "INVOICE",
-  "header": {"number": "EU-006", "supplier_name": "Euro Parts BV", "date": "2026-10-17",
-             "currency": "EUR", "subtotal": "1234.50", "tax_amount": "246.90",
-             "discount_amount": null, "total_amount": "1481.40"},
-  "items": [{"line_no": 1, "description": "Filter Assembly", "quantity": "3",
-             "unit_price": "250.00", "line_total": "750.00"}],
-  "field_confidence": {"header.number": 0.9, "items.0.line_total": 0.9},
-  "ocr_text": "...",
+  "field_confidence": {"header.number": 0.85, "header.date": 0.85, "header.total_amount": 0.9,
+                       "items.0.description": 0.8, "items.0.line_total": 0.85, "...": "..."},
+  "ocr_text": "INVOICE\n\n\nBill To: Harbor Retail Ltd\nCustomer Reference: CR-...",
   "outcome": "SUCCESS",
   "warnings": [],
   "extraction": {
-    "mode": "HYBRID",
-    "execution": "HYBRID_COMPLETED",
-    "rules":  {"executed": true, "ok": true, "header_fields": 7, "items": 2, "latency_ms": 0},
-    "gemini": {"executed": true, "ok": true, "attempts": 1, "latency_ms": 2225,
-               "model": "gemini-3.5-flash-lite", "header_fields": 7, "items": 2,
-               "input_tokens": 509, "output_tokens": 497, "cached": false, "error": null},
-    "field_sources": {"header.number": "BOTH_AGREE", "header.discount_amount": "MISSING",
-                      "items.0": "BOTH_AGREE"},
+    "mode": "RULES_ONLY",
+    "execution": "RULES_ONLY",
+    "rules":  {"executed": true, "ok": true, "header_fields": 8, "items": 2, "latency_ms": 16, "...": "..."},
+    "gemini": {"executed": false, "ok": false, "error": null, "...": "..."},
+    "field_sources": {"header.number": "RULES_ONLY", "items.0": "RULES_ONLY", "...": "..."},
     "review_required": false,
-    "review_reasons": []
+    "review_reasons": [],
+    "document": {"format": "PDF", "pages": 1, "embedded_text_pages": 1, "ocr_pages": 0,
+                 "empty_pages": 0, "failed_pages": [], "text_source": "PDF_TEXT", "error": null}
   }
 }
 ```
 
-(The example is real output, shortened. `extraction.gemini.error` is a sanitized label such as `ServerError:504`, never a message or a key.)
+A corrupt upload ([samples/failed_corrupt_image.json](samples/failed_corrupt_image.json)):
 
-### Three different questions, three different fields
+```json
+{
+  "document_type": "INVOICE",
+  "header": {"number": null, "supplier_name": null, "date": null, "currency": null,
+             "subtotal": null, "tax_amount": null, "discount_amount": null, "total_amount": null},
+  "items": [], "field_confidence": {}, "ocr_text": "",
+  "outcome": "FAILED",
+  "warnings": ["UNREADABLE_DOCUMENT:CORRUPT_FILE"],
+  "extraction": {"mode": "RULES_ONLY", "execution": "NOT_EXECUTED",
+                 "review_required": true, "review_reasons": ["UNREADABLE_DOCUMENT", "NO_USABLE_DATA"],
+                 "document": {"format": null, "pages": 0, "text_source": "NONE", "error": "CORRUPT_FILE", "...": "..."},
+                 "...": "..."}
+}
+```
+
+Other samples: PO ([po_pdf_success](samples/po_pdf_success.json)), scanned PDF ([invoice_scanned_ocr](samples/invoice_scanned_ocr.json)), degraded photo with PARTIAL ([invoice_image_partial](samples/invoice_image_partial.json)), Hybrid with a mocked Gemini ([invoice_hybrid_mocked_gemini](samples/invoice_hybrid_mocked_gemini.json)). They are regenerated by `python ai-eval/make_samples.py`, and a test checks they still equal the pipeline's output.
+
+## Three independent questions
 
 | Question | Field | Values |
 |---|---|---|
 | Is the extraction complete and internally consistent? | `outcome` | `SUCCESS`, `PARTIAL`, `FAILED` |
-| Which sources actually ran? | `extraction.execution` | `HYBRID_COMPLETED`, `HYBRID_DEGRADED`, `RULES_ONLY`, `GEMINI_ONLY` |
-| Should a human look at it? | `extraction.review_required` + `review_reasons` | boolean + codes |
+| Which sources actually ran? | `extraction.execution` | `RULES_ONLY`, `GEMINI_ONLY`, `HYBRID_COMPLETED`, `HYBRID_DEGRADED`, `NOT_EXECUTED` |
+| Should a human look at it? | `extraction.review_required`, `review_reasons` | boolean + codes |
 
-They are independent. A `SUCCESS` can still need review (for example an OCR word the engine was unsure about), and a `HYBRID_DEGRADED` result can be a complete `SUCCESS`.
+* **SUCCESS:** all five core header fields, at least one row, every row complete (no `null` cell), and no conflict or amount contradiction. SUCCESS is **not** business approval, and it can still need review (for example an OCR word the engine was unsure about).
+* **PARTIAL:** useful data with a missing core field, an incomplete or skipped row, a failed OCR page, an unresolved conflict or contradicting amounts.
+* **FAILED:** the document could not be read, or neither a core field nor a row was found.
+* `NOT_EXECUTED`: the document was unreadable or empty, or `GEMINI_ONLY` was requested without authorization.
+* `HYBRID_DEGRADED`: Hybrid was requested but Gemini failed, was not configured, or was not authorized. The rules result is returned, `gemini.ok = false`, and review is required. **A degraded run is never reported as completed.**
 
-* `HYBRID_COMPLETED` - rules and Gemini both returned a result and were merged.
-* `HYBRID_DEGRADED` - Hybrid was requested but Gemini failed, timed out, was unconfigured, over budget or paused. The rules result is returned, `gemini.ok` is `false`, `gemini.error` says why, the warning `LLM_FALLBACK:<ExceptionName>` is present and `review_reasons` contains `GEMINI_UNAVAILABLE`. **A degraded run is never reported as completed.**
-* `RULES_ONLY` / `GEMINI_ONLY` - only that source was requested.
+`extraction.document.text_source`: `PDF_TEXT`, `OCR`, `MIXED` or `NONE`. `extraction.document.error`: the failure code when the document was unreadable.
 
-### `field_sources` values
+## Warnings
 
-`BOTH_AGREE`, `RULES_ONLY` (Gemini did not confirm it), `GEMINI_ONLY` (rules did not find it), `CONFLICT_RESOLVED_RULES` / `CONFLICT_RESOLVED_GEMINI` (the sources differed and a validation settled it), `CONFLICT_RULES_KEPT` (unresolved, review required), `MISSING`. Keys are `header.<field>` and `items.<row index>`.
+Warnings are plain strings, `CODE` or `CODE:detail`. Backend adapters can map them by the prefix before the first `:`.
 
-### `field_confidence` (heuristic)
+| Warning | Meaning | Blocks SUCCESS | Review reason |
+|---|---|---|---|
+| `UNREADABLE_DOCUMENT:<CODE>` | Document could not be read; codes below | FAILED | `UNREADABLE_DOCUMENT` |
+| `OCR_PAGE_FAILED:<page>:<CODE>` | OCR failed on one PDF page; other pages used | yes | `INCOMPLETE_TEXT` |
+| `MISSING:header.<f>` | Core header field not found | yes | `MISSING_CORE_FIELD` |
+| `MISSING:items.<i>.<f>` | Row cell not provided or unreadable | via `LINE_ITEM_INCOMPLETE` | `INCOMPLETE_LINE_ITEM` |
+| `LINE_ITEM_INCOMPLETE:<n>` | Row `n` (1-based) has a `null` cell | yes | `INCOMPLETE_LINE_ITEM` |
+| `LINE_ITEM_UNREADABLE_CELL:<n>:<f>` | A cell was there but not readable as a number | yes | `INCOMPLETE_LINE_ITEM` |
+| `LINE_ITEM_AMBIGUOUS_COLUMNS:<n>` | Which column a value belongs to was not unique | yes | `INCOMPLETE_LINE_ITEM` |
+| `LINE_ITEM_WRAPPED_DESCRIPTION:<n>` | Description joined from several lines | no | (score 0.70) |
+| `LINE_ITEM_SKIPPED:<reason>` | A row was not returned (`NON_POSITIVE_QUANTITY`, `NEGATIVE_AMOUNT`) | yes | `LINE_ITEM_SKIPPED` |
+| `LINE_ITEM_CALCULATION_MISMATCH:<n>` | quantity × unit price ≠ line total | yes | `AMOUNT_MISMATCH` |
+| `LINE_ITEMS_NOT_FOUND` | No item table recognized | yes (no rows) | `NO_LINE_ITEMS` |
+| `ITEMS_SUBTOTAL_MISMATCH` | Rows do not add up to the subtotal | yes | `AMOUNT_MISMATCH` |
+| `HEADER_TOTAL_MISMATCH` | subtotal − discount + tax ≠ total (a tax-inclusive total is accepted) | yes | `AMOUNT_MISMATCH` |
+| `ITEMS_TOTAL_MISMATCH` | No subtotal; rows − discount + tax ≠ total | yes | `AMOUNT_MISMATCH` |
+| `FIELD_CONFLICT:<key>` | Different candidate values, nothing settled them; first kept | yes | `UNRESOLVED_CONFLICT` |
+| `FIELD_CONFLICT_RESOLVED:<key>:<RULES\|GEMINI>:<reason>` | Settled by `LABEL_SPECIFICITY`, `WRONG_LABEL`, `ARITHMETIC`, `OCR_CONFIDENCE` or `CANDIDATE_MATCH`; kept for traceability | no | (score 0.60) |
+| `OCR_UNCERTAIN:<key>` | Built from OCR words with engine confidence < 70 | no | `OCR_UNCERTAIN` |
+| `HEADER_VALIDATION_FAILED` | A value failed schema validation and was dropped | yes | `HEADER_VALIDATION_FAILED` |
+| `DOCUMENT_TYPE_MISMATCH` | Gemini read the other document type | no | `DOCUMENT_TYPE_MISMATCH` |
+| `LLM_NOT_AUTHORIZED` | Gemini requested but not authorized; nothing sent | no | `GEMINI_UNAVAILABLE` |
+| `LLM_FALLBACK:<Exception>` | Gemini failed; rules result returned | no | `GEMINI_UNAVAILABLE` |
+| `LLM_UNGROUNDED:<key>`, `LLM_WRONG_LABEL:<key>`, `LLM_ITEM_REJECTED:llm_items.<n>` | A Gemini value or row was discarded | no | |
 
-Scores are **heuristic ranking signals, not calibrated probabilities**; they have not been validated against real-world error rates. Treat them as an ordering, and use `review_required` for decisions.
+**Failure codes** (`UNREADABLE_DOCUMENT:<CODE>`, `extraction.document.error`): `FILE_NOT_FOUND`, `READ_ERROR`, `EMPTY_FILE`, `FILE_TOO_LARGE`, `TOO_MANY_PAGES`, `UNSUPPORTED_FORMAT` (extension), `FORMAT_MISMATCH` (content ≠ extension), `CORRUPT_FILE`, `ENCRYPTED_PDF`, `NO_TEXT_FOUND`, `OCR_UNAVAILABLE`, `OCR_TIMEOUT`, `OCR_FAILED`.
 
-| Situation | Score |
+Other review reasons: `GEMINI_UNAVAILABLE` (degraded Hybrid), `LOW_CONFIDENCE` (any score < 0.50), `NO_USABLE_DATA` (FAILED).
+
+## Confidence
+
+`field_confidence` holds a score for every value that exists: `header.<field>` and `items.<i>.<field>`. **Scores are heuristic ranking signals, not calibrated probabilities.** Missing values have no score.
+
+| Evidence | Score |
 |---|---:|
-| Rules and Gemini agree | 0.90 (capped at 0.80 if the text came from OCR) |
-| Rules only, Gemini unavailable | 0.75 |
-| Rules only, Gemini ran and did not return it | 0.70 |
-| Gemini only (grounded in the text) | 0.65 |
-| Sources differed, a validation settled it | 0.60 |
-| Sources differ, unresolved; row or amounts contradict; OCR word unsure | 0.40 |
+| Rules and Gemini agree | 0.90 (0.80 on OCR text) |
+| Rules alone, field-specific label ("Invoice Date", "Grand Total") | 0.85 (0.80 on OCR text) |
+| Rules alone, generic label ("Date", "Total", "From") | 0.70 |
+| Rules alone, no label (a bare currency code) | 0.55 |
+| A money value confirmed by an amount relation (rows → subtotal, subtotal − discount + tax → total) | raised to ≥ 0.85, max 0.90, also on OCR text |
+| Row with quantity × unit price = line total (each number) | 0.85 |
+| Row description / joined (wrapped) description | 0.80 / 0.70 |
+| Rules value that Gemini ran but did not return | ≤ 0.70 |
+| Gemini alone (grounded in the text) | 0.65 |
+| Row cell whose column was inferred / is ambiguous | 0.60 / 0.50 |
+| Candidates differed and a validation settled it | 0.60 |
+| Unresolved conflict; amount or row contradiction; OCR word confidence < 70 | 0.40 |
 
-### Review reasons
+On the synthetic evaluation set, all 355 values scored ≥ 0.80 were correct, and every wrong value scored ≤ 0.70 ([evaluation.md](evaluation.md#confidence-against-observed-correctness)). That set is small and in-distribution, so this is not a calibration.
 
-`GEMINI_UNAVAILABLE`, `UNRESOLVED_CONFLICT`, `AMOUNT_MISMATCH`, `MISSING_CORE_FIELD`, `NO_LINE_ITEMS`, `DOCUMENT_TYPE_MISMATCH`, `HEADER_VALIDATION_FAILED`, `OCR_UNCERTAIN`, `LOW_CONFIDENCE` (any score below 0.50), `NO_USABLE_DATA`.
+**Threshold compatibility.** With the Backend draft's 0.8 warning threshold, a clean searchable invoice with specific labels and consistent amounts produces no warnings. Generic labels without arithmetic confirmation, joined descriptions, inferred cells, resolved conflicts and Gemini-only values fall below 0.8 and get a warning. That is intended. Scores were not raised to pass the threshold: a weak label scores 0.70 whether or not that is convenient. Use `review_required` for routing to human review.
 
-### Warning codes added by the hybrid merge
+## Gemini authorization
 
-| Code | Meaning | Blocks `SUCCESS`? |
-|---|---|---|
-| `LLM_FALLBACK:<ExceptionName>` | Gemini failed; result is degraded | no (see `execution`) |
-| `LLM_UNGROUNDED:header.<f>` / `LLM_UNGROUNDED:llm_items.<n>` | A Gemini value or row had no verbatim evidence in the text and was discarded | no |
-| `LLM_WRONG_LABEL:header.<f>` | A Gemini value came from a distractor label (due date, customer, quantity total...) and was discarded | no |
-| `LLM_ITEM_REJECTED:llm_items.<n>` | A Gemini row was a duplicate or had no description | no |
-| `FIELD_CONFLICT:header.<f>` / `FIELD_CONFLICT:items.<i>.<f>` | Sources differ and nothing settled it; the rules value is kept | **yes** |
-| `FIELD_CONFLICT_RESOLVED:<key>:<RULES\|GEMINI>:<WRONG_LABEL\|ARITHMETIC\|OCR_CONFIDENCE>` | A conflict settled by validation, kept for traceability | no |
-| `DOCUMENT_TYPE_MISMATCH` | Gemini classified the document as the other type | no (review) |
-| `OCR_UNCERTAIN:<key>` | The value was built from OCR words the engine read with confidence below 70/100 | no (review) |
+Gemini is **off by default**. A document is sent only if the deployment sets `DOCFLOW_ENABLE_LLM=1` (the operator's statement that the provider is approved for these documents) **and** the mode is `hybrid` or `gemini_only` (argument or `DOCFLOW_EXTRACTION_MODE`), or if the caller injects a model with `llm=`. Without authorization no client is created, nothing leaves the machine, and the result says `LLM_NOT_AUTHORIZED`. Importing `ai` reads no `.env` file. The API key comes from `GEMINI_API_KEY` at call time and never appears in results, warnings, logs or caches. More detail: [hybrid-extraction.md](hybrid-extraction.md).
 
-### Failure behavior
+## Dependencies for the Backend runtime
 
-* **Gemini error, timeout, 429, 503, 504:** transient errors (`408/429/500/502/503/504`, timeouts, connection errors) are retried with bounded exponential backoff, at most `DOCFLOW_LLM_MAX_ATTEMPTS` attempts per document (default 3), then the document degrades. Other client errors (`400/401/403/404`) are not retried. Each attempt has a 90 s timeout, so a worst-case degraded document costs several minutes; the circuit breaker (below) limits that.
-* **Circuit breaker:** after 2 consecutive documents fail after full retries, further requests pause for 120 s (`GeminiCircuitOpen`) and documents degrade immediately.
-* **Call budget:** `DOCFLOW_LLM_CALL_BUDGET` stops requests once that many attempts are counted in the ledger (`DOCFLOW_LLM_USAGE_LOG`); later documents degrade.
-* **Invalid or non-JSON Gemini output, schema violation:** treated as a Gemini failure (not retried).
-* **Missing key or model:** degraded with `LLM_FALLBACK:RuntimeError`. Never raises to the backend.
-* **Missing fields:** left `null`; `MISSING:header.<f>` and `PARTIAL`. Nothing is invented.
-* **Unreadable or damaged files, unsupported types:** raise `ValueError`/`FileNotFoundError` as before.
-* **Secrets:** the API key is read from the environment, never logged, and never appears in warnings, metadata, errors, ledgers or caches.
+`pip install -r ai/requirements.txt` plus the system package **Tesseract OCR 5.x** (`eng`). `google-genai` is imported only when Gemini is used. The `ai` package must be importable (the repository root on `PYTHONPATH`, as the Backend adapter already assumes). No database, no environment variable is required for Rules-only use.
 
-### Compatibility notes for the backend
+## Constraints
 
-* `extraction` is new and optional. Existing fields and their meanings are unchanged.
-* `outcome` rules are those of the previous phase: the arithmetic warnings (`ITEMS_SUBTOTAL_MISMATCH`, `HEADER_TOTAL_MISMATCH`, `ITEMS_TOTAL_MISMATCH`) and an unresolved `FIELD_CONFLICT:` prevent `SUCCESS`. A total that already includes tax is accepted. A total that includes charges with no schema field (for example shipping) is flagged for review. Conflicts can now also be `FIELD_CONFLICT:items.<i>.<field>`.
-* `outcome` does not change for OCR uncertainty or for a degraded Gemini run; use `extraction.review_required`.
-
-## Constraints to agree on
-
-PDF up to 10 pages, files up to 10 MB at application layer; AI must reject invalid/unreadable safely. Inputs and document types require validation. Backend owns upload handling, authentication, storage, duplicate checks, matching and approval. The `ocr_text` field holds recognized text regardless of whether it came from OCR or a PDF text layer.
+Input limits 10 MB and 10 PDF pages (configurable; same as the project upload limits). The Backend owns upload handling, authentication, storage, duplicate checks, matching and approval. `ocr_text` holds the recognized text whether it came from OCR or a PDF text layer. Treat it as document content for retention purposes.

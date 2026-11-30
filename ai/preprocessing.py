@@ -1,61 +1,170 @@
 
-"""Image preprocessing before OCR in DocFlow AI."""
+"""Image preprocessing before OCR in DocFlow AI.
+
+Preprocessing is a sequence of named steps. The default sequence was chosen by
+measurement on the evaluation fixtures (compare_preprocessing.py in the
+evaluation folder, results in docs/ai/evaluation.md); more preprocessing is not automatically
+better, so every step is optional and measured on its own.
+
+The input image is never modified; each step returns a new array.
+
+Steps
+-----
+grayscale        RGB -> 8-bit gray (always first)
+upscale          2x when the longest side is under 1200 px (tiny images)
+upscale_300dpi   enlarge so an A4-proportioned page is at least ~300 dpi
+                 (2400 px wide), at most 3x
+gaussian_blur    3x3 Gaussian blur (smooths sensor noise; softens strokes)
+median_blur      3x3 median blur (removes salt-and-pepper specks)
+clahe            local contrast equalization (uneven lighting)
+deskew           rotate by the dominant text angle (|angle| 0.3-10 degrees)
+otsu             global Otsu binarization
+adaptive         adaptive Gaussian binarization (uneven background)
+
+Select a named variant with DOCFLOW_OCR_PREPROCESSING (see VARIANTS); the
+default is DEFAULT_VARIANT.
+"""
 
 from __future__ import annotations
+
+import os
 
 import cv2
 import numpy as np
 from PIL import Image
 
 
-def preprocess_image(image: Image.Image) -> Image.Image:
+def _upscale(gray: np.ndarray) -> np.ndarray:
+    if max(gray.shape[:2]) < 1200:
+        return cv2.resize(gray, None, fx=2.0, fy=2.0, interpolation=cv2.INTER_CUBIC)
+    return gray
+
+
+def _upscale_300dpi(gray: np.ndarray) -> np.ndarray:
+    width = gray.shape[1]
+    factor = min(3.0, 2400 / width) if width else 1.0
+    if factor <= 1.05:
+        return gray
+    return cv2.resize(gray, None, fx=factor, fy=factor, interpolation=cv2.INTER_CUBIC)
+
+
+def _gaussian_blur(gray: np.ndarray) -> np.ndarray:
+    return cv2.GaussianBlur(gray, (3, 3), 0)
+
+
+def _median_blur(gray: np.ndarray) -> np.ndarray:
+    return cv2.medianBlur(gray, 3)
+
+
+def _clahe(gray: np.ndarray) -> np.ndarray:
+    return cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8)).apply(gray)
+
+
+def _deskew(gray: np.ndarray) -> np.ndarray:
+    """Rotate by the dominant angle of the text pixels, when it is clearly skewed."""
+
+    _, inverted = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
+    points = cv2.findNonZero(inverted)
+
+    if points is None or len(points) < 50:
+        return gray
+
+    angle = cv2.minAreaRect(points)[-1]
+
+    # OpenCV reports the rectangle angle in [0, 90); map it to [-45, 45).
+    if angle > 45:
+        angle -= 90
+
+    if not 0.3 <= abs(angle) <= 10:
+        return gray
+
+    height, width = gray.shape[:2]
+    matrix = cv2.getRotationMatrix2D((width / 2, height / 2), angle, 1.0)
+
+    return cv2.warpAffine(
+        gray, matrix, (width, height),
+        flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_CONSTANT, borderValue=255,
+    )
+
+
+def _otsu(gray: np.ndarray) -> np.ndarray:
+    _, binary = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+    return binary
+
+
+def _adaptive(gray: np.ndarray) -> np.ndarray:
+    return cv2.adaptiveThreshold(
+        gray, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, 31, 15,
+    )
+
+
+STEPS = {
+    "upscale": _upscale,
+    "upscale_300dpi": _upscale_300dpi,
+    "gaussian_blur": _gaussian_blur,
+    "median_blur": _median_blur,
+    "clahe": _clahe,
+    "deskew": _deskew,
+    "otsu": _otsu,
+    "adaptive": _adaptive,
+}
+
+# Named sequences compared by compare_preprocessing.py. 'none' sends
+# the untouched image to Tesseract (which binarizes internally).
+VARIANTS: dict[str, tuple[str, ...]] = {
+    "none": (),
+    "grayscale": ("grayscale",),
+    "gray_upscale": ("grayscale", "upscale"),
+    "legacy": ("grayscale", "upscale", "gaussian_blur", "otsu"),
+    "gray_median_otsu": ("grayscale", "upscale", "median_blur", "otsu"),
+    "gray_300dpi_gaussian_otsu": ("grayscale", "upscale_300dpi", "gaussian_blur", "otsu"),
+    "gray_300dpi": ("grayscale", "upscale_300dpi"),
+    "gray_300dpi_otsu": ("grayscale", "upscale_300dpi", "otsu"),
+    "gray_300dpi_median_otsu": ("grayscale", "upscale_300dpi", "median_blur", "otsu"),
+    "gray_300dpi_clahe_otsu": ("grayscale", "clahe", "upscale_300dpi", "otsu"),
+    "gray_300dpi_adaptive": ("grayscale", "upscale_300dpi", "adaptive"),
+    "gray_deskew_300dpi": ("grayscale", "deskew", "upscale_300dpi"),
+}
+
+# Chosen by measurement (docs/ai/evaluation.md, "Preprocessing"): on the nine
+# OCR fixtures it raised ground-truth values found in the OCR text from 93.8%
+# to 96.3%, header accuracy from 95.3% to 100% and fully correct documents
+# from 4 to 7 versus 'legacy', at about twice the OCR time.
+DEFAULT_VARIANT = "gray_300dpi_median_otsu"
+
+
+def selected_steps() -> tuple[str, ...]:
+    """Steps of the variant named by DOCFLOW_OCR_PREPROCESSING (or the default)."""
+
+    name = os.getenv("DOCFLOW_OCR_PREPROCESSING", "").strip() or DEFAULT_VARIANT
+
+    if name not in VARIANTS:
+        raise ValueError(f"Unknown OCR preprocessing variant: {name}")
+
+    return VARIANTS[name]
+
+
+def preprocess_image(image: Image.Image, steps: tuple[str, ...] | None = None) -> Image.Image:
     """Prepare a document image for Tesseract OCR.
 
-    Steps:
-    1. Convert to grayscale.
-    2. Upscale small images.
-    3. Reduce noise.
-    4. Apply Otsu thresholding.
-
-    Returns a processed Pillow image.
+    ``steps`` defaults to the configured variant (see the module docstring).
+    Returns a new Pillow image; the input is not modified.
     """
 
     if image.width == 0 or image.height == 0:
         raise ValueError("Image must have non-zero dimensions")
 
-    # Convert Pillow image into an OpenCV-compatible array.
-    rgb_array = np.array(image.convert("RGB"))
+    steps = selected_steps() if steps is None else steps
 
-    # Step 1: Convert RGB to grayscale.
-    gray = cv2.cvtColor(
-        rgb_array,
-        cv2.COLOR_RGB2GRAY,
-    )
+    if not steps:
+        return image.copy()
 
-    # Step 2: Enlarge small images for OCR.
-    if max(gray.shape[:2]) < 1200:
-        gray = cv2.resize(
-            gray,
-            None,
-            fx=2.0,
-            fy=2.0,
-            interpolation=cv2.INTER_CUBIC,
-        )
+    array = np.array(image.convert("RGB"))
+    gray = cv2.cvtColor(array, cv2.COLOR_RGB2GRAY)
 
-    # Step 3: Reduce small amounts of image noise.
-    denoised = cv2.GaussianBlur(
-        gray,
-        (3, 3),
-        0,
-    )
+    for name in steps:
+        if name == "grayscale":
+            continue
+        gray = STEPS[name](gray)
 
-    # Step 4: Convert to black and white using Otsu.
-    _, binary = cv2.threshold(
-        denoised,
-        0,
-        255,
-        cv2.THRESH_BINARY + cv2.THRESH_OTSU,
-    )
-
-    # Convert the result back to a Pillow image.
-    return Image.fromarray(binary)
+    return Image.fromarray(gray)

@@ -1,0 +1,85 @@
+# AI-01 Known Limitations
+
+**Owner:** M2 (AI/OCR). Measured behavior is in [evaluation.md](evaluation.md); the processing sequence is in [diagrams/ai-sequence.png](diagrams/ai-sequence.png) (source: [diagrams/ai-sequence.mmd](diagrams/ai-sequence.mmd)).
+
+Each entry says what happens and how the result shows it. The rule throughout: **when something cannot be read reliably, the value stays `null` or is flagged. It is never guessed.**
+
+## Scope
+
+| Supported | Not supported |
+|---|---|
+| Printed, English-language invoices and purchase orders | Handwriting; Arabic and other languages (Tesseract `eng` only); receipts, quotations, credit notes |
+| PDF (text layer and/or scanned pages), JPG/JPEG, PNG | TIFF, HEIC, GIF, WebP, DOCX, e-invoice XML; password-protected PDFs |
+| Up to 10 MB and 10 PDF pages (configurable) | Larger files are rejected (`FILE_TOO_LARGE`, `TOO_MANY_PAGES`) |
+| One document per file, one item table per document | Several invoices in one PDF; several item tables (only the first is read) |
+
+The caller declares `INVOICE` or `PO`. The AI never classifies the document. In Hybrid mode a disagreement from Gemini is only reported (`DOCUMENT_TYPE_MISMATCH`).
+
+## Documents and text recognition
+
+| Situation | Behavior |
+|---|---|
+| **Searchable PDF** | Text layer read per page; no OCR. Fastest and most accurate (15/15 fully correct in the evaluation). |
+| **Scanned PDF** | Each page rendered at 200 dpi, preprocessed and OCR'd. Values from OCR text are capped at confidence 0.80 unless an amount relation confirms them. |
+| **Mixed PDF** | Per page: text layer where it has ≥ 20 characters, OCR otherwise. `extraction.document.text_source = MIXED`. A page with a short text layer (a stamp, a page number) is OCR'd. |
+| **Multi-page** | All pages are read in order. Repeated headers and table headings on later pages are recognized. A table that continues on the next page *without* a repeated heading is still read. |
+| **JPG / PNG** | OCR of the whole image. Content is checked against the extension (`FORMAT_MISMATCH` otherwise). |
+| **Low-quality images** (low resolution, blur, noise, heavy JPEG compression) | OCR misreads digits and letters. In the evaluation, 4 values on 2 degraded JPGs were wrong. All were flagged (incomplete row, wrapped description, OCR uncertainty), so no wrong result was an unflagged SUCCESS. Expect more errors on real phone photos than on the synthetic set. |
+| **Rotation** | Small tilts (≈ ±2°) are handled by Tesseract. **90°/180° rotated pages are not corrected** (no orientation detection). Deskew was measured and gave no benefit on the fixtures, so it is not enabled. |
+| **Uneven lighting / shadows** | Moderately handled by Otsu after a median filter. CLAHE and adaptive thresholding were measured and made results *worse*, so they are not used. Strong shadows and phone-camera perspective distortion are not corrected. |
+| **OCR unavailable / timeout** | Image: `FAILED`, `UNREADABLE_DOCUMENT:OCR_UNAVAILABLE` / `OCR_TIMEOUT`. PDF page: that page is skipped, `OCR_PAGE_FAILED:<page>:<code>`, outcome `PARTIAL`. Tesseract gets 30 s per page (`DOCFLOW_OCR_TIMEOUT_SECONDS`). |
+| **No text at all** (blank page, a photo) | `FAILED`, `UNREADABLE_DOCUMENT:NO_TEXT_FOUND`. |
+
+## Field extraction
+
+| Situation | Behavior |
+|---|---|
+| **Missing field** | `null` plus `MISSING:header.<field>`. Core fields (number, supplier, date, currency, total) missing → `PARTIAL`, review required. Tax, discount and subtotal are optional and never assumed to be zero. |
+| **Label not in the vocabulary** (e.g. "Settlement due") | Rules do not find the value. In Hybrid mode Gemini may (with verbatim evidence, score 0.65). In Rules-only mode the field is missing. |
+| **Generic labels** ("Date:", "Total:", "From:") | Accepted, but scored 0.70 (below the Backend's 0.8 warning threshold) unless an amount relation confirms the value. |
+| **Conflicting values** (e.g. `Total: 11.40` and `Total: 99.00`) | Never silently resolved. A more specific label wins (`FIELD_CONFLICT_RESOLVED:…:LABEL_SPECIFICITY`, score 0.60). Otherwise the amount relations may decide (`…:ARITHMETIC`). Otherwise `FIELD_CONFLICT`, score 0.40, `PARTIAL`, review. Repeated identical values are not a conflict. |
+| **Dates** | Numeric dates are read **day-first** (03/11/2026 = 3 November). A US-style date that is invalid day-first (11/25/2026) falls back to month-first. An ambiguous US date (03/11/2026 meaning March 11) **will be read wrongly and is not flagged**. |
+| **Currency** | From a currency label, or else from an uppercase ISO code in the text (22 known codes). Symbols (`$`, `€`, `£`) are not mapped to codes, because `$` is ambiguous. Two different bare codes → `FIELD_CONFLICT`. |
+| **Amounts** | Decimal strings, two decimals. US (`1,234.50`), European (`1.234,50`) and space-grouped formats. Note: `1,500` and `1.500` are read as one thousand five hundred. Negative amounts and credit notes are not supported. |
+| **Charges without a schema field** (shipping, rounding, deposit) | Not extracted. If they make the total differ from subtotal − discount + tax, the result carries `HEADER_TOTAL_MISMATCH` and is reviewed. |
+| **Supplier vs. buyer** | Supplier labels (Supplier, Vendor, Seller, From, …) are required. A letterhead company name without a label is not recognized as the supplier. |
+
+## Line items and tables
+
+| Situation | Behavior |
+|---|---|
+| **Column order** | Taken from the table heading: description-first, quantity-first, price-before-quantity, with or without item-code / line-number columns. One OCR-damaged column name (`oty` for `Qty`) is recovered. A heading that is not recognized at all means **no rows** (`LINE_ITEMS_NOT_FOUND`). |
+| **Missing cells** | The row is kept. Values are placed by position (right-most value → right-most column) and format (integer → quantity, `12.50` → money). The missing cells stay `null`. Flags: `LINE_ITEM_INCOMPLETE:<n>`, `MISSING:items.<i>.<field>`. Scores of the inferred cells are 0.60. Outcome `PARTIAL`. |
+| **Ambiguous placement** | If two placements fit equally, the right-aligned one is used and the row is flagged `LINE_ITEM_AMBIGUOUS_COLUMNS:<n>` (score 0.50). |
+| **Wrapped descriptions** | Text-only lines are joined to the row they belong to. The table's alignment is detected (numbers on the first or on the last line of a cell). Joined rows are flagged `LINE_ITEM_WRAPPED_DESCRIPTION:<n>` (description score 0.70). **A stray text line inside the table (a section title such as "Hardware") is joined to a neighboring row** and must be caught in review. Cells whose numbers sit on a middle line are joined imperfectly. |
+| **Unreadable cell** (`io` for `10`) | The value stays `null`, the junk is removed from the description, `LINE_ITEM_UNREADABLE_CELL:<n>:<field>`. |
+| **Wrong row arithmetic** | `LINE_ITEM_CALCULATION_MISMATCH:<n>`, scores capped at 0.40, `PARTIAL`. |
+| **Rows with quantity ≤ 0 or negative amounts** | Not returned. `LINE_ITEM_SKIPPED:<reason>`, `PARTIAL`. |
+| **Item codes** | When the heading has a code / `#` column, the code is dropped from the description (the schema has no code field). Without such a column, a code stays part of the description. |
+| **Units of measure** (pcs, kg) in their own column | Not modeled. The unit becomes part of the description. |
+| **Description punctuation** | Edge punctuation is removed (`Power Adapter.` → `Power Adapter`), so a trailing `Ltd.` loses its period. |
+| **Complex tables** | Merged cells, nested tables, tables in two columns side by side, rotated tables and tables drawn only as images inside a text PDF are not supported. |
+
+## Gemini (Hybrid / Gemini-only)
+
+* **Off by default.** Used only with `DOCFLOW_ENABLE_LLM=1` or an injected model. Without that, nothing is sent (`LLM_NOT_AUTHORIZED`). Provider terms, data retention and cost must be approved (M3/M5) before real business documents are sent.
+* **Not re-measured.** Live Hybrid numbers in `ai-eval/README.md` predate this remediation.
+* **Untrusted output.** Every Gemini value must be found verbatim in the document text (`LLM_UNGROUNDED` otherwise), must not come from a distractor label (`LLM_WRONG_LABEL`), and never silently overrides the rules (`FIELD_CONFLICT`). Grounding proves the value is *in* the document, not that it is the *right* field.
+* **Failure.** Timeouts, 429/5xx, invalid JSON, budget exhaustion and the circuit breaker all degrade to the rules result (`HYBRID_DEGRADED`, `GEMINI_UNAVAILABLE` review reason). Worst case is several minutes per document (3 attempts × 90 s). Call it off the request thread.
+* Text is truncated at 24,000 characters for Gemini; longer documents fall back to rules.
+* Gemini receives recognized text, not the image. It cannot repair an OCR misread that the text does not contain.
+
+## Confidence
+
+* Scores are **heuristic ranking signals, not calibrated probabilities**. They were checked only on the synthetic set (every value ≥ 0.80 was correct, every wrong value ≤ 0.70). That set is small and in-distribution.
+* A value that is consistently misread by OCR, and that no amount relation covers (a supplier name, a description), can still score 0.80. The OCR word-confidence check (< 70 → 0.40 and `OCR_UNCERTAIN`) catches some of these cases, not all.
+* The AI raises `review_required` for scores below 0.50. The Backend's draft validation warns below 0.80. The two thresholds have different purposes; see [extraction-contract.md](extraction-contract.md#confidence).
+
+## Evaluation
+
+* All 21 documents are **synthetic** and were seen during development. No real, held-out invoices exist in the repository. Accuracy on real documents is **unknown**.
+* OCR results vary slightly between Tesseract versions (the project's Docker image uses 5.5.0; measurements here used 5.5.3).
+
+## Not in AI scope (owned elsewhere)
+
+Upload limits enforcement at the API, authentication, storage, duplicate detection, three-way matching, approval and the database schema belong to Backend (M3) and Database (M1). The AI module never accesses PostgreSQL.
