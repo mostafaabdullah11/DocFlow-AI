@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sys
 
 from dataclasses import dataclass
@@ -19,18 +20,10 @@ from app.schemas.documents import (
     PurchaseOrderData,
     WarningCode,
 )
-
 from app.schemas.workflow import EditableDocumentData
 
-
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
-
-ALLOWED_SUFFIXES = {
-    ".pdf",
-    ".jpg",
-    ".jpeg",
-    ".png",
-}
+ALLOWED_SUFFIXES = {".pdf", ".jpg", ".jpeg", ".png"}
 
 
 @dataclass
@@ -45,24 +38,16 @@ class AdapterOutput:
 
 
 def warning_from_ai(value: str) -> dict:
-
     value = str(value)[:500]
 
     if value.startswith("MISSING"):
         code = WarningCode.MISSING_FIELD
-
     elif value.startswith("UNREADABLE"):
         code = WarningCode.UNREADABLE_DOCUMENT
-
     elif value.startswith("OCR"):
         code = WarningCode.OCR_QUALITY
-
-    elif (
-        "CONFIDENCE" in value
-        or "UNCERTAIN" in value
-    ):
+    elif "CONFIDENCE" in value or "UNCERTAIN" in value:
         code = WarningCode.LOW_CONFIDENCE
-
     else:
         code = WarningCode.VALIDATION_WARNING
 
@@ -74,22 +59,21 @@ def warning_from_ai(value: str) -> dict:
 
 
 def normalize_confidence_key(key: str, kind: str) -> str:
-
     key = key.removeprefix("header.")
 
+    item = re.fullmatch(
+        r"(?:items|line_items)\.(\d+)\.(.+)",
+        key,
+    )
+
+    if item:
+        return f"items[{item.group(1)}].{item.group(2)}"
+
     if key == "number":
-        return (
-            "invoice_number"
-            if kind == "INVOICE"
-            else "po_number"
-        )
+        return "invoice_number" if kind == "INVOICE" else "po_number"
 
     if key == "date":
-        return (
-            "invoice_date"
-            if kind == "INVOICE"
-            else "order_date"
-        )
+        return "invoice_date" if kind == "INVOICE" else "order_date"
 
     return key
 
@@ -97,23 +81,17 @@ def normalize_confidence_key(key: str, kind: str) -> str:
 def map_ai_output(
     payload: dict,
     kind: str,
+    *,
+    source_hint: str | None = None,
 ) -> AdapterOutput:
 
     if payload["document_type"] != kind:
-        raise ValueError(
-            "AI returned an incorrect document type."
-        )
+        raise ValueError("AI returned an incorrect document type.")
 
     outcome = str(payload["outcome"])
 
-    if outcome not in {
-        "SUCCESS",
-        "PARTIAL",
-        "FAILED",
-    }:
-        raise ValueError(
-            "Invalid extraction outcome."
-        )
+    if outcome not in {"SUCCESS", "PARTIAL", "FAILED"}:
+        raise ValueError("Invalid extraction outcome.")
 
     header = payload.get("header") or {}
     raw_items = payload.get("items") or []
@@ -121,14 +99,12 @@ def map_ai_output(
     metadata = payload.get("extraction") or {}
     document_info = metadata.get("document") or {}
 
-    source = document_info.get("text_source")
+    source = document_info.get("text_source") or source_hint
 
-    if source == "OCR":
-        method = "OCR"
-
-    elif source == "MIXED":
+    if metadata.get("execution") == "HYBRID_COMPLETED":
         method = "HYBRID"
-
+    elif source in {"OCR", "MIXED"}:
+        method = "OCR"
     else:
         method = "PDF_TEXT"
 
@@ -146,21 +122,17 @@ def map_ai_output(
     ]
 
     for reason in metadata.get("review_reasons") or []:
-
         message = str(reason)[:500]
 
         if not any(
             warning["message"] == message
             for warning in warnings
         ):
-            warnings.append(
-                warning_from_ai(message)
-            )
+            warnings.append(warning_from_ai(message))
 
     data = None
 
     if outcome != "FAILED":
-
         data = EditableDocumentData.model_validate({
             "number": header.get("number"),
             "supplier_name": header.get("supplier_name"),
@@ -216,22 +188,15 @@ class RealAIAdapter:
         kind = DocumentType(document_type).value
 
         if not file_content:
-            raise ValueError(
-                "Document is empty."
-            )
+            raise ValueError("Document is empty.")
 
         suffix = Path(file_name).suffix.lower()
 
         if suffix not in ALLOWED_SUFFIXES:
-            raise ValueError(
-                "Unsupported document extension."
-            )
+            raise ValueError("Unsupported document extension.")
 
         if str(PROJECT_ROOT) not in sys.path:
-            sys.path.insert(
-                0,
-                str(PROJECT_ROOT),
-            )
+            sys.path.insert(0, str(PROJECT_ROOT))
 
         from ai.pipeline import process_document
 
@@ -244,9 +209,7 @@ class RealAIAdapter:
                 / f"document{suffix}"
             )
 
-            file_path.write_bytes(
-                file_content
-            )
+            file_path.write_bytes(file_content)
 
             result = process_document(
                 file_path=file_path,
@@ -258,9 +221,30 @@ class RealAIAdapter:
                 result.model_dump_json()
             )
 
+            metadata = payload.get("extraction") or {}
+            source_hint = None
+
+            if not (metadata.get("document") or {}).get("text_source"):
+
+                if suffix != ".pdf":
+                    source_hint = "OCR"
+
+                else:
+                    from ai.pdf_reader import read_pdf
+
+                    source_hint = (
+                        "OCR"
+                        if any(
+                            page.needs_ocr
+                            for page in read_pdf(file_path).pages
+                        )
+                        else "PDF_TEXT"
+                    )
+
         return map_ai_output(
             payload,
             kind,
+            source_hint=source_hint,
         )
 
     def extract(
@@ -277,7 +261,6 @@ class RealAIAdapter:
         )
 
         data = result.data
-
         invoice = None
         purchase_order = None
 

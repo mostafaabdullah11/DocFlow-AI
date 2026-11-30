@@ -7,9 +7,7 @@ from hashlib import sha256
 from uuid import uuid4
 
 from fastapi import HTTPException
-
 from pydantic import ValidationError
-
 from sqlalchemy import text
 
 from app.core.config import get_settings
@@ -35,13 +33,12 @@ from app.schemas.workspace import (
 
 from app.services.duplicate_service import (
     match_basis,
+    normalize,
+    normalize_number,
 )
 
 from app.services.file_service import inspect_file
-
-from app.services.validation_service import (
-    validate_document,
-)
+from app.services.validation_service import validate_document
 
 
 DOCUMENT_COLUMNS = """
@@ -59,7 +56,6 @@ DOCUMENT_COLUMNS = """
     d.extraction_outcome
 """
 
-
 BUSINESS_JOINS = """
     LEFT JOIN invoices i
         ON i.company_id = d.company_id
@@ -70,7 +66,6 @@ BUSINESS_JOINS = """
         AND p.document_id = d.id
 """
 
-
 BUCKET_CONDITIONS = {
     "processed": """
         d.status IN (
@@ -80,9 +75,11 @@ BUCKET_CONDITIONS = {
             'DUPLICATE'
         )
     """,
+
     "review": """
         d.status = 'PENDING_REVIEW'
     """,
+
     "duplicates": """
         (
             d.status = 'DUPLICATE'
@@ -95,6 +92,7 @@ BUCKET_CONDITIONS = {
             )
         )
     """,
+
     "warnings": """
         EXISTS (
             SELECT 1
@@ -106,32 +104,23 @@ BUCKET_CONDITIONS = {
     """,
 }
 
-
-LOCKED_STATES = {
-    "APPROVED",
-    "DUPLICATE",
-}
+LOCKED_STATES = {"APPROVED", "DUPLICATE"}
 
 
 def lock_company(session, company_id):
 
     row = session.execute(
-        text(
-            """
+        text("""
             SELECT id
             FROM companies
             WHERE id = :company
             FOR UPDATE
-            """
-        ),
+        """),
         {"company": company_id},
     ).first()
 
     if row is None:
-        raise HTTPException(
-            404,
-            "Company not found.",
-        )
+        raise HTTPException(404, "Company not found.")
 
 
 def document_row(
@@ -145,15 +134,13 @@ def document_row(
     suffix = " FOR UPDATE OF d" if lock else ""
 
     row = session.execute(
-        text(
-            f"""
+        text(f"""
             SELECT {DOCUMENT_COLUMNS}
             FROM documents d
             WHERE d.company_id = :company
               AND d.id = :document
             {suffix}
-            """
-        ),
+        """),
         {
             "company": company_id,
             "document": document_id,
@@ -161,10 +148,7 @@ def document_row(
     ).mappings().first()
 
     if row is None:
-        raise HTTPException(
-            404,
-            "Document not found.",
-        )
+        raise HTTPException(404, "Document not found.")
 
     return row
 
@@ -214,6 +198,7 @@ def parse_confidences(raw):
             continue
 
         if math.isfinite(score) and 0 <= score <= 1:
+
             result.append(
                 FieldConfidence(
                     field=str(field),
@@ -249,10 +234,7 @@ def parse_warnings(raw):
     return result
 
 
-def load_extraction(
-    session,
-    row,
-):
+def load_extraction(session, row):
 
     company_id = row["company_id"]
     document_id = row["id"]
@@ -267,8 +249,7 @@ def load_extraction(
     if is_invoice:
 
         header = session.execute(
-            text(
-                """
+            text("""
                 SELECT id,
                        invoice_number,
                        supplier_name,
@@ -282,8 +263,7 @@ def load_extraction(
                 FROM invoices
                 WHERE company_id = :company
                   AND document_id = :document
-                """
-            ),
+            """),
             params,
         ).mappings().first()
 
@@ -293,8 +273,7 @@ def load_extraction(
     else:
 
         header = session.execute(
-            text(
-                """
+            text("""
                 SELECT id,
                        po_number,
                        supplier_name,
@@ -305,8 +284,7 @@ def load_extraction(
                 FROM purchase_orders
                 WHERE company_id = :company
                   AND document_id = :document
-                """
-            ),
+            """),
             params,
         ).mappings().first()
 
@@ -317,14 +295,12 @@ def load_extraction(
         return None
 
     raw = session.execute(
-        text(
-            """
+        text("""
             SELECT ai_raw
             FROM documents
             WHERE company_id = :company
               AND id = :document
-            """
-        ),
+        """),
         params,
     ).scalar_one()
 
@@ -333,9 +309,7 @@ def load_extraction(
     if isinstance(raw, dict):
 
         try:
-            method = ExtractionMethod(
-                raw.get("method")
-            )
+            method = ExtractionMethod(raw.get("method"))
 
         except (TypeError, ValueError):
             pass
@@ -351,8 +325,7 @@ def load_extraction(
         return extraction
 
     items = session.execute(
-        text(
-            f"""
+        text(f"""
             SELECT description,
                    quantity,
                    unit_price,
@@ -361,8 +334,7 @@ def load_extraction(
             WHERE company_id = :company
               AND {parent_column} = :parent
             ORDER BY line_no
-            """
-        ),
+        """),
         {
             "company": company_id,
             "parent": header["id"],
@@ -443,14 +415,9 @@ def issue_model(row):
 def flag_model(row):
 
     basis = {
-        "SAME_SUPPLIER_AND_NUMBER":
-            "SUPPLIER_AND_NUMBER",
-        "SAME_FILE":
-            "SAME_FILE_HASH",
-    }.get(
-        row["basis"],
-        row["basis"],
-    )
+        "SAME_SUPPLIER_AND_NUMBER": "SUPPLIER_AND_NUMBER",
+        "SAME_FILE": "SAME_FILE_HASH",
+    }.get(row["basis"], row["basis"])
 
     return DuplicateFlag(
         id=row["id"],
@@ -477,8 +444,7 @@ def read_checks(
     }
 
     issues = session.execute(
-        text(
-            """
+        text("""
             SELECT *
             FROM validation_issues
             WHERE company_id = :company
@@ -491,14 +457,12 @@ def read_checks(
                 rule_code,
                 field_key,
                 id
-            """
-        ),
+        """),
         params,
     ).mappings().all()
 
     flags = session.execute(
-        text(
-            """
+        text("""
             SELECT f.*,
                    d.original_filename AS matched_file_name
             FROM duplicate_flags f
@@ -508,8 +472,7 @@ def read_checks(
             WHERE f.company_id = :company
               AND f.document_id = :document
             ORDER BY f.id
-            """
-        ),
+        """),
         params,
     ).mappings().all()
 
@@ -519,10 +482,7 @@ def read_checks(
     )
 
 
-def refresh_validation(
-    session,
-    document,
-):
+def refresh_validation(session, document):
 
     generated = validate_document(document)
 
@@ -536,35 +496,30 @@ def refresh_validation(
     }
 
     existing_ids = session.execute(
-        text(
-            """
+        text("""
             SELECT id
             FROM validation_issues
             WHERE company_id = :company
               AND document_id = :document
               AND workspace_managed = TRUE
-            """
-        ),
+        """),
         params,
     ).scalars().all()
 
-    # Remove obsolete engine-generated findings only.
-    # External findings from other modules are retained.
+    # Preserve findings created by other team components.
 
     for issue_id in existing_ids:
 
         if issue_id not in expected_ids:
 
             session.execute(
-                text(
-                    """
+                text("""
                     DELETE FROM validation_issues
                     WHERE company_id = :company
                       AND document_id = :document
                       AND id = :id
                       AND workspace_managed = TRUE
-                    """
-                ),
+                """),
                 {
                     **params,
                     "id": issue_id,
@@ -578,15 +533,10 @@ def refresh_validation(
             issue.field_key,
         )
 
-        line_no = (
-            int(line.group(1)) + 1
-            if line
-            else None
-        )
+        line_no = int(line.group(1)) + 1 if line else None
 
         session.execute(
-            text(
-                """
+            text("""
                 INSERT INTO validation_issues (
                     id,
                     company_id,
@@ -610,8 +560,7 @@ def refresh_validation(
                     TRUE
                 )
                 ON CONFLICT (id) DO NOTHING
-                """
-            ),
+            """),
             {
                 **params,
                 "id": issue.id,
@@ -620,6 +569,144 @@ def refresh_validation(
                 "field": issue.field_key,
                 "line": line_no,
                 "message": issue.message,
+            },
+        )
+
+
+def reopen_changed_duplicate_decisions(
+    session,
+    company,
+    document_id,
+    supplier,
+    number,
+):
+    """
+    Reopen dismissed business duplicates when an invoice identity
+    changes and the new identity matches another invoice.
+
+    Must run under the existing company transaction lock.
+    External findings and immutable file-hash decisions are preserved.
+    """
+
+    params = {
+        "company": company,
+        "document": document_id,
+    }
+
+    old = session.execute(
+        text("""
+            SELECT supplier_name, invoice_number
+            FROM invoices
+            WHERE company_id = :company
+              AND document_id = :document
+        """),
+        params,
+    ).mappings().first()
+
+    if old is not None and (
+        normalize(old["supplier_name"]),
+        normalize_number(old["invoice_number"]),
+    ) == (
+        normalize(supplier),
+        normalize_number(number),
+    ):
+        return
+
+    rows = session.execute(
+        text("""
+            SELECT f.id,
+                   f.document_id,
+                   f.matched_document_id,
+                   owner.status AS owner_status,
+                   current_doc.sha256 AS current_hash,
+                   other_doc.sha256 AS other_hash,
+                   i.supplier_name,
+                   i.invoice_number
+
+            FROM duplicate_flags f
+
+            JOIN documents owner
+              ON owner.company_id = f.company_id
+             AND owner.id = f.document_id
+
+            JOIN documents current_doc
+              ON current_doc.company_id = f.company_id
+             AND current_doc.id = :document
+
+            JOIN documents other_doc
+              ON other_doc.company_id = f.company_id
+             AND other_doc.id =
+                 CASE
+                     WHEN f.document_id = :document
+                     THEN f.matched_document_id
+                     ELSE f.document_id
+                 END
+
+            LEFT JOIN invoices i
+              ON i.company_id = f.company_id
+             AND i.document_id = other_doc.id
+
+            WHERE f.company_id = :company
+              AND f.workspace_managed = TRUE
+              AND f.resolution = 'DISMISSED'
+              AND f.basis = 'SAME_SUPPLIER_AND_NUMBER'
+              AND (
+                  f.document_id = :document
+                  OR f.matched_document_id = :document
+              )
+        """),
+        params,
+    ).mappings().all()
+
+    for row in rows:
+
+        basis = match_basis(
+            supplier,
+            number,
+            row["current_hash"],
+            row["supplier_name"],
+            row["invoice_number"],
+            row["other_hash"],
+        )
+
+        if not basis:
+            continue
+
+        owner_id = row["document_id"]
+        matched_id = row["matched_document_id"]
+
+        if row["owner_status"] in LOCKED_STATES:
+
+            if owner_id == document_id:
+                continue
+
+            owner_id, matched_id = document_id, owner_id
+
+        session.execute(
+            text("""
+                UPDATE duplicate_flags
+                SET document_id = :owner,
+                    matched_document_id = :matched,
+                    basis = :basis,
+                    resolution = 'UNRESOLVED',
+                    resolution_note = NULL,
+                    resolved_by = NULL,
+                    resolved_at = NULL
+                WHERE company_id = :company
+                  AND id = :id
+                  AND workspace_managed = TRUE
+                  AND resolution = 'DISMISSED'
+            """),
+            {
+                **params,
+                "id": row["id"],
+                "owner": owner_id,
+                "matched": matched_id,
+                "basis": (
+                    "SAME_FILE"
+                    if "SAME_FILE_HASH" in basis
+                    else "SAME_SUPPLIER_AND_NUMBER"
+                ),
             },
         )
 
@@ -633,8 +720,7 @@ def refresh_duplicates(
 ):
 
     rows = session.execute(
-        text(
-            """
+        text("""
             SELECT d.id,
                    d.status,
                    d.created_at,
@@ -648,8 +734,7 @@ def refresh_duplicates(
             WHERE d.company_id = :company
               AND d.doc_type = 'INVOICE'
             ORDER BY d.created_at, d.id
-            """
-        ),
+        """),
         {"company": company_id},
     ).mappings().all()
 
@@ -665,8 +750,7 @@ def refresh_duplicates(
         return
 
     existing = session.execute(
-        text(
-            """
+        text("""
             SELECT *
             FROM duplicate_flags
             WHERE company_id = :company
@@ -674,8 +758,7 @@ def refresh_duplicates(
                   document_id = :document
                   OR matched_document_id = :document
               )
-            """
-        ),
+        """),
         {
             "company": company_id,
             "document": document_id,
@@ -683,12 +766,10 @@ def refresh_duplicates(
     ).mappings().all()
 
     existing_pairs = {
-        frozenset(
-            (
-                row["document_id"],
-                row["matched_document_id"],
-            )
-        ): row
+        frozenset((
+            row["document_id"],
+            row["matched_document_id"],
+        )): row
         for row in existing
     }
 
@@ -711,13 +792,12 @@ def refresh_duplicates(
         if not basis:
             continue
 
-        pair = frozenset(
-            (current["id"], other["id"])
-        )
+        pair = frozenset((
+            current["id"],
+            other["id"],
+        ))
 
         active_pairs.add(pair)
-
-        # The approved schema supports one basis per pair.
 
         database_basis = (
             "SAME_FILE"
@@ -736,15 +816,13 @@ def refresh_duplicates(
             ):
 
                 session.execute(
-                    text(
-                        """
+                    text("""
                         UPDATE duplicate_flags
                         SET basis = :basis
                         WHERE id = :id
                           AND company_id = :company
                           AND resolution = 'UNRESOLVED'
-                        """
-                    ),
+                    """),
                     {
                         "basis": database_basis,
                         "id": previous["id"],
@@ -776,8 +854,7 @@ def refresh_duplicates(
             newer, older = other, current
 
         session.execute(
-            text(
-                """
+            text("""
                 INSERT INTO duplicate_flags (
                     id,
                     company_id,
@@ -797,8 +874,7 @@ def refresh_duplicates(
                     TRUE
                 )
                 ON CONFLICT DO NOTHING
-                """
-            ),
+            """),
             {
                 "id": uuid4(),
                 "company": company_id,
@@ -807,9 +883,6 @@ def refresh_duplicates(
                 "basis": database_basis,
             },
         )
-
-    # Keep resolved decisions as audit history.
-    # Remove stale, unresolved engine-generated flags.
 
     for pair, previous in existing_pairs.items():
 
@@ -820,15 +893,13 @@ def refresh_duplicates(
         ):
 
             session.execute(
-                text(
-                    """
+                text("""
                     DELETE FROM duplicate_flags
                     WHERE company_id = :company
                       AND id = :id
                       AND workspace_managed = TRUE
                       AND resolution = 'UNRESOLVED'
-                    """
-                ),
+                """),
                 {
                     "company": company_id,
                     "id": previous["id"],
@@ -842,13 +913,7 @@ def refresh_document_checks(
     document_id,
 ):
 
-    # The caller must use a transaction.
-    # Acquire company lock before document locks/writes.
-
-    lock_company(
-        session,
-        company_id,
-    )
+    lock_company(session, company_id)
 
     row = document_row(
         session,
@@ -865,15 +930,9 @@ def refresh_document_checks(
             document_id,
         )
 
-    if row["status"] not in (
-        "UPLOADED",
-        "PROCESSING",
-    ):
+    if row["status"] not in ("UPLOADED", "PROCESSING"):
 
-        document = full_document(
-            session,
-            row,
-        )
+        document = full_document(session, row)
 
         refresh_validation(
             session,
@@ -895,11 +954,7 @@ def refresh_document_checks(
 
 class PostgresWorkspace:
 
-    def __init__(
-        self,
-        session_factory=None,
-    ):
-
+    def __init__(self, session_factory=None):
         self._sessions = session_factory
 
     def sessions(self):
@@ -925,14 +980,10 @@ class PostgresWorkspace:
 
         with self.sessions().begin() as session:
 
-            lock_company(
-                session,
-                company,
-            )
+            lock_company(session, company)
 
             session.execute(
-                text(
-                    """
+                text("""
                     INSERT INTO documents (
                         id,
                         company_id,
@@ -963,8 +1014,7 @@ class PostgresWorkspace:
                         clock_timestamp(),
                         clock_timestamp()
                     )
-                    """
-                ),
+                """),
                 {
                     "id": document_id,
                     "company": company,
@@ -1009,19 +1059,15 @@ class PostgresWorkspace:
                 row,
             )
 
-            # Older files may not have page_count yet.
-
             if document.page_count is None:
 
                 content = session.execute(
-                    text(
-                        """
+                    text("""
                         SELECT file_data
                         FROM documents
                         WHERE company_id = :company
                           AND id = :document
-                        """
-                    ),
+                    """),
                     {
                         "company": company,
                         "document": doc_id,
@@ -1053,14 +1099,12 @@ class PostgresWorkspace:
             )
 
             content = session.execute(
-                text(
-                    """
+                text("""
                     SELECT file_data
                     FROM documents
                     WHERE company_id = :company
                       AND id = :document
-                    """
-                ),
+                """),
                 {
                     "company": company,
                     "document": doc_id,
@@ -1086,7 +1130,7 @@ class PostgresWorkspace:
     ):
 
         conditions = [
-            "d.company_id = :company"
+            "d.company_id = :company",
         ]
 
         params = {
@@ -1097,8 +1141,7 @@ class PostgresWorkspace:
 
         if search.strip():
 
-            conditions.append(
-                """
+            conditions.append("""
                 (
                     strpos(
                         lower(d.original_filename),
@@ -1113,17 +1156,12 @@ class PostgresWorkspace:
                         lower(:search)
                     ) > 0
                 )
-                """
-            )
+            """)
 
             params["search"] = search.strip()
 
         if kind:
-
-            conditions.append(
-                "d.doc_type = :kind"
-            )
-
+            conditions.append("d.doc_type = :kind")
             params["kind"] = kind
 
         if status == "FAILED":
@@ -1140,9 +1178,7 @@ class PostgresWorkspace:
 
         elif status:
 
-            conditions.append(
-                "d.status = :status"
-            )
+            conditions.append("d.status = :status")
 
             params["status"] = (
                 "PENDING_REVIEW"
@@ -1152,63 +1188,52 @@ class PostgresWorkspace:
 
         if start:
 
-            conditions.append(
-                """
+            conditions.append("""
                 CAST(
                     d.created_at AT TIME ZONE 'UTC'
                     AS date
                 ) >= :start
-                """
-            )
+            """)
 
             params["start"] = start
 
         if end:
 
-            conditions.append(
-                """
+            conditions.append("""
                 CAST(
                     d.created_at AT TIME ZONE 'UTC'
                     AS date
                 ) <= :end
-                """
-            )
+            """)
 
             params["end"] = end
 
         if bucket:
-
-            conditions.append(
-                BUCKET_CONDITIONS[bucket]
-            )
+            conditions.append(BUCKET_CONDITIONS[bucket])
 
         where = " AND ".join(conditions)
 
         with self.sessions()() as session:
 
             total = session.execute(
-                text(
-                    f"""
+                text(f"""
                     SELECT COUNT(*)
                     FROM documents d
                     {BUSINESS_JOINS}
                     WHERE {where}
-                    """
-                ),
+                """),
                 params,
             ).scalar_one()
 
             rows = session.execute(
-                text(
-                    f"""
+                text(f"""
                     SELECT {DOCUMENT_COLUMNS}
                     FROM documents d
                     {BUSINESS_JOINS}
                     WHERE {where}
                     ORDER BY d.created_at DESC, d.id DESC
                     LIMIT :limit OFFSET :offset
-                    """
-                ),
+                """),
                 params,
             ).mappings().all()
 
@@ -1258,10 +1283,7 @@ class PostgresWorkspace:
 
         with self.sessions().begin() as session:
 
-            lock_company(
-                session,
-                company,
-            )
+            lock_company(session, company)
 
             params = {
                 "company": company,
@@ -1269,24 +1291,18 @@ class PostgresWorkspace:
             }
 
             row = session.execute(
-                text(
-                    """
+                text("""
                     SELECT *
                     FROM validation_issues
                     WHERE company_id = :company
                       AND id = :id
                     FOR UPDATE
-                    """
-                ),
+                """),
                 params,
             ).mappings().first()
 
             if row is None:
-
-                raise HTTPException(
-                    404,
-                    "Issue not found.",
-                )
+                raise HTTPException(404, "Issue not found.")
 
             document = document_row(
                 session,
@@ -1296,19 +1312,12 @@ class PostgresWorkspace:
             )
 
             if document["status"] in LOCKED_STATES:
-
-                raise HTTPException(
-                    409,
-                    "Document is locked.",
-                )
+                raise HTTPException(409, "Document is locked.")
 
             if row["is_acknowledged"]:
                 return issue_model(row)
 
-            if (
-                row["severity"] == "ERROR"
-                and not note.strip()
-            ):
+            if row["severity"] == "ERROR" and not note.strip():
 
                 raise HTTPException(
                     422,
@@ -1316,8 +1325,7 @@ class PostgresWorkspace:
                 )
 
             updated = session.execute(
-                text(
-                    """
+                text("""
                     UPDATE validation_issues
                     SET is_acknowledged = TRUE,
                         note = :note,
@@ -1326,8 +1334,7 @@ class PostgresWorkspace:
                     WHERE company_id = :company
                       AND id = :id
                     RETURNING *
-                    """
-                ),
+                """),
                 {
                     **params,
                     "note": note.strip(),
@@ -1355,10 +1362,7 @@ class PostgresWorkspace:
 
         with self.sessions().begin() as session:
 
-            lock_company(
-                session,
-                company,
-            )
+            lock_company(session, company)
 
             params = {
                 "company": company,
@@ -1366,15 +1370,13 @@ class PostgresWorkspace:
             }
 
             row = session.execute(
-                text(
-                    """
+                text("""
                     SELECT *
                     FROM duplicate_flags
                     WHERE company_id = :company
                       AND id = :id
                     FOR UPDATE
-                    """
-                ),
+                """),
                 params,
             ).mappings().first()
 
@@ -1410,8 +1412,7 @@ class PostgresWorkspace:
                 )
 
             session.execute(
-                text(
-                    """
+                text("""
                     UPDATE duplicate_flags
                     SET resolution = :resolution,
                         resolution_note = :note,
@@ -1419,8 +1420,7 @@ class PostgresWorkspace:
                         resolved_at = now()
                     WHERE company_id = :company
                       AND id = :id
-                    """
-                ),
+                """),
                 {
                     **params,
                     "resolution": resolution,
@@ -1432,16 +1432,14 @@ class PostgresWorkspace:
             if resolution == "CONFIRMED":
 
                 session.execute(
-                    text(
-                        """
+                    text("""
                         UPDATE documents
                         SET status = 'DUPLICATE',
                             updated_at = now()
                         WHERE company_id = :company
                           AND id = :document
                           AND status <> 'APPROVED'
-                        """
-                    ),
+                    """),
                     {
                         "company": company,
                         "document": row["document_id"],
@@ -1449,19 +1447,16 @@ class PostgresWorkspace:
                 )
 
             updated = session.execute(
-                text(
-                    """
+                text("""
                     SELECT f.*,
-                           d.original_filename
-                               AS matched_file_name
+                           d.original_filename AS matched_file_name
                     FROM duplicate_flags f
                     JOIN documents d
                         ON d.company_id = f.company_id
                         AND d.id = f.matched_document_id
                     WHERE f.company_id = :company
                       AND f.id = :id
-                    """
-                ),
+                """),
                 params,
             ).mappings().one()
 
@@ -1472,41 +1467,29 @@ class PostgresWorkspace:
         with self.sessions()() as session:
 
             row = session.execute(
-                text(
-                    """
+                text("""
                     SELECT *
                     FROM v_dashboard_counts
                     WHERE company_id = :company
-                    """
-                ),
-                {"company": company},
+                """),
+                {
+                    "company": company,
+                },
             ).mappings().first()
 
             if row is None:
-
-                raise HTTPException(
-                    404,
-                    "Company not found.",
-                )
+                raise HTTPException(404, "Company not found.")
 
             return DashboardCounts(
                 uploaded=row["total_uploaded_documents"],
                 processed=row["total_processed_documents"],
                 awaiting_review=row["awaiting_review_documents"],
                 approved=row["approved_documents"],
-                potential_duplicates=row[
-                    "potential_duplicate_documents"
-                ],
-                with_warnings=row[
-                    "documents_with_validation_warnings"
-                ],
+                potential_duplicates=row["potential_duplicate_documents"],
+                with_warnings=row["documents_with_validation_warnings"],
             )
 
-    def export_documents(
-        self,
-        company,
-        request,
-    ):
+    def export_documents(self, company, request):
 
         conditions = [
             "d.company_id = :company",
@@ -1519,44 +1502,35 @@ class PostgresWorkspace:
 
         if request.document_type:
 
-            conditions.append(
-                "d.doc_type = :kind"
-            )
-
+            conditions.append("d.doc_type = :kind")
             params["kind"] = request.document_type
 
         if request.supplier.strip():
 
-            conditions.append(
-                """
+            conditions.append("""
                 strpos(
                     lower(coalesce(i.supplier_name, p.supplier_name, '')),
                     lower(:supplier)
                 ) > 0
-                """
-            )
+            """)
 
             params["supplier"] = request.supplier.strip()
 
         if request.date_from:
 
-            conditions.append(
-                """
+            conditions.append("""
                 coalesce(i.invoice_date, p.order_date)
                     >= :date_from
-                """
-            )
+            """)
 
             params["date_from"] = request.date_from
 
         if request.date_to:
 
-            conditions.append(
-                """
+            conditions.append("""
                 coalesce(i.invoice_date, p.order_date)
                     <= :date_to
-                """
-            )
+            """)
 
             params["date_to"] = request.date_to
 
@@ -1565,31 +1539,24 @@ class PostgresWorkspace:
         with self.sessions()() as session:
 
             session.execute(
-                text(
-                    """
+                text("""
                     SET TRANSACTION ISOLATION LEVEL
                     REPEATABLE READ, READ ONLY
-                    """
-                )
+                """)
             )
 
             rows = session.execute(
-                text(
-                    f"""
+                text(f"""
                     SELECT {DOCUMENT_COLUMNS}
                     FROM documents d
                     {BUSINESS_JOINS}
                     WHERE {where}
                     ORDER BY d.created_at DESC, d.id DESC
-                    """
-                ),
+                """),
                 params,
             ).mappings().all()
 
             return [
-                full_document(
-                    session,
-                    row,
-                )
+                full_document(session, row)
                 for row in rows
             ]

@@ -5,10 +5,7 @@ from threading import BoundedSemaphore
 from fastapi import HTTPException
 
 from app.core.config import get_settings
-
-from app.integrations.fake_ai_adapter import (
-    FakeAIAdapter,
-)
+from app.integrations.fake_ai_adapter import FakeAIAdapter
 
 from app.integrations.real_ai_adapter import (
     AdapterOutput,
@@ -24,24 +21,15 @@ from app.repositories.postgres_workflow_repository import (
 )
 
 from app.schemas.documents import DocumentType
-
-from app.schemas.workflow import (
-    EditableDocumentData,
-)
+from app.schemas.workflow import EditableDocumentData
 
 
-logger = logging.getLogger(
-    "docflow.processing"
-)
+logger = logging.getLogger("docflow.processing")
 
 processing_slots = BoundedSemaphore(2)
 
 
-def fake_output(
-    content,
-    filename,
-    kind,
-):
+def fake_output(content, filename, kind):
 
     result = FakeAIAdapter().extract(
         content,
@@ -61,55 +49,19 @@ def fake_output(
 
         data = EditableDocumentData(
             number=(
-                getattr(
-                    extracted,
-                    "invoice_number",
-                    None,
-                )
-                or getattr(
-                    extracted,
-                    "po_number",
-                    None,
-                )
+                getattr(extracted, "invoice_number", None)
+                or getattr(extracted, "po_number", None)
             ),
-
             supplier_name=extracted.supplier_name,
-
             business_date=(
-                getattr(
-                    extracted,
-                    "invoice_date",
-                    None,
-                )
-                or getattr(
-                    extracted,
-                    "order_date",
-                    None,
-                )
+                getattr(extracted, "invoice_date", None)
+                or getattr(extracted, "order_date", None)
             ),
-
             currency=extracted.currency,
-
-            subtotal=getattr(
-                extracted,
-                "subtotal",
-                None,
-            ),
-
-            tax_amount=getattr(
-                extracted,
-                "tax_amount",
-                None,
-            ),
-
-            discount_amount=getattr(
-                extracted,
-                "discount_amount",
-                None,
-            ),
-
+            subtotal=getattr(extracted, "subtotal", None),
+            tax_amount=getattr(extracted, "tax_amount", None),
+            discount_amount=getattr(extracted, "discount_amount", None),
             total_amount=extracted.total_amount,
-
             items=[
                 item.model_dump()
                 for item in extracted.line_items
@@ -134,17 +86,12 @@ def fake_output(
             "method": "MOCK",
             "warnings": warnings,
             "is_mock": True,
-            "ai_payload": result.model_dump(
-                mode="json"
-            ),
+            "ai_payload": result.model_dump(mode="json"),
         },
     )
 
 
-def failure_output(
-    *,
-    is_mock=False,
-):
+def failure_output(*, is_mock=False):
 
     warnings = [
         {
@@ -157,11 +104,7 @@ def failure_output(
         },
     ]
 
-    method = (
-        "MOCK"
-        if is_mock
-        else "PDF_TEXT"
-    )
+    method = "MOCK" if is_mock else "PDF_TEXT"
 
     return AdapterOutput(
         data=None,
@@ -185,7 +128,6 @@ def verify_processing_configuration():
         settings.is_production
         and settings.AI_PROCESSING_MODE == "fake"
     ):
-
         raise HTTPException(
             503,
             "Fake AI processing is disabled in production.",
@@ -200,15 +142,12 @@ def run_processing(
     session_factory=None,
 ):
 
-    workflow = PostgresWorkflow(
-        session_factory
-    )
-
-    workspace = PostgresWorkspace(
-        session_factory
-    )
+    workflow = PostgresWorkflow(session_factory)
+    workspace = PostgresWorkspace(session_factory)
 
     with processing_slots:
+
+        # Storage and configuration failures are not OCR failures.
 
         try:
 
@@ -232,6 +171,18 @@ def run_processing(
 
             mode = get_settings().AI_PROCESSING_MODE
 
+        except Exception as exc:
+
+            logger.error(
+                "Unable to read processing input for %s: %s",
+                document_id,
+                type(exc).__name__,
+            )
+
+            return
+
+        try:
+
             if mode == "fake":
 
                 output = fake_output(
@@ -242,27 +193,22 @@ def run_processing(
 
             else:
 
-                output = (
-                    RealAIAdapter().extract_for_storage(
-                        content,
-                        document.file_name,
-                        document.document_type,
-                    )
+                output = RealAIAdapter().extract_for_storage(
+                    content,
+                    document.file_name,
+                    document.document_type,
                 )
 
         except Exception as exc:
 
             logger.warning(
-                "Extraction failed for document %s: %s",
+                "Extraction failed for %s: %s",
                 document_id,
                 type(exc).__name__,
             )
 
             output = failure_output(
-                is_mock=(
-                    get_settings().AI_PROCESSING_MODE
-                    == "fake"
-                ),
+                is_mock=(mode == "fake"),
             )
 
         try:
@@ -276,33 +222,15 @@ def run_processing(
 
         except Exception as exc:
 
+            # Never replace valid extraction data with FAILED
+            # solely because a database transaction failed.
+            # The stalled document remains eligible for retry.
+
             logger.error(
                 "Extraction persistence failed for %s: %s",
                 document_id,
                 type(exc).__name__,
             )
-
-            try:
-
-                workflow.finish_processing(
-                    company,
-                    document_id,
-                    revision,
-                    failure_output(
-                        is_mock=(
-                            get_settings().AI_PROCESSING_MODE
-                            == "fake"
-                        ),
-                    ),
-                )
-
-            except Exception as failure:
-
-                logger.error(
-                    "Failed to persist processing error for %s: %s",
-                    document_id,
-                    type(failure).__name__,
-                )
 
 
 def process_new_upload(
@@ -313,9 +241,7 @@ def process_new_upload(
     session_factory=None,
 ):
 
-    workflow = PostgresWorkflow(
-        session_factory
-    )
+    workflow = PostgresWorkflow(session_factory)
 
     try:
 

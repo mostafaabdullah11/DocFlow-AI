@@ -25,9 +25,7 @@ from app.services.processing_service import (
 from test_postgres_workspace import pg_environment
 
 
-def pdf_bytes(
-    width=612,
-):
+def pdf_bytes(width=612):
 
     writer = PdfWriter()
 
@@ -117,9 +115,7 @@ def save_document(
     )
 
 
-def test_extraction_persistence(
-    pg_environment,
-):
+def test_extraction_persistence(pg_environment):
 
     environment = pg_environment
 
@@ -130,9 +126,7 @@ def test_extraction_persistence(
     company = environment["company_a"].id
     user = environment["admin_a"].id
 
-    document = setup_document(
-        environment
-    )
+    document = setup_document(environment)
 
     revision = workflow.begin_processing(
         company,
@@ -169,8 +163,9 @@ def test_extraction_persistence(
 
     assert stored.extraction.invoice is not None
 
-    assert stored.extraction.invoice.invoice_number == (
-        "INV-MOCK-001"
+    assert (
+        stored.extraction.invoice.invoice_number
+        == "INV-MOCK-001"
     )
 
     assert workflow.status(
@@ -192,9 +187,7 @@ def test_manual_entry_after_failed_extraction(
     company = environment["company_a"].id
     user = environment["admin_a"].id
 
-    document = setup_document(
-        environment
-    )
+    document = setup_document(environment)
 
     revision = workflow.begin_processing(
         company,
@@ -265,9 +258,7 @@ def test_approved_documents_cannot_be_edited(
     company = environment["company_a"].id
     user = environment["admin_a"].id
 
-    document = setup_document(
-        environment
-    )
+    document = setup_document(environment)
 
     saved = save_document(
         environment,
@@ -289,9 +280,7 @@ def test_approved_documents_cannot_be_edited(
         reviewed.updated_at,
     )
 
-    with pytest.raises(
-        HTTPException
-    ) as caught:
+    with pytest.raises(HTTPException) as caught:
 
         save_document(
             environment,
@@ -301,9 +290,7 @@ def test_approved_documents_cannot_be_edited(
 
     assert caught.value.status_code == 409
 
-    with pytest.raises(
-        HTTPException
-    ) as caught:
+    with pytest.raises(HTTPException) as caught:
 
         workflow.begin_processing(
             company,
@@ -321,9 +308,7 @@ def test_stale_revision_is_rejected(
 
     environment = pg_environment
 
-    document = setup_document(
-        environment
-    )
+    document = setup_document(environment)
 
     save_document(
         environment,
@@ -331,9 +316,7 @@ def test_stale_revision_is_rejected(
         editable_data(),
     )
 
-    with pytest.raises(
-        HTTPException
-    ) as caught:
+    with pytest.raises(HTTPException) as caught:
 
         save_document(
             environment,
@@ -382,9 +365,7 @@ def test_duplicate_blocks_approval(
         saved.updated_at,
     )
 
-    with pytest.raises(
-        HTTPException
-    ) as caught:
+    with pytest.raises(HTTPException) as caught:
 
         workflow.approve(
             company,
@@ -460,7 +441,7 @@ def test_matching_persistence_and_staleness(
         environment,
         po,
         editable_data(
-            number="PO-WORKFLOW-100"
+            number="PO-WORKFLOW-100",
         ),
     )
 
@@ -470,8 +451,7 @@ def test_matching_persistence_and_staleness(
     )
 
     assert any(
-        candidate["document_id"]
-        == po.document_id
+        candidate["document_id"] == po.document_id
         for candidate in candidates
     )
 
@@ -500,6 +480,7 @@ def test_matching_persistence_and_staleness(
     save_document(
         environment,
         po,
+
         editable_data(
             number="PO-WORKFLOW-100",
             price="55",
@@ -525,21 +506,13 @@ def test_other_company_cannot_access_workflow(
         environment["factory"]
     )
 
-    document = setup_document(
-        environment
-    )
+    document = setup_document(environment)
 
-    other_company = (
-        environment["company_b"].id
-    )
+    other_company = environment["company_b"].id
 
-    other_user = (
-        environment["admin_b"].id
-    )
+    other_user = environment["admin_b"].id
 
-    with pytest.raises(
-        HTTPException
-    ) as caught:
+    with pytest.raises(HTTPException) as caught:
 
         workflow.status(
             other_company,
@@ -548,9 +521,7 @@ def test_other_company_cannot_access_workflow(
 
     assert caught.value.status_code == 404
 
-    with pytest.raises(
-        HTTPException
-    ) as caught:
+    with pytest.raises(HTTPException) as caught:
 
         workflow.begin_processing(
             other_company,
@@ -559,3 +530,134 @@ def test_other_company_cannot_access_workflow(
         )
 
     assert caught.value.status_code == 404
+
+
+def test_optional_tax_discount_review_and_approval(
+    pg_environment,
+):
+
+    env = pg_environment
+
+    workflow = PostgresWorkflow(
+        env["factory"]
+    )
+
+    company = env["company_a"].id
+
+    user = env["admin_a"].id
+
+    data = editable_data().model_copy(
+        update={
+            "tax_amount": None,
+            "discount_amount": None,
+        },
+    )
+
+    saved = save_document(
+        env,
+        setup_document(env),
+        data,
+    )
+
+    reviewed = workflow.review(
+        company,
+        user,
+        saved.document_id,
+        saved.updated_at,
+    )
+
+    approved = workflow.approve(
+        company,
+        user,
+        reviewed.document_id,
+        reviewed.updated_at,
+    )
+
+    assert approved.status == "APPROVED"
+
+
+def test_changed_business_identity_reopens_dismissed_duplicate(
+    pg_environment,
+):
+
+    env = pg_environment
+
+    workspace = env["repository"]
+
+    company = env["company_a"].id
+
+    user = env["admin_a"].id
+
+    first = save_document(
+        env,
+        setup_document(
+            env,
+            width=612,
+        ),
+        editable_data(
+            number="INV-OLD",
+        ),
+    )
+
+    second = save_document(
+        env,
+        setup_document(
+            env,
+            width=620,
+        ),
+        editable_data(
+            number="INV-OLD",
+        ),
+    )
+
+    _, flags = workspace.checks(
+        company,
+        second.document_id,
+    )
+
+    assert len(flags) == 1
+
+    workspace.resolve(
+        company,
+        user,
+        flags[0].id,
+        "DISMISSED",
+        "Reviewed original invoice identity.",
+    )
+
+    first = workspace.get(
+        company,
+        first.document_id,
+    )
+
+    second = workspace.get(
+        company,
+        second.document_id,
+    )
+
+    save_document(
+        env,
+        first,
+        editable_data(
+            number="INV-NEW",
+        ),
+    )
+
+    save_document(
+        env,
+        second,
+        editable_data(
+            number="INV-NEW",
+        ),
+    )
+
+    _, flags = workspace.checks(
+        company,
+        second.document_id,
+    )
+
+    assert len(flags) == 1
+
+    assert flags[0].resolution == "UNRESOLVED"
+
+    assert flags[0].note is None

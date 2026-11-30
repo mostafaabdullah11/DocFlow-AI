@@ -1,6 +1,4 @@
-import type {
-  ReactNode,
-} from "react";
+import type { ReactNode } from "react";
 
 import {
   afterEach,
@@ -26,88 +24,80 @@ import {
 
 import DocumentReviewPage from "./DocumentReviewPage";
 
-import {
-  workspaceApi,
-} from "../services/workspaceService";
+import { workspaceApi } from "../services/workspaceService";
 
 import type {
   LocalDocument,
 } from "../services/workspaceService";
 
-import {
-  workflowApi,
-} from "../services/workflowService";
+import { workflowApi } from "../services/workflowService";
 
 import type {
   WorkflowStatus,
 } from "../services/workflowService";
 
 
-vi.mock(
-  "../context/AuthContext",
+vi.mock("../context/AuthContext", () => ({
 
-  () => ({
-
-    useAuth: () => ({
-      isAdmin: true,
-    }),
-
+  useAuth: () => ({
+    isAdmin: true,
   }),
-);
+
+}));
 
 
-vi.mock(
-  "../components/layout/AriesWorkspace",
+vi.mock("../components/layout/AriesWorkspace", () => ({
 
-  () => ({
+  default: ({
+    children,
+  }: {
+    children: ReactNode;
+  }) => (
 
-    default: ({
-      children,
-    }: {
-      children: ReactNode;
-    }) => (
-      <main>
-        {children}
-      </main>
-    ),
+    <main>
+      {children}
+    </main>
 
-  }),
-);
+  ),
+
+}));
 
 
-vi.mock(
-  "../components/workspace/DocumentViewer",
+vi.mock("../components/workspace/DocumentViewer", () => ({
 
-  () => ({
+  default: () => (
 
-    default: () => (
+    <div>
+      Original document viewer
+    </div>
 
-      <div>
-        Original document viewer
-      </div>
+  ),
 
-    ),
-
-  }),
-);
+}));
 
 
 const document: LocalDocument = {
 
   document_id: "invoice-100",
+
   company_id: "company-100",
+
   uploaded_by: "user-100",
 
   document_type: "INVOICE",
+
   status: "PENDING_REVIEW",
 
   file_name: "invoice.pdf",
+
   content_type: "application/pdf",
 
   file_size: 1024,
+
   page_count: 1,
 
   created_at: "2026-11-30T12:00:00Z",
+
   updated_at: "2026-11-30T12:00:00Z",
 
   is_fixture: false,
@@ -115,7 +105,9 @@ const document: LocalDocument = {
   extraction: {
 
     document_type: "INVOICE",
+
     outcome: "SUCCESS",
+
     method: "PDF_TEXT",
 
     purchase_order: null,
@@ -123,31 +115,46 @@ const document: LocalDocument = {
     invoice: {
 
       invoice_number: "INV-100",
+
       supplier_name: "Workflow Supplier",
+
       invoice_date: "2026-11-30",
+
       currency: "EGP",
 
       subtotal: "100",
+
       tax_amount: "0",
+
       discount_amount: "0",
+
       total_amount: "100",
 
       line_items: [
+
         {
           description: "Office supplies",
           quantity: "2",
           unit_price: "50",
           line_total: "100",
         },
+
       ],
 
     },
 
     confidences: [
+
       {
         field: "invoice_number",
         score: 0.97,
       },
+
+      {
+        field: "items.0.quantity",
+        score: 0.91,
+      },
+
     ],
 
     warnings: [],
@@ -160,19 +167,25 @@ const document: LocalDocument = {
 const status: WorkflowStatus = {
 
   document_id: document.document_id,
+
   status: document.status,
+
   outcome: "SUCCESS",
+
   updated_at: document.updated_at,
 
   message: null,
 
   reviewed_by: null,
+
   reviewed_at: null,
 
   approved_by: null,
+
   approved_at: null,
 
   is_mock: false,
+
   manual_edit: null,
 
 };
@@ -195,6 +208,7 @@ function setup(
   ).mockResolvedValue({
 
     issues: [],
+
     duplicates: [],
 
   });
@@ -205,6 +219,7 @@ function setup(
   ).mockResolvedValue({
 
     ...status,
+
     status: currentDocument.status,
 
   });
@@ -236,9 +251,7 @@ function renderPage() {
 
         <Route
           path="/documents/:id/review"
-          element={
-            <DocumentReviewPage />
-          }
+          element={<DocumentReviewPage />}
         />
 
       </Routes>
@@ -259,158 +272,174 @@ afterEach(() => {
 });
 
 
-describe(
-  "Document review workflow",
+describe("Document review workflow", () => {
 
-  () => {
+  it(
+    "displays extracted data and confidence",
 
-    it(
-      "displays extracted data and confidence",
+    async () => {
 
-      async () => {
+      setup();
 
-        setup();
+      renderPage();
 
-        renderPage();
+      expect(
 
-        expect(
-          await screen.findByDisplayValue(
-            "INV-100",
-          ),
-        ).toBeTruthy();
+        await screen.findByDisplayValue(
+          "INV-100",
+        ),
 
-        expect(
-          screen.getByDisplayValue(
-            "Workflow Supplier",
-          ),
-        ).toBeTruthy();
+      ).toBeTruthy();
 
-        expect(
-          screen.getByText("97%"),
-        ).toBeTruthy();
+      expect(
 
-      },
-    );
+        screen.getByDisplayValue(
+          "Workflow Supplier",
+        ),
+
+      ).toBeTruthy();
+
+      expect(
+
+        screen.getByText("97%"),
+
+      ).toBeTruthy();
+
+      expect(
+
+        screen.getByText("91%"),
+
+      ).toBeTruthy();
+
+    },
+
+  );
 
 
-    it(
-      "saves corrected data using the document revision",
+  it(
+    "saves corrected data using the document revision",
 
-      async () => {
+    async () => {
 
-        setup();
+      setup();
 
-        const save = vi.spyOn(
-          workflowApi,
-          "save",
-        ).mockResolvedValue(
-          document,
-        );
+      const save = vi.spyOn(
+        workflowApi,
+        "save",
+      ).mockResolvedValue(
+        document,
+      );
 
-        renderPage();
+      renderPage();
 
-        const number =
-          await screen.findByDisplayValue(
-            "INV-100",
-          );
+      const number =
+        await screen.findByDisplayValue("INV-100");
 
-        fireEvent.change(
-          number,
-          {
-            target: {
-              value: "INV-CORRECTED",
-            },
-          },
-        );
+      fireEvent.change(
+        number,
+        {
 
-        fireEvent.change(
-
-          screen.getByLabelText(
-            "Manual verification note",
-          ),
-
-          {
-            target: {
-              value: "Corrected invoice number.",
-            },
+          target: {
+            value: "INV-CORRECTED",
           },
 
+        },
+      );
+
+      fireEvent.change(
+
+        screen.getByLabelText(
+          "Manual verification note",
+        ),
+
+        {
+
+          target: {
+            value: "Corrected invoice number.",
+          },
+
+        },
+
+      );
+
+      fireEvent.click(
+
+        screen.getByRole(
+          "button",
+          {
+            name: "Save verified data",
+          },
+        ),
+
+      );
+
+      await waitFor(() => {
+
+        expect(save).toHaveBeenCalledWith(
+
+          "invoice-100",
+
+          document.updated_at,
+
+          expect.objectContaining({
+
+            number: "INV-CORRECTED",
+
+          }),
+
+          "Corrected invoice number.",
+
         );
 
-        fireEvent.click(
+      });
 
-          screen.getByRole(
-            "button",
-            {
-              name: "Save verified data",
-            },
-          ),
+    },
 
-        );
-
-        await waitFor(() => {
-
-          expect(save).toHaveBeenCalledWith(
-
-            "invoice-100",
-
-            document.updated_at,
-
-            expect.objectContaining({
-              number: "INV-CORRECTED",
-            }),
-
-            "Corrected invoice number.",
-
-          );
-
-        });
-
-      },
-    );
+  );
 
 
-    it(
-      "prevents editing an approved document",
+  it(
+    "prevents editing an approved document",
 
-      async () => {
+    async () => {
 
-        setup({
-          ...document,
-          status: "APPROVED",
-        });
+      setup({
 
-        renderPage();
+        ...document,
 
-        const input =
-          await screen.findByDisplayValue(
-            "INV-100",
-          ) as HTMLInputElement;
+        status: "APPROVED",
 
-        expect(
-          input.disabled,
-        ).toBe(true);
+      });
 
-        const saveButton =
-          screen.getByRole(
-            "button",
-            {
-              name: "Save verified data",
-            },
-          ) as HTMLButtonElement;
+      renderPage();
 
-        expect(
-          saveButton.disabled,
-        ).toBe(true);
+      const input =
+        await screen.findByDisplayValue(
+          "INV-100",
+        ) as HTMLInputElement;
 
-        expect(
-          screen.getByText(
-            "Read-only document",
-          ),
-        ).toBeTruthy();
+      expect(input.disabled).toBe(true);
 
-      },
-    );
+      const saveButton = screen.getByRole(
 
-  },
-);
+        "button",
+
+        {
+          name: "Save verified data",
+        },
+
+      ) as HTMLButtonElement;
+
+      expect(saveButton.disabled).toBe(true);
+
+      expect(
+
+        screen.getByText("Read-only document"),
+
+      ).toBeTruthy();
+
+    },
+
+  );
+
+});

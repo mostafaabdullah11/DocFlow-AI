@@ -15,6 +15,7 @@ from app.repositories.postgres_workspace_repository import (
     full_document,
     lock_company,
     refresh_document_checks,
+    reopen_changed_duplicate_decisions,
 )
 
 from app.schemas.auth import UserRole
@@ -29,9 +30,7 @@ from app.services.matching_service import (
     fingerprint,
 )
 
-from app.services.validation_service import (
-    get_extracted_data,
-)
+from app.services.validation_service import get_extracted_data
 
 
 PROCESSING_TIMEOUT = timedelta(minutes=20)
@@ -43,7 +42,6 @@ READ_ONLY_STATES = {
 
 
 def encode_json(value):
-
     return json.dumps(
         value,
         ensure_ascii=False,
@@ -54,7 +52,6 @@ def encode_json(value):
 def require_revision(row, expected):
 
     if row["updated_at"] != expected:
-
         raise HTTPException(
             409,
             "Document changed. Refresh before continuing.",
@@ -64,14 +61,12 @@ def require_revision(row, expected):
 def require_editable(row):
 
     if row["status"] in READ_ONLY_STATES:
-
         raise HTTPException(
             409,
             "This document is read-only.",
         )
 
     if row["status"] == "PROCESSING":
-
         raise HTTPException(
             409,
             "Document extraction is in progress.",
@@ -95,7 +90,6 @@ def require_active_user(session, company, user):
     ).scalar_one_or_none()
 
     if role is None:
-
         raise HTTPException(
             403,
             "An active company account is required.",
@@ -104,11 +98,7 @@ def require_active_user(session, company, user):
     return role
 
 
-def current_raw(
-    session,
-    company,
-    document_id,
-):
+def current_raw(session, company, document_id):
 
     value = session.execute(
         text("""
@@ -123,11 +113,7 @@ def current_raw(
         },
     ).scalar_one()
 
-    return (
-        dict(value)
-        if isinstance(value, dict)
-        else {}
-    )
+    return dict(value) if isinstance(value, dict) else {}
 
 
 def persist_data(
@@ -151,17 +137,19 @@ def persist_data(
         "discount": data.discount_amount,
         "total": data.total_amount,
         "confidence": encode_json(confidences),
-        "normalized_number": (
-            normalize_number(data.number)
-            or None
-        ),
-        "normalized_supplier": (
-            normalize(data.supplier_name)
-            or None
-        ),
+        "normalized_number": normalize_number(data.number) or None,
+        "normalized_supplier": normalize(data.supplier_name) or None,
     }
 
     if kind == "INVOICE":
+
+        reopen_changed_duplicate_decisions(
+            session,
+            company,
+            document_id,
+            data.supplier_name,
+            data.number,
+        )
 
         parent = session.execute(
             text("""
@@ -264,13 +252,7 @@ def persist_data(
         item_table = "po_items"
         parent_column = "purchase_order_id"
 
-    # Replace the editable line-item collection.
-    # Existing parent IDs and PO match references remain intact.
-
-    for line_no, item in enumerate(
-        data.items,
-        start=1,
-    ):
+    for line_no, item in enumerate(data.items, start=1):
 
         session.execute(
             text(f"""
@@ -331,11 +313,7 @@ def persist_data(
     return parent
 
 
-def matching_rows(
-    session,
-    company,
-    document_id,
-):
+def matching_rows(session, company, document_id):
 
     return session.execute(
         text("""
@@ -389,14 +367,9 @@ def match_is_stale(
     )
 
     return (
-        result["invoice_fingerprint"]
-        != fingerprint(invoice)
-        or result.get("po_fingerprint")
-        != fingerprint(po)
-        or po.status in {
-            "DUPLICATE",
-            "PROCESSING",
-        }
+        result["invoice_fingerprint"] != fingerprint(invoice)
+        or result.get("po_fingerprint") != fingerprint(po)
+        or po.status in {"DUPLICATE", "PROCESSING"}
     )
 
 
@@ -429,16 +402,12 @@ def required_fields_missing(document):
     ):
         return True
 
+    # Tax and discount are optional.
+    # Financial validation handles their effect on totals.
+
     if document.document_type == "INVOICE":
 
-        if any(
-            value is None
-            for value in (
-                data.subtotal,
-                data.tax_amount,
-                data.discount_amount,
-            )
-        ):
+        if data.subtotal is None:
             return True
 
     return any(
@@ -453,11 +422,9 @@ def required_fields_missing(document):
 class PostgresWorkflow:
 
     def __init__(self, session_factory=None):
-
         self._factory = session_factory
 
     def sessions(self):
-
         return (
             self._factory
             if self._factory is not None
@@ -475,16 +442,8 @@ class PostgresWorkflow:
 
         with self.sessions().begin() as session:
 
-            lock_company(
-                session,
-                company,
-            )
-
-            require_active_user(
-                session,
-                company,
-                user,
-            )
+            lock_company(session, company)
+            require_active_user(session, company, user)
 
             row = document_row(
                 session,
@@ -496,7 +455,6 @@ class PostgresWorkflow:
             status = row["status"]
 
             if status in READ_ONLY_STATES:
-
                 raise HTTPException(
                     409,
                     "Document cannot be reprocessed.",
@@ -513,14 +471,12 @@ class PostgresWorkflow:
                     or current_time - row["updated_at"]
                     < PROCESSING_TIMEOUT
                 ):
-
                     raise HTTPException(
                         409,
                         "Document is already processing.",
                     )
 
             elif status != "UPLOADED" and not retry:
-
                 raise HTTPException(
                     409,
                     "Use reprocess for an existing extraction.",
@@ -558,10 +514,7 @@ class PostgresWorkflow:
 
         with self.sessions().begin() as session:
 
-            lock_company(
-                session,
-                company,
-            )
+            lock_company(session, company)
 
             row = document_row(
                 session,
@@ -574,10 +527,6 @@ class PostgresWorkflow:
                 row["status"] != "PROCESSING"
                 or row["updated_at"] != revision
             ):
-
-                # An obsolete worker must never overwrite
-                # a newer processing attempt or locked document.
-
                 return False
 
             previous = current_raw(
@@ -587,10 +536,7 @@ class PostgresWorkflow:
             )
 
             raw = dict(output.raw)
-
-            raw["attempt"] = (
-                int(previous.get("attempt", 0)) + 1
-            )
+            raw["attempt"] = int(previous.get("attempt", 0)) + 1
 
             if output.data is not None:
 
@@ -605,12 +551,7 @@ class PostgresWorkflow:
 
             else:
 
-                # Preserve stable parent IDs while removing
-                # stale business values after a failed retry.
-
-                from app.schemas.workflow import (
-                    EditableDocumentData,
-                )
+                from app.schemas.workflow import EditableDocumentData
 
                 if get_extracted_data(
                     full_document(session, row)
@@ -659,11 +600,7 @@ class PostgresWorkflow:
 
             return True
 
-    def status(
-        self,
-        company,
-        document_id,
-    ):
+    def status(self, company, document_id):
 
         with self.sessions()() as session:
 
@@ -720,16 +657,8 @@ class PostgresWorkflow:
 
         with self.sessions().begin() as session:
 
-            lock_company(
-                session,
-                company,
-            )
-
-            require_active_user(
-                session,
-                company,
-                user,
-            )
+            lock_company(session, company)
+            require_active_user(session, company, user)
 
             row = document_row(
                 session,
@@ -739,11 +668,7 @@ class PostgresWorkflow:
             )
 
             require_editable(row)
-
-            require_revision(
-                row,
-                request.revision,
-            )
+            require_revision(row, request.revision)
 
             raw = current_raw(
                 session,
@@ -755,10 +680,6 @@ class PostgresWorkflow:
                 "user_id": str(user),
                 "note": request.note,
             }
-
-            # Preserve the original AI output for provenance.
-            # Current confidence scores are cleared because the
-            # saved values are now human-entered, not AI predictions.
 
             persist_data(
                 session,
@@ -814,16 +735,8 @@ class PostgresWorkflow:
 
         with self.sessions().begin() as session:
 
-            lock_company(
-                session,
-                company,
-            )
-
-            require_active_user(
-                session,
-                company,
-                user,
-            )
+            lock_company(session, company)
+            require_active_user(session, company, user)
 
             row = document_row(
                 session,
@@ -832,25 +745,17 @@ class PostgresWorkflow:
                 lock=True,
             )
 
-            require_revision(
-                row,
-                revision,
-            )
+            require_revision(row, revision)
 
             if row["status"] != "PENDING_REVIEW":
-
                 raise HTTPException(
                     409,
                     "Document is not awaiting review.",
                 )
 
-            document = full_document(
-                session,
-                row,
-            )
+            document = full_document(session, row)
 
             if required_fields_missing(document):
-
                 raise HTTPException(
                     409,
                     "Complete the required fields before review.",
@@ -898,10 +803,7 @@ class PostgresWorkflow:
 
         with self.sessions().begin() as session:
 
-            lock_company(
-                session,
-                company,
-            )
+            lock_company(session, company)
 
             role = require_active_user(
                 session,
@@ -910,7 +812,6 @@ class PostgresWorkflow:
             )
 
             if role != UserRole.ADMIN.value:
-
                 raise HTTPException(
                     403,
                     "Administrator approval is required.",
@@ -923,22 +824,15 @@ class PostgresWorkflow:
                 lock=True,
             )
 
-            require_revision(
-                row,
-                revision,
-            )
+            require_revision(row, revision)
 
             if row["status"] != "REVIEWED":
-
                 raise HTTPException(
                     409,
                     "Review the document before approval.",
                 )
 
-            document = full_document(
-                session,
-                row,
-            )
+            document = full_document(session, row)
 
             raw = current_raw(
                 session,
@@ -946,29 +840,22 @@ class PostgresWorkflow:
                 document_id,
             )
 
-            if (
-                raw.get("is_mock")
-                and not raw.get("manual_edit")
-            ):
-
+            if raw.get("is_mock") and not raw.get("manual_edit"):
                 raise HTTPException(
                     409,
                     "Verify and save mock data manually before approval.",
                 )
 
             if required_fields_missing(document):
-
                 raise HTTPException(
                     409,
                     "Required document fields are missing.",
                 )
 
-            issues, duplicates = (
-                refresh_document_checks(
-                    session,
-                    company,
-                    document_id,
-                )
+            issues, duplicates = refresh_document_checks(
+                session,
+                company,
+                document_id,
             )
 
             if any(
@@ -976,7 +863,6 @@ class PostgresWorkflow:
                 and not issue.acknowledged
                 for issue in issues
             ):
-
                 raise HTTPException(
                     409,
                     "Unacknowledged financial errors prevent approval.",
@@ -986,7 +872,6 @@ class PostgresWorkflow:
                 flag.resolution != "DISMISSED"
                 for flag in duplicates
             ):
-
                 raise HTTPException(
                     409,
                     "Unresolved or confirmed duplicates prevent approval.",
@@ -1006,7 +891,6 @@ class PostgresWorkflow:
                         document,
                         match,
                     ):
-
                         raise HTTPException(
                             409,
                             "A saved PO comparison is outdated. Run matching again.",
@@ -1056,7 +940,6 @@ class PostgresWorkflow:
             )
 
             if invoice.document_type != "INVOICE":
-
                 raise HTTPException(
                     422,
                     "Invoice document required.",
@@ -1091,37 +974,20 @@ class PostgresWorkflow:
                 {"company": company},
             ).mappings().all()
 
-            supplier = normalize(
-                data.supplier_name
-            )
+            supplier = normalize(data.supplier_name)
 
             return [
                 dict(row)
                 for row in rows
-                if normalize(
-                    row["supplier_name"]
-                ) == supplier
+                if normalize(row["supplier_name"]) == supplier
             ]
 
-    def match(
-        self,
-        company,
-        user,
-        request,
-    ):
+    def match(self, company, user, request):
 
         with self.sessions().begin() as session:
 
-            lock_company(
-                session,
-                company,
-            )
-
-            require_active_user(
-                session,
-                company,
-                user,
-            )
+            lock_company(session, company)
+            require_active_user(session, company, user)
 
             invoice_row = document_row(
                 session,
@@ -1137,20 +1003,13 @@ class PostgresWorkflow:
                 lock=True,
             )
 
-            require_editable(
-                invoice_row
-            )
-
-            require_revision(
-                invoice_row,
-                request.revision,
-            )
+            require_editable(invoice_row)
+            require_revision(invoice_row, request.revision)
 
             if (
                 invoice_row["doc_type"] != "INVOICE"
                 or po_row["doc_type"] != "PO"
             ):
-
                 raise HTTPException(
                     422,
                     "An invoice and purchase order are required.",
@@ -1161,31 +1020,18 @@ class PostgresWorkflow:
                 "REVIEWED",
                 "APPROVED",
             }:
-
                 raise HTTPException(
                     409,
                     "Purchase order is not ready for comparison.",
                 )
 
-            invoice = full_document(
-                session,
-                invoice_row,
-            )
-
-            po = full_document(
-                session,
-                po_row,
-            )
+            invoice = full_document(session, invoice_row)
+            po = full_document(session, po_row)
 
             try:
-
-                result = compare_documents(
-                    invoice,
-                    po,
-                )
+                result = compare_documents(invoice, po)
 
             except ValueError as exc:
-
                 raise HTTPException(
                     422,
                     str(exc),
@@ -1274,7 +1120,6 @@ class PostgresWorkflow:
             )
 
             if invoice.document_type != "INVOICE":
-
                 raise HTTPException(
                     422,
                     "Invoice document required.",
@@ -1308,16 +1153,8 @@ class PostgresWorkflow:
 
         with self.sessions().begin() as session:
 
-            lock_company(
-                session,
-                company,
-            )
-
-            require_active_user(
-                session,
-                company,
-                user,
-            )
+            lock_company(session, company)
+            require_active_user(session, company, user)
 
             row = document_row(
                 session,
@@ -1327,11 +1164,7 @@ class PostgresWorkflow:
             )
 
             require_editable(row)
-
-            require_revision(
-                row,
-                revision,
-            )
+            require_revision(row, revision)
 
             deleted = session.execute(
                 text("""
@@ -1352,7 +1185,6 @@ class PostgresWorkflow:
             ).scalar_one_or_none()
 
             if deleted is None:
-
                 raise HTTPException(
                     404,
                     "Comparison not found.",
