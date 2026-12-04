@@ -54,7 +54,7 @@
       "ok": true,
       "error": null,
       "attempts": 0,
-      "latency_ms": 0,
+      "latency_ms": 1,
       "header_fields": 7,
       "items": 2,
       "cached": false,

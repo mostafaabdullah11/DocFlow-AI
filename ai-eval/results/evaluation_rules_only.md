@@ -15,6 +15,7 @@ Definitions: docs/ai/evaluation.md. Scores are heuristic, not calibrated probabi
 | Row F1 | 94.4% | |
 | Line-item field accuracy | 98.2% | 212/216 cells |
 | Wrong results reported as unflagged SUCCESS | 0 | of 21 documents |
+| Wrong values scored >= 0.80 (high-confidence errors) | 0 | Backend low-confidence threshold |
 
 Outcomes: {'SUCCESS': 20, 'PARTIAL': 1}. Review required: 4 documents. Error causes: {'OCR_ERROR': 4}.
 
@@ -63,8 +64,8 @@ Heuristic scores, not probabilities. Small samples.
 |---|---:|---:|---:|
 | [0.00, 0.50) | 3 | 2 | 66.7% |
 | [0.50, 0.70) | 2 | 2 | 100.0% |
-| [0.70, 0.80) | 6 | 4 | 66.7% |
-| [0.80, 0.90) | 319 | 319 | 100.0% |
+| [0.70, 0.80) | 7 | 5 | 71.4% |
+| [0.80, 0.90) | 318 | 318 | 100.0% |
 | [0.90, 1.00] | 36 | 36 | 100.0% |
 
 ## Documents
@@ -93,11 +94,15 @@ Heuristic scores, not probabilities. Small samples.
 | po_scanned_05 | PDF | OCR | SUCCESS | yes | yes | - |
 | po_two_column_02 | PDF | PDF_TEXT | SUCCESS | no | yes | - |
 
+## Wrong values scored >= 0.80
+
+None.
+
 ## Every error
 
 | Document | Field | Expected | Predicted | Cause |
 |---|---|---|---|---|
-| invoice_jpg_lowq_13 | items.1.description | Cordless Drill Battery Pack | cordless Drill Battery a Pack | OCR_ERROR |
+| invoice_jpg_lowq_13 | items.1.description | Cordless Drill Battery Pack | cordless Drill Battery Pack | OCR_ERROR |
 | invoice_jpg_lowq_13 | items.1.quantity | 2 | None | OCR_ERROR |
 | invoice_jpg_lowq_13 | items.2.description | Galvanized Wall Anchor Kit (50 pcs) | Galvanized Wall Anchor Kit (50 pes) | OCR_ERROR |
 | po_jpg_lowq_07 | items.0.description | Food Grade Container 500ml | Food Grade Container 500m1 oo | OCR_ERROR |

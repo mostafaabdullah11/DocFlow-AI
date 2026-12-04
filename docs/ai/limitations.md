@@ -66,7 +66,7 @@ The caller declares `INVOICE` or `PO`. The AI never classifies the document. In 
 ## Gemini (Hybrid / Gemini-only)
 
 * **Off by default.** Used only with `DOCFLOW_ENABLE_LLM=1` or an injected model. Without that, nothing is sent (`LLM_NOT_AUTHORIZED`). Provider terms, data retention and cost must be approved (M3/M5) before real business documents are sent.
-* **Not re-measured.** Live Hybrid numbers in `ai-eval/README.md` predate this remediation.
+* **Not re-measured live.** No live Gemini call was authorized for the remediation or its follow-up. Live Hybrid numbers in `ai-eval/README.md` predate both and must not be quoted for the current code. Mocked tests (real Gemini adapter, fake SDK, real pipeline) prove the failure handling and merge rules, not Gemini's accuracy.
 * **Untrusted output.** Every Gemini value must be found verbatim in the document text (`LLM_UNGROUNDED` otherwise), must not come from a distractor label (`LLM_WRONG_LABEL`), and never silently overrides the rules (`FIELD_CONFLICT`). Grounding proves the value is *in* the document, not that it is the *right* field.
 * **Failure.** Timeouts, 429/5xx, invalid JSON, budget exhaustion and the circuit breaker all degrade to the rules result (`HYBRID_DEGRADED`, `GEMINI_UNAVAILABLE` review reason). Worst case is several minutes per document (3 attempts × 90 s). Call it off the request thread.
 * Text is truncated at 24,000 characters for Gemini; longer documents fall back to rules.
@@ -74,8 +74,8 @@ The caller declares `INVOICE` or `PO`. The AI never classifies the document. In 
 
 ## Confidence
 
-* Scores are **heuristic ranking signals, not calibrated probabilities**. They were checked only on the synthetic set (every value ≥ 0.80 was correct, every wrong value ≤ 0.70). That set is small and in-distribution.
-* A value that is consistently misread by OCR, and that no amount relation covers (a supplier name, a description), can still score 0.80. The OCR word-confidence check (< 70 → 0.40 and `OCR_UNCERTAIN`) catches some of these cases, not all.
+* Scores are **heuristic ranking signals, not calibrated probabilities**. They were checked on the 21 synthetic documents and on 105 degraded copies of them (the stress set, [evaluation.md](evaluation.md#confidence)). Both are synthetic and in-distribution.
+* **Free text read confidently but wrongly is the remaining blind spot.** A supplier name or description that OCR misreads *with high engine confidence* (`Vaive` for `Valve`, `pes` for `pcs`) has no arithmetic or format check and can still score 0.80. Free text with engine confidence 70–85 is capped at 0.70 (`OCR_WEAK`), below 70 at 0.40 (`OCR_UNCERTAIN`); above 85 nothing distinguishes a misread from a correct read. Upper/lower-case errors (`cordless` for `Cordless`) are counted as wrong by the evaluation and are not detected.
 * The AI raises `review_required` for scores below 0.50. The Backend's draft validation warns below 0.80. The two thresholds have different purposes; see [extraction-contract.md](extraction-contract.md#confidence).
 
 ## Evaluation

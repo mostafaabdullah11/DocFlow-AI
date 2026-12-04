@@ -20,7 +20,7 @@
     },
     {
       "line_no": 2,
-      "description": "cordless Drill Battery a Pack",
+      "description": "cordless Drill Battery Pack",
       "quantity": null,
       "unit_price": "64.00",
       "line_total": "128.00"
@@ -60,8 +60,10 @@
     "LINE_ITEM_WRAPPED_DESCRIPTION:1",
     "LINE_ITEM_INCOMPLETE:2",
     "MISSING:items.1.quantity",
+    "LINE_ITEM_UNREADABLE_CELL:2:quantity",
     "LINE_ITEM_WRAPPED_DESCRIPTION:2",
-    "LINE_ITEM_WRAPPED_DESCRIPTION:3"
+    "LINE_ITEM_WRAPPED_DESCRIPTION:3",
+    "OCR_WEAK:items.2.description"
   ],
   "extraction": {
     "mode": "RULES_ONLY",
@@ -109,7 +111,8 @@
     },
     "review_required": true,
     "review_reasons": [
-      "INCOMPLETE_LINE_ITEM"
+      "INCOMPLETE_LINE_ITEM",
+      "OCR_UNCERTAIN"
     ],
     "document": {
       "format": "JPEG",

@@ -1,5 +1,5 @@
 {
-  "default_variant": "gray_300dpi_median_otsu",
+  "default_variant": "gray_300dpi_deskew_median_otsu",
   "documents": [
     "invoice_jpg_clear_12.jpg",
     "invoice_jpg_lowq_13.jpg",
@@ -16,11 +16,11 @@
       "summary": {
         "steps": [],
         "gt_value_recall_in_text": 0.8688,
-        "header_accuracy": 0.8281,
+        "header_accuracy": 0.8438,
         "row_recall": 0.6667,
         "documents_fully_correct": 4,
         "mean_word_conf": 76.3,
-        "ocr_seconds": 11.9
+        "ocr_seconds": 11.8
       },
       "documents": {
         "invoice_jpg_clear_12": {
@@ -39,13 +39,13 @@
           "gt_values": 20,
           "gt_values_in_text": 16,
           "mean_word_conf": 72.6,
-          "header_correct": 5,
+          "header_correct": 6,
           "header_expected": 8,
           "rows_correct": 0,
           "rows_expected": 3,
           "fully_correct": false,
           "outcome": "PARTIAL",
-          "seconds": 0.98
+          "seconds": 0.94
         },
         "invoice_png_clear_11": {
           "gt_values": 19,
@@ -57,7 +57,7 @@
           "rows_expected": 3,
           "fully_correct": true,
           "outcome": "SUCCESS",
-          "seconds": 0.67
+          "seconds": 0.7
         },
         "invoice_png_lowq_14": {
           "gt_values": 15,
@@ -69,7 +69,7 @@
           "rows_expected": 2,
           "fully_correct": false,
           "outcome": "FAILED",
-          "seconds": 4.45
+          "seconds": 4.37
         },
         "invoice_scanned_02": {
           "gt_values": 15,
@@ -81,7 +81,7 @@
           "rows_expected": 2,
           "fully_correct": true,
           "outcome": "SUCCESS",
-          "seconds": 0.73
+          "seconds": 0.68
         },
         "invoice_scanned_rotated_07": {
           "gt_values": 15,
@@ -93,7 +93,7 @@
           "rows_expected": 2,
           "fully_correct": false,
           "outcome": "PARTIAL",
-          "seconds": 1.5
+          "seconds": 1.47
         },
         "po_jpg_lowq_07": {
           "gt_values": 19,
@@ -117,7 +117,7 @@
           "rows_expected": 4,
           "fully_correct": true,
           "outcome": "SUCCESS",
-          "seconds": 0.7
+          "seconds": 0.74
         },
         "po_scanned_05": {
           "gt_values": 15,
@@ -129,7 +129,7 @@
           "rows_expected": 2,
           "fully_correct": false,
           "outcome": "PARTIAL",
-          "seconds": 1.17
+          "seconds": 1.23
         }
       }
     },
@@ -139,7 +139,7 @@
           "grayscale"
         ],
         "gt_value_recall_in_text": 0.8688,
-        "header_accuracy": 0.8281,
+        "header_accuracy": 0.8438,
         "row_recall": 0.6667,
         "documents_fully_correct": 4,
         "mean_word_conf": 76.3,
@@ -156,19 +156,19 @@
           "rows_expected": 3,
           "fully_correct": true,
           "outcome": "SUCCESS",
-          "seconds": 0.56
+          "seconds": 0.54
         },
         "invoice_jpg_lowq_13": {
           "gt_values": 20,
           "gt_values_in_text": 16,
           "mean_word_conf": 72.6,
-          "header_correct": 5,
+          "header_correct": 6,
           "header_expected": 8,
           "rows_correct": 0,
           "rows_expected": 3,
           "fully_correct": false,
           "outcome": "PARTIAL",
-          "seconds": 0.67
+          "seconds": 0.68
         },
         "invoice_png_clear_11": {
           "gt_values": 19,
@@ -180,7 +180,7 @@
           "rows_expected": 3,
           "fully_correct": true,
           "outcome": "SUCCESS",
-          "seconds": 0.55
+          "seconds": 0.53
         },
         "invoice_png_lowq_14": {
           "gt_values": 15,
@@ -192,7 +192,7 @@
           "rows_expected": 2,
           "fully_correct": false,
           "outcome": "FAILED",
-          "seconds": 2.96
+          "seconds": 3.02
         },
         "invoice_scanned_02": {
           "gt_values": 15,
@@ -204,7 +204,7 @@
           "rows_expected": 2,
           "fully_correct": true,
           "outcome": "SUCCESS",
-          "seconds": 0.53
+          "seconds": 0.55
         },
         "invoice_scanned_rotated_07": {
           "gt_values": 15,
@@ -216,7 +216,7 @@
           "rows_expected": 2,
           "fully_correct": false,
           "outcome": "PARTIAL",
-          "seconds": 0.76
+          "seconds": 0.77
         },
         "po_jpg_lowq_07": {
           "gt_values": 19,
@@ -228,7 +228,7 @@
           "rows_expected": 3,
           "fully_correct": false,
           "outcome": "PARTIAL",
-          "seconds": 0.66
+          "seconds": 0.67
         },
         "po_png_clear_06": {
           "gt_values": 23,
@@ -252,7 +252,7 @@
           "rows_expected": 2,
           "fully_correct": false,
           "outcome": "PARTIAL",
-          "seconds": 0.86
+          "seconds": 0.81
         }
       }
     },
@@ -263,7 +263,7 @@
           "upscale"
         ],
         "gt_value_recall_in_text": 0.8688,
-        "header_accuracy": 0.8281,
+        "header_accuracy": 0.8438,
         "row_recall": 0.6667,
         "documents_fully_correct": 4,
         "mean_word_conf": 76.3,
@@ -280,19 +280,19 @@
           "rows_expected": 3,
           "fully_correct": true,
           "outcome": "SUCCESS",
-          "seconds": 0.56
+          "seconds": 0.54
         },
         "invoice_jpg_lowq_13": {
           "gt_values": 20,
           "gt_values_in_text": 16,
           "mean_word_conf": 72.6,
-          "header_correct": 5,
+          "header_correct": 6,
           "header_expected": 8,
           "rows_correct": 0,
           "rows_expected": 3,
           "fully_correct": false,
           "outcome": "PARTIAL",
-          "seconds": 0.67
+          "seconds": 0.66
         },
         "invoice_png_clear_11": {
           "gt_values": 19,
@@ -304,7 +304,7 @@
           "rows_expected": 3,
           "fully_correct": true,
           "outcome": "SUCCESS",
-          "seconds": 0.54
+          "seconds": 0.55
         },
         "invoice_png_lowq_14": {
           "gt_values": 15,
@@ -316,7 +316,7 @@
           "rows_expected": 2,
           "fully_correct": false,
           "outcome": "FAILED",
-          "seconds": 2.99
+          "seconds": 3.03
         },
         "invoice_scanned_02": {
           "gt_values": 15,
@@ -340,7 +340,7 @@
           "rows_expected": 2,
           "fully_correct": false,
           "outcome": "PARTIAL",
-          "seconds": 0.8
+          "seconds": 0.77
         },
         "po_jpg_lowq_07": {
           "gt_values": 19,
@@ -352,7 +352,7 @@
           "rows_expected": 3,
           "fully_correct": false,
           "outcome": "PARTIAL",
-          "seconds": 0.68
+          "seconds": 0.67
         },
         "po_png_clear_06": {
           "gt_values": 23,
@@ -364,7 +364,7 @@
           "rows_expected": 4,
           "fully_correct": true,
           "outcome": "SUCCESS",
-          "seconds": 0.6
+          "seconds": 0.57
         },
         "po_scanned_05": {
           "gt_values": 15,
@@ -393,7 +393,7 @@
         "row_recall": 0.7917,
         "documents_fully_correct": 4,
         "mean_word_conf": 78.5,
-        "ocr_seconds": 5.0
+        "ocr_seconds": 5.1
       },
       "documents": {
         "invoice_jpg_clear_12": {
@@ -406,7 +406,7 @@
           "rows_expected": 3,
           "fully_correct": false,
           "outcome": "PARTIAL",
-          "seconds": 0.57
+          "seconds": 0.58
         },
         "invoice_jpg_lowq_13": {
           "gt_values": 20,
@@ -418,7 +418,7 @@
           "rows_expected": 3,
           "fully_correct": false,
           "outcome": "PARTIAL",
-          "seconds": 0.55
+          "seconds": 0.56
         },
         "invoice_png_clear_11": {
           "gt_values": 19,
@@ -430,7 +430,7 @@
           "rows_expected": 3,
           "fully_correct": false,
           "outcome": "PARTIAL",
-          "seconds": 0.54
+          "seconds": 0.57
         },
         "invoice_png_lowq_14": {
           "gt_values": 15,
@@ -442,7 +442,7 @@
           "rows_expected": 2,
           "fully_correct": false,
           "outcome": "PARTIAL",
-          "seconds": 0.41
+          "seconds": 0.42
         },
         "invoice_scanned_02": {
           "gt_values": 15,
@@ -454,7 +454,7 @@
           "rows_expected": 2,
           "fully_correct": true,
           "outcome": "SUCCESS",
-          "seconds": 0.55
+          "seconds": 0.58
         },
         "invoice_scanned_rotated_07": {
           "gt_values": 15,
@@ -466,7 +466,7 @@
           "rows_expected": 2,
           "fully_correct": true,
           "outcome": "SUCCESS",
-          "seconds": 0.61
+          "seconds": 0.58
         },
         "po_jpg_lowq_07": {
           "gt_values": 19,
@@ -478,7 +478,7 @@
           "rows_expected": 3,
           "fully_correct": false,
           "outcome": "PARTIAL",
-          "seconds": 0.55
+          "seconds": 0.58
         },
         "po_png_clear_06": {
           "gt_values": 23,
@@ -490,7 +490,7 @@
           "rows_expected": 4,
           "fully_correct": true,
           "outcome": "SUCCESS",
-          "seconds": 0.6
+          "seconds": 0.62
         },
         "po_scanned_05": {
           "gt_values": 15,
@@ -532,7 +532,7 @@
           "rows_expected": 3,
           "fully_correct": false,
           "outcome": "PARTIAL",
-          "seconds": 0.56
+          "seconds": 0.57
         },
         "invoice_jpg_lowq_13": {
           "gt_values": 20,
@@ -544,7 +544,7 @@
           "rows_expected": 3,
           "fully_correct": false,
           "outcome": "PARTIAL",
-          "seconds": 0.53
+          "seconds": 0.56
         },
         "invoice_png_clear_11": {
           "gt_values": 19,
@@ -556,7 +556,7 @@
           "rows_expected": 3,
           "fully_correct": false,
           "outcome": "PARTIAL",
-          "seconds": 0.54
+          "seconds": 0.56
         },
         "invoice_png_lowq_14": {
           "gt_values": 15,
@@ -568,7 +568,7 @@
           "rows_expected": 2,
           "fully_correct": false,
           "outcome": "FAILED",
-          "seconds": 1.4
+          "seconds": 1.42
         },
         "invoice_scanned_02": {
           "gt_values": 15,
@@ -580,7 +580,7 @@
           "rows_expected": 2,
           "fully_correct": true,
           "outcome": "SUCCESS",
-          "seconds": 0.59
+          "seconds": 0.56
         },
         "invoice_scanned_rotated_07": {
           "gt_values": 15,
@@ -604,7 +604,7 @@
           "rows_expected": 3,
           "fully_correct": false,
           "outcome": "PARTIAL",
-          "seconds": 0.52
+          "seconds": 0.53
         },
         "po_png_clear_06": {
           "gt_values": 23,
@@ -616,7 +616,7 @@
           "rows_expected": 4,
           "fully_correct": false,
           "outcome": "PARTIAL",
-          "seconds": 0.61
+          "seconds": 0.58
         },
         "po_scanned_05": {
           "gt_values": 15,
@@ -628,7 +628,7 @@
           "rows_expected": 2,
           "fully_correct": false,
           "outcome": "SUCCESS",
-          "seconds": 0.61
+          "seconds": 0.59
         }
       }
     },
@@ -645,7 +645,7 @@
         "row_recall": 0.7917,
         "documents_fully_correct": 6,
         "mean_word_conf": 78.2,
-        "ocr_seconds": 17.1
+        "ocr_seconds": 17.0
       },
       "documents": {
         "invoice_jpg_clear_12": {
@@ -658,7 +658,7 @@
           "rows_expected": 3,
           "fully_correct": true,
           "outcome": "SUCCESS",
-          "seconds": 0.69
+          "seconds": 0.67
         },
         "invoice_jpg_lowq_13": {
           "gt_values": 20,
@@ -670,7 +670,7 @@
           "rows_expected": 3,
           "fully_correct": false,
           "outcome": "PARTIAL",
-          "seconds": 0.76
+          "seconds": 0.74
         },
         "invoice_png_clear_11": {
           "gt_values": 19,
@@ -682,7 +682,7 @@
           "rows_expected": 3,
           "fully_correct": true,
           "outcome": "SUCCESS",
-          "seconds": 0.71
+          "seconds": 0.69
         },
         "invoice_png_lowq_14": {
           "gt_values": 15,
@@ -694,7 +694,7 @@
           "rows_expected": 2,
           "fully_correct": false,
           "outcome": "PARTIAL",
-          "seconds": 11.25
+          "seconds": 11.28
         },
         "invoice_scanned_02": {
           "gt_values": 15,
@@ -706,7 +706,7 @@
           "rows_expected": 2,
           "fully_correct": true,
           "outcome": "SUCCESS",
-          "seconds": 0.69
+          "seconds": 0.68
         },
         "invoice_scanned_rotated_07": {
           "gt_values": 15,
@@ -718,7 +718,7 @@
           "rows_expected": 2,
           "fully_correct": true,
           "outcome": "SUCCESS",
-          "seconds": 0.73
+          "seconds": 0.7
         },
         "po_jpg_lowq_07": {
           "gt_values": 19,
@@ -742,7 +742,7 @@
           "rows_expected": 4,
           "fully_correct": true,
           "outcome": "SUCCESS",
-          "seconds": 0.74
+          "seconds": 0.76
         },
         "po_scanned_05": {
           "gt_values": 15,
@@ -754,7 +754,7 @@
           "rows_expected": 2,
           "fully_correct": true,
           "outcome": "SUCCESS",
-          "seconds": 0.76
+          "seconds": 0.72
         }
       }
     },
@@ -769,7 +769,7 @@
         "row_recall": 0.5833,
         "documents_fully_correct": 3,
         "mean_word_conf": 77.1,
-        "ocr_seconds": 23.7
+        "ocr_seconds": 23.2
       },
       "documents": {
         "invoice_jpg_clear_12": {
@@ -782,7 +782,7 @@
           "rows_expected": 3,
           "fully_correct": false,
           "outcome": "SUCCESS",
-          "seconds": 0.77
+          "seconds": 0.69
         },
         "invoice_jpg_lowq_13": {
           "gt_values": 20,
@@ -794,7 +794,7 @@
           "rows_expected": 3,
           "fully_correct": false,
           "outcome": "PARTIAL",
-          "seconds": 1.44
+          "seconds": 1.41
         },
         "invoice_png_clear_11": {
           "gt_values": 19,
@@ -806,7 +806,7 @@
           "rows_expected": 3,
           "fully_correct": true,
           "outcome": "SUCCESS",
-          "seconds": 0.69
+          "seconds": 0.68
         },
         "invoice_png_lowq_14": {
           "gt_values": 15,
@@ -818,7 +818,7 @@
           "rows_expected": 2,
           "fully_correct": false,
           "outcome": "FAILED",
-          "seconds": 15.34
+          "seconds": 15.05
         },
         "invoice_scanned_02": {
           "gt_values": 15,
@@ -830,7 +830,7 @@
           "rows_expected": 2,
           "fully_correct": true,
           "outcome": "SUCCESS",
-          "seconds": 0.67
+          "seconds": 0.69
         },
         "invoice_scanned_rotated_07": {
           "gt_values": 15,
@@ -842,7 +842,7 @@
           "rows_expected": 2,
           "fully_correct": false,
           "outcome": "PARTIAL",
-          "seconds": 1.32
+          "seconds": 1.37
         },
         "po_jpg_lowq_07": {
           "gt_values": 19,
@@ -854,7 +854,7 @@
           "rows_expected": 3,
           "fully_correct": false,
           "outcome": "PARTIAL",
-          "seconds": 1.3
+          "seconds": 1.33
         },
         "po_png_clear_06": {
           "gt_values": 23,
@@ -866,7 +866,7 @@
           "rows_expected": 4,
           "fully_correct": true,
           "outcome": "SUCCESS",
-          "seconds": 0.89
+          "seconds": 0.77
         },
         "po_scanned_05": {
           "gt_values": 15,
@@ -878,7 +878,7 @@
           "rows_expected": 2,
           "fully_correct": false,
           "outcome": "PARTIAL",
-          "seconds": 1.25
+          "seconds": 1.24
         }
       }
     },
@@ -907,7 +907,7 @@
           "rows_expected": 3,
           "fully_correct": true,
           "outcome": "SUCCESS",
-          "seconds": 0.7
+          "seconds": 0.71
         },
         "invoice_jpg_lowq_13": {
           "gt_values": 20,
@@ -919,7 +919,7 @@
           "rows_expected": 3,
           "fully_correct": false,
           "outcome": "PARTIAL",
-          "seconds": 0.78
+          "seconds": 0.77
         },
         "invoice_png_clear_11": {
           "gt_values": 19,
@@ -931,7 +931,7 @@
           "rows_expected": 3,
           "fully_correct": false,
           "outcome": "SUCCESS",
-          "seconds": 0.67
+          "seconds": 0.69
         },
         "invoice_png_lowq_14": {
           "gt_values": 15,
@@ -943,7 +943,7 @@
           "rows_expected": 2,
           "fully_correct": false,
           "outcome": "FAILED",
-          "seconds": 14.63
+          "seconds": 14.62
         },
         "invoice_scanned_02": {
           "gt_values": 15,
@@ -955,7 +955,7 @@
           "rows_expected": 2,
           "fully_correct": true,
           "outcome": "SUCCESS",
-          "seconds": 0.71
+          "seconds": 0.7
         },
         "invoice_scanned_rotated_07": {
           "gt_values": 15,
@@ -967,7 +967,7 @@
           "rows_expected": 2,
           "fully_correct": true,
           "outcome": "SUCCESS",
-          "seconds": 0.74
+          "seconds": 0.7
         },
         "po_jpg_lowq_07": {
           "gt_values": 19,
@@ -979,7 +979,7 @@
           "rows_expected": 3,
           "fully_correct": false,
           "outcome": "SUCCESS",
-          "seconds": 0.75
+          "seconds": 0.76
         },
         "po_png_clear_06": {
           "gt_values": 23,
@@ -991,7 +991,7 @@
           "rows_expected": 4,
           "fully_correct": true,
           "outcome": "SUCCESS",
-          "seconds": 0.74
+          "seconds": 0.73
         },
         "po_scanned_05": {
           "gt_values": 15,
@@ -1003,7 +1003,7 @@
           "rows_expected": 2,
           "fully_correct": false,
           "outcome": "SUCCESS",
-          "seconds": 0.74
+          "seconds": 0.79
         }
       }
     },
@@ -1020,7 +1020,7 @@
         "row_recall": 0.875,
         "documents_fully_correct": 7,
         "mean_word_conf": 83.1,
-        "ocr_seconds": 6.6
+        "ocr_seconds": 6.4
       },
       "documents": {
         "invoice_jpg_clear_12": {
@@ -1033,7 +1033,7 @@
           "rows_expected": 3,
           "fully_correct": true,
           "outcome": "SUCCESS",
-          "seconds": 0.76
+          "seconds": 0.67
         },
         "invoice_jpg_lowq_13": {
           "gt_values": 20,
@@ -1045,7 +1045,7 @@
           "rows_expected": 3,
           "fully_correct": false,
           "outcome": "PARTIAL",
-          "seconds": 0.82
+          "seconds": 0.77
         },
         "invoice_png_clear_11": {
           "gt_values": 19,
@@ -1057,7 +1057,7 @@
           "rows_expected": 3,
           "fully_correct": true,
           "outcome": "SUCCESS",
-          "seconds": 0.69
+          "seconds": 0.7
         },
         "invoice_png_lowq_14": {
           "gt_values": 15,
@@ -1069,7 +1069,7 @@
           "rows_expected": 2,
           "fully_correct": true,
           "outcome": "SUCCESS",
-          "seconds": 0.66
+          "seconds": 0.64
         },
         "invoice_scanned_02": {
           "gt_values": 15,
@@ -1081,7 +1081,7 @@
           "rows_expected": 2,
           "fully_correct": true,
           "outcome": "SUCCESS",
-          "seconds": 0.72
+          "seconds": 0.69
         },
         "invoice_scanned_rotated_07": {
           "gt_values": 15,
@@ -1093,7 +1093,7 @@
           "rows_expected": 2,
           "fully_correct": true,
           "outcome": "SUCCESS",
-          "seconds": 0.71
+          "seconds": 0.72
         },
         "po_jpg_lowq_07": {
           "gt_values": 19,
@@ -1105,7 +1105,7 @@
           "rows_expected": 3,
           "fully_correct": false,
           "outcome": "SUCCESS",
-          "seconds": 0.74
+          "seconds": 0.72
         },
         "po_png_clear_06": {
           "gt_values": 23,
@@ -1117,7 +1117,7 @@
           "rows_expected": 4,
           "fully_correct": true,
           "outcome": "SUCCESS",
-          "seconds": 0.77
+          "seconds": 0.74
         },
         "po_scanned_05": {
           "gt_values": 15,
@@ -1141,12 +1141,12 @@
           "upscale_300dpi",
           "otsu"
         ],
-        "gt_value_recall_in_text": 0.5875,
+        "gt_value_recall_in_text": 0.6,
         "header_accuracy": 0.5312,
         "row_recall": 0.5833,
         "documents_fully_correct": 3,
-        "mean_word_conf": 65.3,
-        "ocr_seconds": 135.6
+        "mean_word_conf": 60.4,
+        "ocr_seconds": 67.3
       },
       "documents": {
         "invoice_jpg_clear_12": {
@@ -1171,7 +1171,7 @@
           "rows_expected": 3,
           "fully_correct": false,
           "outcome": "FAILED",
-          "seconds": 9.96
+          "seconds": 10.01
         },
         "invoice_png_clear_11": {
           "gt_values": 19,
@@ -1183,7 +1183,7 @@
           "rows_expected": 3,
           "fully_correct": false,
           "outcome": "SUCCESS",
-          "seconds": 0.68
+          "seconds": 0.71
         },
         "invoice_png_lowq_14": {
           "gt_values": 15,
@@ -1195,7 +1195,7 @@
           "rows_expected": 2,
           "fully_correct": false,
           "outcome": "PARTIAL",
-          "seconds": 55.6
+          "seconds": 18.51
         },
         "invoice_scanned_02": {
           "gt_values": 15,
@@ -1207,7 +1207,7 @@
           "rows_expected": 2,
           "fully_correct": true,
           "outcome": "SUCCESS",
-          "seconds": 1.44
+          "seconds": 0.72
         },
         "invoice_scanned_rotated_07": {
           "gt_values": 15,
@@ -1219,7 +1219,7 @@
           "rows_expected": 2,
           "fully_correct": false,
           "outcome": "PARTIAL",
-          "seconds": 1.32
+          "seconds": 0.71
         },
         "po_jpg_lowq_07": {
           "gt_values": 19,
@@ -1231,7 +1231,7 @@
           "rows_expected": 3,
           "fully_correct": false,
           "outcome": "FAILED",
-          "seconds": 33.48
+          "seconds": 12.94
         },
         "po_png_clear_06": {
           "gt_values": 23,
@@ -1243,19 +1243,19 @@
           "rows_expected": 4,
           "fully_correct": true,
           "outcome": "SUCCESS",
-          "seconds": 1.13
+          "seconds": 0.75
         },
         "po_scanned_05": {
           "gt_values": 15,
-          "gt_values_in_text": 0,
-          "mean_word_conf": null,
+          "gt_values_in_text": 2,
+          "mean_word_conf": 21.1,
           "header_correct": 0,
           "header_expected": 7,
           "rows_correct": 0,
           "rows_expected": 2,
           "fully_correct": false,
           "outcome": "FAILED",
-          "seconds": 31.22
+          "seconds": 22.18
         }
       }
     },
@@ -1271,7 +1271,7 @@
         "row_recall": 0.5833,
         "documents_fully_correct": 4,
         "mean_word_conf": 62.7,
-        "ocr_seconds": 17.0
+        "ocr_seconds": 10.8
       },
       "documents": {
         "invoice_jpg_clear_12": {
@@ -1284,7 +1284,7 @@
           "rows_expected": 3,
           "fully_correct": true,
           "outcome": "SUCCESS",
-          "seconds": 1.25
+          "seconds": 0.69
         },
         "invoice_jpg_lowq_13": {
           "gt_values": 20,
@@ -1296,7 +1296,7 @@
           "rows_expected": 3,
           "fully_correct": false,
           "outcome": "PARTIAL",
-          "seconds": 2.12
+          "seconds": 1.44
         },
         "invoice_png_clear_11": {
           "gt_values": 19,
@@ -1308,7 +1308,7 @@
           "rows_expected": 3,
           "fully_correct": false,
           "outcome": "SUCCESS",
-          "seconds": 1.22
+          "seconds": 0.74
         },
         "invoice_png_lowq_14": {
           "gt_values": 15,
@@ -1320,7 +1320,7 @@
           "rows_expected": 2,
           "fully_correct": false,
           "outcome": "FAILED",
-          "seconds": 4.47
+          "seconds": 3.42
         },
         "invoice_scanned_02": {
           "gt_values": 15,
@@ -1332,7 +1332,7 @@
           "rows_expected": 2,
           "fully_correct": true,
           "outcome": "SUCCESS",
-          "seconds": 1.3
+          "seconds": 0.74
         },
         "invoice_scanned_rotated_07": {
           "gt_values": 15,
@@ -1344,7 +1344,7 @@
           "rows_expected": 2,
           "fully_correct": true,
           "outcome": "SUCCESS",
-          "seconds": 1.5
+          "seconds": 0.8
         },
         "po_jpg_lowq_07": {
           "gt_values": 19,
@@ -1356,7 +1356,7 @@
           "rows_expected": 3,
           "fully_correct": false,
           "outcome": "PARTIAL",
-          "seconds": 1.74
+          "seconds": 0.99
         },
         "po_png_clear_06": {
           "gt_values": 23,
@@ -1368,7 +1368,7 @@
           "rows_expected": 4,
           "fully_correct": true,
           "outcome": "SUCCESS",
-          "seconds": 1.25
+          "seconds": 0.78
         },
         "po_scanned_05": {
           "gt_values": 15,
@@ -1380,7 +1380,7 @@
           "rows_expected": 2,
           "fully_correct": false,
           "outcome": "PARTIAL",
-          "seconds": 2.12
+          "seconds": 1.18
         }
       }
     },
@@ -1396,7 +1396,7 @@
         "row_recall": 0.5833,
         "documents_fully_correct": 3,
         "mean_word_conf": 77.1,
-        "ocr_seconds": 45.5
+        "ocr_seconds": 24.1
       },
       "documents": {
         "invoice_jpg_clear_12": {
@@ -1409,7 +1409,7 @@
           "rows_expected": 3,
           "fully_correct": false,
           "outcome": "SUCCESS",
-          "seconds": 1.15
+          "seconds": 0.82
         },
         "invoice_jpg_lowq_13": {
           "gt_values": 20,
@@ -1421,7 +1421,7 @@
           "rows_expected": 3,
           "fully_correct": false,
           "outcome": "PARTIAL",
-          "seconds": 3.51
+          "seconds": 1.51
         },
         "invoice_png_clear_11": {
           "gt_values": 19,
@@ -1433,7 +1433,7 @@
           "rows_expected": 3,
           "fully_correct": true,
           "outcome": "SUCCESS",
-          "seconds": 1.01
+          "seconds": 0.81
         },
         "invoice_png_lowq_14": {
           "gt_values": 15,
@@ -1445,7 +1445,7 @@
           "rows_expected": 2,
           "fully_correct": false,
           "outcome": "FAILED",
-          "seconds": 34.39
+          "seconds": 15.06
         },
         "invoice_scanned_02": {
           "gt_values": 15,
@@ -1457,7 +1457,7 @@
           "rows_expected": 2,
           "fully_correct": true,
           "outcome": "SUCCESS",
-          "seconds": 0.71
+          "seconds": 0.82
         },
         "invoice_scanned_rotated_07": {
           "gt_values": 15,
@@ -1469,7 +1469,7 @@
           "rows_expected": 2,
           "fully_correct": false,
           "outcome": "PARTIAL",
-          "seconds": 1.38
+          "seconds": 1.51
         },
         "po_jpg_lowq_07": {
           "gt_values": 19,
@@ -1481,7 +1481,7 @@
           "rows_expected": 3,
           "fully_correct": false,
           "outcome": "PARTIAL",
-          "seconds": 1.31
+          "seconds": 1.42
         },
         "po_png_clear_06": {
           "gt_values": 23,
@@ -1493,7 +1493,7 @@
           "rows_expected": 4,
           "fully_correct": true,
           "outcome": "SUCCESS",
-          "seconds": 0.83
+          "seconds": 0.81
         },
         "po_scanned_05": {
           "gt_values": 15,
@@ -1505,7 +1505,261 @@
           "rows_expected": 2,
           "fully_correct": false,
           "outcome": "PARTIAL",
-          "seconds": 1.26
+          "seconds": 1.38
+        }
+      }
+    },
+    "gray_deskew_300dpi_median_otsu": {
+      "summary": {
+        "steps": [
+          "grayscale",
+          "deskew",
+          "upscale_300dpi",
+          "median_blur",
+          "otsu"
+        ],
+        "gt_value_recall_in_text": 0.9625,
+        "header_accuracy": 1.0,
+        "row_recall": 0.875,
+        "documents_fully_correct": 7,
+        "mean_word_conf": 83.1,
+        "ocr_seconds": 7.2
+      },
+      "documents": {
+        "invoice_jpg_clear_12": {
+          "gt_values": 19,
+          "gt_values_in_text": 19,
+          "mean_word_conf": 94.2,
+          "header_correct": 7,
+          "header_expected": 7,
+          "rows_correct": 3,
+          "rows_expected": 3,
+          "fully_correct": true,
+          "outcome": "SUCCESS",
+          "seconds": 0.75
+        },
+        "invoice_jpg_lowq_13": {
+          "gt_values": 20,
+          "gt_values_in_text": 16,
+          "mean_word_conf": 76.3,
+          "header_correct": 8,
+          "header_expected": 8,
+          "rows_correct": 1,
+          "rows_expected": 3,
+          "fully_correct": false,
+          "outcome": "PARTIAL",
+          "seconds": 0.88
+        },
+        "invoice_png_clear_11": {
+          "gt_values": 19,
+          "gt_values_in_text": 19,
+          "mean_word_conf": 94.8,
+          "header_correct": 7,
+          "header_expected": 7,
+          "rows_correct": 3,
+          "rows_expected": 3,
+          "fully_correct": true,
+          "outcome": "SUCCESS",
+          "seconds": 0.78
+        },
+        "invoice_png_lowq_14": {
+          "gt_values": 15,
+          "gt_values_in_text": 15,
+          "mean_word_conf": 69.0,
+          "header_correct": 7,
+          "header_expected": 7,
+          "rows_correct": 2,
+          "rows_expected": 2,
+          "fully_correct": true,
+          "outcome": "SUCCESS",
+          "seconds": 0.77
+        },
+        "invoice_scanned_02": {
+          "gt_values": 15,
+          "gt_values_in_text": 15,
+          "mean_word_conf": 95.4,
+          "header_correct": 7,
+          "header_expected": 7,
+          "rows_correct": 2,
+          "rows_expected": 2,
+          "fully_correct": true,
+          "outcome": "SUCCESS",
+          "seconds": 0.77
+        },
+        "invoice_scanned_rotated_07": {
+          "gt_values": 15,
+          "gt_values_in_text": 15,
+          "mean_word_conf": 79.9,
+          "header_correct": 7,
+          "header_expected": 7,
+          "rows_correct": 2,
+          "rows_expected": 2,
+          "fully_correct": true,
+          "outcome": "SUCCESS",
+          "seconds": 0.81
+        },
+        "po_jpg_lowq_07": {
+          "gt_values": 19,
+          "gt_values_in_text": 17,
+          "mean_word_conf": 69.1,
+          "header_correct": 7,
+          "header_expected": 7,
+          "rows_correct": 2,
+          "rows_expected": 3,
+          "fully_correct": false,
+          "outcome": "SUCCESS",
+          "seconds": 0.83
+        },
+        "po_png_clear_06": {
+          "gt_values": 23,
+          "gt_values_in_text": 23,
+          "mean_word_conf": 95.4,
+          "header_correct": 7,
+          "header_expected": 7,
+          "rows_correct": 4,
+          "rows_expected": 4,
+          "fully_correct": true,
+          "outcome": "SUCCESS",
+          "seconds": 0.82
+        },
+        "po_scanned_05": {
+          "gt_values": 15,
+          "gt_values_in_text": 15,
+          "mean_word_conf": 74.0,
+          "header_correct": 7,
+          "header_expected": 7,
+          "rows_correct": 2,
+          "rows_expected": 2,
+          "fully_correct": true,
+          "outcome": "SUCCESS",
+          "seconds": 0.81
+        }
+      }
+    },
+    "gray_300dpi_deskew_median_otsu": {
+      "summary": {
+        "steps": [
+          "grayscale",
+          "upscale_300dpi",
+          "deskew",
+          "median_blur",
+          "otsu"
+        ],
+        "gt_value_recall_in_text": 0.9625,
+        "header_accuracy": 1.0,
+        "row_recall": 0.875,
+        "documents_fully_correct": 7,
+        "mean_word_conf": 83.1,
+        "ocr_seconds": 7.2
+      },
+      "documents": {
+        "invoice_jpg_clear_12": {
+          "gt_values": 19,
+          "gt_values_in_text": 19,
+          "mean_word_conf": 94.2,
+          "header_correct": 7,
+          "header_expected": 7,
+          "rows_correct": 3,
+          "rows_expected": 3,
+          "fully_correct": true,
+          "outcome": "SUCCESS",
+          "seconds": 0.8
+        },
+        "invoice_jpg_lowq_13": {
+          "gt_values": 20,
+          "gt_values_in_text": 16,
+          "mean_word_conf": 76.3,
+          "header_correct": 8,
+          "header_expected": 8,
+          "rows_correct": 1,
+          "rows_expected": 3,
+          "fully_correct": false,
+          "outcome": "PARTIAL",
+          "seconds": 0.86
+        },
+        "invoice_png_clear_11": {
+          "gt_values": 19,
+          "gt_values_in_text": 19,
+          "mean_word_conf": 94.8,
+          "header_correct": 7,
+          "header_expected": 7,
+          "rows_correct": 3,
+          "rows_expected": 3,
+          "fully_correct": true,
+          "outcome": "SUCCESS",
+          "seconds": 0.8
+        },
+        "invoice_png_lowq_14": {
+          "gt_values": 15,
+          "gt_values_in_text": 15,
+          "mean_word_conf": 69.0,
+          "header_correct": 7,
+          "header_expected": 7,
+          "rows_correct": 2,
+          "rows_expected": 2,
+          "fully_correct": true,
+          "outcome": "SUCCESS",
+          "seconds": 0.73
+        },
+        "invoice_scanned_02": {
+          "gt_values": 15,
+          "gt_values_in_text": 15,
+          "mean_word_conf": 95.4,
+          "header_correct": 7,
+          "header_expected": 7,
+          "rows_correct": 2,
+          "rows_expected": 2,
+          "fully_correct": true,
+          "outcome": "SUCCESS",
+          "seconds": 0.76
+        },
+        "invoice_scanned_rotated_07": {
+          "gt_values": 15,
+          "gt_values_in_text": 15,
+          "mean_word_conf": 79.9,
+          "header_correct": 7,
+          "header_expected": 7,
+          "rows_correct": 2,
+          "rows_expected": 2,
+          "fully_correct": true,
+          "outcome": "SUCCESS",
+          "seconds": 0.8
+        },
+        "po_jpg_lowq_07": {
+          "gt_values": 19,
+          "gt_values_in_text": 17,
+          "mean_word_conf": 69.1,
+          "header_correct": 7,
+          "header_expected": 7,
+          "rows_correct": 2,
+          "rows_expected": 3,
+          "fully_correct": false,
+          "outcome": "SUCCESS",
+          "seconds": 0.81
+        },
+        "po_png_clear_06": {
+          "gt_values": 23,
+          "gt_values_in_text": 23,
+          "mean_word_conf": 95.4,
+          "header_correct": 7,
+          "header_expected": 7,
+          "rows_correct": 4,
+          "rows_expected": 4,
+          "fully_correct": true,
+          "outcome": "SUCCESS",
+          "seconds": 0.83
+        },
+        "po_scanned_05": {
+          "gt_values": 15,
+          "gt_values_in_text": 15,
+          "mean_word_conf": 74.0,
+          "header_correct": 7,
+          "header_expected": 7,
+          "rows_correct": 2,
+          "rows_expected": 2,
+          "fully_correct": true,
+          "outcome": "SUCCESS",
+          "seconds": 0.83
         }
       }
     }

@@ -11,6 +11,7 @@
     },
     "review_required_documents": 4,
     "unflagged_wrong_successes": 0,
+    "high_confidence_errors": 0,
     "header": {
       "expected_fields": 151,
       "correct": 151,
@@ -167,6 +168,7 @@
       },
       "review_required_documents": 2,
       "unflagged_wrong_successes": 0,
+      "high_confidence_errors": 0,
       "header": {
         "expected_fields": 22,
         "correct": 22,
@@ -321,6 +323,7 @@
       },
       "review_required_documents": 1,
       "unflagged_wrong_successes": 0,
+      "high_confidence_errors": 0,
       "header": {
         "expected_fields": 108,
         "correct": 108,
@@ -473,6 +476,7 @@
       },
       "review_required_documents": 1,
       "unflagged_wrong_successes": 0,
+      "high_confidence_errors": 0,
       "header": {
         "expected_fields": 21,
         "correct": 21,
@@ -628,6 +632,7 @@
       },
       "review_required_documents": 2,
       "unflagged_wrong_successes": 0,
+      "high_confidence_errors": 0,
       "header": {
         "expected_fields": 101,
         "correct": 101,
@@ -782,6 +787,7 @@
       },
       "review_required_documents": 2,
       "unflagged_wrong_successes": 0,
+      "high_confidence_errors": 0,
       "header": {
         "expected_fields": 50,
         "correct": 50,
@@ -943,14 +949,14 @@
     },
     {
       "range": "[0.70, 0.80)",
-      "values": 6,
-      "correct": 4,
-      "observed_accuracy": 0.6667
+      "values": 7,
+      "correct": 5,
+      "observed_accuracy": 0.7143
     },
     {
       "range": "[0.80, 0.90)",
-      "values": 319,
-      "correct": 319,
+      "values": 318,
+      "correct": 318,
       "observed_accuracy": 1.0
     },
     {
@@ -971,7 +977,7 @@
       "review_required": false,
       "review_reasons": [],
       "execution": "RULES_ONLY",
-      "latency_ms": 23,
+      "latency_ms": 25,
       "fully_correct": true,
       "unflagged_wrong_success": false,
       "header": {
@@ -1088,7 +1094,8 @@
         ]
       },
       "errors": [],
-      "warnings": []
+      "warnings": [],
+      "high_confidence_errors": []
     },
     {
       "name": "invoice_discount_04",
@@ -1100,7 +1107,7 @@
       "review_required": false,
       "review_reasons": [],
       "execution": "RULES_ONLY",
-      "latency_ms": 6,
+      "latency_ms": 7,
       "fully_correct": true,
       "unflagged_wrong_success": false,
       "header": {
@@ -1243,7 +1250,8 @@
         ]
       },
       "errors": [],
-      "warnings": []
+      "warnings": [],
+      "high_confidence_errors": []
     },
     {
       "name": "invoice_european_06",
@@ -1372,7 +1380,8 @@
         ]
       },
       "errors": [],
-      "warnings": []
+      "warnings": [],
+      "high_confidence_errors": []
     },
     {
       "name": "invoice_jpg_clear_12",
@@ -1384,7 +1393,7 @@
       "review_required": false,
       "review_reasons": [],
       "execution": "RULES_ONLY",
-      "latency_ms": 782,
+      "latency_ms": 780,
       "fully_correct": true,
       "unflagged_wrong_success": false,
       "header": {
@@ -1527,7 +1536,8 @@
         ]
       },
       "errors": [],
-      "warnings": []
+      "warnings": [],
+      "high_confidence_errors": []
     },
     {
       "name": "invoice_jpg_lowq_13",
@@ -1538,10 +1548,11 @@
       "outcome": "PARTIAL",
       "review_required": true,
       "review_reasons": [
-        "INCOMPLETE_LINE_ITEM"
+        "INCOMPLETE_LINE_ITEM",
+        "OCR_UNCERTAIN"
       ],
       "execution": "RULES_ONLY",
-      "latency_ms": 794,
+      "latency_ms": 830,
       "fully_correct": false,
       "unflagged_wrong_success": false,
       "header": {
@@ -1635,7 +1646,7 @@
             "fields": {
               "description": {
                 "expected": "Cordless Drill Battery Pack",
-                "predicted": "cordless Drill Battery a Pack",
+                "predicted": "cordless Drill Battery Pack",
                 "matches": false
               },
               "quantity": {
@@ -1688,7 +1699,7 @@
           "field": "items.1.description",
           "status": "WRONG",
           "expected": "Cordless Drill Battery Pack",
-          "predicted": "cordless Drill Battery a Pack",
+          "predicted": "cordless Drill Battery Pack",
           "cause": "OCR_ERROR"
         },
         {
@@ -1710,9 +1721,12 @@
         "LINE_ITEM_WRAPPED_DESCRIPTION:1",
         "LINE_ITEM_INCOMPLETE:2",
         "MISSING:items.1.quantity",
+        "LINE_ITEM_UNREADABLE_CELL:2:quantity",
         "LINE_ITEM_WRAPPED_DESCRIPTION:2",
-        "LINE_ITEM_WRAPPED_DESCRIPTION:3"
-      ]
+        "LINE_ITEM_WRAPPED_DESCRIPTION:3",
+        "OCR_WEAK:items.2.description"
+      ],
+      "high_confidence_errors": []
     },
     {
       "name": "invoice_multiline_05",
@@ -1841,7 +1855,8 @@
         ]
       },
       "errors": [],
-      "warnings": []
+      "warnings": [],
+      "high_confidence_errors": []
     },
     {
       "name": "invoice_multipage_08",
@@ -2022,7 +2037,8 @@
         ]
       },
       "errors": [],
-      "warnings": []
+      "warnings": [],
+      "high_confidence_errors": []
     },
     {
       "name": "invoice_noisy_09",
@@ -2034,7 +2050,7 @@
       "review_required": false,
       "review_reasons": [],
       "execution": "RULES_ONLY",
-      "latency_ms": 5,
+      "latency_ms": 6,
       "fully_correct": true,
       "unflagged_wrong_success": false,
       "header": {
@@ -2151,7 +2167,8 @@
         ]
       },
       "errors": [],
-      "warnings": []
+      "warnings": [],
+      "high_confidence_errors": []
     },
     {
       "name": "invoice_png_clear_11",
@@ -2163,7 +2180,7 @@
       "review_required": false,
       "review_reasons": [],
       "execution": "RULES_ONLY",
-      "latency_ms": 686,
+      "latency_ms": 748,
       "fully_correct": true,
       "unflagged_wrong_success": false,
       "header": {
@@ -2306,7 +2323,8 @@
         ]
       },
       "errors": [],
-      "warnings": []
+      "warnings": [],
+      "high_confidence_errors": []
     },
     {
       "name": "invoice_png_lowq_14",
@@ -2321,7 +2339,7 @@
         "LOW_CONFIDENCE"
       ],
       "execution": "RULES_ONLY",
-      "latency_ms": 636,
+      "latency_ms": 729,
       "fully_correct": true,
       "unflagged_wrong_success": false,
       "header": {
@@ -2440,7 +2458,8 @@
       "errors": [],
       "warnings": [
         "OCR_UNCERTAIN:items.0.line_total"
-      ]
+      ],
+      "high_confidence_errors": []
     },
     {
       "name": "invoice_scanned_02",
@@ -2452,7 +2471,7 @@
       "review_required": false,
       "review_reasons": [],
       "execution": "RULES_ONLY",
-      "latency_ms": 695,
+      "latency_ms": 716,
       "fully_correct": true,
       "unflagged_wrong_success": false,
       "header": {
@@ -2569,7 +2588,8 @@
         ]
       },
       "errors": [],
-      "warnings": []
+      "warnings": [],
+      "high_confidence_errors": []
     },
     {
       "name": "invoice_scanned_rotated_07",
@@ -2581,7 +2601,7 @@
       "review_required": false,
       "review_reasons": [],
       "execution": "RULES_ONLY",
-      "latency_ms": 716,
+      "latency_ms": 779,
       "fully_correct": true,
       "unflagged_wrong_success": false,
       "header": {
@@ -2698,7 +2718,8 @@
         ]
       },
       "errors": [],
-      "warnings": []
+      "warnings": [],
+      "high_confidence_errors": []
     },
     {
       "name": "invoice_table_columns_10",
@@ -2710,7 +2731,7 @@
       "review_required": false,
       "review_reasons": [],
       "execution": "RULES_ONLY",
-      "latency_ms": 4,
+      "latency_ms": 5,
       "fully_correct": true,
       "unflagged_wrong_success": false,
       "header": {
@@ -2827,7 +2848,8 @@
         ]
       },
       "errors": [],
-      "warnings": []
+      "warnings": [],
+      "high_confidence_errors": []
     },
     {
       "name": "invoice_with_items_01",
@@ -2982,7 +3004,8 @@
         ]
       },
       "errors": [],
-      "warnings": []
+      "warnings": [],
+      "high_confidence_errors": []
     },
     {
       "name": "po_01",
@@ -2994,7 +3017,7 @@
       "review_required": false,
       "review_reasons": [],
       "execution": "RULES_ONLY",
-      "latency_ms": 5,
+      "latency_ms": 4,
       "fully_correct": true,
       "unflagged_wrong_success": false,
       "header": {
@@ -3111,7 +3134,8 @@
         ]
       },
       "errors": [],
-      "warnings": []
+      "warnings": [],
+      "high_confidence_errors": []
     },
     {
       "name": "po_discount_03",
@@ -3123,7 +3147,7 @@
       "review_required": false,
       "review_reasons": [],
       "execution": "RULES_ONLY",
-      "latency_ms": 4,
+      "latency_ms": 5,
       "fully_correct": true,
       "unflagged_wrong_success": false,
       "header": {
@@ -3240,7 +3264,8 @@
         ]
       },
       "errors": [],
-      "warnings": []
+      "warnings": [],
+      "high_confidence_errors": []
     },
     {
       "name": "po_jpg_lowq_07",
@@ -3255,7 +3280,7 @@
         "LOW_CONFIDENCE"
       ],
       "execution": "RULES_ONLY",
-      "latency_ms": 734,
+      "latency_ms": 777,
       "fully_correct": false,
       "unflagged_wrong_success": false,
       "header": {
@@ -3410,7 +3435,8 @@
         "LINE_ITEM_WRAPPED_DESCRIPTION:1",
         "LINE_ITEM_WRAPPED_DESCRIPTION:3",
         "OCR_UNCERTAIN:items.0.description"
-      ]
+      ],
+      "high_confidence_errors": []
     },
     {
       "name": "po_multipage_04",
@@ -3422,7 +3448,7 @@
       "review_required": false,
       "review_reasons": [],
       "execution": "RULES_ONLY",
-      "latency_ms": 6,
+      "latency_ms": 7,
       "fully_correct": true,
       "unflagged_wrong_success": false,
       "header": {
@@ -3591,7 +3617,8 @@
         ]
       },
       "errors": [],
-      "warnings": []
+      "warnings": [],
+      "high_confidence_errors": []
     },
     {
       "name": "po_png_clear_06",
@@ -3603,7 +3630,7 @@
       "review_required": false,
       "review_reasons": [],
       "execution": "RULES_ONLY",
-      "latency_ms": 762,
+      "latency_ms": 764,
       "fully_correct": true,
       "unflagged_wrong_success": false,
       "header": {
@@ -3772,7 +3799,8 @@
         ]
       },
       "errors": [],
-      "warnings": []
+      "warnings": [],
+      "high_confidence_errors": []
     },
     {
       "name": "po_scanned_05",
@@ -3787,7 +3815,7 @@
         "LOW_CONFIDENCE"
       ],
       "execution": "RULES_ONLY",
-      "latency_ms": 774,
+      "latency_ms": 809,
       "fully_correct": true,
       "unflagged_wrong_success": false,
       "header": {
@@ -3905,8 +3933,10 @@
       },
       "errors": [],
       "warnings": [
-        "OCR_UNCERTAIN:items.0.unit_price"
-      ]
+        "OCR_UNCERTAIN:items.0.unit_price",
+        "OCR_WEAK:items.1.description"
+      ],
+      "high_confidence_errors": []
     },
     {
       "name": "po_two_column_02",
@@ -4035,7 +4065,8 @@
         ]
       },
       "errors": [],
-      "warnings": []
+      "warnings": [],
+      "high_confidence_errors": []
     }
   ]
 }
