@@ -11,7 +11,7 @@ flowchart TD
     B -->|PDF| C{page has a text layer?}
     B -->|JPG / PNG| E
     C -->|yes| D[PyMuPDF text]
-    C -->|no: scanned page| E[preprocess: gray, ~300 dpi, median, Otsu<br/>Tesseract, 30 s limit]
+    C -->|no: scanned page| E[preprocess: gray, ~300 dpi, deskew, median, Otsu<br/>Tesseract, 30 s limit]
     E -->|OCR error| F2[image: FAILED<br/>PDF page: OCR_PAGE_FAILED]
     D --> T[document text]
     E --> T
@@ -37,7 +37,7 @@ flowchart TD
 | `errors.py` | Typed errors and stable failure codes (`DocumentError` family, `OCRError`). |
 | `pdf_reader.py` | PyMuPDF text per page; marks pages with < 20 characters for OCR. |
 | `text_extraction.py` | Unified text extraction: validation, text layer or OCR per page, per-word OCR confidence, `text_source` (PDF_TEXT / OCR / MIXED / NONE), page-level OCR failures. |
-| `preprocessing.py` | Named image-preprocessing variants. The default (gray, upscale to ~300 dpi, 3×3 median, Otsu) was chosen by measurement ([evaluation.md](evaluation.md#preprocessing-m2-8)). |
+| `preprocessing.py` | Named image-preprocessing variants. The default (gray, upscale to ~300 dpi, deskew of 1.8–6° tilts, 3×3 median, Otsu) was chosen by measurement ([evaluation.md](evaluation.md#preprocessing-m2-8)). |
 | `ocr_engine.py` | Tesseract (`--psm 6`, `eng`, configurable timeout), OCR noise clean-up, word confidences, typed OCR errors. |
 | `rules_extractor.py` | Header rules: label vocabularies per field and document type; collects **every** labelled candidate with its label strength; decides SINGLE / AGREE / LABEL / UNRESOLVED; date, money and currency normalization. |
 | `line_items_extractor.py` | Table rows: heading-driven column order, incomplete rows kept with `null` cells, wrapped descriptions, page furniture, OCR artefacts. |
@@ -101,7 +101,7 @@ python -c "from ai.pipeline import process_document; print(process_document('ai-
 |---|---|---|
 | `DOCFLOW_ENABLE_LLM` | unset (= off) | `1` authorizes Gemini |
 | `DOCFLOW_EXTRACTION_MODE` | `hybrid` once authorized | `rules_only` / `gemini_only` / `hybrid` |
-| `DOCFLOW_OCR_PREPROCESSING` | `gray_deskew_300dpi_median_otsu` | a variant name from `ai.preprocessing.VARIANTS` |
+| `DOCFLOW_OCR_PREPROCESSING` | `gray_300dpi_deskew_median_otsu` | a variant name from `ai.preprocessing.VARIANTS` |
 | `DOCFLOW_OCR_TIMEOUT_SECONDS` | `30` | Tesseract limit per page |
 | `DOCFLOW_MAX_FILE_BYTES` / `DOCFLOW_MAX_PDF_PAGES` | 10 MB / 10 | input limits |
 | `TESSERACT_CMD` | auto-detected | Tesseract executable |

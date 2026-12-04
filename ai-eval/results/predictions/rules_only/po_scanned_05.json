@@ -38,7 +38,7 @@
     "items.0.quantity": 0.85,
     "items.0.unit_price": 0.4,
     "items.0.line_total": 0.85,
-    "items.1.description": 0.8,
+    "items.1.description": 0.7,
     "items.1.quantity": 0.85,
     "items.1.unit_price": 0.85,
     "items.1.line_total": 0.85
@@ -46,7 +46,8 @@
   "ocr_text": "PURCHASE ORDER >\n\nPO No: PO-SCAN-005\n\nVendor: Al Noor Electronics\n\nOrder Date: 24/10/2026\n\nCurrency: AED\n\nDescription — Qty Unit Price Line Total :\n\nLED Panel 4 75.00 300.00\n\nPower Adapter. 6 20.00 120.00\n\nSubtotal: 420.00\n\nVAT: 21.00\nTotal: 441.00",
   "outcome": "SUCCESS",
   "warnings": [
-    "OCR_UNCERTAIN:items.0.unit_price"
+    "OCR_UNCERTAIN:items.0.unit_price",
+    "OCR_WEAK:items.1.description"
   ],
   "extraction": {
     "mode": "RULES_ONLY",

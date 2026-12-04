@@ -203,6 +203,36 @@ def test_a_lone_lowercase_letter_in_a_numeric_slot_is_an_unreadable_cell():
     assert (items[1].description, items[1].quantity) == ("Bolt Set B", "2")   # upper case: text
 
 
+def test_a_misread_cell_with_glued_punctuation_is_still_unreadable():
+    item = extract_line_items(
+        "Description Qty Unit Price Line Total\nA4 Copy Paper i) 4.50 22.50\n")[0]
+
+    assert (item.description, item.quantity, item.unreadable) == (
+        "A4 Copy Paper", None, ("quantity",))
+
+
+def test_bracketed_text_in_a_description_is_not_taken_for_a_cell():
+    assert rows("Description Qty Unit Price Line Total\nPoster (A2) 3 3.00 9.00\n") == [
+        ("Poster (A2)", "3", "3.00", "9.00")]
+
+
+def test_a_speck_read_as_a_digit_after_the_last_cell_is_dropped_when_arithmetic_says_so():
+    """Tilted scan: 'Carton Box 10 15.00 150.00 7.' shifted every cell one
+    column left (quantity 15.00, line total 7.00)."""
+
+    assert rows("Description Qty Unit Price Line Total\n"
+                "Carton Box 10 15.00 150.00 7.\n"
+                "Packing Tape 4 25.00 100.00\n") == [
+        ("Carton Box", "10", "15.00", "150.00"), ("Packing Tape", "4", "25.00", "100.00")]
+
+
+def test_a_trailing_number_is_kept_when_dropping_it_does_not_make_the_row_add_up():
+    # 'Total' column holds 7 here; without it the row would not add up either.
+    items = extract_line_items("Description Qty Unit Price Line Total\nWidget 2 5.00 13.00 7\n")
+
+    assert items[0].calculation_matches is False      # flagged, not silently 'repaired'
+
+
 def test_space_after_the_decimal_mark_is_rejoined():
     assert rows("Description Unit Price Qty Total\npH Meter : 215,00 4 860, 00\n") == [
         ("pH Meter", "4", "215.00", "860.00")]

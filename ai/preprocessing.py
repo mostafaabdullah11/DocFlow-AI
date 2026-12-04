@@ -169,6 +169,9 @@ VARIANTS: dict[str, tuple[str, ...]] = {
     "gray_deskew_300dpi_median_otsu": (
         "grayscale", "deskew", "upscale_300dpi", "median_blur", "otsu",
     ),
+    "gray_300dpi_deskew_median_otsu": (
+        "grayscale", "upscale_300dpi", "deskew", "median_blur", "otsu",
+    ),
 }
 
 # Chosen by measurement (docs/ai/evaluation.md, "Preprocessing"): on the nine
@@ -176,8 +179,11 @@ VARIANTS: dict[str, tuple[str, ...]] = {
 # the OCR text from 93.8% to 96.3%, header accuracy from 95.3% to 100% and
 # fully correct documents from 4 to 7 versus 'legacy'. The deskew step leaves
 # those nine pages untouched (all tilted under 1.8 degrees: identical results)
-# and fixes pages tilted 2-5 degrees (stress evaluation, skew tests).
-DEFAULT_VARIANT = "gray_deskew_300dpi_median_otsu"
+# and levels pages tilted 2-5 degrees. Deskewing AFTER the upscale resamples
+# finer strokes: on the stress set 90/105 fully correct against 86/105 when
+# deskewing first (66/105 without deskew), and on scan_robustness.py 39/80 like
+# no deskew, where deskewing first lost three variants at exactly 2 degrees.
+DEFAULT_VARIANT = "gray_300dpi_deskew_median_otsu"
 
 
 def selected_steps() -> tuple[str, ...]:

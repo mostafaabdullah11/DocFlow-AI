@@ -43,7 +43,7 @@ SPEC = [
     ("msg", "P", "R", "read embedded text (all pages of multi-page PDFs)"),
     ("ret", "R", "P", "page text (source PDF_TEXT)"),
     ("else", "scanned page, JPG or PNG"),
-    ("msg", "P", "O", "render 200 dpi; gray, upscale ~300 dpi, median, Otsu; Tesseract (30 s limit)"),
+    ("msg", "P", "O", "render 200 dpi; gray, ~300 dpi, deskew, median, Otsu; Tesseract (30 s)"),
     ("ret", "O", "P", "text + per-word confidence (low-quality scans: low confidence)"),
     ("else", "OCR unavailable / timeout / crash"),
     ("ret", "O", "P", "OCRError -> page failed (image: FAILED; PDF: OCR_PAGE_FAILED, PARTIAL)"),

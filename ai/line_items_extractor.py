@@ -403,6 +403,23 @@ def _assign(run: list[str], kinds: list[str]) -> tuple[dict[str, str], bool]:
     return {kinds[index]: token for token, index in zip(run, chosen)}, len(winners) > 1
 
 
+# A one- or two-digit token ('7', '7.') after the last money cell may be a
+# scan speck that OCR read as a digit.
+_SPECK_NUMBER = re.compile(r"\d{1,2}[.,]?")
+
+
+def _row_consistent(row: _ParsedRow) -> bool:
+    """quantity x unit price = line total, all three read."""
+
+    quantity = _parse_quantity(row.values.get("quantity") or "")
+    price = _parse_amount(row.values.get("unit_price") or "")
+    total = _parse_amount(row.values.get("line_total") or "")
+
+    return None not in (quantity, price, total) and (
+        abs(quantity * price - total) <= Decimal("0.01")   # type: ignore[operator]
+    )
+
+
 def _parse_row(line: str, columns: tuple[str, ...]) -> _ParsedRow | None:
     """Read one table line; None when it holds no numeric cell."""
 
@@ -419,6 +436,27 @@ def _parse_row(line: str, columns: tuple[str, ...]) -> _ParsedRow | None:
     ):
         tokens.pop()
 
+    row = _parse_tokens(tokens, line, columns)
+
+    # 'Carton Box 10 15.00 150.00 7.': a speck read as a digit shifts every
+    # cell one column left. Drop it only when the row is inconsistent with it
+    # and consistent (quantity x unit price = line total) without it.
+    if (
+        row is not None
+        and len(tokens) > 3
+        and _SPECK_NUMBER.fullmatch(tokens[-1])
+        and _MONEY_2DP.fullmatch(tokens[-2])
+        and not _row_consistent(row)
+    ):
+        shorter = _parse_tokens(tokens[:-1], line, columns)
+
+        if shorter is not None and _row_consistent(shorter):
+            return shorter
+
+    return row
+
+
+def _parse_tokens(tokens: list[str], line: str, columns: tuple[str, ...]) -> _ParsedRow | None:
     split = columns.index("description")
     leading, trailing = columns[:split], columns[split + 1:]
     values: dict[str, str | None] = {}
@@ -469,7 +507,9 @@ def _parse_row(line: str, columns: tuple[str, ...]) -> _ParsedRow | None:
     missing = [kind for kind in columns if kind in _NUMERIC and values.get(kind) is None]
     unreadable: tuple[str, ...] = ()
 
-    if missing and description_tokens and _MISREAD_DIGITS.fullmatch(description_tokens[-1]):
+    if missing and description_tokens and _MISREAD_DIGITS.fullmatch(
+        description_tokens[-1].strip(_CELL_NOISE + "()[]") or "-"   # "i)" for "5"
+    ):
         # A digit cell OCR could not read ('io' for '10'): not part of the text.
         description_tokens.pop()
         unreadable = tuple(missing)
