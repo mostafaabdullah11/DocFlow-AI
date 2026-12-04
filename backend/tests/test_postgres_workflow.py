@@ -1,5 +1,4 @@
 from datetime import date
-from decimal import Decimal
 from io import BytesIO
 
 import pytest
@@ -22,7 +21,7 @@ from app.services.processing_service import (
     fake_output,
 )
 
-from test_postgres_workspace import pg_environment
+from test_postgres_workspace import pg_environment  # noqa: F401  (pytest fixture)
 
 
 def pdf_bytes(width=612):

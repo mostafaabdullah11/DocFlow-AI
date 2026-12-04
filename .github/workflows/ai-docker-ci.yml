@@ -6,10 +6,12 @@ on:
     branches:
       - feature/devops-final-integration
       - development
+      - dev
 
   pull_request:
     branches:
       - development
+      - dev
       - main
 
   workflow_dispatch:

@@ -1,0 +1,23 @@
+sequenceDiagram
+    autonumber
+    actor U as Employee
+    participant FE as Review page
+    participant API as FastAPI workflow router
+    participant WF as PostgresWorkflow
+    participant MS as matching_service
+    participant DB as PostgreSQL
+    U->>FE: Open invoice review
+    FE->>API: GET /documents/{invoice}/po-candidates
+    API->>WF: po_candidates(company, invoice)
+    WF->>DB: POs of same company + same normalized supplier
+    API-->>FE: candidate list
+    U->>FE: Select PO, "Compare documents"
+    FE->>API: POST /matches {invoice_document_id, po_document_id, revision}
+    API->>WF: create_match(...)
+    WF->>WF: require_revision + both documents in company
+    WF->>MS: compare_documents(invoice, po)
+    MS-->>WF: result MATCHED / HAS_DIFFERENCES + differences + fingerprints
+    WF->>DB: INSERT/UPDATE po_matches
+    API-->>FE: 201 comparison
+    FE-->>U: Field table, differences highlighted
+    Note over WF,DB: A comparison becomes stale when either fingerprint changes, and stale comparisons block invoice approval.

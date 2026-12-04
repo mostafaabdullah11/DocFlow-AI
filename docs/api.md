@@ -876,23 +876,80 @@ All relevant pages must support:
 
 ---
 
-# 14. Document API Coordination
+# 14. Document, Workflow, Export and Dashboard APIs
 
-The following document endpoints are
-reserved for the document workstream.
+Implemented in `backend/app/api/workspace.py` and `backend/app/api/workflow.py`
+(mounted through `workspace.router`). All endpoints below require
+`Authorization: Bearer <token>` and operate **only on the caller's company**.
+A document ID belonging to another company returns **404**.
+Interactive schemas: `GET /docs` (Swagger) and `GET /openapi.json`.
 
-Their final request and response schemas
-must be reviewed with the Document/AI
-integration owner before implementation.
+## 14.1 Endpoint summary
 
-| Method | Endpoint | Purpose |
-|---|---|---|
-| POST | /documents | Upload document |
-| GET | /documents | List documents |
-| GET | /documents/{id} | Document details |
-| GET | /documents/{id}/file | Original file |
-| GET | /documents/{id}/status | Processing status |
-| POST | /documents/{id}/reprocess | Reprocess document |
+| Method | Endpoint | Role | Success | Purpose |
+|---|---|---|---|---|
+| POST | /documents | any | 201 `WorkspaceDocument` | Upload (multipart: `document_type`=`INVOICE`\|`PO`, `file`) and start background extraction |
+| GET | /documents | any | 200 `WorkspaceList` | List with `page` (≥1), `page_size` (1–100, default 5), `search`, `document_type`, `status`, `date_from`, `date_to`, `bucket` (`processed`\|`review`\|`duplicates`\|`warnings`) |
+| GET | /documents/{id} | any | 200 `WorkspaceDocument` | Metadata + extraction (fields, items, confidences, warnings) |
+| GET | /documents/{id}/file | any | 200 original bytes | Download original (`no-store`, `nosniff`) |
+| GET | /documents/{id}/preview/{page} | any | 200 PNG | Rendered page preview |
+| GET | /documents/{id}/status | any | 200 `{status, updated_at, …}` | Processing status for polling (fields as returned by `PostgresWorkflow.status`) |
+| GET | /documents/{id}/ocr-text | any | 200 | Read-only extracted/OCR text |
+| POST | /documents/{id}/process | any | 202 | Start processing of an `UPLOADED` document |
+| POST | /documents/{id}/reprocess | any | 202 | Re-run extraction (allowed after completion or a stalled attempt > 20 min) |
+| PUT | /documents/{id}/data | any | 200 `WorkspaceDocument` | Save verified data: `{revision, data, note}` |
+| POST | /documents/{id}/review | any | 200 `WorkspaceDocument` | Mark reviewed: `{revision}` |
+| POST | /documents/{id}/approve | **ADMIN** | 200 `WorkspaceDocument` | Approve: `{revision}` |
+| GET | /documents/{id}/checks | any | 200 `{issues, duplicates}` | Validation issues and duplicate flags |
+| POST | /documents/{id}/checks/refresh | any | 200 `{issues, duplicates}` | Re-run validation and duplicate checks |
+| GET | /documents/{id}/issues | any | 200 `ValidationIssue[]` | Validation issues only |
+| POST | /issues/{issue_id}/acknowledge | any | 200 `ValidationIssue` | Acknowledge an ERROR: `{note}` (required) |
+| GET | /documents/{id}/duplicate-flags | any | 200 `DuplicateFlag[]` | Duplicate flags only |
+| POST | /duplicate-flags/{flag_id}/resolve | any | 200 `DuplicateFlag` | `{resolution: CONFIRMED\|DISMISSED, note}` (note required) |
+| GET | /documents/{id}/po-candidates | any | 200 | POs from the same supplier |
+| POST | /matches | any | 201 | Compare: `{revision, invoice_document_id, po_document_id}` |
+| GET | /documents/{id}/matches | any | 200 | Stored comparisons (with `stale` flag) |
+| DELETE | /documents/{id}/matches/{match_id} | any | 200 | Remove a stored comparison: body `{revision}` |
+| POST | /exports | any | 200 file | `{format: csv\|xlsx, date_from?, date_to?, supplier?, document_type?}` — approved documents only |
+| GET | /dashboard | any | 200 `DashboardCounts` | `uploaded, processed, awaiting_review, approved, potential_duplicates, with_warnings` |
+| POST | /dev/fixtures | ADMIN | 200 | Development-only demo data; returns 404 unless `APP_ENV=development` **and** in-memory storage |
+
+## 14.2 Editable data (`PUT /documents/{id}/data`)
+
+```json
+{
+  "revision": "2026-10-20T10:15:00.123456+00:00",
+  "note": "Verified against the paper original",
+  "data": {
+    "number": "INV-2026-001",
+    "supplier_name": "ABC Supplies",
+    "business_date": "2026-10-20",
+    "currency": "EGP",
+    "subtotal": "3000.00",
+    "tax_amount": "420.00",
+    "discount_amount": "0.00",
+    "total_amount": "3420.00",
+    "items": [
+      {"description": "Laptop", "quantity": "2", "unit_price": "1500.00", "line_total": "3000.00"}
+    ]
+  }
+}
+```
+
+Unknown fields are rejected (422). `currency` must be three letters. `note` is
+1–500 characters. Subtotal/tax/discount apply to invoices only.
+
+## 14.3 Document errors
+
+| Status | When |
+|---|---|
+| 401 | Missing, expired or invalid token |
+| 403 | Employee calls an ADMIN-only endpoint |
+| 404 | Unknown document/issue/flag/match ID, or it belongs to another company |
+| 409 `CONFLICT` | Stale `revision`; document is `APPROVED`/`DUPLICATE` (read-only); approval rule not met (see `docs/backend/business-rules.md` §5) |
+| 413 | File larger than `MAX_UPLOAD_SIZE` (10 MB) |
+| 415 | Extension/MIME not PDF, JPEG or PNG |
+| 422 | Corrupt or spoofed content, empty file, encrypted PDF, more than `MAX_PDF_PAGES` (10) pages, invalid input, missing required note |
 
 ## Supported Document Types
 
@@ -910,28 +967,12 @@ JPEG
 PNG
 ```
 
-## Initial File Limits
+## File Limits
 
 ```text
 Maximum file size: 10 MB
 Maximum PDF pages: 10
 ```
-
-## Contract Note
-
-The Backend requirements use:
-
-```text
-document_id
-document_type
-```
-
-These field names should be retained
-unless the teams explicitly approve
-a different contract.
-
-Document APIs are not yet implemented
-by the current Authentication workstream.
 
 ---
 
@@ -981,24 +1022,24 @@ requires team review.
 
 # 16. Current Implementation Status
 
-| Feature | Status |
-|---|---|
-| FastAPI source code | Written, not yet tested |
-| Health endpoint source | Written, not yet tested |
-| Authentication schemas | Written, not yet tested |
-| JWT utilities | Written, not yet tested |
-| Fake Auth Repository | Written, not yet tested |
-| Register Company route | Written, not yet tested |
-| Login route | Written, not yet tested |
-| Current User route | Written, not yet tested |
-| Create Employee route | Written, not yet tested |
-| List Users route | Written, not yet tested |
-| PostgreSQL integration | Pending |
-| AI integration | Pending |
-| Frontend integration | Pending |
+Status verified on 2026-12-04 on the `dev` branch with a local PostgreSQL
+test database (see `docs/testing/test-report.md`).
 
-Documentation does not imply that
-an endpoint has passed testing.
+| Feature | Status | Evidence |
+|---|---|---|
+| Health and readiness (`/health`, `/ready`) | Implemented, tested | backend `test_health.py`, smoke test |
+| Registration, login, current user | Implemented, tested | backend auth tests, `tests/integration/test_auth_integration.py` |
+| Create / list users (ADMIN) | Implemented, tested | backend tests, QA integration |
+| PostgreSQL integration | Implemented, tested | backend PostgreSQL tests (381 backend tests passed) |
+| Document upload, list, search, file, preview | Implemented, tested | `test_document_processing.py`, `test_api_security.py` |
+| AI/OCR processing (real mode, LLM disabled) | Implemented, tested | `test_document_processing.py`, smoke test OCR check |
+| Validation, duplicates, matching | Implemented, tested | `test_business_workflow.py` |
+| Review, approval, export, dashboard | Implemented, tested | `test_business_workflow.py`, Playwright E2E |
+| Frontend integration | Implemented, tested | 5 Playwright E2E scenarios passed |
+| Production deployment | **Not done — BLOCKED** | see `docs/deployment.md` |
+
+Contract approval by the Backend, Frontend and QA owners (section 18) is a
+team sign-off and is **not** implied by this table.
 
 ---
 

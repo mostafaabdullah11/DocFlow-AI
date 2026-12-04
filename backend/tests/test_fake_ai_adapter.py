@@ -2,7 +2,6 @@
 """Tests for the Sprint 1.1 Fake AI Adapter."""
 
 import pytest
-from pydantic import ValidationError
 
 from app.integrations.ai_adapter import AIAdapter
 from app.integrations.fake_ai_adapter import FakeAIAdapter

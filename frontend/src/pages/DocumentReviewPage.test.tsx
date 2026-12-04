@@ -503,3 +503,235 @@ describe("Document review workflow", () => {
   });
 
 });
+
+// FE-01 §W.7 / §W.8 / §W.9 — duplicate resolution, PO matching,
+// review and approval actions.
+describe("Review page actions", () => {
+
+  const flag = {
+    id: "flag-1",
+    document_id: document.document_id,
+    matched_document_id: "matched-200",
+    matched_file_name: "earlier-invoice.pdf",
+    basis: ["SAME_FILE_HASH"],
+    resolution: "UNRESOLVED" as const,
+    note: null,
+    resolved_by: null,
+    resolved_at: null,
+  };
+
+  it("requires a reason, then confirms a duplicate", async () => {
+
+    setup(document, { issues: [], duplicates: [flag] });
+
+    const resolve = vi.spyOn(workspaceApi, "resolve")
+      .mockResolvedValue({ ...flag, resolution: "CONFIRMED" });
+
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+
+    renderPage();
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Confirm duplicate" }),
+    );
+
+    expect(
+      (await screen.findAllByText("A duplicate resolution reason is required.")).length,
+    ).toBeGreaterThan(0);
+
+    expect(resolve).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText("Decision note"), {
+      target: { value: "Uploaded twice by mistake." },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Confirm duplicate" }));
+
+    await waitFor(() => {
+      expect(resolve).toHaveBeenCalledWith(
+        "flag-1",
+        "CONFIRMED",
+        "Uploaded twice by mistake.",
+      );
+    });
+  });
+
+  it("dismisses a duplicate without a confirmation dialog", async () => {
+
+    setup(document, { issues: [], duplicates: [flag] });
+
+    const resolve = vi.spyOn(workspaceApi, "resolve")
+      .mockResolvedValue({ ...flag, resolution: "DISMISSED" });
+
+    const confirm = vi.spyOn(window, "confirm");
+
+    renderPage();
+
+    fireEvent.change(await screen.findByLabelText("Decision note"), {
+      target: { value: "Different delivery." },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+
+    await waitFor(() => {
+      expect(resolve).toHaveBeenCalledWith("flag-1", "DISMISSED", "Different delivery.");
+    });
+
+    expect(confirm).not.toHaveBeenCalled();
+  });
+
+  it("compares with a selected purchase order and highlights differences", async () => {
+
+    setup();
+
+    vi.spyOn(workflowApi, "candidates").mockResolvedValue([{
+      document_id: "po-300",
+      po_number: "PO-300",
+      supplier_name: "Workflow Supplier",
+      order_date: "2026-11-01",
+      currency: "EGP",
+      total_amount: "5000.00",
+      status: "PENDING_REVIEW",
+    }]);
+
+    const comparison = {
+      result: "HAS_DIFFERENCES" as const,
+      comparisons: [
+        { field: "Product A #1: Quantity", invoice: "100", purchase_order: "100",
+          difference: "0", matched: true },
+        { field: "Product A #1: Unit price", invoice: "55.00", purchase_order: "50.00",
+          difference: "5.00", matched: false },
+        { field: "Total amount", invoice: "5500.00", purchase_order: "5000.00",
+          difference: "500.00", matched: false },
+      ],
+      differences: [],
+      invoice_fingerprint: "a",
+      po_fingerprint: "b",
+    };
+
+    const match = vi.spyOn(workflowApi, "match").mockResolvedValue({
+      ...comparison, id: "match-1", po_document_id: "po-300",
+    });
+
+    const matches = vi.spyOn(workflowApi, "matches").mockResolvedValue([]);
+
+    renderPage();
+
+    const select = await screen.findByRole("combobox");
+
+    await screen.findByRole("option", { name: /PO-300/ });
+
+    fireEvent.change(select, { target: { value: "po-300" } });
+
+    matches.mockResolvedValue([{
+      id: "match-1",
+      po_document_id: "po-300",
+      po_number: "PO-300",
+      result: "HAS_DIFFERENCES",
+      differences: comparison,
+      created_at: "2026-11-30T12:00:00Z",
+      created_by: "user-100",
+      stale: false,
+    }]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Compare documents" }));
+
+    await waitFor(() => {
+      expect(match).toHaveBeenCalledWith("invoice-100", "po-300", document.updated_at);
+    });
+
+    const unitPrice = await screen.findByText("Product A #1: Unit price");
+
+    expect(unitPrice.closest("tr")?.className).toContain("wf-difference");
+
+    expect(screen.getByText("500.00")).toBeTruthy();
+
+    expect(
+      screen.getByText("Product A #1: Quantity").closest("tr")?.className,
+    ).not.toContain("wf-difference");
+  });
+
+  it("marks a pending document as reviewed", async () => {
+
+    setup();
+
+    const review = vi.spyOn(workflowApi, "review")
+      .mockResolvedValue({ ...document, status: "REVIEWED" });
+
+    renderPage();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Mark reviewed" }));
+
+    await waitFor(() => {
+      expect(review).toHaveBeenCalledWith("invoice-100", document.updated_at);
+    });
+  });
+
+  it("asks for confirmation before approving", async () => {
+
+    setup({ ...document, status: "REVIEWED" });
+
+    const approve = vi.spyOn(workflowApi, "approve")
+      .mockResolvedValue({ ...document, status: "APPROVED" });
+
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+
+    renderPage();
+
+    const button = await screen.findByRole("button", { name: "Approve document" });
+
+    await waitFor(() => expect((button as HTMLButtonElement).disabled).toBe(false));
+
+    fireEvent.click(button);
+
+    expect(confirm).toHaveBeenCalledTimes(1);
+
+    expect(approve).not.toHaveBeenCalled();
+
+    confirm.mockReturnValue(true);
+
+    fireEvent.click(button);
+
+    await waitFor(() => {
+      expect(approve).toHaveBeenCalledWith("invoice-100", document.updated_at);
+    });
+  });
+
+  it("explains why an approval was blocked", async () => {
+
+    setup({ ...document, status: "REVIEWED" });
+
+    vi.spyOn(workflowApi, "approve").mockRejectedValue(
+      new Error("Resolve all duplicate flags before approval."),
+    );
+
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+
+    renderPage();
+
+    const button = await screen.findByRole("button", { name: "Approve document" });
+
+    await waitFor(() => expect((button as HTMLButtonElement).disabled).toBe(false));
+
+    fireEvent.click(button);
+
+    expect(
+      (await screen.findAllByText("Resolve all duplicate flags before approval.")).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it("does not allow approval before review", async () => {
+
+    setup();
+
+    renderPage();
+
+    const button = await screen.findByRole(
+      "button",
+      { name: "Approve document" },
+    ) as HTMLButtonElement;
+
+    expect(button.disabled).toBe(true);
+  });
+
+});

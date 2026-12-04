@@ -1,0 +1,18 @@
+flowchart LR
+    dev([Developer]) -->|push / PR| gh[GitHub repository]
+    gh --> ci[GitHub Actions CI<br/>db, backend, frontend, AI, infrastructure]
+    subgraph local [Implemented: single host with Docker Compose]
+      nginx[frontend container<br/>Nginx + static build]
+      api[backend container<br/>FastAPI + AI/OCR]
+      pg[(PostgreSQL 16 container<br/>persistent volume)]
+      nginx --> api --> pg
+    end
+    ci -. "images built and tested" .-> local
+    subgraph cloud [BLOCKED: production hosting not selected]
+      https[HTTPS endpoint]
+      host2[Cloud runtime]
+      mpg[(Managed PostgreSQL + backups)]
+      https --> host2 --> mpg
+    end
+    ci -. "deploy.yml not created: no provider or secrets" .-> cloud
+    users([Users]) -->|"http://127.0.0.1:8080"| nginx

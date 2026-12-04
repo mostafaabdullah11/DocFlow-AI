@@ -1,0 +1,16 @@
+stateDiagram-v2
+    [*] --> UPLOADED: POST /documents
+    UPLOADED --> PROCESSING: background task starts
+    PROCESSING --> PENDING_REVIEW: extraction SUCCESS / PARTIAL / FAILED stored
+    PROCESSING --> PROCESSING: stalled > 20 min, reprocess allowed
+    PENDING_REVIEW --> PROCESSING: POST /reprocess
+    PENDING_REVIEW --> PENDING_REVIEW: PUT /data (save corrections)
+    PENDING_REVIEW --> REVIEWED: POST /review
+    REVIEWED --> PENDING_REVIEW: PUT /data (edit again)
+    REVIEWED --> APPROVED: POST /approve (admin, all rules pass)
+    PENDING_REVIEW --> DUPLICATE: duplicate flag CONFIRMED
+    REVIEWED --> DUPLICATE: duplicate flag CONFIRMED
+    APPROVED --> [*]
+    DUPLICATE --> [*]
+    note right of APPROVED: read-only, exportable
+    note right of DUPLICATE: read-only, never exported

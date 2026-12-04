@@ -26,6 +26,9 @@ DOCUMENT_HEADERS = [
     "Supplier",
     "Date",
     "Currency",
+    "Subtotal",
+    "Tax",
+    "Discount",
     "Total",
     "Fixture",
 ]
@@ -93,6 +96,10 @@ def generate_export(
                     data.supplier_name,
                     business_date(document),
                     data.currency,
+                    # Invoice-only amounts; blank for purchase orders.
+                    getattr(data, "subtotal", None),
+                    getattr(data, "tax_amount", None),
+                    getattr(data, "discount_amount", None),
                     data.total_amount,
                     document.is_fixture,
                 ],

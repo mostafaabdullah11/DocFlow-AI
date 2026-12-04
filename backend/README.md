@@ -1,12 +1,20 @@
 # DocFlow AI — Backend
 
-> FastAPI Backend | Sprint 1 | Development Stage
+> FastAPI Backend | Integrated MVP (PostgreSQL + AI/OCR) | Status verified 2026-12-04
 
 DocFlow AI is an AI-powered document processing platform designed to manage invoices and purchase orders.
 
-The Backend provides authentication, company management, employee management, security, and REST APIs.
+The Backend provides authentication, company and employee management, document upload and storage, AI/OCR processing, financial validation, duplicate detection, invoice–PO matching, review and approval, CSV/Excel export and dashboard statistics through REST APIs.
 
-It also provides the foundation for future PostgreSQL and AI/OCR integrations.
+Detailed documentation:
+
+- Architecture: [`docs/backend/architecture.md`](../docs/backend/architecture.md)
+- Business rules: [`docs/backend/business-rules.md`](../docs/backend/business-rules.md)
+- Security: [`docs/backend/security.md`](../docs/backend/security.md)
+- API contract: [`docs/api.md`](../docs/api.md)
+- UML diagrams: [`docs/diagrams/`](../docs/diagrams/README.md)
+
+> Sections 6–12 below keep the original Sprint 1 authentication guide; they remain accurate for the authentication endpoints.
 
 ---
 
@@ -22,11 +30,11 @@ It also provides the foundation for future PostgreSQL and AI/OCR integrations.
 
 **Recommended Python Version:** 3.12
 
-**Current Sprint:** Sprint 1
+**Storage:** PostgreSQL (`AUTH_STORAGE=postgres`); in-memory repositories remain for unit tests
 
-**Current Storage:** Fake In-Memory Repository
+**AI processing:** `AI_PROCESSING_MODE=real` (offline rules/OCR; external LLM disabled by default)
 
-**Production Ready:** No
+**Production deployed:** No — hosting is not configured (see `docs/deployment.md`)
 
 ### Main Responsibilities
 
@@ -88,8 +96,8 @@ Repository Interface
     +--------------------------+
     |                          |
     v                          v
-Fake Repository          PostgreSQL Repository
-(Sprint 1)               (Future Integration)
+Memory repositories      PostgreSQL repositories
+(unit tests / demo)      (AUTH_STORAGE=postgres)
 ```
 
 ### API Layer
@@ -216,9 +224,15 @@ backend/
 
 ---
 
+> The tree above is the Sprint 1 layout. The current code also contains
+> `api/workspace.py`, `api/workflow.py`, the document/workflow schemas, the
+> PostgreSQL workspace/workflow repositories, the AI adapters and the
+> processing, file, validation, duplicate, matching and export services — see
+> `docs/backend/architecture.md`.
+
 ## 5. Implemented API Endpoints
 
-The following endpoints have been written for Sprint 1.
+Authentication and user endpoints:
 
 | Method | Endpoint | Authentication |
 |---|---|---|
@@ -229,6 +243,10 @@ The following endpoints have been written for Sprint 1.
 | GET | `/auth/me` | Required |
 | POST | `/users` | ADMIN |
 | GET | `/users` | ADMIN |
+
+Document, workflow, export and dashboard endpoints (`/documents…`,
+`/issues…`, `/duplicate-flags…`, `/matches`, `/exports`, `/dashboard`,
+`/ready`) are listed in section 14 of the API contract.
 
 The complete API contract is located at:
 
@@ -576,11 +594,14 @@ From inside the backend directory:
 
 ### Current Testing Status
 
-Test files have been written.
+Executed on 2026-12-04 (Windows 11, Python 3.13, PostgreSQL test database):
 
-The complete test suite has not yet been executed or verified.
+- `python -m pytest -q` with `DOCFLOW_TEST_DATABASE_URL` set: **381 passed**.
+- `ruff check .` (configuration in `backend/ruff.toml`): **All checks passed**.
+- Independent QA integration and security suites (`tests/integration`, `tests/security`): **69 passed**.
 
-Tests must not be reported as passing until execution confirms their results.
+Without `DOCFLOW_TEST_DATABASE_URL` the PostgreSQL tests are skipped and the
+unit tests still run. No test calls Gemini or any external service.
 
 ---
 
@@ -642,47 +663,14 @@ When an endpoint becomes available:
 
 ## 15. Current Limitations
 
-### In-Memory Storage
-
-Authentication currently uses `FakeAuthRepository`.
-
-This means:
-
-- Data is stored in memory.
-- Data disappears after process restart.
-- Data is not shared reliably across server processes.
-- It is not production-ready.
-
-### PostgreSQL
-
-The SQLAlchemy session infrastructure has been written.
-
-The real PostgreSQL repository is not yet integrated.
-
-### AI/OCR
-
-The AI extraction pipeline is not yet integrated.
-
-The current configuration supports:
-
-```dotenv
-AI_PROCESSING_MODE=fake
-```
-
-Real AI processing will be connected after the AI team's handoff.
-
-### Document Processing
-
-The following features are planned but not yet implemented in the current Backend:
-
-- Document upload.
-- OCR extraction.
-- Document validation.
-- Duplicate detection.
-- Invoice and PO matching.
-- Review and approval.
-- Data export.
-- Dashboard statistics.
+- Background processing uses FastAPI `BackgroundTasks`; it is not a durable
+  queue. A document left in `PROCESSING` by a restart can be reprocessed after
+  20 minutes.
+- No login rate limiting and no token revocation (tokens expire after 8 hours).
+- `app/api/documents.py` is an earlier router that is not mounted; the live
+  document API is `workspace.py` + `workflow.py`.
+- Production deployment, HTTPS and backups on a hosting provider are not
+  configured yet (DevOps task, blocked on provider selection).
 
 ---
 

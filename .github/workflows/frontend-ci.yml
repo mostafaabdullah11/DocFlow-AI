@@ -7,10 +7,12 @@ on:
     branches:
       - feature/devops-final-integration
       - development
+      - dev
 
   pull_request:
     branches:
       - development
+      - dev
       - main
 
   workflow_dispatch:
@@ -39,8 +41,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Lint
+        run: npm run lint
+
       - name: Typecheck and build
         run: npm run build
 
       - name: Run frontend tests
-        run: npx vitest run --environment jsdom
+        run: npm test

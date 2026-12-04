@@ -75,3 +75,73 @@ docker compose ps
 - Container health check passed.
 - SQL connection succeeded.
 - Test data persisted after container restart.
+
+---
+
+# Complete Local Application Stack
+
+The sections above cover PostgreSQL only. This section starts the whole
+application with Docker Compose. Architecture details:
+[docker-architecture.md](docker-architecture.md).
+
+## Prerequisites
+
+- Docker Desktop (or Docker Engine) with Compose v2
+- Git
+- GNU Make (optional; every `make` target is a `docker compose` command shown in the `Makefile`)
+
+## 1. Clone and configure
+
+```bash
+git clone <repository-url> docflow-ai
+cd docflow-ai
+cp .env.example .env
+```
+
+Edit `.env`: set `POSTGRES_PASSWORD` and a random `JWT_SECRET` of at least
+32 bytes (for example `python -c "import secrets; print(secrets.token_urlsafe(48))"`).
+Never commit `.env`.
+
+## 2. Start, stop and inspect
+
+| Action | Command |
+|---|---|
+| Build and start everything | `make up` (`docker compose -p docflow-ai up -d --build`) |
+| Status / health | `make status` |
+| Readiness | `make health` (backend `/ready`) |
+| Logs | `make logs`, `make logs-backend`, `make logs-frontend`, `make logs-db` |
+| Stop (keep data) | `make stop` or `make down` |
+
+Open `http://127.0.0.1:8080` (frontend) and `http://127.0.0.1:8000/docs`
+(API documentation).
+
+## 3. Migrations and seed data
+
+- Migrations run automatically through the `migrate` service before the backend starts.
+- Manual: `make db-up`, `make db-status`.
+- Disposable test database: `make db-test-up`, `make db-test-rollback`.
+- Demo/business scenarios (fictional data, test database only): `make db-seed`.
+
+## 4. Running tests
+
+| Suite | Command |
+|---|---|
+| AI/OCR (isolated container) | `make ai-test` |
+| Backend (inside the container) | `make backend-test` |
+| Frontend (build container) | `make frontend-test` |
+| Smoke test against the running stack | `bash devops/scripts/smoke-test.sh` |
+| QA integration/security and E2E | see [`tests/README.md`](../../tests/README.md) |
+
+## 5. Troubleshooting
+
+| Symptom | Check |
+|---|---|
+| `Set POSTGRES_DB in .env` (or similar) | `.env` is missing or incomplete |
+| `backend` unhealthy | `make logs-backend`; `/ready` returns 503 when the database is unreachable or migrations are incomplete |
+| `migrate` exited with an error | `docker compose logs migrate`; fix the migration, then `make up` |
+| Port already in use | change `BACKEND_PORT`, `FRONTEND_PORT` or `POSTGRES_PORT` in `.env` |
+| Frontend shows a workspace connection error | backend not ready or `VITE_DOCUMENTS_MODE` does not match the backend storage |
+| Cannot connect from pgAdmin to `127.0.0.1:5432` | see the note on the internal network in [docker-architecture.md](docker-architecture.md) |
+
+> The full Compose stack was **not executed** during the 2026-12-04 review
+> because Docker was not available on the review machine.

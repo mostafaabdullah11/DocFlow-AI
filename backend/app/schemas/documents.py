@@ -1,6 +1,6 @@
 """Sprint 1.1 document data contracts. No database or OCR implementation here."""
 
-from datetime import datetime, date
+from datetime import date
 from decimal import Decimal
 from enum import Enum
 from uuid import UUID

@@ -21,7 +21,7 @@ from app.repositories.postgres_workflow_repository import (
 
 from app.services import processing_service
 
-from test_postgres_workspace import pg_environment
+from test_postgres_workspace import pg_environment  # noqa: F401  (pytest fixture)
 
 from test_postgres_workflow import (
     setup_document,
