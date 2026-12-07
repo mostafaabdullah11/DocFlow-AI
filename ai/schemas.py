@@ -1,9 +1,4 @@
-"""DocFlow AI <-> Backend extraction contract (Pydantic v2).
-
-Documented in docs/ai/extraction-contract.md and docs/ai/fields.md. The
-contract is implemented and tested on the AI side; formal Backend sign-off is
-still pending (no approval record exists in the repository).
-"""
+"""Provisional DocFlow AI <-> Backend contract (Pydantic v2)."""
 from __future__ import annotations
 
 from datetime import date
@@ -107,18 +102,6 @@ class ExecutionStatus(str, Enum):
     GEMINI_ONLY = "GEMINI_ONLY"
     HYBRID_COMPLETED = "HYBRID_COMPLETED"  # rules and Gemini both produced a result
     HYBRID_DEGRADED = "HYBRID_DEGRADED"    # Hybrid requested, Gemini failed or was skipped
-    # No extraction source ran: the document could not be read, held no text,
-    # or GEMINI_ONLY was requested without an authorized Gemini.
-    NOT_EXECUTED = "NOT_EXECUTED"
-
-
-class TextSource(str, Enum):
-    """How the text that extraction worked on was obtained."""
-
-    PDF_TEXT = "PDF_TEXT"   # embedded PDF text layer only
-    OCR = "OCR"             # Tesseract only (scanned PDF pages or an image)
-    MIXED = "MIXED"         # some pages from the text layer, some from OCR
-    NONE = "NONE"           # no usable text
 
 
 class FieldSource(str, Enum):
@@ -151,20 +134,6 @@ class SourceStatus(BaseModel):
     thought_tokens: int | None = None
 
 
-class DocumentInfo(BaseModel):
-    """What the input document was and how its text was read. Never holds content."""
-
-    model_config = ConfigDict(extra="forbid")
-    format: str | None = None          # PDF | JPEG | PNG, confirmed from content
-    pages: int = 0
-    embedded_text_pages: int = 0       # read from the PDF text layer
-    ocr_pages: int = 0                 # read by Tesseract
-    empty_pages: int = 0               # no text found
-    failed_pages: list[int] = Field(default_factory=list)   # OCR failed on these pages
-    text_source: TextSource = TextSource.NONE
-    error: str | None = None           # failure code when the document was unreadable
-
-
 class ExtractionMetadata(BaseModel):
     """How a result was produced. Optional extension of ExtractionResult."""
 
@@ -176,8 +145,6 @@ class ExtractionMetadata(BaseModel):
     field_sources: dict[str, FieldSource] = Field(default_factory=dict)
     review_required: bool = False
     review_reasons: list[str] = Field(default_factory=list)
-    # Set by process_document (absent for text-only process_text results).
-    document: DocumentInfo | None = None
 
 
 class ExtractionResult(BaseModel):

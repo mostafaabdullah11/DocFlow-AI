@@ -1,29 +1,20 @@
 """Reproducible generator for the synthetic DocFlow AI evaluation fixtures.
 
-Creates evaluation documents 6-21 (files in ``ai-eval/documents`` and matching
+Creates evaluation documents 6-15 (PDFs in ``ai-eval/documents`` and matching
 ground truth in ``ai-eval/ground_truth``) from the independent specification
-in ``FIXTURES`` below:
-
-* documents 6-15 are PDFs (searchable and image-only scans);
-* documents 16-21 are standalone PNG and JPG images, three clear and three
-  deliberately degraded (low resolution, blur, noise, tilt, uneven contrast,
-  heavy JPEG compression), with table layouts the PDFs do not cover:
-  quantity-first columns, price-before-quantity columns and descriptions that
-  wrap onto a second line.
+in ``FIXTURES`` below.
 
 The specification is written by hand. Nothing here imports or calls the
 extraction pipeline, so ground truth can never be derived from predictions.
-``validate_spec`` checks every specification independently (schema, row
-arithmetic, subtotal, total, date decoding) before anything is written.
 
 Usage, from the project root:
 
     python ai-eval/generate_dataset.py            # create missing fixtures only
     python ai-eval/generate_dataset.py --check    # verify what exists, write nothing
-    python ai-eval/generate_dataset.py --force    # regenerate these fixtures
+    python ai-eval/generate_dataset.py --force    # regenerate these ten fixtures
 
 Safety rules:
-* Only the stems listed in ``FIXTURES`` are ever written. The five original
+* Only the ten stems listed in ``FIXTURES`` are ever written. The five original
   evaluation documents are protected and the script refuses to touch them.
 * Existing files are left untouched unless ``--force`` is given.
 * Scan noise uses fixed seeds, so reruns produce the same pixels.
@@ -34,7 +25,6 @@ import argparse
 import io
 import json
 import sys
-import textwrap
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
@@ -68,10 +58,6 @@ HEADER_KEYS = (
     "number", "supplier_name", "date", "currency",
     "subtotal", "tax_amount", "discount_amount", "total_amount",
 )
-
-# Semantic order of a row's cells; ``Fixture.table_heading`` follows it.
-DEFAULT_ORDER = ("description", "quantity", "unit_price", "line_total")
-OUTPUT_SUFFIX = {"pdf": ".pdf", "png": ".png", "jpg": ".jpg"}
 
 
 # --------------------------------------------------------------------------
@@ -117,10 +103,6 @@ class Fixture:
     continuation_block: tuple = ()    # repeated at the top of pages 2+
     extra_lines: tuple[str, ...] = () # printed between the header block and the table
     scan: ScanProfile | None = None
-    output: str = "pdf"               # pdf | png | jpg
-    column_order: tuple[str, ...] = DEFAULT_ORDER   # printed left-to-right order
-    wrap: int = 0                     # wrap descriptions longer than this (0 = never)
-    raster_dpi: int = 200             # resolution of png/jpg outputs
 
 
 def _header(number, supplier, date, currency, subtotal, tax, discount, total):
@@ -387,164 +369,6 @@ FIXTURES: tuple[Fixture, ...] = (
                          blur_radius=0.8, contrast=0.82, shade=0.14,
                          specks=260, jpeg_quality=78),
     ),
-    # ---- Standalone images (AI-01 M2-4) ---------------------------------
-    # 16 - clear PNG invoice, VAT with a printed rate
-    Fixture(
-        stem="invoice_png_clear_11",
-        document_type="INVOICE",
-        header=_header("INV-PNG-011", "Lotus Office Mart", "2026-11-02", "SAR",
-                       "412.50", "61.88", None, "474.38"),
-        rows=(
-            Row("A4 Copy Paper", "5", "42.50", "212.50"),
-            Row("Stapler", "4", "25.00", "100.00"),
-            Row("Whiteboard Marker Set", "2", "50.00", "100.00"),
-        ),
-        title="INVOICE",
-        header_block=(
-            "Invoice No: INV-PNG-011",
-            "Supplier: Lotus Office Mart",
-            "Invoice Date: 02/11/2026",
-            "Currency: SAR",
-        ),
-        table_heading=("Description", "Qty", "Unit Price", "Line Total"),
-        summary=(("Subtotal", "412.50"), ("VAT (15%)", "61.88"),
-                 ("Total Amount", "474.38")),
-        date_printed="02/11/2026", date_format="%d/%m/%Y",
-        output="png", raster_dpi=200,
-    ),
-    # 17 - clear JPG invoice, quantity-first table, written-out date
-    Fixture(
-        stem="invoice_jpg_clear_12",
-        document_type="INVOICE",
-        header=_header("INV-JPG-012", "Harbor Print Studio", "2026-11-03", "GBP",
-                       "540.00", "108.00", None, "648.00"),
-        rows=(
-            Row("Flyer Printing", "3", "80.00", "240.00"),
-            Row("Poster A2", "6", "35.00", "210.00"),
-            Row("Banner Stand", "1", "90.00", "90.00"),
-        ),
-        title="INVOICE",
-        header_block=(
-            "Invoice Number: INV-JPG-012",
-            "Seller: Harbor Print Studio",
-            "Date of Issue: 3 Nov 2026",
-            "Currency: GBP",
-        ),
-        table_heading=("Description", "Qty", "Unit Price", "Amount"),
-        summary=(("Subtotal", "540.00"), ("VAT", "108.00"),
-                 ("Balance Due", "648.00")),
-        date_printed="3 Nov 2026", date_format="%d %b %Y",
-        output="jpg", raster_dpi=200,
-        column_order=("quantity", "description", "unit_price", "line_total"),
-    ),
-    # 18 - degraded JPG invoice: descriptions wrap onto a second line,
-    #      discount, sales tax, a due-date distractor
-    Fixture(
-        stem="invoice_jpg_lowq_13",
-        document_type="INVOICE",
-        header=_header("INV-LQ-013", "Cedar Hardware Supply", "2026-11-04", "USD",
-                       "286.00", "22.88", "10.00", "298.88"),
-        rows=(
-            Row("Heavy Duty Shelf Bracket with Mounting Screws", "4", "18.50", "74.00"),
-            Row("Cordless Drill Battery Pack", "2", "64.00", "128.00"),
-            Row("Galvanized Wall Anchor Kit (50 pcs)", "6", "14.00", "84.00"),
-        ),
-        title="INVOICE",
-        header_block=(
-            "Invoice Number: INV-LQ-013",
-            "Vendor: Cedar Hardware Supply",
-            "Invoice Date: 04/11/2026",
-            "Due Date: 18/11/2026",
-            "Currency: USD",
-        ),
-        table_heading=("Item Description", "Qty", "Unit Price", "Line Total"),
-        summary=(("Subtotal", "286.00"), ("Discount", "10.00"),
-                 ("Sales Tax", "22.88"), ("Grand Total", "298.88")),
-        date_printed="04/11/2026", date_format="%d/%m/%Y",
-        output="jpg", raster_dpi=140, wrap=24,
-        scan=ScanProfile(seed=20261104, angle=1.2, noise_sigma=10.0,
-                         blur_radius=0.6, contrast=0.9, shade=0.08,
-                         specks=150, jpeg_quality=55),
-    ),
-    # 19 - degraded PNG invoice: price-before-quantity table, European amounts
-    Fixture(
-        stem="invoice_png_lowq_14",
-        document_type="INVOICE",
-        header=_header("INV-LQ-014", "Delta Lab Instruments", "2026-11-05", "EUR",
-                       "1310.00", "248.90", None, "1558.90"),
-        rows=(
-            Row("Digital Thermometer", "10", "45.00", "450.00"),
-            Row("pH Meter", "4", "215.00", "860.00"),
-        ),
-        title="INVOICE",
-        header_block=(
-            "Invoice No.: INV-LQ-014",
-            "Supplier: Delta Lab Instruments",
-            "Invoice Date: 05.11.2026",
-            "Currency: EUR",
-        ),
-        table_heading=("Description", "Qty", "Unit Price", "Total"),
-        summary=(("Subtotal", "1310.00"), ("VAT", "248.90"), ("Total", "1558.90")),
-        date_printed="05.11.2026", date_format="%d.%m.%Y",
-        money_style="eu",
-        output="png", raster_dpi=120,
-        column_order=("description", "unit_price", "quantity", "line_total"),
-        scan=ScanProfile(seed=20261105, angle=-1.0, noise_sigma=16.0,
-                         blur_radius=0.5, contrast=0.78, shade=0.12,
-                         specks=220, jpeg_quality=100),
-    ),
-    # 20 - clear PNG purchase order, four rows, delivery-date distractor
-    Fixture(
-        stem="po_png_clear_06",
-        document_type="PO",
-        header=_header("PO-PNG-006", "Summit Industrial Parts", "2026-11-06", "AED",
-                       "2650.00", "132.50", None, "2782.50"),
-        rows=(
-            Row("Hydraulic Hose 2m", "10", "85.00", "850.00"),
-            Row("Pressure Gauge", "6", "120.00", "720.00"),
-            Row("Seal Kit", "12", "40.00", "480.00"),
-            Row("Ball Valve", "8", "75.00", "600.00"),
-        ),
-        title="PURCHASE ORDER",
-        header_block=(
-            "PO Number: PO-PNG-006",
-            "Supplier: Summit Industrial Parts",
-            "Order Date: 06/11/2026",
-            "Delivery Date: 20/11/2026",
-            "Currency: AED",
-        ),
-        table_heading=("Description", "Quantity", "Unit Price", "Line Total"),
-        summary=(("Subtotal", "2650.00"), ("VAT", "132.50"),
-                 ("Grand Total", "2782.50")),
-        date_printed="06/11/2026", date_format="%d/%m/%Y",
-        output="png", raster_dpi=200,
-    ),
-    # 21 - degraded JPG purchase order, wrapped descriptions, large quantities
-    Fixture(
-        stem="po_jpg_lowq_07",
-        document_type="PO",
-        header=_header("PO-LQ-007", "Riverside Food Packaging", "2026-11-07", "EGP",
-                       "3360.00", "470.40", None, "3830.40"),
-        rows=(
-            Row("Food Grade Container 500ml", "200", "6.50", "1300.00"),
-            Row("Kraft Paper Bag Large", "400", "2.75", "1100.00"),
-            Row("Aluminium Tray with Lid", "160", "6.00", "960.00"),
-        ),
-        title="PURCHASE ORDER",
-        header_block=(
-            "PO #: PO-LQ-007",
-            "Vendor: Riverside Food Packaging",
-            "PO Date: 07/11/2026",
-            "Currency: EGP",
-        ),
-        table_heading=("Description", "Qty", "Unit Price", "Line Total"),
-        summary=(("Subtotal", "3360.00"), ("VAT", "470.40"), ("Total", "3830.40")),
-        date_printed="07/11/2026", date_format="%d/%m/%Y",
-        output="jpg", raster_dpi=150, wrap=22,
-        scan=ScanProfile(seed=20261107, angle=0.9, noise_sigma=12.0,
-                         blur_radius=0.8, contrast=0.85, shade=0.10,
-                         specks=180, jpeg_quality=50),
-    ),
 )
 
 
@@ -618,17 +442,6 @@ def validate_spec(fx: Fixture) -> list[str]:
     if fx.page_rows and sum(fx.page_rows) != len(fx.rows):
         problems.append("page_rows does not cover every row")
 
-    if fx.output not in OUTPUT_SUFFIX:
-        problems.append(f"unknown output {fx.output!r}")
-    if fx.output != "pdf" and fx.page_rows:
-        problems.append("an image fixture has exactly one page")
-    if sorted(fx.column_order) != sorted(DEFAULT_ORDER):
-        problems.append("column_order must be a permutation of the four row cells")
-    if fx.layout == "text":
-        for row in fx.rows:
-            if any(len(line) > _DESCRIPTION_WIDTH for line in description_lines(fx, row)):
-                problems.append(f"description {row.description!r} overflows its column")
-
     return problems
 
 
@@ -658,50 +471,21 @@ class PageWriter:
 
 
 _ROW_FORMAT = "{:<26}{:>10}{:>14}{:>14}"
-_CELL_FORMAT = {
-    "description": "{:<26}",
-    "quantity": "{:>10}",
-    "unit_price": "{:>14}",
-    "line_total": "{:>14}",
-}
-_DESCRIPTION_WIDTH = 26
-
-
-def _format_cells(fx: Fixture, cells: dict[str, str]) -> str:
-    """One printed table line, columns in the fixture's order."""
-    if fx.column_order == DEFAULT_ORDER:
-        # The original format, so documents 6-15 regenerate byte-identically.
-        return _ROW_FORMAT.format(*(cells[key] for key in DEFAULT_ORDER)).rstrip()
-    return "  ".join(_CELL_FORMAT[key].format(cells[key]) for key in fx.column_order).rstrip()
-
-
-def description_lines(fx: Fixture, row: Row) -> list[str]:
-    """The printed lines of a description cell (wrapped when the spec says so)."""
-    if fx.wrap and len(row.description) > fx.wrap:
-        return textwrap.wrap(row.description, width=fx.wrap)
-    return [row.description]
 
 
 def _table_text_heading(pw: PageWriter, fx: Fixture) -> None:
-    pw.text(_format_cells(fx, dict(zip(DEFAULT_ORDER, fx.table_heading))),
-            size=10, font="cobo")
+    pw.text(_ROW_FORMAT.format(*fx.table_heading), size=10, font="cobo")
 
 
 def _table_text_row(pw: PageWriter, fx: Fixture, row: Row) -> None:
-    lines = description_lines(fx, row)
-    cells = {
-        "description": lines[0],
-        "quantity": row.quantity,
-        "unit_price": fmt_money(row.unit_price, fx.money_style),
-        "line_total": fmt_money(row.line_total, fx.money_style),
-    }
-
-    for index, line in enumerate(lines):
-        if index:
-            cells = {key: "" for key in DEFAULT_ORDER} | {"description": line}
-        # Lines of one cell sit close together; rows keep the usual spacing.
-        advance = 1.7 if index == len(lines) - 1 else 1.2
-        pw.text(_format_cells(fx, cells), size=10, font="cour", advance=advance)
+    pw.text(
+        _ROW_FORMAT.format(
+            row.description, row.quantity,
+            fmt_money(row.unit_price, fx.money_style),
+            fmt_money(row.line_total, fx.money_style),
+        ),
+        size=10, font="cour",
+    )
 
 
 # Column geometry for the coordinate-positioned table (right edges in points).
@@ -865,78 +649,9 @@ def render(fx: Fixture) -> pymupdf.Document:
     return build_scanned_pdf(fx) if fx.scan else build_text_pdf(fx)
 
 
-def render_raster(fx: Fixture) -> bytes:
-    """A standalone PNG/JPG of the clean layout, degraded when the spec has a scan profile."""
-    assert fx.output in ("png", "jpg") and not fx.page_rows
-    clean = build_text_pdf(fx)
-    try:
-        colorspace = pymupdf.csGRAY if fx.scan else pymupdf.csRGB
-        pixmap = clean[0].get_pixmap(dpi=fx.raster_dpi, colorspace=colorspace, alpha=False)
-        mode = "L" if fx.scan else "RGB"
-        image = Image.frombytes(mode, (pixmap.width, pixmap.height), pixmap.samples)
-    finally:
-        clean.close()
-
-    if fx.scan:
-        image = _degrade(np.asarray(image, dtype=np.uint8).copy(), fx.scan)
-
-    buffer = io.BytesIO()
-    if fx.output == "png":
-        image.save(buffer, format="PNG")
-    else:
-        quality = fx.scan.jpeg_quality if fx.scan else 90
-        image.save(buffer, format="JPEG", quality=quality)
-    return buffer.getvalue()
-
-
 # --------------------------------------------------------------------------
 # Verification of generated files
 # --------------------------------------------------------------------------
-
-def _printed_needles(fx: Fixture) -> list[str]:
-    """Strings the rendered document must contain for its ground truth to hold."""
-    return [
-        fx.header["number"], fx.header["supplier_name"], fx.date_printed,
-        *(line for row in fx.rows for line in description_lines(fx, row)),
-        *(fmt_money(row.line_total, fx.money_style) for row in fx.rows),
-        *(fmt_money(amount, fx.money_style)
-          for label, amount in fx.summary if label != "Total Quantity"),
-    ]
-
-
-def _verify_image(fx: Fixture, path: Path) -> list[str]:
-    """An image fixture: real PNG/JPEG content, A4 proportions, printed spec text."""
-    problems: list[str] = []
-    expected = {"png": ("PNG", b"\x89PNG\r\n\x1a\n"), "jpg": ("JPEG", b"\xff\xd8\xff")}
-    name, signature = expected[fx.output]
-
-    if not path.read_bytes().startswith(signature):
-        problems.append(f"content is not {name}")
-        return problems
-
-    with Image.open(path) as image:
-        if image.format != name:
-            problems.append(f"Pillow reads {image.format}, not {name}")
-        ratio = image.height / image.width
-        if abs(ratio - PAGE_H / PAGE_W) > 0.02:
-            problems.append(f"page proportions {ratio:.3f} are not A4")
-        expected_width = PAGE_W * fx.raster_dpi / 72
-        if abs(image.width - expected_width) > 2:
-            problems.append(f"width {image.width}px does not match {fx.raster_dpi} dpi")
-
-    # The image has no text layer; the clean layout it was rasterized from
-    # must print every ground-truth value.
-    clean = build_text_pdf(fx)
-    try:
-        flat = " ".join(" ".join(page.get_text() for page in clean).split())
-    finally:
-        clean.close()
-    for needle in _printed_needles(fx):
-        if needle not in flat:
-            problems.append(f"printed text missing {needle!r}")
-
-    return problems
-
 
 def verify_files(fx: Fixture, pdf_path: Path, json_path: Path) -> list[str]:
     """Check a generated document/ground-truth pair against the spec."""
@@ -953,14 +668,7 @@ def verify_files(fx: Fixture, pdf_path: Path, json_path: Path) -> list[str]:
         problems.append("ground-truth JSON missing")
 
     if not pdf_path.is_file():
-        problems.append("document missing")
-        return problems
-
-    if fx.output != "pdf":
-        try:
-            problems.extend(_verify_image(fx, pdf_path))
-        except Exception as error:  # damaged image
-            problems.append(f"image unreadable: {error}")
+        problems.append("PDF missing")
         return problems
 
     try:
@@ -1002,8 +710,7 @@ def verify_files(fx: Fixture, pdf_path: Path, json_path: Path) -> list[str]:
 # --------------------------------------------------------------------------
 
 def _paths(fx: Fixture) -> tuple[Path, Path]:
-    suffix = OUTPUT_SUFFIX.get(fx.output, ".pdf")
-    return DOCUMENTS_DIR / f"{fx.stem}{suffix}", GROUND_TRUTH_DIR / f"{fx.stem}.json"
+    return DOCUMENTS_DIR / f"{fx.stem}.pdf", GROUND_TRUTH_DIR / f"{fx.stem}.json"
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -1035,14 +742,11 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 DOCUMENTS_DIR.mkdir(parents=True, exist_ok=True)
                 GROUND_TRUTH_DIR.mkdir(parents=True, exist_ok=True)
-                if fx.output == "pdf":
-                    doc = render(fx)
-                    try:
-                        doc.save(str(pdf_path), garbage=3, deflate=True)
-                    finally:
-                        doc.close()
-                else:
-                    pdf_path.write_bytes(render_raster(fx))
+                doc = render(fx)
+                try:
+                    doc.save(str(pdf_path), garbage=3, deflate=True)
+                finally:
+                    doc.close()
                 json_path.write_text(
                     json.dumps(ground_truth(fx), indent=2) + "\n", encoding="utf-8")
                 print(f"WROTE    {fx.stem}")

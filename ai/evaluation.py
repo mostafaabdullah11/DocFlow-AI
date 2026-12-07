@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import json
 import os
-import re
 from pathlib import Path
 
 from ai.pipeline import process_document
@@ -136,38 +135,6 @@ def evaluate_header(
         "recall": recall,
         "details": details,
     }
-
-
-def value_in_text(field: str, value: str | None, text: str) -> bool:
-    """Whether a ground-truth value can be read from the recognized text at all.
-
-    Used to attribute an error: when the true value is not in the text, the
-    OCR lost or misread it (an OCR error); when it is, the extraction failed
-    to pick it (an extraction error). Amounts and dates are compared in
-    canonical form, so '1.234,50' matches '1234.50' and '17.10.2026' matches
-    '2026-10-17'. A heuristic, not proof: a value present elsewhere in the
-    text (e.g. a line total equal to the subtotal) also counts as present.
-    """
-
-    from ai.hybrid_merge import _DATE_TOKEN, amount_values, squash
-    from ai.rules_extractor import canonical_date
-
-    if value is None:
-        return True
-
-    base = field.rsplit(".", 1)[-1]
-
-    if base in {"subtotal", "tax_amount", "discount_amount", "total_amount",
-                "unit_price", "line_total"}:
-        return value in amount_values(text)
-
-    if base == "date":
-        return any(canonical_date(token) == value for token in _DATE_TOKEN.findall(text))
-
-    if base == "quantity":
-        return re.search(rf"(?<![\w.,]){re.escape(value)}(?![\w]|[.,]\d)", text) is not None
-
-    return squash(value) in squash(text)
 
 
 def format_percentage(value: float | None) -> str:
