@@ -80,6 +80,55 @@ def amount_mismatches(
     return warnings
 
 
+def verified_amounts(
+    *,
+    subtotal: str | None,
+    tax: str | None,
+    discount: str | None,
+    total: str | None,
+    items: list[LineItem],
+) -> set[str]:
+    """Header money fields that a satisfied amount relation confirms.
+
+    * the rows add up to the subtotal -> subtotal;
+    * (subtotal or rows) - discount + tax == total -> total, subtotal, and the
+      tax/discount that took part;
+    * a tax-inclusive total (subtotal - discount == total) confirms total,
+      subtotal and discount, but not the tax, which played no part.
+
+    A relation needs at least two extracted values; nothing is guessed.
+    """
+
+    verified: set[str] = set()
+    summed = rows_sum(items)
+
+    if subtotal is not None and summed is not None:
+        if abs(summed - Decimal(subtotal)) <= MONEY_TOLERANCE:
+            verified.add("subtotal")
+
+    base = Decimal(subtotal) if subtotal is not None else summed
+
+    if total is None or base is None:
+        return verified
+
+    net = base - Decimal(discount or "0")
+
+    if tax is not None and abs(Decimal(total) - (net + Decimal(tax))) <= MONEY_TOLERANCE:
+        verified.update({"total_amount", "tax_amount"})
+    elif abs(Decimal(total) - net) <= MONEY_TOLERANCE:
+        verified.add("total_amount")
+    else:
+        return verified
+
+    if subtotal is not None:
+        verified.add("subtotal")
+
+    if discount is not None:
+        verified.add("discount_amount")
+
+    return verified
+
+
 def row_is_consistent(
     quantity: str | None,
     unit_price: str | None,

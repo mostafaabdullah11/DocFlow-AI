@@ -1,0 +1,161 @@
+{
+  "document_type": "INVOICE",
+  "header": {
+    "number": "INV-2026-1528",
+    "supplier_name": "شركة النيل للتوريدات",
+    "date": "2026-06-22",
+    "currency": "AED",
+    "subtotal": "36995.27",
+    "tax_amount": "1849.76",
+    "discount_amount": null,
+    "total_amount": "38845.03"
+  },
+  "items": [
+    {
+      "line_no": 1,
+      "description": "كرسي مكتب",
+      "quantity": "20",
+      "unit_price": "1614.67",
+      "line_total": "32293.40"
+    },
+    {
+      "line_no": 2,
+      "description": "لمبة ليد",
+      "quantity": "3",
+      "unit_price": "157.77",
+      "line_total": "473.31"
+    },
+    {
+      "line_no": 3,
+      "description": "كابل شبكة 305 متر",
+      "quantity": "4",
+      "unit_price": "1057.14",
+      "line_total": "4228.56"
+    }
+  ],
+  "extra": {
+    "po_reference": "PO-2026-769",
+    "customer": "مجموعة أكمي للتجزئة"
+  },
+  "language": "ar",
+  "boxes": {
+    "supplier_name": {
+      "page": 1,
+      "bbox": [
+        0.44693,
+        0.06048,
+        0.63081,
+        0.08168
+      ]
+    },
+    "number": {
+      "page": 1,
+      "bbox": [
+        0.80123,
+        0.14721,
+        0.91423,
+        0.16046
+      ]
+    },
+    "date": {
+      "page": 1,
+      "bbox": [
+        0.82832,
+        0.22322,
+        0.91426,
+        0.23647
+      ]
+    },
+    "po_reference": {
+      "page": 1,
+      "bbox": [
+        0.81338,
+        0.26122,
+        0.91424,
+        0.27448
+      ]
+    },
+    "currency": {
+      "page": 1,
+      "bbox": [
+        0.87973,
+        0.29923,
+        0.91425,
+        0.31248
+      ]
+    },
+    "subtotal": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.48925,
+        0.15817,
+        0.50251
+      ]
+    },
+    "tax_amount": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.51063,
+        0.14934,
+        0.52388
+      ]
+    },
+    "total_amount": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.53201,
+        0.15817,
+        0.54526
+      ]
+    }
+  },
+  "rows": [
+    {
+      "line_no": 1,
+      "page": 1,
+      "bbox": [
+        0.13961,
+        0.40493,
+        0.58694,
+        0.41686
+      ]
+    },
+    {
+      "line_no": 2,
+      "page": 1,
+      "bbox": [
+        0.14997,
+        0.4275,
+        0.56064,
+        0.43943
+      ]
+    },
+    {
+      "line_no": 3,
+      "page": 1,
+      "bbox": [
+        0.14358,
+        0.45007,
+        0.62508,
+        0.46199
+      ]
+    }
+  ],
+  "meta": {
+    "template": 4,
+    "split": "train",
+    "seed": 20024,
+    "font": "arial",
+    "money_style": "ar",
+    "date_style": "iso",
+    "digits": "latin",
+    "synthetic": true,
+    "format": "scan_pdf",
+    "profile": "degraded"
+  },
+  "document": "d2_25_ar_invoice_t4.pdf",
+  "split": "train"
+}

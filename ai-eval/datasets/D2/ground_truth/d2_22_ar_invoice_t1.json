@@ -1,0 +1,161 @@
+{
+  "document_type": "INVOICE",
+  "header": {
+    "number": "INV-2026-9735",
+    "supplier_name": "اللوتس الأزرق للطباعة",
+    "date": "2026-04-07",
+    "currency": "EGP",
+    "subtotal": "245618.19",
+    "tax_amount": "34386.55",
+    "discount_amount": null,
+    "total_amount": "280004.74"
+  },
+  "items": [
+    {
+      "line_no": 1,
+      "description": "توريد وتركيب بوابة حديدية",
+      "quantity": "5",
+      "unit_price": "3871.78",
+      "line_total": "19358.90"
+    },
+    {
+      "line_no": 2,
+      "description": "طابعة ليزر",
+      "quantity": "20",
+      "unit_price": "11306.54",
+      "line_total": "226130.80"
+    },
+    {
+      "line_no": 3,
+      "description": "خوذة سلامة",
+      "quantity": "1",
+      "unit_price": "128.49",
+      "line_total": "128.49"
+    }
+  ],
+  "extra": {
+    "po_reference": "PO-2026-136",
+    "customer": "مترو للمقاولات"
+  },
+  "language": "ar",
+  "boxes": {
+    "supplier_name": {
+      "page": 1,
+      "bbox": [
+        0.32929,
+        0.11633,
+        0.45302,
+        0.12958
+      ]
+    },
+    "number": {
+      "page": 1,
+      "bbox": [
+        0.80123,
+        0.19234,
+        0.91423,
+        0.20559
+      ]
+    },
+    "date": {
+      "page": 1,
+      "bbox": [
+        0.83017,
+        0.23034,
+        0.91424,
+        0.2436
+      ]
+    },
+    "po_reference": {
+      "page": 1,
+      "bbox": [
+        0.81338,
+        0.26835,
+        0.91424,
+        0.2816
+      ]
+    },
+    "currency": {
+      "page": 1,
+      "bbox": [
+        0.87879,
+        0.30635,
+        0.91424,
+        0.31961
+      ]
+    },
+    "subtotal": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.49638,
+        0.16978,
+        0.50963
+      ]
+    },
+    "tax_amount": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.51776,
+        0.16044,
+        0.53101
+      ]
+    },
+    "total_amount": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.53913,
+        0.16978,
+        0.55239
+      ]
+    }
+  },
+  "rows": [
+    {
+      "line_no": 1,
+      "page": 1,
+      "bbox": [
+        0.13862,
+        0.41206,
+        0.87395,
+        0.42399
+      ]
+    },
+    {
+      "line_no": 2,
+      "page": 1,
+      "bbox": [
+        0.13442,
+        0.43463,
+        0.87816,
+        0.44655
+      ]
+    },
+    {
+      "line_no": 3,
+      "page": 1,
+      "bbox": [
+        0.14914,
+        0.45719,
+        0.87395,
+        0.46912
+      ]
+    }
+  ],
+  "meta": {
+    "template": 1,
+    "split": "train",
+    "seed": 20021,
+    "font": "arial",
+    "money_style": "us",
+    "date_style": "dmy",
+    "digits": "latin",
+    "synthetic": true,
+    "format": "scan_pdf",
+    "profile": "degraded"
+  },
+  "document": "d2_22_ar_invoice_t1.pdf",
+  "split": "train"
+}

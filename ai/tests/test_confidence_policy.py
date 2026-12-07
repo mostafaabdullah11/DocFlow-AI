@@ -25,7 +25,7 @@ from ai.hybrid_merge import (
     CONF_RULES_ALONE,
     CONF_RULES_UNCONFIRMED,
 )
-from ai.ocr_engine import build_confidence_index, field_ocr_confidence
+from ai.ocr_engine import build_confidence_index, field_ocr_confidence, sequence_ocr_confidence
 from ai.schemas import ExecutionStatus, Outcome
 
 
@@ -206,3 +206,27 @@ def test_field_confidence_is_unknown_for_values_not_on_the_page():
 
 def test_threshold_is_a_documented_constant():
     assert 0 < OCR_WORD_CONFIDENCE_THRESHOLD < 100
+
+
+# Words of a degraded JPG row as Tesseract returned them (reading order).
+ROW_WORDS = [
+    ('"', 0.0), ("cordless", 85.0), ("Drill", 96.0), ("Battery", 96.0), ("a", 96.0),
+    (".", 0.0), ("64.00", 90.0), ("128.00", 96.0), ("Pack", 96.0),
+    ("Kit", 90.0), ("(50", 96.0), ("pes)", 75.0), ("a", 12.0),
+]
+
+
+def test_sequence_confidence_is_the_weakest_word_where_the_value_was_read():
+    # 'Pack' continues the description after the row's numbers (wrapped cell).
+    assert sequence_ocr_confidence("cordless Drill Battery Pack", ROW_WORDS) == 85.0
+    assert sequence_ocr_confidence("Kit (50 pes)", ROW_WORDS) == 75.0   # edge punctuation ignored
+
+
+def test_sequence_confidence_uses_the_best_occurrence_of_the_whole_value():
+    assert sequence_ocr_confidence("a", ROW_WORDS) == 96.0
+
+
+def test_sequence_confidence_is_unknown_when_the_value_is_not_read_in_order():
+    assert sequence_ocr_confidence("Drill cordless", ROW_WORDS) is None
+    assert sequence_ocr_confidence("Hammer", ROW_WORDS) is None
+    assert sequence_ocr_confidence("", ROW_WORDS) is None

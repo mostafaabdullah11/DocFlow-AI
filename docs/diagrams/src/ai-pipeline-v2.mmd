@@ -1,0 +1,27 @@
+%% AI extraction pipeline after AI-02 (contract v2). Owner: M2.
+%% v1 keys are unchanged; everything v2 is added under ExtractionResult.extraction.
+flowchart TD
+    A["process_document(file, document_type)"] --> B{"content-aware validation"}
+    B -->|"unreadable"| F1["FAILED<br/>UNREADABLE_DOCUMENT:code"]
+    B -->|"PDF page with text layer"| P["PyMuPDF words + boxes<br/>(Arabic: logical order restored)"]
+    B -->|"scan / image"| O["preprocess + Tesseract<br/>bounded workers (DOCFLOW_OCR_WORKERS)"]
+    O --> L{"script needs a model<br/>that is not installed? (ara)"}
+    L -->|"yes"| W["warning OCR_LANGUAGE_MISSING:ara<br/>(blocks SUCCESS, review INCOMPLETE_TEXT)"]
+    L -->|"no"| T
+    W --> T["text + layout (layout.py):<br/>words, lines, RTL order"]
+    P --> T
+    T --> R["AI-01 rules: labelled candidates,<br/>table rows, amount checks"]
+    R --> PR{"DOCFLOW_EXTRACTION_PROFILE"}
+    PR -->|"rules"| S
+    PR -->|"+layout"| TB["table_items.py: column-header table reader<br/>(only when rules found no rows)"]
+    TB --> RK{"+ranker?"}
+    RK -->|"no"| S
+    RK -->|"yes"| RN["ranker.py: candidates + logistic model<br/>fill missing (p ≥ 0.5)<br/>override only unverified single-source values (margin)<br/>po_reference (non-PO, labelled / PO pattern)<br/>supplier not filled from OCR_LANGUAGE_MISSING pages"]
+    RN --> CA{"+calibration?"}
+    CA -->|"yes"| CL["calibration.py: isotonic per field family"]
+    CA -->|"no"| S
+    CL --> S["confidence, outcome, review reasons (v1)"]
+    S --> D["extraction_v2.describe:<br/>fields{value, confidence, raw_confidence, method, reasons, evidence}<br/>line_evidence, language, ocr_engine, model_versions"]
+    D --> J["ExtractionResult (v1 keys + extraction.v2)"]
+    J --> V["to_contract_v2(): flat section 6.7 view for M3/M4"]
+    J --> I["ai.ingestion.ingest(): extended procurement schema<br/>(email / pdf / image / xlsx)"]

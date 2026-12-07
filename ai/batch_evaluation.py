@@ -594,6 +594,31 @@ def run_batch_evaluation(
     return report
 
 
+def build_live_model(env_file: str | None = None, cache: str | None = None):
+    """The Gemini model for a live evaluation run (CLI use only).
+
+    Choosing a live mode on the command line is the explicit opt-in: only now
+    is a local .env read, and the model object built here is injected into
+    the pipeline (an injected model is an authorization to use it).
+    """
+
+    from ai.llm_extractor import default_header_model, load_local_env_file
+
+    path = Path(env_file) if env_file else PROJECT_ROOT / ".env"
+
+    if load_local_env_file(path):
+        print(f"Gemini settings read from {path} (values not shown)")
+
+    llm = default_header_model()
+
+    if cache:
+        from ai.llm_cache import ReplayCachedModel
+
+        llm = ReplayCachedModel(llm, cache)
+
+    return llm
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(
         description="Evaluate DocFlow AI on the document/ground-truth pairs."
@@ -641,6 +666,14 @@ def main(argv: list[str] | None = None) -> None:
         type=float,
         help="USD per 1M output (incl. thinking) tokens, from the price list",
     )
+    parser.add_argument(
+        "--env-file",
+        metavar="PATH",
+        help=(
+            "live modes only: read GEMINI_API_KEY / DOCFLOW_LLM_MODEL from this "
+            ".env file (default: <project>/.env). Never read in rules_only mode."
+        ),
+    )
     args = parser.parse_args(argv)
 
     if args.usage_log:
@@ -652,14 +685,7 @@ def main(argv: list[str] | None = None) -> None:
     llm = None
 
     if args.mode != "rules_only":
-        from ai.llm_extractor import default_header_model
-
-        llm = default_header_model()
-
-        if args.cache:
-            from ai.llm_cache import ReplayCachedModel
-
-            llm = ReplayCachedModel(llm, args.cache)
+        llm = build_live_model(args.env_file, args.cache)
 
     run_batch_evaluation(
         args.report,

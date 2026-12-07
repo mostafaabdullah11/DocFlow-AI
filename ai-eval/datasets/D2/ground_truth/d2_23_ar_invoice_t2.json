@@ -1,0 +1,152 @@
+{
+  "document_type": "INVOICE",
+  "header": {
+    "number": "INV-2026-8176",
+    "supplier_name": "القمح الذهبي للأغذية",
+    "date": "2026-10-12",
+    "currency": "EGP",
+    "subtotal": "14266.32",
+    "tax_amount": "1997.28",
+    "discount_amount": null,
+    "total_amount": "16263.60"
+  },
+  "items": [
+    {
+      "line_no": 1,
+      "description": "مكتب خشبي",
+      "quantity": "6",
+      "unit_price": "1833.51",
+      "line_total": "11001.06"
+    },
+    {
+      "line_no": 2,
+      "description": "صيانة مكيف هواء",
+      "quantity": "4",
+      "unit_price": "787.72",
+      "line_total": "3150.88"
+    },
+    {
+      "line_no": 3,
+      "description": "لمبة ليد",
+      "quantity": "2",
+      "unit_price": "57.19",
+      "line_total": "114.38"
+    }
+  ],
+  "extra": {
+    "po_reference": null,
+    "customer": "برايت للأدوية"
+  },
+  "language": "ar",
+  "boxes": {
+    "supplier_name": {
+      "page": 1,
+      "bbox": [
+        0.44686,
+        0.06048,
+        0.62122,
+        0.08168
+      ]
+    },
+    "number": {
+      "page": 1,
+      "bbox": [
+        0.63652,
+        0.13177,
+        0.74953,
+        0.14502
+      ]
+    },
+    "date": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.13177,
+        0.18184,
+        0.14502
+      ]
+    },
+    "subtotal": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.30398,
+        0.15817,
+        0.31723
+      ]
+    },
+    "tax_amount": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.32536,
+        0.14934,
+        0.33861
+      ]
+    },
+    "total_amount": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.34673,
+        0.15817,
+        0.35999
+      ]
+    },
+    "currency": {
+      "page": 1,
+      "bbox": [
+        0.02686,
+        0.34675,
+        0.04273,
+        0.35735
+      ]
+    }
+  },
+  "rows": [
+    {
+      "line_no": 1,
+      "page": 1,
+      "bbox": [
+        0.13961,
+        0.21966,
+        0.58529,
+        0.23159
+      ]
+    },
+    {
+      "line_no": 2,
+      "page": 1,
+      "bbox": [
+        0.14358,
+        0.24223,
+        0.61404,
+        0.25416
+      ]
+    },
+    {
+      "line_no": 3,
+      "page": 1,
+      "bbox": [
+        0.14997,
+        0.26479,
+        0.56064,
+        0.27672
+      ]
+    }
+  ],
+  "meta": {
+    "template": 2,
+    "split": "train",
+    "seed": 20022,
+    "font": "arial",
+    "money_style": "ar",
+    "date_style": "long",
+    "digits": "arabic",
+    "synthetic": true,
+    "format": "pdf",
+    "profile": "clean"
+  },
+  "document": "d2_23_ar_invoice_t2.pdf",
+  "split": "train"
+}

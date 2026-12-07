@@ -1,0 +1,48 @@
+{
+ "what": "AI-02-K ranker optimisation: process_extracted_text, profile rules+ranker+calibration, D1+D2 text PDFs (43 docs), text read once, each doc timed 5x (median per doc), same machine, same session",
+ "machine": {
+  "os": "Windows-11-10.0.26300-SP0",
+  "python": "3.13.5",
+  "cpus": 16,
+  "note": "developer laptop under normal load; not the target VM - no VM latency claim is made"
+ },
+ "before": {
+  "profile": "rules+ranker+calibration",
+  "docs": 43,
+  "repeat": 5,
+  "p50_s": 0.1457,
+  "p95_s": 0.2536,
+  "mean_s": 0.1448,
+  "total_s": 6.224
+ },
+ "after_run1": {
+  "profile": "rules+ranker+calibration",
+  "docs": 43,
+  "repeat": 5,
+  "p50_s": 0.0936,
+  "p95_s": 0.1451,
+  "mean_s": 0.0972,
+  "total_s": 4.179
+ },
+ "after_run2": {
+  "profile": "rules+ranker+calibration",
+  "docs": 43,
+  "repeat": 5,
+  "p50_s": 0.0883,
+  "p95_s": 0.1438,
+  "mean_s": 0.084,
+  "total_s": 3.613
+ },
+ "profiled_function_calls": {
+  "before": 6321607,
+  "after": 3600323
+ },
+ "outputs_identical": "43/43 documents byte-identical apart from extraction.rules.latency_ms",
+ "changes": [
+  "rules_extractor._INLINE_LABEL_SPLIT anchored at whitespace-run start (same matches; linear, was quadratic)",
+  "ranker._money_features memoised per document and value",
+  "ranker.generate parses each span once per kind (shared by the fields of that kind)",
+  "ranker._near uses a module-level Decimal tolerance"
+ ],
+ "tests": "ai/tests/test_ranker_performance.py"
+}

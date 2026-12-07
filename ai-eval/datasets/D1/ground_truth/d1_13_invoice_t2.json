@@ -1,0 +1,144 @@
+{
+  "document_type": "INVOICE",
+  "header": {
+    "number": "INV-2026-2254",
+    "supplier_name": "Oasis Catering Supplies",
+    "date": "2026-02-18",
+    "currency": "USD",
+    "subtotal": "8049.43",
+    "tax_amount": "0.00",
+    "discount_amount": null,
+    "total_amount": "8049.43"
+  },
+  "items": [
+    {
+      "line_no": 1,
+      "description": "Wooden desk",
+      "quantity": "3",
+      "unit_price": "2250.31",
+      "line_total": "6750.93"
+    },
+    {
+      "line_no": 2,
+      "description": "A4 paper box",
+      "quantity": "5",
+      "unit_price": "259.70",
+      "line_total": "1298.50"
+    }
+  ],
+  "extra": {
+    "po_reference": "PO-2026-233",
+    "customer": "Acme Retail Group"
+  },
+  "language": "en",
+  "boxes": {
+    "supplier_name": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.06048,
+        0.37401,
+        0.08168
+      ]
+    },
+    "number": {
+      "page": 1,
+      "bbox": [
+        0.25042,
+        0.13177,
+        0.36343,
+        0.14502
+      ]
+    },
+    "date": {
+      "page": 1,
+      "bbox": [
+        0.25042,
+        0.17452,
+        0.33449,
+        0.18778
+      ]
+    },
+    "po_reference": {
+      "page": 1,
+      "bbox": [
+        0.67059,
+        0.13177,
+        0.77145,
+        0.14502
+      ]
+    },
+    "subtotal": {
+      "page": 1,
+      "bbox": [
+        0.84886,
+        0.30279,
+        0.91424,
+        0.31605
+      ]
+    },
+    "tax_amount": {
+      "page": 1,
+      "bbox": [
+        0.88157,
+        0.32417,
+        0.91426,
+        0.33742
+      ]
+    },
+    "total_amount": {
+      "page": 1,
+      "bbox": [
+        0.84886,
+        0.34555,
+        0.91424,
+        0.3588
+      ]
+    },
+    "currency": {
+      "page": 1,
+      "bbox": [
+        0.91765,
+        0.34556,
+        0.94602,
+        0.35616
+      ]
+    }
+  },
+  "rows": [
+    {
+      "line_no": 1,
+      "page": 1,
+      "bbox": [
+        0.08908,
+        0.24104,
+        0.91089,
+        0.25297
+      ]
+    },
+    {
+      "line_no": 2,
+      "page": 1,
+      "bbox": [
+        0.08908,
+        0.2636,
+        0.91089,
+        0.27553
+      ]
+    }
+  ],
+  "meta": {
+    "template": 2,
+    "split": "train",
+    "seed": 10012,
+    "font": "arial",
+    "money_style": "us",
+    "date_style": "dmy",
+    "digits": "latin",
+    "synthetic": true,
+    "format": "jpg",
+    "profile": "degraded"
+  },
+  "document": "d1_13_invoice_t2.jpg",
+  "split": "train"
+}

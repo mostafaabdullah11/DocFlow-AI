@@ -86,6 +86,60 @@ Mouse 1 100 100
     assert items[0].description == "Laptop"
 
 
+def test_net_amount_and_less_discount_end_the_table():
+    """'Net Amount:' / 'Less Discount:' summary lines are not items (D1 templates 5 and 8)."""
+
+    text = """
+Qty Description Rate Total
+1 Safety helmet 113.96 113.96
+2 Wooden desk 4,894.44 9,788.88
+Net Amount: 10,016.84
+Less Discount: 1,001.68
+"""
+
+    items = extract_line_items(text)
+
+    assert [i.description for i in items] == ["Safety helmet", "Wooden desk"]
+
+
+def test_bilingual_summary_labels_end_the_table():
+    """'الإجمالي الفرعي / Sub Total' and 'Less Discount / الخصم:' are summary lines (D2 templates 3, 4)."""
+
+    text = """
+Description Qty Price Line Total
+Office chair 2 1,938.52 3,877.04
+الإجمالي الفرعي / Sub Total 3,877.04
+الضريبة / Tax 0.00
+"""
+    assert [i.description for i in extract_line_items(text)] == ["Office chair"]
+
+    text = """
+Description Qty Rate Total
+A4 paper box 1 219.53 219.53
+Less Discount / الخصم : 21.95
+"""
+    assert [i.description for i in extract_line_items(text)] == ["A4 paper box"]
+
+
+def test_item_with_slash_in_description_is_kept():
+    text = """
+Description Qty Unit Price Total
+Cable / Tax-free import 2 5.00 10.00
+"""
+    assert len(extract_line_items(text)) == 1
+
+
+def test_item_called_net_amount_with_quantity_is_kept():
+    """Only a description that is nothing but the label ends the table."""
+
+    text = """
+Description Qty Unit Price Total
+Net amount adjustment fee 1 50.00 50.00
+"""
+
+    assert len(extract_line_items(text)) == 1
+
+
 def test_ignore_invalid_row():
     """Skip lines that do not match the expected row format."""
 
@@ -130,3 +184,52 @@ Subtotal: 300
     assert len(items) == 1
     assert items[0].quantity == "1.5"
     assert items[0].calculation_matches is True
+
+
+def test_glued_bilingual_summary_line_is_not_a_wrapped_description():
+    """'الإجمالي الفرعي:500.00 / Net Amount' - the amount is glued to the Arabic label, so the line
+    is not a parsable row; it ends the table instead of joining the last item's description."""
+
+    text = """
+Description Qty Rate Total
+Desk lamp 2 50.00 100.00
+Paper tray 1 400.00 400.00
+الفرعي:500.00الإجمالي / Net Amount
+الضريبة:70.00/ VAT
+"""
+    items = extract_line_items(text)
+    assert [i.description for i in items] == ["Desk lamp", "Paper tray"]
+    assert not any(i.wrapped for i in items)
+
+
+def test_wrapped_description_with_slash_still_joins():
+    text = """
+Description Qty Unit Price Total
+Steel cabinet 1 900.00 900.00
+two doors / grey finish
+Desk lamp 2 50.00 100.00
+"""
+    items = extract_line_items(text)
+    assert items[0].description == "Steel cabinet two doors / grey finish"
+
+
+def test_arabic_heading_line_is_not_an_unreadable_cell():
+    """The Arabic second line of a bilingual heading does not make the first row suspect."""
+
+    from ai.line_items_extractor import extract_line_items_detailed
+
+    text = """
+Description Qty Rate Total
+الصنف       الكمية     سعر الوحدة      الإجمالي
+Desk lamp 2 50.00 100.00
+"""
+    items = extract_line_items_detailed(text).items
+    assert [i.description for i in items] == ["Desk lamp"]
+    assert not items[0].adjacent_unread
+    # A wrapped Arabic description is not mistaken for a heading line.
+    text = """
+Description Qty Rate Total
+مصباح مكتب
+Desk lamp 2 50.00 100.00
+"""
+    assert extract_line_items_detailed(text).items[0].adjacent_unread is False

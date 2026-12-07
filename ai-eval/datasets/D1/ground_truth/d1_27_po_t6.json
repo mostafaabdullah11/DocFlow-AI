@@ -1,0 +1,186 @@
+{
+  "document_type": "PO",
+  "header": {
+    "number": "PO-2026-2932",
+    "supplier_name": "Red Sea Logistics Ltd",
+    "date": "2026-11-16",
+    "currency": "SAR",
+    "subtotal": "120887.12",
+    "tax_amount": "18133.07",
+    "discount_amount": null,
+    "total_amount": "139020.19"
+  },
+  "items": [
+    {
+      "line_no": 1,
+      "description": "Air conditioner maintenance",
+      "quantity": "20",
+      "unit_price": "802.18",
+      "line_total": "16043.60"
+    },
+    {
+      "line_no": 2,
+      "description": "A4 paper box",
+      "quantity": "1",
+      "unit_price": "213.49",
+      "line_total": "213.49"
+    },
+    {
+      "line_no": 3,
+      "description": "Steel gate supply and installation",
+      "quantity": "10",
+      "unit_price": "7290.23",
+      "line_total": "72902.30"
+    },
+    {
+      "line_no": 4,
+      "description": "Steel door",
+      "quantity": "2",
+      "unit_price": "7552.59",
+      "line_total": "15105.18"
+    },
+    {
+      "line_no": 5,
+      "description": "Cleaning service (monthly)",
+      "quantity": "3",
+      "unit_price": "5540.85",
+      "line_total": "16622.55"
+    }
+  ],
+  "extra": {
+    "po_reference": null,
+    "customer": "Metro Construction"
+  },
+  "language": "en",
+  "boxes": {
+    "supplier_name": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.06048,
+        0.34712,
+        0.08168
+      ]
+    },
+    "number": {
+      "page": 1,
+      "bbox": [
+        0.34622,
+        0.13177,
+        0.45642,
+        0.14502
+      ]
+    },
+    "date": {
+      "page": 1,
+      "bbox": [
+        0.34622,
+        0.17452,
+        0.42904,
+        0.18778
+      ]
+    },
+    "currency": {
+      "page": 1,
+      "bbox": [
+        0.34622,
+        0.1959,
+        0.38074,
+        0.20916
+      ]
+    },
+    "subtotal": {
+      "page": 1,
+      "bbox": [
+        0.83017,
+        0.39186,
+        0.91424,
+        0.40512
+      ]
+    },
+    "tax_amount": {
+      "page": 1,
+      "bbox": [
+        0.83952,
+        0.41324,
+        0.91424,
+        0.4265
+      ]
+    },
+    "total_amount": {
+      "page": 1,
+      "bbox": [
+        0.83017,
+        0.43462,
+        0.91424,
+        0.44787
+      ]
+    }
+  },
+  "rows": [
+    {
+      "line_no": 1,
+      "page": 1,
+      "bbox": [
+        0.08908,
+        0.26242,
+        0.91088,
+        0.27435
+      ]
+    },
+    {
+      "line_no": 2,
+      "page": 1,
+      "bbox": [
+        0.08908,
+        0.28498,
+        0.9109,
+        0.29691
+      ]
+    },
+    {
+      "line_no": 3,
+      "page": 1,
+      "bbox": [
+        0.08908,
+        0.30755,
+        0.91088,
+        0.31948
+      ]
+    },
+    {
+      "line_no": 4,
+      "page": 1,
+      "bbox": [
+        0.08908,
+        0.33011,
+        0.91088,
+        0.34204
+      ]
+    },
+    {
+      "line_no": 5,
+      "page": 1,
+      "bbox": [
+        0.08908,
+        0.35268,
+        0.91088,
+        0.36461
+      ]
+    }
+  ],
+  "meta": {
+    "template": 6,
+    "split": "dev",
+    "seed": 10026,
+    "font": "arial",
+    "money_style": "us",
+    "date_style": "dmy",
+    "digits": "latin",
+    "synthetic": true,
+    "format": "pdf",
+    "profile": "clean"
+  },
+  "document": "d1_27_po_t6.pdf",
+  "split": "dev"
+}

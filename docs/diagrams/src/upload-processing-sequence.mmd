@@ -1,0 +1,35 @@
+sequenceDiagram
+    autonumber
+    actor U as Employee
+    participant FE as React frontend
+    participant API as FastAPI /documents
+    participant FS as file_service
+    participant WS as PostgresWorkspace
+    participant BG as BackgroundTasks
+    participant PS as processing_service
+    participant AI as RealAIAdapter -> ai.pipeline
+    participant WF as PostgresWorkflow
+    participant DB as PostgreSQL
+    U->>FE: Choose file + document type
+    FE->>API: POST /documents (multipart, Bearer JWT)
+    API->>FS: inspect_file (size <= 10 MB, signature, PDF pages <= 10, image verify)
+    alt invalid file
+        API-->>FE: 413 / 415 / 422 error, no row created
+    else valid
+        API->>WS: create(company, user, bytes, sha256)
+        WS->>DB: INSERT documents (status UPLOADED, file_data)
+        API->>BG: schedule process_new_upload
+        API-->>FE: 201 WorkspaceDocument
+        BG->>WF: begin_processing -> status PROCESSING (revision)
+        BG->>PS: run_processing(company, id, revision)
+        PS->>WS: original(company, id)
+        PS->>AI: extract_for_storage(bytes, name, type)
+        AI-->>PS: normalized extraction (SUCCESS / PARTIAL / FAILED)
+        PS->>WF: finish_processing(output)
+        WF->>DB: invoices/POs + items, confidences, status PENDING_REVIEW
+        WF->>DB: refresh validation issues + duplicate flags
+        loop polling
+            FE->>API: GET /documents/{id}/status
+            API-->>FE: status
+        end
+    end

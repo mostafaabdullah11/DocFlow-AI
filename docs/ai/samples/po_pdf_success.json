@@ -1,0 +1,378 @@
+{
+  "request": {
+    "call": "process_document(file_path, document_type)",
+    "file": "po_discount_03.pdf",
+    "document_type": "PO",
+    "note": "Searchable purchase order with discount and a delivery-date distractor."
+  },
+  "response": {
+    "document_type": "PO",
+    "header": {
+      "number": "PO-DISC-003",
+      "supplier_name": "Apex Industrial",
+      "date": "2026-10-22",
+      "currency": "USD",
+      "subtotal": "166.00",
+      "tax_amount": "15.00",
+      "discount_amount": "16.00",
+      "total_amount": "165.00"
+    },
+    "items": [
+      {
+        "line_no": 1,
+        "description": "Safety Helmet",
+        "quantity": "12",
+        "unit_price": "8.00",
+        "line_total": "96.00"
+      },
+      {
+        "line_no": 2,
+        "description": "Work Gloves",
+        "quantity": "20",
+        "unit_price": "3.50",
+        "line_total": "70.00"
+      }
+    ],
+    "field_confidence": {
+      "header.number": 0.85,
+      "header.supplier_name": 0.85,
+      "header.date": 0.85,
+      "header.currency": 0.85,
+      "header.subtotal": 0.9,
+      "header.tax_amount": 0.9,
+      "header.discount_amount": 0.9,
+      "header.total_amount": 0.9,
+      "items.0.description": 0.8,
+      "items.0.quantity": 0.85,
+      "items.0.unit_price": 0.85,
+      "items.0.line_total": 0.85,
+      "items.1.description": 0.8,
+      "items.1.quantity": 0.85,
+      "items.1.unit_price": 0.85,
+      "items.1.line_total": 0.85
+    },
+    "ocr_text": "PURCHASE ORDER\n\n\nPO Reference: PO-DISC-003\nSupplier: Apex Industrial\nOrder Date: 22/10/2026\nDelivery Date: 03/11/2026\nCurrency: USD\n\n\nDescription                      Qty    Unit Price    Line Total\nSafety Helmet                     12          8.00         96.00\nWork Gloves                       20          3.50         70.00\n\n                                                         Subtotal: 166.00\n                                                      Discount: 16.00\n                                                   Tax: 15.00\n                                                        Total Amount: 165.00",
+    "outcome": "SUCCESS",
+    "warnings": [],
+    "extraction": {
+      "mode": "RULES_ONLY",
+      "execution": "RULES_ONLY",
+      "rules": {
+        "executed": true,
+        "ok": true,
+        "error": null,
+        "attempts": 0,
+        "latency_ms": 3,
+        "header_fields": 8,
+        "items": 2,
+        "cached": false,
+        "model": null,
+        "input_tokens": null,
+        "output_tokens": null,
+        "thought_tokens": null
+      },
+      "gemini": {
+        "executed": false,
+        "ok": false,
+        "error": null,
+        "attempts": 0,
+        "latency_ms": null,
+        "header_fields": 0,
+        "items": 0,
+        "cached": false,
+        "model": null,
+        "input_tokens": null,
+        "output_tokens": null,
+        "thought_tokens": null
+      },
+      "field_sources": {
+        "header.number": "RULES_ONLY",
+        "header.supplier_name": "RULES_ONLY",
+        "header.date": "RULES_ONLY",
+        "header.currency": "RULES_ONLY",
+        "header.subtotal": "RULES_ONLY",
+        "header.tax_amount": "RULES_ONLY",
+        "header.discount_amount": "RULES_ONLY",
+        "header.total_amount": "RULES_ONLY",
+        "items.0": "RULES_ONLY",
+        "items.1": "RULES_ONLY"
+      },
+      "review_required": false,
+      "review_reasons": [],
+      "document": {
+        "format": "PDF",
+        "pages": 1,
+        "embedded_text_pages": 1,
+        "ocr_pages": 0,
+        "empty_pages": 0,
+        "failed_pages": [],
+        "text_source": "PDF_TEXT",
+        "error": null
+      },
+      "contract_version": 2,
+      "language": "en",
+      "ocr_languages": [],
+      "missing_ocr_languages": [],
+      "ocr_engine": null,
+      "extraction_profile": "rules+ranker+calibration",
+      "model_versions": {
+        "ranker": "ranker_v1",
+        "calibration": "calibration_v1"
+      },
+      "fields": {
+        "number": {
+          "value": "PO-DISC-003",
+          "confidence": 1.0,
+          "raw_confidence": 0.85,
+          "method": "PDF_TEXT_RULE",
+          "reasons": [
+            "RULE_SELECTED",
+            "RULE_RANKER_AGREE",
+            "PATTERN_MATCH",
+            "POSITION_PRIOR",
+            "CALIBRATED"
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "bbox": [
+                0.22153,
+                0.12562,
+                0.33556,
+                0.14357
+              ],
+              "text": "PO-DISC-003"
+            }
+          ]
+        },
+        "supplier_name": {
+          "value": "Apex Industrial",
+          "confidence": 1.0,
+          "raw_confidence": 0.85,
+          "method": "PDF_TEXT_RULE",
+          "reasons": [
+            "RULE_SELECTED",
+            "RULE_RANKER_AGREE",
+            "LABEL_MATCH_SUPPLIER",
+            "POSITION_PRIOR",
+            "CALIBRATED"
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "bbox": [
+                0.17221,
+                0.14783,
+                0.29448,
+                0.16578
+              ],
+              "text": "Apex Industrial"
+            }
+          ]
+        },
+        "date": {
+          "value": "2026-10-22",
+          "confidence": 1.0,
+          "raw_confidence": 0.85,
+          "method": "PDF_TEXT_RULE",
+          "reasons": [
+            "RULE_SELECTED",
+            "RULE_RANKER_AGREE",
+            "DATE_ORDER",
+            "LABEL_MATCH_DATE",
+            "POSITION_PRIOR",
+            "CALIBRATED"
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "bbox": [
+                0.19584,
+                0.17004,
+                0.28835,
+                0.18799
+              ],
+              "text": "22/10/2026"
+            }
+          ]
+        },
+        "currency": {
+          "value": "USD",
+          "confidence": 1.0,
+          "raw_confidence": 0.85,
+          "method": "PDF_TEXT_RULE",
+          "reasons": [
+            "RULE_SELECTED",
+            "RULE_RANKER_AGREE",
+            "CALIBRATED"
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "bbox": [
+                0.17938,
+                0.21446,
+                0.21841,
+                0.23241
+              ],
+              "text": "USD"
+            }
+          ]
+        },
+        "subtotal": {
+          "value": "166.00",
+          "confidence": 1.0,
+          "raw_confidence": 0.9,
+          "method": "PDF_TEXT_RULE",
+          "reasons": [
+            "RULE_SELECTED",
+            "RULE_RANKER_AGREE",
+            "LABEL_MATCH_SUBTOTAL",
+            "ARITHMETIC_CONSISTENT",
+            "MULTIPLE_CANDIDATES",
+            "CALIBRATED"
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "bbox": [
+                0.63273,
+                0.33287,
+                0.68927,
+                0.35082
+              ],
+              "text": "166.00"
+            }
+          ]
+        },
+        "tax_amount": {
+          "value": "15.00",
+          "confidence": 1.0,
+          "raw_confidence": 0.9,
+          "method": "PDF_TEXT_RULE",
+          "reasons": [
+            "RULE_SELECTED",
+            "RULE_RANKER_AGREE",
+            "LABEL_MATCH_TAX",
+            "PATTERN_MATCH",
+            "ARITHMETIC_CONSISTENT",
+            "CALIBRATED"
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "bbox": [
+                0.59572,
+                0.37729,
+                0.64197,
+                0.39524
+              ],
+              "text": "15.00"
+            }
+          ]
+        },
+        "discount_amount": {
+          "value": "16.00",
+          "confidence": 1.0,
+          "raw_confidence": 0.9,
+          "method": "PDF_TEXT_RULE",
+          "reasons": [
+            "RULE_SELECTED",
+            "RULE_RANKER_AGREE",
+            "LABEL_MATCH_DISCOUNT",
+            "PATTERN_MATCH",
+            "ARITHMETIC_CONSISTENT",
+            "CALIBRATED"
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "bbox": [
+                0.63682,
+                0.35508,
+                0.68307,
+                0.37303
+              ],
+              "text": "16.00"
+            }
+          ]
+        },
+        "total_amount": {
+          "value": "165.00",
+          "confidence": 1.0,
+          "raw_confidence": 0.9,
+          "method": "PDF_TEXT_RULE",
+          "reasons": [
+            "RULE_SELECTED",
+            "RULE_RANKER_AGREE",
+            "LABEL_MATCH_TOTAL",
+            "PATTERN_MATCH",
+            "MULTIPLE_CANDIDATES",
+            "ARITHMETIC_CONSISTENT",
+            "CALIBRATED"
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "bbox": [
+                0.67485,
+                0.3995,
+                0.73138,
+                0.41745
+              ],
+              "text": "165.00"
+            }
+          ]
+        },
+        "po_reference": {
+          "value": null,
+          "confidence": null,
+          "raw_confidence": null,
+          "method": "MISSING",
+          "reasons": [
+            "MISSING"
+          ],
+          "evidence": []
+        }
+      },
+      "line_evidence": [
+        {
+          "line_no": 1,
+          "evidence": [
+            {
+              "page": 1,
+              "bbox": [
+                0.09412,
+                0.27884,
+                0.7395,
+                0.29367
+              ],
+              "text": "Safety Helmet 12 8.00 96.00"
+            }
+          ],
+          "reasons": [
+            "ROW_ARITHMETIC_OK"
+          ]
+        },
+        {
+          "line_no": 2,
+          "evidence": [
+            {
+              "page": 1,
+              "bbox": [
+                0.09412,
+                0.29903,
+                0.7395,
+                0.31386
+              ],
+              "text": "Work Gloves 20 3.50 70.00"
+            }
+          ],
+          "reasons": [
+            "ROW_ARITHMETIC_OK"
+          ]
+        }
+      ]
+    }
+  }
+}

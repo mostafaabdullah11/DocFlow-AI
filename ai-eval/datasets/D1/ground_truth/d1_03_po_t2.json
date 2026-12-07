@@ -1,0 +1,178 @@
+{
+  "document_type": "PO",
+  "header": {
+    "number": "PO-2026-2424",
+    "supplier_name": "Giza Furniture Factory",
+    "date": "2026-10-02",
+    "currency": "USD",
+    "subtotal": "101804.80",
+    "tax_amount": "0.00",
+    "discount_amount": "5090.24",
+    "total_amount": "96714.56"
+  },
+  "items": [
+    {
+      "line_no": 1,
+      "description": "Steel gate supply and installation",
+      "quantity": "3",
+      "unit_price": "6220.37",
+      "line_total": "18661.11"
+    },
+    {
+      "line_no": 2,
+      "description": "Air conditioner maintenance",
+      "quantity": "20",
+      "unit_price": "495.61",
+      "line_total": "9912.20"
+    },
+    {
+      "line_no": 3,
+      "description": "Laser printer",
+      "quantity": "5",
+      "unit_price": "9675.37",
+      "line_total": "48376.85"
+    },
+    {
+      "line_no": 4,
+      "description": "Water pump",
+      "quantity": "6",
+      "unit_price": "4142.44",
+      "line_total": "24854.64"
+    }
+  ],
+  "extra": {
+    "po_reference": null,
+    "customer": "Acme Retail Group"
+  },
+  "language": "en",
+  "boxes": {
+    "supplier_name": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.06048,
+        0.35301,
+        0.08168
+      ]
+    },
+    "number": {
+      "page": 1,
+      "bbox": [
+        0.25042,
+        0.13177,
+        0.36062,
+        0.14502
+      ]
+    },
+    "date": {
+      "page": 1,
+      "bbox": [
+        0.67059,
+        0.13177,
+        0.78637,
+        0.14502
+      ]
+    },
+    "currency": {
+      "page": 1,
+      "bbox": [
+        0.67059,
+        0.15315,
+        0.70605,
+        0.1664
+      ]
+    },
+    "subtotal": {
+      "page": 1,
+      "bbox": [
+        0.83017,
+        0.32654,
+        0.91424,
+        0.3398
+      ]
+    },
+    "discount_amount": {
+      "page": 1,
+      "bbox": [
+        0.84886,
+        0.34792,
+        0.91424,
+        0.36118
+      ]
+    },
+    "tax_amount": {
+      "page": 1,
+      "bbox": [
+        0.88157,
+        0.3693,
+        0.91426,
+        0.38255
+      ]
+    },
+    "total_amount": {
+      "page": 1,
+      "bbox": [
+        0.83952,
+        0.39068,
+        0.91424,
+        0.40393
+      ]
+    }
+  },
+  "rows": [
+    {
+      "line_no": 1,
+      "page": 1,
+      "bbox": [
+        0.08908,
+        0.21966,
+        0.91089,
+        0.23159
+      ]
+    },
+    {
+      "line_no": 2,
+      "page": 1,
+      "bbox": [
+        0.08908,
+        0.24223,
+        0.91089,
+        0.25416
+      ]
+    },
+    {
+      "line_no": 3,
+      "page": 1,
+      "bbox": [
+        0.08908,
+        0.26479,
+        0.91088,
+        0.27672
+      ]
+    },
+    {
+      "line_no": 4,
+      "page": 1,
+      "bbox": [
+        0.08908,
+        0.28736,
+        0.91088,
+        0.29929
+      ]
+    }
+  ],
+  "meta": {
+    "template": 2,
+    "split": "train",
+    "seed": 10002,
+    "font": "arial",
+    "money_style": "eu",
+    "date_style": "long",
+    "digits": "latin",
+    "synthetic": true,
+    "format": "pdf",
+    "profile": "clean"
+  },
+  "document": "d1_03_po_t2.pdf",
+  "split": "train"
+}

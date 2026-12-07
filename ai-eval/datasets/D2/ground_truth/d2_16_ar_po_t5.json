@@ -1,0 +1,135 @@
+{
+  "document_type": "PO",
+  "header": {
+    "number": "PO-2026-0188",
+    "supplier_name": "مؤسسة الدلتا للأدوات المكتبية",
+    "date": "2026-01-25",
+    "currency": "EGP",
+    "subtotal": "22183.08",
+    "tax_amount": "3105.63",
+    "discount_amount": null,
+    "total_amount": "25288.71"
+  },
+  "items": [
+    {
+      "line_no": 1,
+      "description": "كرسي مكتب",
+      "quantity": "12",
+      "unit_price": "1620.14",
+      "line_total": "19441.68"
+    },
+    {
+      "line_no": 2,
+      "description": "خرطوشة حبر",
+      "quantity": "4",
+      "unit_price": "685.35",
+      "line_total": "2741.40"
+    }
+  ],
+  "extra": {
+    "po_reference": null,
+    "customer": "مجموعة أكمي للتجزئة"
+  },
+  "language": "ar",
+  "boxes": {
+    "supplier_name": {
+      "page": 1,
+      "bbox": [
+        0.50577,
+        0.10089,
+        0.66278,
+        0.11414
+      ]
+    },
+    "number": {
+      "page": 1,
+      "bbox": [
+        0.21916,
+        0.10089,
+        0.32936,
+        0.11414
+      ]
+    },
+    "date": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.12227,
+        0.17551,
+        0.13552
+      ]
+    },
+    "subtotal": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.25053,
+        0.15817,
+        0.26379
+      ]
+    },
+    "tax_amount": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.27191,
+        0.14934,
+        0.28517
+      ]
+    },
+    "total_amount": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.29329,
+        0.15817,
+        0.30654
+      ]
+    },
+    "currency": {
+      "page": 1,
+      "bbox": [
+        0.05396,
+        0.2933,
+        0.08232,
+        0.3039
+      ]
+    }
+  },
+  "rows": [
+    {
+      "line_no": 1,
+      "page": 1,
+      "bbox": [
+        0.13961,
+        0.18878,
+        0.87816,
+        0.20071
+      ]
+    },
+    {
+      "line_no": 2,
+      "page": 1,
+      "bbox": [
+        0.14358,
+        0.21135,
+        0.87395,
+        0.22328
+      ]
+    }
+  ],
+  "meta": {
+    "template": 5,
+    "split": "dev",
+    "seed": 20015,
+    "font": "arial",
+    "money_style": "ar",
+    "date_style": "long",
+    "digits": "latin",
+    "synthetic": true,
+    "format": "scan_pdf",
+    "profile": "degraded"
+  },
+  "document": "d2_16_ar_po_t5.pdf",
+  "split": "dev"
+}

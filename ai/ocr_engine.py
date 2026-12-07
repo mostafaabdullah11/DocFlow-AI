@@ -11,7 +11,30 @@ from pathlib import Path
 import pytesseract
 from PIL import Image
 
+from ai.errors import OCR_FAILED, OCR_TIMEOUT, OCR_UNAVAILABLE, OCRError
 from ai.preprocessing import preprocess_image
+
+# Seconds Tesseract may spend on one page image before it is stopped.
+DEFAULT_OCR_TIMEOUT_SECONDS = 30
+
+
+def ocr_timeout_seconds() -> int:
+    value = os.getenv("DOCFLOW_OCR_TIMEOUT_SECONDS", "").strip()
+
+    return int(value) if value.isdigit() and int(value) > 0 else DEFAULT_OCR_TIMEOUT_SECONDS
+
+
+def _ocr_error(exc: BaseException) -> OCRError:
+    """Map a pytesseract failure to a typed OCRError with a stable code."""
+
+    if isinstance(exc, pytesseract.TesseractNotFoundError):
+        return OCRError(
+            "Tesseract OCR is not installed or cannot be found", OCR_UNAVAILABLE
+        )
+
+    code = OCR_TIMEOUT if "timeout" in str(exc).lower() else OCR_FAILED
+
+    return OCRError(f"OCR processing failed: {exc}", code)
 
 
 # Characters that Tesseract produces for dust, specks and scan edges. A token
@@ -141,6 +164,11 @@ def extract_text_from_image(
 
     Returns:
         Recognized text as a string.
+
+    Raises:
+        OCRError (a RuntimeError) with code OCR_UNAVAILABLE when Tesseract is
+        not installed, OCR_TIMEOUT when it exceeds the time limit, and
+        OCR_FAILED for any other engine failure.
     """
 
     if not isinstance(image, Image.Image):
@@ -159,18 +187,11 @@ def extract_text_from_image(
             processed_image,
             lang=language,
             config="--psm 6",
-            timeout=30,
+            timeout=ocr_timeout_seconds(),
         )
 
-    except pytesseract.TesseractNotFoundError as exc:
-        raise RuntimeError(
-            "Tesseract OCR is not installed or cannot be found"
-        ) from exc
-
-    except RuntimeError as exc:
-        raise RuntimeError(
-            f"OCR processing failed: {exc}"
-        ) from exc
+    except (pytesseract.TesseractNotFoundError, RuntimeError) as exc:
+        raise _ocr_error(exc) from exc
 
     return clean_ocr_text(text).strip()
 
@@ -183,11 +204,17 @@ def extract_words_with_confidence(
     image: Image.Image,
     language: str = "eng",
     use_preprocessing: bool = True,
+    boxes_out: list | None = None,
 ) -> list[tuple[str, float]]:
     """(word, Tesseract confidence 0-100) for every recognized word.
 
     Runs Tesseract a second time on the same preprocessed image. The confidence
     is the engine's own estimate, not a calibrated probability.
+
+    ``boxes_out`` (AI-02, contract v2): when a list is given, the same
+    Tesseract call also appends one dict per word with its box normalized to
+    the processed page (0-1, origin top-left) and its line key, so evidence
+    needs no extra OCR pass. See ``ai.layout``.
     """
 
     if not isinstance(image, Image.Image):
@@ -201,17 +228,21 @@ def extract_words_with_confidence(
         else image
     )
 
-    data = pytesseract.image_to_data(
-        processed_image,
-        lang=language,
-        config="--psm 6",
-        timeout=30,
-        output_type=pytesseract.Output.DICT,
-    )
+    try:
+        data = pytesseract.image_to_data(
+            processed_image,
+            lang=language,
+            config="--psm 6",
+            timeout=ocr_timeout_seconds(),
+            output_type=pytesseract.Output.DICT,
+        )
+    except (pytesseract.TesseractNotFoundError, RuntimeError) as exc:
+        raise _ocr_error(exc) from exc
 
     words: list[tuple[str, float]] = []
+    width, height = processed_image.size
 
-    for text, confidence in zip(data["text"], data["conf"]):
+    for index, (text, confidence) in enumerate(zip(data["text"], data["conf"])):
         word = str(text).strip()
 
         try:
@@ -222,7 +253,91 @@ def extract_words_with_confidence(
         if word and score >= 0:
             words.append((word, score))
 
+            if boxes_out is not None and width and height:
+                left, top = data["left"][index], data["top"][index]
+                right, bottom = left + data["width"][index], top + data["height"][index]
+                boxes_out.append({
+                    "text": word,
+                    "conf": score,
+                    "bbox": (
+                        round(max(0.0, left / width), 5),
+                        round(max(0.0, top / height), 5),
+                        round(min(1.0, right / width), 5),
+                        round(min(1.0, bottom / height), 5),
+                    ),
+                    "line": (
+                        data["block_num"][index],
+                        data["par_num"][index],
+                        data["line_num"][index],
+                    ),
+                })
+
     return words
+
+
+# ----------------------------------------------------------------------
+# Languages and script detection (AI-02-C)
+# ----------------------------------------------------------------------
+
+_LANGUAGE_CACHE: dict[str, frozenset[str]] = {}
+
+
+def installed_languages() -> frozenset[str]:
+    """Tesseract language packs that are installed (empty if Tesseract is missing)."""
+
+    _configure_tesseract()
+    key = str(pytesseract.pytesseract.tesseract_cmd)
+
+    if key not in _LANGUAGE_CACHE:
+        try:
+            _LANGUAGE_CACHE[key] = frozenset(pytesseract.get_languages(config=""))
+        except Exception:
+            _LANGUAGE_CACHE[key] = frozenset()
+
+    return _LANGUAGE_CACHE[key]
+
+
+def detect_script(image: Image.Image) -> str | None:
+    """Dominant script of a page image ('Latin', 'Arabic', ...) via Tesseract OSD.
+
+    Needs only ``osd.traineddata``, so Arabic pages are recognised even when
+    the Arabic recognition model is not installed. None when OSD is unavailable
+    or fails (e.g. too little text).
+    """
+
+    _configure_tesseract()
+
+    if "osd" not in installed_languages():
+        return None
+
+    try:
+        info = pytesseract.image_to_osd(
+            preprocess_image(image), config="--psm 0", timeout=ocr_timeout_seconds(),
+            output_type=pytesseract.Output.DICT,
+        )
+    except Exception:
+        return None
+
+    script = info.get("script")
+    return str(script) if script else None
+
+
+def ocr_languages_for(script: str | None, installed: frozenset[str] | None = None) -> tuple[str, str | None]:
+    """(Tesseract language string, missing language or None) for a detected script.
+
+    Latin or unknown -> 'eng'. Arabic -> 'ara+eng' when the Arabic model is
+    installed, otherwise 'eng' plus the missing code 'ara' so the caller can
+    flag the page instead of silently returning wrong text.
+    """
+
+    installed = installed_languages() if installed is None else installed
+
+    if script == "Arabic":
+        if "ara" in installed:
+            return ("ara+eng" if "eng" in installed else "ara"), None
+        return "eng", "ara"
+
+    return "eng", None
 
 
 def build_confidence_index(words: list[tuple[str, float]]) -> dict[str, float]:
@@ -260,3 +375,58 @@ def field_ocr_confidence(value: str, index: dict[str, float]) -> float | None:
     found = [index[key] for key in keys if key in index]
 
     return min(found) if found else None
+
+
+# Punctuation OCR glues to the edge of a word ('Adapter,', '(50'); the
+# extracted value is cleaned the same way, so it is ignored when matching.
+_WORD_EDGE = ".,;:_-|'\"`~()[]{}"
+
+
+def _bare(word: str) -> str:
+    return word.strip(_WORD_EDGE)
+
+
+def sequence_ocr_confidence(
+    value: str,
+    words: list[tuple[str, float]] | tuple[tuple[str, float], ...],
+    max_gap: int = 4,
+) -> float | None:
+    """OCR confidence of `value` at the place it was actually read, or None.
+
+    ``words`` are (word, confidence) in reading order. The value's words are
+    looked for as one run in that order (up to ``max_gap`` other words between
+    two of them: a wrapped description continues after the row's numbers).
+    The score of an occurrence is its weakest word; with several occurrences
+    the best one counts. Unlike field_ocr_confidence, a common word read well
+    elsewhere on the page ('a', 'Box') cannot vouch for a misread here.
+    """
+
+    tokens = [_bare(token) for token in value.split()]
+    tokens = [token for token in tokens if token]
+    sequence = [(_bare(word), score) for word, score in words]
+
+    if not tokens:
+        return None
+
+    best: float | None = None
+
+    for start, (word, score) in enumerate(sequence):
+        if word != tokens[0]:
+            continue
+
+        scores, position = [score], start
+
+        for token in tokens[1:]:
+            window = range(position + 1, min(len(sequence), position + 2 + max_gap))
+            match = next((index for index in window if sequence[index][0] == token), None)
+
+            if match is None:
+                break
+
+            scores.append(sequence[match][1])
+            position = match
+        else:
+            weakest = min(scores)
+            best = weakest if best is None else max(best, weakest)
+
+    return best

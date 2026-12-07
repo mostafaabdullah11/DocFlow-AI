@@ -1,0 +1,169 @@
+{
+  "document_type": "PO",
+  "header": {
+    "number": "2026/9917",
+    "supplier_name": "مؤسسة الدلتا للأدوات المكتبية",
+    "date": "2026-01-16",
+    "currency": "EGP",
+    "subtotal": "180573.25",
+    "tax_amount": "25280.26",
+    "discount_amount": null,
+    "total_amount": "205853.51"
+  },
+  "items": [
+    {
+      "line_no": 1,
+      "description": "طابعة ليزر",
+      "quantity": "5",
+      "unit_price": "11731.76",
+      "line_total": "58658.80"
+    },
+    {
+      "line_no": 2,
+      "description": "باب حديد",
+      "quantity": "5",
+      "unit_price": "7134.85",
+      "line_total": "35674.25"
+    },
+    {
+      "line_no": 3,
+      "description": "خرطوشة حبر",
+      "quantity": "1",
+      "unit_price": "720.40",
+      "line_total": "720.40"
+    },
+    {
+      "line_no": 4,
+      "description": "توريد وتركيب بوابة حديدية",
+      "quantity": "12",
+      "unit_price": "7126.65",
+      "line_total": "85519.80"
+    }
+  ],
+  "extra": {
+    "po_reference": null,
+    "customer": "برايت للأدوية"
+  },
+  "language": "ar",
+  "boxes": {
+    "supplier_name": {
+      "page": 1,
+      "bbox": [
+        0.21165,
+        0.10089,
+        0.36866,
+        0.11414
+      ]
+    },
+    "number": {
+      "page": 1,
+      "bbox": [
+        0.57434,
+        0.14365,
+        0.65375,
+        0.1569
+      ]
+    },
+    "date": {
+      "page": 1,
+      "bbox": [
+        0.21176,
+        0.16502,
+        0.29849,
+        0.17828
+      ]
+    },
+    "currency": {
+      "page": 1,
+      "bbox": [
+        0.21173,
+        0.1864,
+        0.23156,
+        0.19966
+      ]
+    },
+    "subtotal": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.3598,
+        0.16699,
+        0.37305
+      ]
+    },
+    "tax_amount": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.38118,
+        0.15817,
+        0.39443
+      ]
+    },
+    "total_amount": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.40255,
+        0.16699,
+        0.41581
+      ]
+    }
+  },
+  "rows": [
+    {
+      "line_no": 1,
+      "page": 1,
+      "bbox": [
+        0.13961,
+        0.25292,
+        0.57945,
+        0.26484
+      ]
+    },
+    {
+      "line_no": 2,
+      "page": 1,
+      "bbox": [
+        0.13961,
+        0.27548,
+        0.57012,
+        0.28741
+      ]
+    },
+    {
+      "line_no": 3,
+      "page": 1,
+      "bbox": [
+        0.14997,
+        0.29805,
+        0.59378,
+        0.30998
+      ]
+    },
+    {
+      "line_no": 4,
+      "page": 1,
+      "bbox": [
+        0.13961,
+        0.32061,
+        0.65715,
+        0.33254
+      ]
+    }
+  ],
+  "meta": {
+    "template": 9,
+    "split": "test",
+    "seed": 20019,
+    "font": "arial",
+    "money_style": "ar",
+    "date_style": "long",
+    "digits": "arabic",
+    "synthetic": true,
+    "format": "pdf",
+    "profile": "clean"
+  },
+  "document": "d2_20_ar_po_t9.pdf",
+  "split": "test"
+}

@@ -318,8 +318,10 @@ Fee 1 1.00 1.00
     assert [i.description for i in extract_line_items(text)] == ["Cable"]
 
 
-def test_misread_row_is_dropped_not_invented():
-    """An unreadable quantity must not produce a guessed row."""
+def test_misread_quantity_is_left_empty_and_flagged_not_invented():
+    """An unreadable quantity ('io' for '10') must not be guessed, and the row
+    must not vanish silently (AI-01 M2-3): it is kept with quantity None and
+    the cell is flagged unreadable."""
 
     text = """
 Description Qty Unit Price Line Total
@@ -327,6 +329,23 @@ Carton Box io 15.00 150.00
 Packing Tape 4 25.00 100.00
 """
 
-    assert rows(extract_line_items(text)) == [
+    items = extract_line_items(text)
+
+    assert rows(items) == [
+        ("Carton Box", None, "15.00", "150.00"),
         ("Packing Tape", "4", "25.00", "100.00"),
     ]
+    assert items[0].unreadable == ("quantity",)
+    assert items[0].missing == ("quantity",)
+    assert items[0].calculation_matches is False
+
+def test_ocr_trailing_period_in_item_description():
+    text = (
+        "Description Qty Unit Price Line Total\n"
+        "Power Adapter. 6 20.00 120.00\n"
+    )
+
+    items = extract_line_items(text)
+
+    assert len(items) == 1
+    assert items[0].description == "Power Adapter"

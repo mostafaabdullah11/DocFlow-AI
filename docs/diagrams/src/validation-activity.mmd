@@ -1,0 +1,22 @@
+flowchart TD
+    A([Extraction finished or data saved]) --> B{Required fields present?<br/>number, supplier, date, currency, total, items}
+    B -- no --> R4[R4 ERROR: missing value]
+    B -- yes --> C
+    R4 --> C{Each line item:<br/>qty, unit price, line total valid?}
+    C -- invalid/negative --> R5[R5 ERROR: invalid financial value]
+    C -- "qty x price != line total (> 0.01)" --> R3[R3 ERROR]
+    C -- ok --> D
+    R5 --> D
+    R3 --> D{Invoice: subtotal + tax - discount = total?}
+    D -- "differs > 0.01" --> R1[R1 ERROR]
+    D -- ok --> E
+    R1 --> E{Sum of line totals = subtotal / PO total?}
+    E -- differs --> R2[R2 ERROR]
+    E -- ok --> F
+    R2 --> F{Any field confidence < 0.80?}
+    F -- yes --> R6[R6 WARNING: low confidence]
+    F -- no --> G
+    R6 --> G[Store issues, keep earlier acknowledgements when unchanged]
+    G --> H{Unacknowledged ERROR?}
+    H -- yes --> X([Approval blocked])
+    H -- no --> Y([Eligible for approval if other rules pass])

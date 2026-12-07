@@ -1,5 +1,7 @@
 # Hybrid extraction: rules + live Gemini
 
+> **Opt-in.** Since the AI-01 remediation (2026-11-30) the default mode is **Rules only**. Gemini is used only with explicit authorization (`DOCFLOW_ENABLE_LLM=1` or an injected model); see [Modes](#modes). No `ai` module loads `.env` on import.
+
 How DocFlow AI combines regular-expression rules with the Gemini API on the same document text, how the two are merged, and how to run, test and evaluate it. The backend-facing contract is in [extraction-contract.md](extraction-contract.md).
 
 ## Why both
@@ -42,11 +44,13 @@ PDF / image -> text extraction / OCR (word confidence for OCR pages)
 
 | Mode | Rules | Gemini | Notes |
 |---|---|---|---|
-| `RULES_ONLY` | yes | never contacted | default when `DOCFLOW_ENABLE_LLM=0`; deterministic, offline |
+| `RULES_ONLY` | yes | never contacted | **the default**; deterministic, offline |
 | `GEMINI_ONLY` | not run | yes | no rule value fills a Gemini field; still grounded, schema-checked and arithmetic-checked; for fair benchmarking |
-| `HYBRID` | yes | yes | **the normal mode**; both always run, even when the rules found everything |
+| `HYBRID` | yes | yes | both **always** run when Hybrid is enabled, even when the rules found everything |
 
-Selection order: explicit `mode` argument, then `DOCFLOW_ENABLE_LLM=0` (forces rules only), then `DOCFLOW_EXTRACTION_MODE`, then `HYBRID`.
+Selection order: explicit `mode` argument; an injected `llm` implies `HYBRID`; without `DOCFLOW_ENABLE_LLM=1` → `RULES_ONLY`; then `DOCFLOW_EXTRACTION_MODE`; then `HYBRID`.
+
+**Authorization.** A Gemini client is built only when `DOCFLOW_ENABLE_LLM=1` (exactly `1`) or a model is injected through `llm=`. A request for `hybrid` / `gemini_only` without it sends nothing: `LLM_NOT_AUTHORIZED`, `gemini.executed = false`, execution `HYBRID_DEGRADED` (Hybrid) or `NOT_EXECUTED` (Gemini only). The live evaluation CLIs (`python -m ai.batch_evaluation --mode hybrid`, `python ai-eval/evaluate.py --mode hybrid`) read `<project>/.env` (or `--env-file`) only after a live mode was chosen on the command line, and inject the model they build.
 
 ## Merge decision rules
 
@@ -67,25 +71,26 @@ Both sources are normalized the same way before comparison (amounts, dates, deli
 
 ## Confidence
 
-Scores are **heuristic ranking signals, not calibrated probabilities** and have not been validated against real-world error rates. The table is in the contract. The signals used are: rules/Gemini agreement, whether a value came from one source, grounding, resolved or unresolved conflicts, contradicting amounts (cap 0.40), and OCR.
+Scores are **heuristic ranking signals, not calibrated probabilities** and have not been validated against real-world error rates. The table is in the contract. The signals used are: rules/Gemini agreement, label specificity (rules alone: 0.85 specific, 0.70 generic, 0.55 unlabelled), amount relations that confirm a money value, row arithmetic, grounding, resolved or unresolved conflicts, contradicting amounts (cap 0.40), and OCR.
 
 OCR handling:
 
 * Two sources agreeing on OCR text is **not independent** evidence: both read the same characters. Agreement on OCR text is capped at 0.80.
 * When Tesseract's per-word confidence is available, a field containing a word below 70/100 is capped at 0.40, gets `OCR_UNCERTAIN:<key>` and sets `review_required`. Words that cannot be located on the page (normalized dates, rewritten amounts) are not judged: nothing is inferred about them.
+* Free text (supplier, number, description) has no arithmetic or format check, so the engine's confidence is its only evidence. It is judged **where the value was read** (its words as one run in reading order), so the same word read well elsewhere on the page cannot vouch for a misread. A weakest word of 70–85 caps the value at 0.70 (`OCR_WEAK:<key>`, review). The 85 boundary was measured on the stress set ([evaluation.md](evaluation.md#stress-evaluation-and-confidence)).
 * Gemini cannot repair a character the OCR misread, because it receives the same text.
 
 ## Configuration
 
-Set in the environment or in `.env` (never committed). Nothing below contains a secret except the key itself.
+Set in the process environment, or in a local `.env` (never committed) that only the live CLIs and opt-in live tests read explicitly. Nothing below contains a secret except the key itself.
 
 | Variable | Purpose | Default |
 |---|---|---|
 | `GEMINI_API_KEY` | API key (secret, environment or `.env` only) | required for Gemini |
 | `DOCFLOW_LLM_MODEL` | Gemini model id | required for Gemini |
 | `DOCFLOW_LLM_PROVIDER` | provider | `gemini` |
-| `DOCFLOW_ENABLE_LLM` | `0` forces rules only | `1` |
-| `DOCFLOW_EXTRACTION_MODE` | `rules_only`, `gemini_only`, `hybrid` | `hybrid` |
+| `DOCFLOW_ENABLE_LLM` | `1` authorizes Gemini; anything else keeps it off | unset (off) |
+| `DOCFLOW_EXTRACTION_MODE` | `rules_only`, `gemini_only`, `hybrid` (only with the opt-in) | `hybrid` once authorized |
 | `DOCFLOW_LLM_THINKING_LEVEL` | `LOW`/`MEDIUM`/`HIGH`; only if the model supports it | unset |
 | `DOCFLOW_LLM_MAX_ATTEMPTS` | attempts per document, including retries | `3` |
 | `DOCFLOW_LLM_RETRY_BASE_SECONDS` | first backoff delay (doubles, capped at 20 s) | `2` |

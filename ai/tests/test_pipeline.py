@@ -73,8 +73,10 @@ def test_document_type_string_is_normalized(monkeypatch):
     assert captured["document_type"] == DocumentType.PO
 
 
-def test_missing_document_error_is_propagated(monkeypatch):
-    """The pipeline should not hide file reading errors."""
+def test_missing_document_is_a_reported_failed_result(monkeypatch):
+    """AI-01 M2-2: a missing document is a controlled FAILED result, not a
+    crash. The failure is not hidden: the code is in the warnings and in
+    extraction.document.error, and review is required."""
 
     def fake_extract(path):
         raise FileNotFoundError("Document not found")
@@ -84,11 +86,17 @@ def test_missing_document_error_is_propagated(monkeypatch):
         fake_extract,
     )
 
-    with pytest.raises(FileNotFoundError, match="Document not found"):
-        process_document(
-            "missing.pdf",
-            DocumentType.INVOICE,
-        )
+    result = process_document("missing.pdf", DocumentType.INVOICE)
+
+    assert result.outcome.value == "FAILED"
+    assert result.warnings == ["UNREADABLE_DOCUMENT:FILE_NOT_FOUND"]
+    assert result.extraction.document.error == "FILE_NOT_FOUND"
+    assert result.extraction.review_required is True
+
+
+def test_an_invalid_document_type_is_a_caller_error():
+    with pytest.raises(ValueError):
+        process_document("missing.pdf", "RECEIPT")
 
 
 def test_hybrid_error_is_propagated(monkeypatch):
