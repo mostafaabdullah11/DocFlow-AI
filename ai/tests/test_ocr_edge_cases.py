@@ -16,7 +16,7 @@ import pytesseract
 from PIL import Image
 
 from ai.ocr_engine import clean_ocr_text, extract_text_from_image
-from ai.preprocessing import preprocess_image
+from ai.preprocessing import estimate_skew, preprocess_image
 from ai.rules_extractor import extract_rule_candidates
 from ai.schemas import DocumentType
 
@@ -173,12 +173,28 @@ def test_preprocessing_returns_a_black_and_white_image():
     assert set(np.unique(np.asarray(processed))) <= {0, 255}
 
 
-def test_preprocessing_upscales_small_images_only():
-    small = preprocess_image(Image.new("RGB", (400, 300), "white"))
-    large = preprocess_image(Image.new("RGB", (1500, 900), "white"))
+def test_legacy_preprocessing_upscales_small_images_only():
+    from ai.preprocessing import VARIANTS
+
+    legacy = VARIANTS["legacy"]
+    small = preprocess_image(Image.new("RGB", (400, 300), "white"), legacy)
+    large = preprocess_image(Image.new("RGB", (1500, 900), "white"), legacy)
 
     assert small.size == (800, 600)
     assert large.size == (1500, 900)
+
+
+def test_default_preprocessing_brings_pages_to_about_300_dpi():
+    """The measured default (AI-01 M2-8) enlarges a page to ~2400 px width,
+    at most 3x, and leaves pages that are already that large alone."""
+
+    a4_200dpi = preprocess_image(Image.new("RGB", (1654, 2339), "white"))
+    tiny = preprocess_image(Image.new("RGB", (400, 300), "white"))
+    large = preprocess_image(Image.new("RGB", (2480, 3508), "white"))
+
+    assert a4_200dpi.width == 2400
+    assert tiny.size == (1200, 900)
+    assert large.size == (2480, 3508)
 
 
 def test_preprocessing_rejects_empty_images():
@@ -191,7 +207,9 @@ def test_preprocessing_accepts_skewed_noisy_input():
 
     processed = preprocess_image(page)
 
-    assert processed.size == page.size
+    # Same page proportions (possibly enlarged), still black-and-white.
+    assert abs(processed.width / processed.height - page.width / page.height) < 0.01
+    assert processed.width >= page.width
     assert np.asarray(processed).min() == 0
 
 
@@ -208,14 +226,58 @@ def test_ocr_reads_a_clean_page():
 
 
 @requires_tesseract
-@pytest.mark.parametrize("angle", [-2.0, -1.0, 1.0, 2.0])
+@pytest.mark.parametrize("angle", [-3.0, -2.0, -1.0, 1.0, 2.0, 3.0])
 def test_ocr_tolerates_mild_skew(angle):
-    text = extract_text_from_image(degrade(render_lines(LINES), angle=angle))
+    """A tilted scan still yields every label line and every exact value.
 
-    assert "Invoice No: INV-SCAN-777" in text
-    assert "Supplier: Nile Packaging" in text
-    assert "Subtotal: 250.00" in text
-    assert "Total: 285.00" in text
+    Label capitalization is not an acceptance requirement: the rules match
+    labels case-insensitively, and Tesseract versions differ on the first
+    letter of a tilted line (5.5.0 read 'invoice No:' at 2 degrees before the
+    deskew step existed). Labels are therefore compared case-insensitively;
+    the values (identifier, name, amounts, date) are compared exactly, both in
+    the text and as extracted fields.
+    """
+
+    text = extract_text_from_image(degrade(render_lines(LINES), angle=angle))
+    lines = [" ".join(line.split()).casefold() for line in text.splitlines()]
+
+    for expected in LINES:
+        assert expected.casefold() in lines, f"{expected!r} not read at {angle} degrees"
+
+    for value in ("INV-SCAN-777", "Nile Packaging", "18/10/2026", "250.00", "35.00", "285.00"):
+        assert value in text
+
+    values = {
+        field: value
+        for field, (value, _) in extract_rule_candidates(text, DocumentType.INVOICE).items()
+    }
+    assert values["number"] == "INV-SCAN-777"
+    assert values["supplier_name"] == "Nile Packaging"
+    assert values["date"] == "2026-10-18"
+    assert values["subtotal"] == "250.00"
+    assert values["tax_amount"] == "35.00"
+    assert values["total_amount"] == "285.00"
+
+
+def test_deskew_estimates_the_tilt_and_leaves_level_pages_untouched():
+    page = np.asarray(render_lines(LINES).convert("L"))
+
+    assert estimate_skew(page) == 0.0
+    assert np.array_equal(preprocess_image(Image.fromarray(page), ("grayscale", "deskew")), page)
+
+    for angle in (-4.0, -2.5, 2.5, 4.0):
+        tilted = np.asarray(degrade(render_lines(LINES), angle=angle).convert("L"))
+        # PIL turns counter-clockwise by `angle`; the correction is the opposite.
+        assert abs(estimate_skew(tilted) + angle) <= 0.2
+
+
+def test_deskew_leaves_small_tilts_to_tesseract():
+    """Below MIN_SKEW the page is not resampled (measured: it hurt more than helped)."""
+
+    tilted = np.asarray(degrade(render_lines(LINES), angle=1.0).convert("L"))
+
+    assert np.array_equal(
+        np.asarray(preprocess_image(Image.fromarray(tilted), ("grayscale", "deskew"))), tilted)
 
 
 @requires_tesseract

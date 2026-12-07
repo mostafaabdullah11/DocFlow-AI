@@ -36,10 +36,13 @@ def test_default_mode_is_hybrid_when_gemini_is_enabled(monkeypatch):
     assert resolve_mode() == ExtractionMode.HYBRID
 
 
-def test_unset_flag_defaults_to_hybrid(monkeypatch):
-    monkeypatch.delenv("DOCFLOW_ENABLE_LLM", raising=False)
+def test_unset_flag_defaults_to_rules_only(monkeypatch):
+    """AI-01 M2-1: without an explicit opt-in nothing is sent to Gemini."""
 
-    assert resolve_mode() == ExtractionMode.HYBRID
+    monkeypatch.delenv("DOCFLOW_ENABLE_LLM", raising=False)
+    monkeypatch.setenv("DOCFLOW_EXTRACTION_MODE", "hybrid")   # not an opt-in by itself
+
+    assert resolve_mode() == ExtractionMode.RULES_ONLY
 
 
 def test_disabled_flag_forces_rules_only(monkeypatch):
@@ -329,9 +332,10 @@ def test_execution_status_and_outcome_are_independent():
     assert complete.extraction.execution != degraded.extraction.execution
 
 
-def test_all_four_execution_statuses_exist():
+def test_all_execution_statuses_exist():
     assert {s.value for s in ExecutionStatus} == {
         "RULES_ONLY", "GEMINI_ONLY", "HYBRID_COMPLETED", "HYBRID_DEGRADED",
+        "NOT_EXECUTED",   # unreadable document, or Gemini-only without authorization
     }
     assert {o.value for o in Outcome} == {"SUCCESS", "PARTIAL", "FAILED"}
 

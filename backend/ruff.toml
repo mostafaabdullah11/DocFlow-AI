@@ -1,0 +1,11 @@
+# Ruff lint configuration for the backend (BE-01 / OPS-01 "Run Ruff").
+# Errors only: syntax errors (E9) and pyflakes (F) - unused imports,
+# undefined names, redefinitions. Formatting style is not enforced.
+target-version = "py312"
+
+[lint]
+select = ["E9", "F"]
+
+[lint.per-file-ignores]
+# pytest fixtures imported from another test module are "redefined" by design
+"tests/*" = ["F811"]

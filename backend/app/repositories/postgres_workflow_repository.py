@@ -1,0 +1,1209 @@
+from __future__ import annotations
+
+import json
+
+from datetime import timedelta
+from uuid import UUID
+
+from fastapi import HTTPException
+from sqlalchemy import text
+
+from app.db.session import get_session_factory
+
+from app.repositories.postgres_workspace_repository import (
+    document_row,
+    full_document,
+    lock_company,
+    refresh_document_checks,
+    reopen_changed_duplicate_decisions,
+)
+
+from app.schemas.auth import UserRole
+
+from app.services.duplicate_service import (
+    normalize,
+    normalize_number,
+)
+
+from app.services.matching_service import (
+    compare_documents,
+    fingerprint,
+)
+
+from app.services.validation_service import get_extracted_data
+
+
+PROCESSING_TIMEOUT = timedelta(minutes=20)
+
+READ_ONLY_STATES = {
+    "APPROVED",
+    "DUPLICATE",
+}
+
+
+def encode_json(value):
+    return json.dumps(
+        value,
+        ensure_ascii=False,
+        allow_nan=False,
+    )
+
+
+def require_revision(row, expected):
+
+    if row["updated_at"] != expected:
+        raise HTTPException(
+            409,
+            "Document changed. Refresh before continuing.",
+        )
+
+
+def require_editable(row):
+
+    if row["status"] in READ_ONLY_STATES:
+        raise HTTPException(
+            409,
+            "This document is read-only.",
+        )
+
+    if row["status"] == "PROCESSING":
+        raise HTTPException(
+            409,
+            "Document extraction is in progress.",
+        )
+
+
+def require_active_user(session, company, user):
+
+    role = session.execute(
+        text("""
+            SELECT role
+            FROM users
+            WHERE company_id = :company
+              AND id = :user
+              AND is_active = TRUE
+        """),
+        {
+            "company": company,
+            "user": user,
+        },
+    ).scalar_one_or_none()
+
+    if role is None:
+        raise HTTPException(
+            403,
+            "An active company account is required.",
+        )
+
+    return role
+
+
+def current_raw(session, company, document_id):
+
+    value = session.execute(
+        text("""
+            SELECT ai_raw
+            FROM documents
+            WHERE company_id = :company
+              AND id = :document
+        """),
+        {
+            "company": company,
+            "document": document_id,
+        },
+    ).scalar_one()
+
+    return dict(value) if isinstance(value, dict) else {}
+
+
+def persist_data(
+    session,
+    company,
+    document_id,
+    kind,
+    data,
+    confidences,
+):
+
+    params = {
+        "company": company,
+        "document": document_id,
+        "number": data.number,
+        "supplier": data.supplier_name,
+        "business_date": data.business_date,
+        "currency": data.currency,
+        "subtotal": data.subtotal,
+        "tax": data.tax_amount,
+        "discount": data.discount_amount,
+        "total": data.total_amount,
+        "confidence": encode_json(confidences),
+        "normalized_number": normalize_number(data.number) or None,
+        "normalized_supplier": normalize(data.supplier_name) or None,
+    }
+
+    if kind == "INVOICE":
+
+        reopen_changed_duplicate_decisions(
+            session,
+            company,
+            document_id,
+            data.supplier_name,
+            data.number,
+        )
+
+        parent = session.execute(
+            text("""
+                INSERT INTO invoices (
+                    company_id,
+                    document_id,
+                    invoice_number,
+                    supplier_name,
+                    invoice_date,
+                    currency,
+                    subtotal,
+                    tax_amount,
+                    discount_amount,
+                    total_amount,
+                    field_confidence,
+                    normalized_number,
+                    normalized_supplier
+                )
+                VALUES (
+                    :company,
+                    :document,
+                    :number,
+                    :supplier,
+                    :business_date,
+                    :currency,
+                    :subtotal,
+                    :tax,
+                    :discount,
+                    :total,
+                    CAST(:confidence AS JSONB),
+                    :normalized_number,
+                    :normalized_supplier
+                )
+                ON CONFLICT (document_id)
+                DO UPDATE SET
+                    invoice_number = EXCLUDED.invoice_number,
+                    supplier_name = EXCLUDED.supplier_name,
+                    invoice_date = EXCLUDED.invoice_date,
+                    currency = EXCLUDED.currency,
+                    subtotal = EXCLUDED.subtotal,
+                    tax_amount = EXCLUDED.tax_amount,
+                    discount_amount = EXCLUDED.discount_amount,
+                    total_amount = EXCLUDED.total_amount,
+                    field_confidence = EXCLUDED.field_confidence,
+                    normalized_number = EXCLUDED.normalized_number,
+                    normalized_supplier = EXCLUDED.normalized_supplier
+                WHERE invoices.company_id = EXCLUDED.company_id
+                RETURNING id
+            """),
+            params,
+        ).scalar_one()
+
+        item_table = "invoice_items"
+        parent_column = "invoice_id"
+
+    else:
+
+        parent = session.execute(
+            text("""
+                INSERT INTO purchase_orders (
+                    company_id,
+                    document_id,
+                    po_number,
+                    supplier_name,
+                    order_date,
+                    currency,
+                    total_amount,
+                    field_confidence,
+                    normalized_number,
+                    normalized_supplier
+                )
+                VALUES (
+                    :company,
+                    :document,
+                    :number,
+                    :supplier,
+                    :business_date,
+                    :currency,
+                    :total,
+                    CAST(:confidence AS JSONB),
+                    :normalized_number,
+                    :normalized_supplier
+                )
+                ON CONFLICT (document_id)
+                DO UPDATE SET
+                    po_number = EXCLUDED.po_number,
+                    supplier_name = EXCLUDED.supplier_name,
+                    order_date = EXCLUDED.order_date,
+                    currency = EXCLUDED.currency,
+                    total_amount = EXCLUDED.total_amount,
+                    field_confidence = EXCLUDED.field_confidence,
+                    normalized_number = EXCLUDED.normalized_number,
+                    normalized_supplier = EXCLUDED.normalized_supplier
+                WHERE purchase_orders.company_id = EXCLUDED.company_id
+                RETURNING id
+            """),
+            params,
+        ).scalar_one()
+
+        item_table = "po_items"
+        parent_column = "purchase_order_id"
+
+    for line_no, item in enumerate(data.items, start=1):
+
+        session.execute(
+            text(f"""
+                INSERT INTO {item_table} (
+                    company_id,
+                    {parent_column},
+                    line_no,
+                    description,
+                    quantity,
+                    unit_price,
+                    line_total
+                )
+                VALUES (
+                    :company,
+                    :parent,
+                    :line_no,
+                    :description,
+                    :quantity,
+                    :unit_price,
+                    :line_total
+                )
+                ON CONFLICT (
+                    {parent_column},
+                    line_no
+                )
+                DO UPDATE SET
+                    description = EXCLUDED.description,
+                    quantity = EXCLUDED.quantity,
+                    unit_price = EXCLUDED.unit_price,
+                    line_total = EXCLUDED.line_total
+                WHERE {item_table}.company_id = EXCLUDED.company_id
+            """),
+            {
+                "company": company,
+                "parent": parent,
+                "line_no": line_no,
+                "description": item.description,
+                "quantity": item.quantity,
+                "unit_price": item.unit_price,
+                "line_total": item.line_total,
+            },
+        )
+
+    session.execute(
+        text(f"""
+            DELETE FROM {item_table}
+            WHERE company_id = :company
+              AND {parent_column} = :parent
+              AND line_no > :last_line
+        """),
+        {
+            "company": company,
+            "parent": parent,
+            "last_line": len(data.items),
+        },
+    )
+
+    return parent
+
+
+def matching_rows(session, company, document_id):
+
+    return session.execute(
+        text("""
+            SELECT m.id,
+                   m.result,
+                   m.differences,
+                   m.created_at,
+                   m.created_by,
+                   p.document_id AS po_document_id,
+                   p.po_number
+            FROM po_matches m
+            JOIN invoices i
+                ON i.company_id = m.company_id
+                AND i.id = m.invoice_id
+            JOIN purchase_orders p
+                ON p.company_id = m.company_id
+                AND p.id = m.purchase_order_id
+            WHERE m.company_id = :company
+              AND i.document_id = :document
+            ORDER BY m.created_at DESC, m.id
+        """),
+        {
+            "company": company,
+            "document": document_id,
+        },
+    ).mappings().all()
+
+
+def match_is_stale(
+    session,
+    company,
+    invoice,
+    row,
+):
+
+    result = row["differences"]
+
+    if not isinstance(result, dict):
+        return True
+
+    if not result.get("invoice_fingerprint"):
+        return True
+
+    po = full_document(
+        session,
+        document_row(
+            session,
+            company,
+            row["po_document_id"],
+        ),
+    )
+
+    return (
+        result["invoice_fingerprint"] != fingerprint(invoice)
+        or result.get("po_fingerprint") != fingerprint(po)
+        or po.status in {"DUPLICATE", "PROCESSING"}
+    )
+
+
+def required_fields_missing(document):
+
+    data = get_extracted_data(document)
+
+    if data is None:
+        return True
+
+    number = (
+        getattr(data, "invoice_number", None)
+        or getattr(data, "po_number", None)
+    )
+
+    business_date = (
+        getattr(data, "invoice_date", None)
+        or getattr(data, "order_date", None)
+    )
+
+    if not (
+        number
+        and number.strip()
+        and data.supplier_name
+        and data.supplier_name.strip()
+        and business_date
+        and data.currency
+        and data.total_amount is not None
+        and data.line_items
+    ):
+        return True
+
+    # Tax and discount are optional.
+    # Financial validation handles their effect on totals.
+
+    if document.document_type == "INVOICE":
+
+        if data.subtotal is None:
+            return True
+
+    return any(
+        not item.description.strip()
+        or item.quantity is None
+        or item.unit_price is None
+        or item.line_total is None
+        for item in data.line_items
+    )
+
+
+class PostgresWorkflow:
+
+    def __init__(self, session_factory=None):
+        self._factory = session_factory
+
+    def sessions(self):
+        return (
+            self._factory
+            if self._factory is not None
+            else get_session_factory()
+        )
+
+    def begin_processing(
+        self,
+        company,
+        user,
+        document_id,
+        *,
+        retry=False,
+    ):
+
+        with self.sessions().begin() as session:
+
+            lock_company(session, company)
+            require_active_user(session, company, user)
+
+            row = document_row(
+                session,
+                company,
+                document_id,
+                lock=True,
+            )
+
+            status = row["status"]
+
+            if status in READ_ONLY_STATES:
+                raise HTTPException(
+                    409,
+                    "Document cannot be reprocessed.",
+                )
+
+            if status == "PROCESSING":
+
+                current_time = session.execute(
+                    text("SELECT clock_timestamp()")
+                ).scalar_one()
+
+                if (
+                    not retry
+                    or current_time - row["updated_at"]
+                    < PROCESSING_TIMEOUT
+                ):
+                    raise HTTPException(
+                        409,
+                        "Document is already processing.",
+                    )
+
+            elif status != "UPLOADED" and not retry:
+                raise HTTPException(
+                    409,
+                    "Use reprocess for an existing extraction.",
+                )
+
+            revision = session.execute(
+                text("""
+                    UPDATE documents
+                    SET status = 'PROCESSING',
+                        reviewed_by = NULL,
+                        reviewed_at = NULL,
+                        approved_by = NULL,
+                        approved_at = NULL,
+                        error_message = NULL,
+                        updated_at = clock_timestamp()
+                    WHERE company_id = :company
+                      AND id = :document
+                    RETURNING updated_at
+                """),
+                {
+                    "company": company,
+                    "document": document_id,
+                },
+            ).scalar_one()
+
+            return revision
+
+    def finish_processing(
+        self,
+        company,
+        document_id,
+        revision,
+        output,
+    ):
+
+        with self.sessions().begin() as session:
+
+            lock_company(session, company)
+
+            row = document_row(
+                session,
+                company,
+                document_id,
+                lock=True,
+            )
+
+            if (
+                row["status"] != "PROCESSING"
+                or row["updated_at"] != revision
+            ):
+                return False
+
+            previous = current_raw(
+                session,
+                company,
+                document_id,
+            )
+
+            raw = dict(output.raw)
+            raw["attempt"] = int(previous.get("attempt", 0)) + 1
+
+            if output.data is not None:
+
+                persist_data(
+                    session,
+                    company,
+                    document_id,
+                    row["doc_type"],
+                    output.data,
+                    output.confidences,
+                )
+
+            else:
+
+                from app.schemas.workflow import EditableDocumentData
+
+                if get_extracted_data(
+                    full_document(session, row)
+                ) is not None:
+
+                    persist_data(
+                        session,
+                        company,
+                        document_id,
+                        row["doc_type"],
+                        EditableDocumentData(),
+                        {},
+                    )
+
+            session.execute(
+                text("""
+                    UPDATE documents
+                    SET status = 'PENDING_REVIEW',
+                        extraction_outcome = :outcome,
+                        ai_raw = CAST(:raw AS JSONB),
+                        ocr_text = :ocr_text,
+                        error_message = :error,
+                        updated_at = clock_timestamp()
+                    WHERE company_id = :company
+                      AND id = :document
+                """),
+                {
+                    "company": company,
+                    "document": document_id,
+                    "outcome": output.outcome,
+                    "raw": encode_json(raw),
+                    "ocr_text": output.ocr_text,
+                    "error": (
+                        "Extraction failed. Manual entry is available."
+                        if output.outcome == "FAILED"
+                        else None
+                    ),
+                },
+            )
+
+            refresh_document_checks(
+                session,
+                company,
+                document_id,
+            )
+
+            return True
+
+    def status(self, company, document_id):
+
+        with self.sessions()() as session:
+
+            row = document_row(
+                session,
+                company,
+                document_id,
+            )
+
+            details = session.execute(
+                text("""
+                    SELECT error_message,
+                           reviewed_by,
+                           reviewed_at,
+                           approved_by,
+                           approved_at,
+                           ai_raw
+                    FROM documents
+                    WHERE company_id = :company
+                      AND id = :document
+                """),
+                {
+                    "company": company,
+                    "document": document_id,
+                },
+            ).mappings().one()
+
+            raw = details["ai_raw"] or {}
+
+            if not isinstance(raw, dict):
+                raw = {}
+
+            return {
+                "document_id": document_id,
+                "status": row["status"],
+                "outcome": row["extraction_outcome"],
+                "updated_at": row["updated_at"],
+                "message": details["error_message"],
+                "reviewed_by": details["reviewed_by"],
+                "reviewed_at": details["reviewed_at"],
+                "approved_by": details["approved_by"],
+                "approved_at": details["approved_at"],
+                "is_mock": bool(raw.get("is_mock")),
+                "manual_edit": raw.get("manual_edit"),
+            }
+
+    def save(
+        self,
+        company,
+        user,
+        document_id,
+        request,
+    ):
+
+        with self.sessions().begin() as session:
+
+            lock_company(session, company)
+            require_active_user(session, company, user)
+
+            row = document_row(
+                session,
+                company,
+                document_id,
+                lock=True,
+            )
+
+            require_editable(row)
+            require_revision(row, request.revision)
+
+            raw = current_raw(
+                session,
+                company,
+                document_id,
+            )
+
+            raw["manual_edit"] = {
+                "user_id": str(user),
+                "note": request.note,
+            }
+
+            persist_data(
+                session,
+                company,
+                document_id,
+                row["doc_type"],
+                request.data,
+                {},
+            )
+
+            session.execute(
+                text("""
+                    UPDATE documents
+                    SET status = 'PENDING_REVIEW',
+                        ai_raw = CAST(:raw AS JSONB),
+                        reviewed_by = NULL,
+                        reviewed_at = NULL,
+                        approved_by = NULL,
+                        approved_at = NULL,
+                        updated_at = clock_timestamp()
+                    WHERE company_id = :company
+                      AND id = :document
+                """),
+                {
+                    "company": company,
+                    "document": document_id,
+                    "raw": encode_json(raw),
+                },
+            )
+
+            refresh_document_checks(
+                session,
+                company,
+                document_id,
+            )
+
+            return full_document(
+                session,
+                document_row(
+                    session,
+                    company,
+                    document_id,
+                ),
+            )
+
+    def review(
+        self,
+        company,
+        user,
+        document_id,
+        revision,
+    ):
+
+        with self.sessions().begin() as session:
+
+            lock_company(session, company)
+            require_active_user(session, company, user)
+
+            row = document_row(
+                session,
+                company,
+                document_id,
+                lock=True,
+            )
+
+            require_revision(row, revision)
+
+            if row["status"] != "PENDING_REVIEW":
+                raise HTTPException(
+                    409,
+                    "Document is not awaiting review.",
+                )
+
+            document = full_document(session, row)
+
+            if required_fields_missing(document):
+                raise HTTPException(
+                    409,
+                    "Complete the required fields before review.",
+                )
+
+            refresh_document_checks(
+                session,
+                company,
+                document_id,
+            )
+
+            session.execute(
+                text("""
+                    UPDATE documents
+                    SET status = 'REVIEWED',
+                        reviewed_by = :user,
+                        reviewed_at = clock_timestamp(),
+                        updated_at = clock_timestamp()
+                    WHERE company_id = :company
+                      AND id = :document
+                """),
+                {
+                    "company": company,
+                    "document": document_id,
+                    "user": user,
+                },
+            )
+
+            return full_document(
+                session,
+                document_row(
+                    session,
+                    company,
+                    document_id,
+                ),
+            )
+
+    def approve(
+        self,
+        company,
+        user,
+        document_id,
+        revision,
+    ):
+
+        with self.sessions().begin() as session:
+
+            lock_company(session, company)
+
+            role = require_active_user(
+                session,
+                company,
+                user,
+            )
+
+            if role != UserRole.ADMIN.value:
+                raise HTTPException(
+                    403,
+                    "Administrator approval is required.",
+                )
+
+            row = document_row(
+                session,
+                company,
+                document_id,
+                lock=True,
+            )
+
+            require_revision(row, revision)
+
+            if row["status"] != "REVIEWED":
+                raise HTTPException(
+                    409,
+                    "Review the document before approval.",
+                )
+
+            document = full_document(session, row)
+
+            raw = current_raw(
+                session,
+                company,
+                document_id,
+            )
+
+            if raw.get("is_mock") and not raw.get("manual_edit"):
+                raise HTTPException(
+                    409,
+                    "Verify and save mock data manually before approval.",
+                )
+
+            if required_fields_missing(document):
+                raise HTTPException(
+                    409,
+                    "Required document fields are missing.",
+                )
+
+            issues, duplicates = refresh_document_checks(
+                session,
+                company,
+                document_id,
+            )
+
+            if any(
+                issue.severity == "ERROR"
+                and not issue.acknowledged
+                for issue in issues
+            ):
+                raise HTTPException(
+                    409,
+                    "Unacknowledged financial errors prevent approval.",
+                )
+
+            if any(
+                flag.resolution != "DISMISSED"
+                for flag in duplicates
+            ):
+                raise HTTPException(
+                    409,
+                    "Unresolved or confirmed duplicates prevent approval.",
+                )
+
+            if row["doc_type"] == "INVOICE":
+
+                for match in matching_rows(
+                    session,
+                    company,
+                    document_id,
+                ):
+
+                    if match_is_stale(
+                        session,
+                        company,
+                        document,
+                        match,
+                    ):
+                        raise HTTPException(
+                            409,
+                            "A saved PO comparison is outdated. Run matching again.",
+                        )
+
+            session.execute(
+                text("""
+                    UPDATE documents
+                    SET status = 'APPROVED',
+                        approved_by = :user,
+                        approved_at = clock_timestamp(),
+                        updated_at = clock_timestamp()
+                    WHERE company_id = :company
+                      AND id = :document
+                """),
+                {
+                    "company": company,
+                    "document": document_id,
+                    "user": user,
+                },
+            )
+
+            return full_document(
+                session,
+                document_row(
+                    session,
+                    company,
+                    document_id,
+                ),
+            )
+
+    def candidates(
+        self,
+        company,
+        invoice_document_id,
+    ):
+
+        with self.sessions()() as session:
+
+            invoice = full_document(
+                session,
+                document_row(
+                    session,
+                    company,
+                    invoice_document_id,
+                ),
+            )
+
+            if invoice.document_type != "INVOICE":
+                raise HTTPException(
+                    422,
+                    "Invoice document required.",
+                )
+
+            data = get_extracted_data(invoice)
+
+            if not data or not data.supplier_name:
+                return []
+
+            rows = session.execute(
+                text("""
+                    SELECT p.document_id,
+                           p.po_number,
+                           p.supplier_name,
+                           p.order_date,
+                           p.currency,
+                           p.total_amount,
+                           d.status
+                    FROM purchase_orders p
+                    JOIN documents d
+                        ON d.company_id = p.company_id
+                        AND d.id = p.document_id
+                    WHERE p.company_id = :company
+                      AND d.status IN (
+                          'PENDING_REVIEW',
+                          'REVIEWED',
+                          'APPROVED'
+                      )
+                    ORDER BY p.order_date DESC NULLS LAST
+                """),
+                {"company": company},
+            ).mappings().all()
+
+            supplier = normalize(data.supplier_name)
+
+            return [
+                dict(row)
+                for row in rows
+                if normalize(row["supplier_name"]) == supplier
+            ]
+
+    def match(self, company, user, request):
+
+        with self.sessions().begin() as session:
+
+            lock_company(session, company)
+            require_active_user(session, company, user)
+
+            invoice_row = document_row(
+                session,
+                company,
+                request.invoice_document_id,
+                lock=True,
+            )
+
+            po_row = document_row(
+                session,
+                company,
+                request.po_document_id,
+                lock=True,
+            )
+
+            require_editable(invoice_row)
+            require_revision(invoice_row, request.revision)
+
+            if (
+                invoice_row["doc_type"] != "INVOICE"
+                or po_row["doc_type"] != "PO"
+            ):
+                raise HTTPException(
+                    422,
+                    "An invoice and purchase order are required.",
+                )
+
+            if po_row["status"] not in {
+                "PENDING_REVIEW",
+                "REVIEWED",
+                "APPROVED",
+            }:
+                raise HTTPException(
+                    409,
+                    "Purchase order is not ready for comparison.",
+                )
+
+            invoice = full_document(session, invoice_row)
+            po = full_document(session, po_row)
+
+            try:
+                result = compare_documents(invoice, po)
+
+            except ValueError as exc:
+                raise HTTPException(
+                    422,
+                    str(exc),
+                ) from exc
+
+            params = {
+                "company": company,
+                "invoice_document": request.invoice_document_id,
+                "po_document": request.po_document_id,
+                "result": result["result"],
+                "differences": encode_json(result),
+                "user": user,
+            }
+
+            saved_id = session.execute(
+                text("""
+                    INSERT INTO po_matches (
+                        company_id,
+                        invoice_id,
+                        purchase_order_id,
+                        result,
+                        differences,
+                        created_by
+                    )
+                    SELECT :company,
+                           i.id,
+                           p.id,
+                           :result,
+                           CAST(:differences AS JSONB),
+                           :user
+                    FROM invoices i
+                    CROSS JOIN purchase_orders p
+                    WHERE i.company_id = :company
+                      AND p.company_id = :company
+                      AND i.document_id = :invoice_document
+                      AND p.document_id = :po_document
+                    ON CONFLICT (
+                        invoice_id,
+                        purchase_order_id
+                    )
+                    DO UPDATE SET
+                        result = EXCLUDED.result,
+                        differences = EXCLUDED.differences,
+                        created_by = EXCLUDED.created_by,
+                        created_at = clock_timestamp()
+                    WHERE po_matches.company_id = EXCLUDED.company_id
+                    RETURNING id
+                """),
+                params,
+            ).scalar_one()
+
+            session.execute(
+                text("""
+                    UPDATE documents
+                    SET status = 'PENDING_REVIEW',
+                        reviewed_by = NULL,
+                        reviewed_at = NULL,
+                        updated_at = clock_timestamp()
+                    WHERE company_id = :company
+                      AND id = :invoice_document
+                """),
+                params,
+            )
+
+            return {
+                "id": saved_id,
+                "po_document_id": request.po_document_id,
+                **result,
+            }
+
+    def matches(
+        self,
+        company,
+        invoice_document_id,
+    ):
+
+        with self.sessions()() as session:
+
+            invoice = full_document(
+                session,
+                document_row(
+                    session,
+                    company,
+                    invoice_document_id,
+                ),
+            )
+
+            if invoice.document_type != "INVOICE":
+                raise HTTPException(
+                    422,
+                    "Invoice document required.",
+                )
+
+            return [
+                {
+                    **dict(row),
+                    "stale": match_is_stale(
+                        session,
+                        company,
+                        invoice,
+                        row,
+                    ),
+                }
+                for row in matching_rows(
+                    session,
+                    company,
+                    invoice_document_id,
+                )
+            ]
+
+    def remove_match(
+        self,
+        company,
+        user,
+        document_id,
+        match_id: UUID,
+        revision,
+    ):
+
+        with self.sessions().begin() as session:
+
+            lock_company(session, company)
+            require_active_user(session, company, user)
+
+            row = document_row(
+                session,
+                company,
+                document_id,
+                lock=True,
+            )
+
+            require_editable(row)
+            require_revision(row, revision)
+
+            deleted = session.execute(
+                text("""
+                    DELETE FROM po_matches m
+                    USING invoices i
+                    WHERE m.company_id = :company
+                      AND i.company_id = m.company_id
+                      AND i.id = m.invoice_id
+                      AND i.document_id = :document
+                      AND m.id = :match
+                    RETURNING m.id
+                """),
+                {
+                    "company": company,
+                    "document": document_id,
+                    "match": match_id,
+                },
+            ).scalar_one_or_none()
+
+            if deleted is None:
+                raise HTTPException(
+                    404,
+                    "Comparison not found.",
+                )
+
+            session.execute(
+                text("""
+                    UPDATE documents
+                    SET status = 'PENDING_REVIEW',
+                        reviewed_by = NULL,
+                        reviewed_at = NULL,
+                        updated_at = clock_timestamp()
+                    WHERE company_id = :company
+                      AND id = :document
+                """),
+                {
+                    "company": company,
+                    "document": document_id,
+                },
+            )
+
+            return {"removed": True}

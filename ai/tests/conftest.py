@@ -48,6 +48,11 @@ def pytest_configure(config):
         "markers",
         "expects_network_block: the test itself provokes a refused connection",
     )
+    config.addinivalue_line(
+        "markers",
+        "ocr: runs the real Tesseract engine; skipped (with the reason shown) "
+        "only when Tesseract is not installed",
+    )
 
 
 def pytest_terminal_summary(terminalreporter):
@@ -80,6 +85,12 @@ def isolate_from_live_gemini(request, monkeypatch):
     reset_usage()
 
     if request.node.get_closest_marker("live") and LIVE:
+        # Opt-in live run: read the local .env explicitly (nothing does on import).
+        from pathlib import Path
+
+        from ai.llm_extractor import load_local_env_file
+
+        load_local_env_file(Path(__file__).resolve().parents[2] / ".env")
         yield
         return
 

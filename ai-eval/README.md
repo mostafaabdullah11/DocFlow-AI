@@ -10,22 +10,34 @@ Owned by M2: synthetic/authorized samples, ground truth and evaluation results.
 
 ```text
 ai-eval/
-├── documents/          15 evaluation PDFs
+├── documents/          21 evaluation documents: 15 PDF, 3 PNG, 3 JPG
 ├── ground_truth/       one JSON per document (+ sample_invoice.json, see below)
-├── reports/            machine-readable evaluation results
+├── results/            CURRENT results (AI-01 remediation, 2026-11-30)
+│   ├── evaluation_rules_only.json / .md   full metrics, per field, error causes
+│   ├── predictions/rules_only/            every ExtractionResult, as returned
+│   └── preprocessing_comparison.json      measured OCR preprocessing variants
+├── reports/            earlier results on the first 15 PDFs (historical)
 │   ├── baseline_15.json   all 15 documents, before the extraction fixes
 │   └── final_15.json      all 15 documents, after the fixes
-├── generate_dataset.py     reproducible generator for documents 6-15
+├── generate_dataset.py     reproducible generator for documents 6-21
+├── evaluate.py             comprehensive evaluation (AI-01 deliverable)
+├── compare_preprocessing.py  preprocessing measurement (AI-01 M2-8)
+├── stress_evaluate.py      all 21 fixtures re-scanned with seeded degradations;
+│                           confidence vs correctness (docs/ai/evaluation.md)
+├── make_samples.py         Backend handoff samples in docs/ai/samples/
 └── scan_robustness.py      stress test with scans that are not in the dataset
 ```
 
 `ground_truth/sample_invoice.json` belongs to the root-level `sample_invoice.pdf`
 used by `python -m ai.evaluation`; it has no document in `documents/` and is not
-part of the 15.
+part of the dataset.
 
-## The 15 documents
+Methodology, metric definitions and current numbers: [docs/ai/evaluation.md](../docs/ai/evaluation.md).
 
-10 invoices, 5 purchase orders, 36 item rows (original 11 + new 25).
+## The 21 documents
+
+14 invoices, 7 purchase orders, 54 item rows (original 11 + generated 43).
+Formats: 12 searchable PDFs, 3 scanned PDFs, 3 PNG, 3 JPG (clear and degraded).
 
 | # | File | Type | Scenario |
 |---|---|---|---|
@@ -44,26 +56,32 @@ part of the 15.
 | 13 | `po_discount_03` | PO | Discount + tax; Order Date vs Delivery Date |
 | 14 | `po_multipage_04` | PO | **Two pages**, repeated heading, table continues |
 | 15 | `po_scanned_05` | PO | **Scanned**, grayscale, blur, low contrast, uneven light, dust |
+| 16 | `invoice_png_clear_11.png` | INVOICE | **PNG**, clear, `VAT (15%)` label |
+| 17 | `invoice_jpg_clear_12.jpg` | INVOICE | **JPG**, clear, **quantity-first** table, `3 Nov 2026` |
+| 18 | `invoice_jpg_lowq_13.jpg` | INVOICE | **JPG, degraded** (140 dpi, blur, noise, tilt, q=55), **wrapped descriptions**, discount |
+| 19 | `invoice_png_lowq_14.png` | INVOICE | **PNG, degraded** (120 dpi, noise, low contrast), **price-before-quantity**, European amounts |
+| 20 | `po_png_clear_06.png` | PO | **PNG**, clear, four rows, delivery-date distractor |
+| 21 | `po_jpg_lowq_07.jpg` | PO | **JPG, degraded** (150 dpi, blur, noise, q=50), wrapped descriptions |
 
-* Scanned (image-only, no embedded text, OCR required): 2, 9, 15.
+* Scanned (image-only, no embedded text, OCR required): 2, 9, 15; images: 16-21.
 * Multipage: 10, 14.
 * Unusual number formatting: 8 (European); 6, 11, 13 contain discounts.
 
 The dataset contains 25 new item rows, so the total is 36. (An earlier brief
 quoted 26 / 37; the specified fixtures add up to 25 / 36, which the tests assert.)
 
-## Regenerating documents 6-15
+## Regenerating documents 6-21
 
 ```powershell
 python ai-eval/generate_dataset.py            # create missing fixtures only
 python ai-eval/generate_dataset.py --check    # verify existing files, write nothing
-python ai-eval/generate_dataset.py --force    # regenerate these ten fixtures
+python ai-eval/generate_dataset.py --force    # regenerate the generated fixtures
 ```
 
 * The specification (header values, items, layouts, scan parameters) is written
   by hand in `FIXTURES` and is independent of the extraction pipeline. Ground
   truth is derived from it, never from predictions.
-* Only the ten new fixtures are ever written. The five original documents are
+* Only the generated fixtures are ever written. The five original documents are
   protected, existing files are left alone unless `--force` is given, and scan
   noise uses fixed seeds, so reruns give identical pixels.
 * The generator checks the specification itself: row arithmetic, row sum =
@@ -72,8 +90,16 @@ python ai-eval/generate_dataset.py --force    # regenerate these ten fixtures
 
 ## Running the evaluation
 
-The default is Rules Only (`DOCFLOW_ENABLE_LLM=0` is set by the runner): it is
-deterministic and makes no Gemini calls. OCR needs Tesseract. `--mode gemini_only`
+```powershell
+python ai-eval/evaluate.py                 # all metrics, writes ai-eval/results/
+python ai-eval/compare_preprocessing.py    # OCR preprocessing variants
+python ai-eval/stress_evaluate.py          # 105 degraded copies, confidence audit
+python -m ai.batch_evaluation              # the original summary report (below)
+```
+
+The default is Rules Only: it is deterministic and makes no Gemini calls, and it
+never reads `.env`. Live modes read `<project>/.env` (or `--env-file`) only after
+`--mode hybrid` / `--mode gemini_only` was given. OCR needs Tesseract. `--mode gemini_only`
 and `--mode hybrid` use the live Gemini API; see
 [docs/ai/hybrid-extraction.md](../docs/ai/hybrid-extraction.md) for configuration
 and cost notes.
@@ -225,8 +251,10 @@ Rules-only on the full default stress set (80 variants, offline, report
 * A single separator followed by exactly three digits (`1,500`, `1.500`) is read
   as a thousands separator. Three-decimal currencies are outside the MVP schema
   (two decimal places).
-* Skew is handled by OCR itself up to the tested range (about 2 degrees); there
-  is no deskew step. A page much more tilted than that is not covered.
+* Skew: tilts of 1.8-6 degrees are levelled by the deskew preprocessing step;
+  smaller tilts are left to Tesseract (measured: re-rotating them hurt). 90/180
+  degree rotation is not corrected. (This note is from the original scan study;
+  current measurements are in docs/ai/evaluation.md.)
 * A table is recognized by its heading line, which must contain a description-like
   word (description / item / product), a quantity word (qty / quantity), a price
   word (unit price / price) and a total word (total / amount), in that order.
