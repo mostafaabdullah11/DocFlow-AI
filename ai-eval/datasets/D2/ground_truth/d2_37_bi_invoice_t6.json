@@ -1,0 +1,195 @@
+{
+  "document_type": "INVOICE",
+  "header": {
+    "number": "2026/8446",
+    "supplier_name": "Cairo Steel Works",
+    "date": "2026-12-27",
+    "currency": "USD",
+    "subtotal": "27004.66",
+    "tax_amount": "0.00",
+    "discount_amount": null,
+    "total_amount": "27004.66"
+  },
+  "items": [
+    {
+      "line_no": 1,
+      "description": "Laser printer",
+      "quantity": "2",
+      "unit_price": "3378.33",
+      "line_total": "6756.66"
+    },
+    {
+      "line_no": 2,
+      "description": "Electrical wire roll",
+      "quantity": "6",
+      "unit_price": "1795.06",
+      "line_total": "10770.36"
+    },
+    {
+      "line_no": 3,
+      "description": "Network cable 305m",
+      "quantity": "1",
+      "unit_price": "1774.88",
+      "line_total": "1774.88"
+    },
+    {
+      "line_no": 4,
+      "description": "A4 paper box",
+      "quantity": "5",
+      "unit_price": "213.40",
+      "line_total": "1067.00"
+    },
+    {
+      "line_no": 5,
+      "description": "Office chair",
+      "quantity": "12",
+      "unit_price": "552.98",
+      "line_total": "6635.76"
+    }
+  ],
+  "extra": {
+    "po_reference": "PO-2026-103",
+    "customer": "Sunrise Hospital"
+  },
+  "language": "mixed",
+  "boxes": {
+    "supplier_name": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.06048,
+        0.30175,
+        0.08168
+      ]
+    },
+    "number": {
+      "page": 1,
+      "bbox": [
+        0.34622,
+        0.13177,
+        0.42563,
+        0.14502
+      ]
+    },
+    "date": {
+      "page": 1,
+      "bbox": [
+        0.68518,
+        0.17452,
+        0.78823,
+        0.18778
+      ]
+    },
+    "po_reference": {
+      "page": 1,
+      "bbox": [
+        0.34622,
+        0.1959,
+        0.44708,
+        0.20916
+      ]
+    },
+    "subtotal": {
+      "page": 1,
+      "bbox": [
+        0.83952,
+        0.42749,
+        0.91424,
+        0.44075
+      ]
+    },
+    "tax_amount": {
+      "page": 1,
+      "bbox": [
+        0.88157,
+        0.44887,
+        0.91426,
+        0.46213
+      ]
+    },
+    "total_amount": {
+      "page": 1,
+      "bbox": [
+        0.83952,
+        0.47025,
+        0.91424,
+        0.4835
+      ]
+    },
+    "currency": {
+      "page": 1,
+      "bbox": [
+        0.91765,
+        0.47026,
+        0.94602,
+        0.48086
+      ]
+    }
+  },
+  "rows": [
+    {
+      "line_no": 1,
+      "page": 1,
+      "bbox": [
+        0.08908,
+        0.29805,
+        0.91089,
+        0.30998
+      ]
+    },
+    {
+      "line_no": 2,
+      "page": 1,
+      "bbox": [
+        0.08908,
+        0.32061,
+        0.91088,
+        0.33254
+      ]
+    },
+    {
+      "line_no": 3,
+      "page": 1,
+      "bbox": [
+        0.08908,
+        0.34318,
+        0.91089,
+        0.35511
+      ]
+    },
+    {
+      "line_no": 4,
+      "page": 1,
+      "bbox": [
+        0.08908,
+        0.36574,
+        0.91089,
+        0.37767
+      ]
+    },
+    {
+      "line_no": 5,
+      "page": 1,
+      "bbox": [
+        0.08908,
+        0.38831,
+        0.91089,
+        0.40024
+      ]
+    }
+  ],
+  "meta": {
+    "template": 6,
+    "split": "dev",
+    "seed": 20036,
+    "font": "arial",
+    "money_style": "us",
+    "date_style": "long",
+    "digits": "latin",
+    "synthetic": true,
+    "format": "scan_pdf",
+    "profile": "degraded"
+  },
+  "document": "d2_37_bi_invoice_t6.pdf",
+  "split": "dev"
+}

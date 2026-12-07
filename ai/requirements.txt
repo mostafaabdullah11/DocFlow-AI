@@ -7,3 +7,4 @@ Pillow
 opencv-python
 numpy
 pytesseract
+openpyxl>=3.1,<4      # XLSX ingestion (AI-02-O): data-only, no macros/links/formula execution

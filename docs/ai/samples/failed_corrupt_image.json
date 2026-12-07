@@ -70,7 +70,16 @@
         "failed_pages": [],
         "text_source": "NONE",
         "error": "CORRUPT_FILE"
-      }
+      },
+      "contract_version": null,
+      "language": null,
+      "ocr_languages": [],
+      "missing_ocr_languages": [],
+      "ocr_engine": null,
+      "extraction_profile": null,
+      "model_versions": {},
+      "fields": {},
+      "line_evidence": []
     }
   }
 }

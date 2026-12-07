@@ -1,8 +1,8 @@
-# DocFlow AI — Field Specification (implemented, v1.0)
+# DocFlow AI — Field Specification (implemented, v1.0 + v2 additions)
 
 **Owner:** M2 (AI/OCR). **Contract reviewer:** M3 (Backend). The field names below are implemented in `ai/schemas.py` and covered by tests. Formal M3 sign-off is **not recorded** in the repository (see [extraction-contract.md](extraction-contract.md#status-and-open-decisions)).
 
-**Scope:** printed English invoices and purchase orders; PDF (text layer or scanned), JPG/JPEG, PNG. Handwriting and other languages are out of scope.
+**Scope:** printed English, Arabic and bilingual invoices and purchase orders; PDF (text layer or scanned), JPG/JPEG, PNG. Arabic **scans** need the Tesseract `ara` model, which is not installed in the current image (see [arabic.md](arabic.md)). Handwriting and other languages are out of scope.
 
 ## Header (both document types)
 
@@ -17,6 +17,14 @@
 | `header.subtotal` | money string \| null | Before discount and tax | optional |
 | `header.tax_amount` | money string \| null | Stated tax / VAT / GST | optional |
 | `header.discount_amount` | money string \| null | Stated discount, as a positive amount | optional |
+
+### `po_reference` (contract v2 only)
+
+| JSON path | Type | Meaning |
+|---|---|---|
+| `extraction.fields.po_reference` | `FieldDetail` (value: string \| null) | The purchase-order number an **invoice** refers to (`PO Ref`, `Your Order No`, `رقم أمر الشراء`). Reported only on non-PO documents, and only with a label or a PO-identifier pattern (`PO…`, `LPO…`, `P.O.…`). Not part of `header`, so v1 consumers are unaffected. Measured accuracy 96.8% on D1+D2 with 0 spurious values ([ai-evaluation-report.md](../research/ai-evaluation-report.md)). |
+
+Every header field also has a `FieldDetail` under `extraction.fields.<name>` (calibrated confidence, method, reasons, evidence box). See [extraction-contract.md](extraction-contract.md#contract-v2-ai-02-e).
 
 The header is unified for both types. On a PO the optional fields are filled when the PO prints them and are `null` otherwise. `null` means "not found, not present or not applicable". **It never means zero.**
 

@@ -36,6 +36,7 @@ from __future__ import annotations
 
 import itertools
 import re
+import unicodedata
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 
@@ -161,7 +162,7 @@ _SUMMARY_DESCRIPTION = re.compile(
     r"(?:(?:invoice|order|net|gross|grand|page)\s+)?(?:sub\s*-?\s*total|total)"
     r"(?:\s+(?:amount|due|payable|qty|quantity|items?|(?:incl|excl)\.?(?:\s+\w+)*))?"
     r"|(?:sales\s+)?(?:tax|vat|gst)(?:\s+amount)?(?:\s*\(?\s*\d+(?:\.\d+)?\s*%\s*\)?)?"
-    r"|(?:less\s+)?discount(?:\s+amount)?|(?:amount|balance|net)\s+(?:due|payable)",
+    r"|(?:less\s+)?discount(?:\s+amount)?|(?:amount|balance|net)\s+(?:due|payable)|net\s+amount",
     re.IGNORECASE,
 )
 
@@ -532,7 +533,53 @@ def _parse_tokens(tokens: list[str], line: str, columns: tuple[str, ...]) -> _Pa
 
 
 def _is_summary(row: _ParsedRow) -> bool:
-    return bool(row.description and _SUMMARY_DESCRIPTION.fullmatch(row.description))
+    # 'Net Amount:' / 'Less Discount:' - a trailing label colon does not make it an item.
+    # Bilingual labels ('الإجمالي الفرعي / Sub Total', 'Less Discount / الخصم:') are a
+    # summary row when one of their ' / '-separated halves is a summary label.
+    description = row.description or ""
+    parts = [description] + (description.split(" / ") if " / " in description else [])
+    for part in parts:
+        label = part.strip().strip(":-").strip()
+        if label and _SUMMARY_DESCRIPTION.fullmatch(label):
+            return True
+    return False
+
+
+# Arabic column names of a bilingual heading's second line ('الوصف  الكمية  سعر الوحدة  الإجمالي').
+_AR_HEADING_WORDS = frozenset({
+    "الوصف", "البيان", "الصنف",
+    "البند", "الكمية", "العدد",
+    "سعر", "السعر", "الوحدة",
+    "الإجمالي", "الاجمالي",
+    "المبلغ", "القيمة", "المجموع",
+})
+
+
+def _arabic_heading(line: str) -> bool:
+    """An Arabic-only line of column names (the second line of a bilingual heading).
+    At least two column names are required, so a wrapped Arabic description is
+    never taken for one."""
+
+    text = unicodedata.normalize("NFKC", line)
+    if any(ch.isdigit() for ch in text) or any(ch.isascii() and ch.isalpha() for ch in text):
+        return False
+    return sum(word in _AR_HEADING_WORDS for word in text.split()) >= 2
+
+
+def _bilingual_summary(line: str) -> bool:
+    """A bilingual summary label line that is not a parsable row, e.g.
+    'الإجمالي الفرعي:57,646.49 / Net Amount' where the amount is glued to the
+    Arabic label. One of its '/'-separated parts, digits and punctuation removed,
+    is a summary label, so the table has ended; it must never be joined to the
+    last item as wrapped description text."""
+
+    if "/" not in line:
+        return False
+    for part in line.split("/"):
+        label = " ".join(re.sub(r"[\d.,:;()%\-]+", " ", part).split())
+        if label and label.isascii() and _SUMMARY_DESCRIPTION.fullmatch(label):
+            return True
+    return False
 
 
 def _fragment(line: str) -> bool:
@@ -709,6 +756,10 @@ def extract_line_items_detailed(text: str) -> LineItemsResult:
         if columns is None:
             continue
 
+        if not events or events[-1][0] == "break":
+            if _arabic_heading(line):
+                continue   # bilingual heading, Arabic line: not an unreadable cell
+
         row = _parse_row(line, columns)
 
         if row is not None and _is_summary(row):
@@ -716,7 +767,7 @@ def extract_line_items_detailed(text: str) -> LineItemsResult:
 
         if row is not None and row.complete(columns):
             events.append(("row", row))
-        elif END_PATTERN.match(line):
+        elif END_PATTERN.match(line) or (row is None and _bilingual_summary(line)):
             break
         elif row is not None:
             events.append(("row", row))   # kept, flagged incomplete later

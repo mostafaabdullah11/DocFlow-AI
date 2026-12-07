@@ -1,0 +1,186 @@
+{
+  "document_type": "PO",
+  "header": {
+    "number": "2026/2891",
+    "supplier_name": "Pyramid Industrial Supply",
+    "date": "2026-11-10",
+    "currency": "AED",
+    "subtotal": "31596.91",
+    "tax_amount": "1579.85",
+    "discount_amount": null,
+    "total_amount": "33176.76"
+  },
+  "items": [
+    {
+      "line_no": 1,
+      "description": "Electrical wire roll",
+      "quantity": "1",
+      "unit_price": "1307.21",
+      "line_total": "1307.21"
+    },
+    {
+      "line_no": 2,
+      "description": "Water pump",
+      "quantity": "4",
+      "unit_price": "1507.26",
+      "line_total": "6029.04"
+    },
+    {
+      "line_no": 3,
+      "description": "LED lamp",
+      "quantity": "3",
+      "unit_price": "71.74",
+      "line_total": "215.22"
+    },
+    {
+      "line_no": 4,
+      "description": "Laptop computer",
+      "quantity": "1",
+      "unit_price": "21241.74",
+      "line_total": "21241.74"
+    },
+    {
+      "line_no": 5,
+      "description": "Safety helmet",
+      "quantity": "10",
+      "unit_price": "280.37",
+      "line_total": "2803.70"
+    }
+  ],
+  "extra": {
+    "po_reference": null,
+    "customer": "Bright Pharma"
+  },
+  "language": "en",
+  "boxes": {
+    "supplier_name": {
+      "page": 1,
+      "bbox": [
+        0.34622,
+        0.10089,
+        0.53666,
+        0.11414
+      ]
+    },
+    "number": {
+      "page": 1,
+      "bbox": [
+        0.34622,
+        0.14365,
+        0.42563,
+        0.1569
+      ]
+    },
+    "date": {
+      "page": 1,
+      "bbox": [
+        0.34622,
+        0.16502,
+        0.42904,
+        0.17828
+      ]
+    },
+    "subtotal": {
+      "page": 1,
+      "bbox": [
+        0.83952,
+        0.36099,
+        0.91424,
+        0.37424
+      ]
+    },
+    "tax_amount": {
+      "page": 1,
+      "bbox": [
+        0.84886,
+        0.38236,
+        0.91424,
+        0.39562
+      ]
+    },
+    "total_amount": {
+      "page": 1,
+      "bbox": [
+        0.83952,
+        0.40374,
+        0.91424,
+        0.417
+      ]
+    },
+    "currency": {
+      "page": 1,
+      "bbox": [
+        0.91765,
+        0.40375,
+        0.94526,
+        0.41436
+      ]
+    }
+  },
+  "rows": [
+    {
+      "line_no": 1,
+      "page": 1,
+      "bbox": [
+        0.08908,
+        0.23154,
+        0.91089,
+        0.24347
+      ]
+    },
+    {
+      "line_no": 2,
+      "page": 1,
+      "bbox": [
+        0.08908,
+        0.2541,
+        0.91089,
+        0.26603
+      ]
+    },
+    {
+      "line_no": 3,
+      "page": 1,
+      "bbox": [
+        0.08908,
+        0.27667,
+        0.9109,
+        0.2886
+      ]
+    },
+    {
+      "line_no": 4,
+      "page": 1,
+      "bbox": [
+        0.08908,
+        0.29923,
+        0.91088,
+        0.31116
+      ]
+    },
+    {
+      "line_no": 5,
+      "page": 1,
+      "bbox": [
+        0.08908,
+        0.3218,
+        0.91089,
+        0.33373
+      ]
+    }
+  ],
+  "meta": {
+    "template": 3,
+    "split": "train",
+    "seed": 10023,
+    "font": "arial",
+    "money_style": "us",
+    "date_style": "dmy",
+    "digits": "latin",
+    "synthetic": true,
+    "format": "pdf",
+    "profile": "clean"
+  },
+  "document": "d1_24_po_t3.pdf",
+  "split": "train"
+}

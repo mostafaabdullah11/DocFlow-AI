@@ -204,11 +204,17 @@ def extract_words_with_confidence(
     image: Image.Image,
     language: str = "eng",
     use_preprocessing: bool = True,
+    boxes_out: list | None = None,
 ) -> list[tuple[str, float]]:
     """(word, Tesseract confidence 0-100) for every recognized word.
 
     Runs Tesseract a second time on the same preprocessed image. The confidence
     is the engine's own estimate, not a calibrated probability.
+
+    ``boxes_out`` (AI-02, contract v2): when a list is given, the same
+    Tesseract call also appends one dict per word with its box normalized to
+    the processed page (0-1, origin top-left) and its line key, so evidence
+    needs no extra OCR pass. See ``ai.layout``.
     """
 
     if not isinstance(image, Image.Image):
@@ -234,8 +240,9 @@ def extract_words_with_confidence(
         raise _ocr_error(exc) from exc
 
     words: list[tuple[str, float]] = []
+    width, height = processed_image.size
 
-    for text, confidence in zip(data["text"], data["conf"]):
+    for index, (text, confidence) in enumerate(zip(data["text"], data["conf"])):
         word = str(text).strip()
 
         try:
@@ -246,7 +253,91 @@ def extract_words_with_confidence(
         if word and score >= 0:
             words.append((word, score))
 
+            if boxes_out is not None and width and height:
+                left, top = data["left"][index], data["top"][index]
+                right, bottom = left + data["width"][index], top + data["height"][index]
+                boxes_out.append({
+                    "text": word,
+                    "conf": score,
+                    "bbox": (
+                        round(max(0.0, left / width), 5),
+                        round(max(0.0, top / height), 5),
+                        round(min(1.0, right / width), 5),
+                        round(min(1.0, bottom / height), 5),
+                    ),
+                    "line": (
+                        data["block_num"][index],
+                        data["par_num"][index],
+                        data["line_num"][index],
+                    ),
+                })
+
     return words
+
+
+# ----------------------------------------------------------------------
+# Languages and script detection (AI-02-C)
+# ----------------------------------------------------------------------
+
+_LANGUAGE_CACHE: dict[str, frozenset[str]] = {}
+
+
+def installed_languages() -> frozenset[str]:
+    """Tesseract language packs that are installed (empty if Tesseract is missing)."""
+
+    _configure_tesseract()
+    key = str(pytesseract.pytesseract.tesseract_cmd)
+
+    if key not in _LANGUAGE_CACHE:
+        try:
+            _LANGUAGE_CACHE[key] = frozenset(pytesseract.get_languages(config=""))
+        except Exception:
+            _LANGUAGE_CACHE[key] = frozenset()
+
+    return _LANGUAGE_CACHE[key]
+
+
+def detect_script(image: Image.Image) -> str | None:
+    """Dominant script of a page image ('Latin', 'Arabic', ...) via Tesseract OSD.
+
+    Needs only ``osd.traineddata``, so Arabic pages are recognised even when
+    the Arabic recognition model is not installed. None when OSD is unavailable
+    or fails (e.g. too little text).
+    """
+
+    _configure_tesseract()
+
+    if "osd" not in installed_languages():
+        return None
+
+    try:
+        info = pytesseract.image_to_osd(
+            preprocess_image(image), config="--psm 0", timeout=ocr_timeout_seconds(),
+            output_type=pytesseract.Output.DICT,
+        )
+    except Exception:
+        return None
+
+    script = info.get("script")
+    return str(script) if script else None
+
+
+def ocr_languages_for(script: str | None, installed: frozenset[str] | None = None) -> tuple[str, str | None]:
+    """(Tesseract language string, missing language or None) for a detected script.
+
+    Latin or unknown -> 'eng'. Arabic -> 'ara+eng' when the Arabic model is
+    installed, otherwise 'eng' plus the missing code 'ara' so the caller can
+    flag the page instead of silently returning wrong text.
+    """
+
+    installed = installed_languages() if installed is None else installed
+
+    if script == "Arabic":
+        if "ara" in installed:
+            return ("ara+eng" if "eng" in installed else "ara"), None
+        return "eng", "ara"
+
+    return "eng", None
 
 
 def build_confidence_index(words: list[tuple[str, float]]) -> dict[str, float]:

@@ -1,0 +1,169 @@
+{
+  "document_type": "INVOICE",
+  "header": {
+    "number": "2026/2237",
+    "supplier_name": "Luxor Electrical Co.",
+    "date": "2026-06-10",
+    "currency": "SAR",
+    "subtotal": "136995.74",
+    "tax_amount": "20549.36",
+    "discount_amount": null,
+    "total_amount": "157545.10"
+  },
+  "items": [
+    {
+      "line_no": 1,
+      "description": "Network cable 305m",
+      "quantity": "3",
+      "unit_price": "1043.28",
+      "line_total": "3129.84"
+    },
+    {
+      "line_no": 2,
+      "description": "Cement bag 50kg",
+      "quantity": "1",
+      "unit_price": "159.14",
+      "line_total": "159.14"
+    },
+    {
+      "line_no": 3,
+      "description": "Water pump",
+      "quantity": "6",
+      "unit_price": "2266.46",
+      "line_total": "13598.76"
+    },
+    {
+      "line_no": 4,
+      "description": "Steel door",
+      "quantity": "20",
+      "unit_price": "6005.40",
+      "line_total": "120108.00"
+    }
+  ],
+  "extra": {
+    "po_reference": null,
+    "customer": "Acme Retail Group"
+  },
+  "language": "en",
+  "boxes": {
+    "supplier_name": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.06048,
+        0.3187,
+        0.08168
+      ]
+    },
+    "number": {
+      "page": 1,
+      "bbox": [
+        0.34622,
+        0.13177,
+        0.42563,
+        0.14502
+      ]
+    },
+    "date": {
+      "page": 1,
+      "bbox": [
+        0.34622,
+        0.17452,
+        0.44803,
+        0.18778
+      ]
+    },
+    "subtotal": {
+      "page": 1,
+      "bbox": [
+        0.83017,
+        0.3693,
+        0.91424,
+        0.38255
+      ]
+    },
+    "tax_amount": {
+      "page": 1,
+      "bbox": [
+        0.83952,
+        0.39068,
+        0.91424,
+        0.40393
+      ]
+    },
+    "total_amount": {
+      "page": 1,
+      "bbox": [
+        0.83017,
+        0.41205,
+        0.91424,
+        0.42531
+      ]
+    },
+    "currency": {
+      "page": 1,
+      "bbox": [
+        0.91765,
+        0.41207,
+        0.94526,
+        0.42267
+      ]
+    }
+  },
+  "rows": [
+    {
+      "line_no": 1,
+      "page": 1,
+      "bbox": [
+        0.08908,
+        0.26242,
+        0.91089,
+        0.27435
+      ]
+    },
+    {
+      "line_no": 2,
+      "page": 1,
+      "bbox": [
+        0.08908,
+        0.28498,
+        0.9109,
+        0.29691
+      ]
+    },
+    {
+      "line_no": 3,
+      "page": 1,
+      "bbox": [
+        0.08908,
+        0.30755,
+        0.91088,
+        0.31948
+      ]
+    },
+    {
+      "line_no": 4,
+      "page": 1,
+      "bbox": [
+        0.08908,
+        0.33011,
+        0.91088,
+        0.34204
+      ]
+    }
+  ],
+  "meta": {
+    "template": 0,
+    "split": "train",
+    "seed": 10010,
+    "font": "arial",
+    "money_style": "us",
+    "date_style": "long",
+    "digits": "latin",
+    "synthetic": true,
+    "format": "pdf",
+    "profile": "clean"
+  },
+  "document": "d1_11_invoice_t0.pdf",
+  "split": "train"
+}

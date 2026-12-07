@@ -1,0 +1,169 @@
+{
+  "document_type": "PO",
+  "header": {
+    "number": "PO-2026-7710",
+    "supplier_name": "Oasis Catering Supplies",
+    "date": "2026-09-20",
+    "currency": "SAR",
+    "subtotal": "93636.21",
+    "tax_amount": "14045.43",
+    "discount_amount": null,
+    "total_amount": "107681.64"
+  },
+  "items": [
+    {
+      "line_no": 1,
+      "description": "A4 paper box",
+      "quantity": "1",
+      "unit_price": "205.44",
+      "line_total": "205.44"
+    },
+    {
+      "line_no": 2,
+      "description": "Air conditioner maintenance",
+      "quantity": "20",
+      "unit_price": "1477.16",
+      "line_total": "29543.20"
+    },
+    {
+      "line_no": 3,
+      "description": "Cement bag 50kg",
+      "quantity": "3",
+      "unit_price": "141.89",
+      "line_total": "425.67"
+    },
+    {
+      "line_no": 4,
+      "description": "Water pump",
+      "quantity": "10",
+      "unit_price": "6346.19",
+      "line_total": "63461.90"
+    }
+  ],
+  "extra": {
+    "po_reference": null,
+    "customer": "Unity School"
+  },
+  "language": "en",
+  "boxes": {
+    "supplier_name": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.11633,
+        0.2659,
+        0.12958
+      ]
+    },
+    "number": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.19234,
+        0.19592,
+        0.20559
+      ]
+    },
+    "date": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.23034,
+        0.17166,
+        0.2436
+      ]
+    },
+    "currency": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.26835,
+        0.12024,
+        0.2816
+      ]
+    },
+    "subtotal": {
+      "page": 1,
+      "bbox": [
+        0.83952,
+        0.44293,
+        0.91424,
+        0.45619
+      ]
+    },
+    "tax_amount": {
+      "page": 1,
+      "bbox": [
+        0.83952,
+        0.46431,
+        0.91424,
+        0.47757
+      ]
+    },
+    "total_amount": {
+      "page": 1,
+      "bbox": [
+        0.83017,
+        0.48569,
+        0.91424,
+        0.49894
+      ]
+    }
+  },
+  "rows": [
+    {
+      "line_no": 1,
+      "page": 1,
+      "bbox": [
+        0.08908,
+        0.33605,
+        0.9109,
+        0.34798
+      ]
+    },
+    {
+      "line_no": 2,
+      "page": 1,
+      "bbox": [
+        0.08908,
+        0.35862,
+        0.91088,
+        0.37055
+      ]
+    },
+    {
+      "line_no": 3,
+      "page": 1,
+      "bbox": [
+        0.08908,
+        0.38118,
+        0.9109,
+        0.39311
+      ]
+    },
+    {
+      "line_no": 4,
+      "page": 1,
+      "bbox": [
+        0.08908,
+        0.40375,
+        0.91088,
+        0.41568
+      ]
+    }
+  ],
+  "meta": {
+    "template": 7,
+    "split": "test",
+    "seed": 10017,
+    "font": "arial",
+    "money_style": "eu",
+    "date_style": "iso",
+    "digits": "latin",
+    "synthetic": true,
+    "format": "png",
+    "profile": "degraded"
+  },
+  "document": "d1_18_po_t7.png",
+  "split": "test"
+}

@@ -16,6 +16,8 @@ Errors
 
 from __future__ import annotations
 
+import os
+
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
@@ -32,8 +34,10 @@ from ai.file_validation import (
 from ai.pdf_reader import read_pdf
 from ai.ocr_engine import (
     build_confidence_index,
+    detect_script,
     extract_text_from_image,
     extract_words_with_confidence,
+    ocr_languages_for,
 )
 
 __all__ = [
@@ -59,6 +63,13 @@ class ExtractedPage:
     words: tuple[tuple[str, float], ...] = ()
     # Failure code when source == "error" (OCR_UNAVAILABLE, OCR_TIMEOUT, ...).
     error: str | None = None
+    # AI-02 (contract v2): word boxes normalized to the page (0-1, top-left
+    # origin) as dicts {text, conf, bbox, line}; empty when unavailable.
+    boxes: tuple = ()
+    # Tesseract languages used for this page ('eng', 'ara+eng'); None if no OCR.
+    ocr_language: str | None = None
+    # A language model the page needed but that is not installed ('ara').
+    missing_language: str | None = None
 
 
 @dataclass(frozen=True)
@@ -132,13 +143,47 @@ class TextExtractionResult:
         return "MIXED"
 
 
-def _ocr_words(image: Image.Image) -> tuple[tuple[str, float], ...]:
-    """Best-effort word confidences; a failure never affects the extracted text."""
+# Mean OCR word confidence below which a page is checked for a non-Latin script.
+SCRIPT_CHECK_CONFIDENCE = 75.0
+
+
+def _ocr_words(image: Image.Image, language: str | None = None) -> tuple[tuple[tuple[str, float], ...], tuple]:
+    """Best-effort (word confidences, word boxes); a failure never affects the text."""
+
+    boxes: list = []
 
     try:
-        return tuple(extract_words_with_confidence(image))
+        if language is None:
+            words = extract_words_with_confidence(image, boxes_out=boxes)
+        else:
+            words = extract_words_with_confidence(image, language=language, boxes_out=boxes)
+        return tuple(words), tuple(boxes)
     except Exception:
-        return ()
+        return (), ()
+
+
+def _arabic_retry(image: Image.Image, words) -> tuple[str | None, str | None]:
+    """(languages to re-run OCR with, missing language) for a page that may be Arabic.
+
+    Only pages read poorly by the English model are checked (one OSD call),
+    so clean English pages cost nothing extra.
+    """
+
+    if not words:
+        return None, None
+
+    mean = sum(score for _, score in words) / len(words)
+
+    if mean >= SCRIPT_CHECK_CONFIDENCE:
+        return None, None
+
+    script = detect_script(image)
+
+    if script != "Arabic":
+        return None, None
+
+    languages, missing = ocr_languages_for(script)
+    return (languages if languages != "eng" else None), missing
 
 
 def _ocr_page(page_number: int, image: Image.Image, fallback_text: str) -> ExtractedPage:
@@ -155,11 +200,30 @@ def _ocr_page(page_number: int, image: Image.Image, fallback_text: str) -> Extra
         )
 
     if ocr_text:
+        words, boxes = _ocr_words(image)
+        language, missing = "eng", None
+
+        if boxes:
+            retry, missing = _arabic_retry(image, words)
+
+            if retry:
+                try:
+                    arabic_text = extract_text_from_image(image, language=retry)
+                except OCRError:
+                    arabic_text = ""
+
+                if arabic_text:
+                    ocr_text, language = arabic_text, retry
+                    words, boxes = _ocr_words(image, language=retry)
+
         return ExtractedPage(
             page_number=page_number,
             text=ocr_text,
             source="ocr",
-            words=_ocr_words(image),
+            words=words,
+            boxes=boxes,
+            ocr_language=language,
+            missing_language=missing,
         )
 
     return ExtractedPage(
@@ -167,6 +231,104 @@ def _ocr_page(page_number: int, image: Image.Image, fallback_text: str) -> Extra
         text=fallback_text,
         source="embedded" if fallback_text else "empty",
     )
+
+
+def _is_arabic_letter(ch: str) -> bool:
+    code = ord(ch)
+    return 0x0621 <= code <= 0x064A or 0xFB50 <= code <= 0xFDFF or 0xFE70 <= code <= 0xFEFC
+
+
+def _pdf_word_boxes(page) -> tuple:
+    """Word boxes of an embedded text layer, normalized like the OCR boxes.
+
+    Built from character positions rather than ``get_text("words")``:
+
+    * PDF producers often place a label and its value as separate text
+      objects with no space character between them, which ``words`` joins
+      into one word spanning the gap. Here a word ends where the gap
+      between neighbouring characters exceeds 0.15 x the font size.
+    * Right-to-left text is stored in logical order by some producers and in
+      visual order by others, and mixed Arabic/number runs are often stored
+      out of order. Characters are therefore ordered by position: words with
+      Arabic letters right-to-left, numbers and Latin words left-to-right,
+      which is how the page reads.
+    """
+
+    try:
+        width, height = page.rect.width, page.rect.height
+        if not width or not height:
+            return ()
+        boxes = []
+        raw = page.get_text("rawdict", sort=False)
+
+        for block_number, block in enumerate(raw.get("blocks", [])):
+            for line_number, line in enumerate(block.get("lines", [])):
+                chars = []
+                for span in line.get("spans", []):
+                    size = span.get("size") or 10.0
+                    for char in span.get("chars", []):
+                        if char.get("c"):
+                            chars.append((char["c"], tuple(char["bbox"]), size, len(chars)))
+                if line.get("dir", (1, 0))[0] < 0.9:      # rotated text: keep stored order
+                    ordered = chars
+                else:
+                    ordered = sorted(chars, key=lambda item: ((item[1][0] + item[1][2]) / 2, item[3]))
+
+                words: list[list] = []
+                current: list = []
+                previous = None
+                for c, bbox, size, index in ordered:
+                    # Space characters are not used as separators: their boxes
+                    # can overlap neighbouring glyphs in shaped right-to-left
+                    # runs. A word ends at a visible gap instead (a space is
+                    # about 0.28 em wide, letters of a word touch).
+                    if c.isspace():
+                        continue
+                    if previous is not None and bbox[0] - previous[2] > 0.15 * size:
+                        words.append(current)
+                        current = []
+                    current.append((c, bbox, index))
+                    previous = bbox if previous is None or bbox[2] > previous[2] else previous
+                if current:
+                    words.append(current)
+
+                for word in words:
+                    letters = sum(_is_arabic_letter(c) for c, _, _ in word)
+                    if letters and letters * 2 >= sum(c.isalpha() for c, _, _ in word):
+                        # right-to-left: from the right edge; a ligature's
+                        # characters share a box and keep their stored order
+                        word = sorted(word, key=lambda item: (-(item[1][0] + item[1][2]) / 2, item[2]))
+                    text = "".join(c for c, _, _ in word)
+                    if not text.strip():
+                        continue
+                    x0 = min(b[0] for _, b, _ in word); y0 = min(b[1] for _, b, _ in word)
+                    x1 = max(b[2] for _, b, _ in word); y1 = max(b[3] for _, b, _ in word)
+                    boxes.append({
+                        "text": text,
+                        "conf": None,
+                        "bbox": (
+                            round(max(0.0, x0 / width), 5), round(max(0.0, y0 / height), 5),
+                            round(min(1.0, x1 / width), 5), round(min(1.0, y1 / height), 5),
+                        ),
+                        "line": (block_number, 0, line_number),
+                    })
+
+        return tuple(boxes)
+    except Exception:  # boxes are best-effort evidence, never a reason to fail
+        return ()
+
+
+OCR_WORKERS_DEFAULT = 2
+
+
+def _ocr_workers(jobs: int) -> int:
+    """Bounded OCR parallelism: DOCFLOW_OCR_WORKERS (default 2, max 8), never more than the pages."""
+
+    try:
+        configured = int(os.getenv("DOCFLOW_OCR_WORKERS", OCR_WORKERS_DEFAULT))
+    except ValueError:
+        configured = OCR_WORKERS_DEFAULT
+    return max(1, min(configured, 8, jobs))
 
 
 def _extract_pdf(document: ValidatedDocument) -> TextExtractionResult:
@@ -178,19 +340,23 @@ def _extract_pdf(document: ValidatedDocument) -> TextExtractionResult:
         pdf_result = read_pdf(path)
         extracted_pages = []
 
+        ocr_jobs: list[tuple[int, Image.Image, int, str]] = []   # (slot, image, page, embedded text)
+
         with pymupdf.open(str(path), filetype="pdf") as pdf:
             for page_data in pdf_result.pages:
                 text = page_data.text
 
                 if not page_data.needs_ocr:
+                    # Only pages without a usable text layer are OCRed (AI-02-K).
                     extracted_pages.append(ExtractedPage(
                         page_number=page_data.page_number,
                         text=text,
                         source="embedded" if text else "empty",
+                        boxes=_pdf_word_boxes(pdf[page_data.page_number - 1]),
                     ))
                     continue
 
-                # Convert the PDF page to a Pillow image.
+                # Convert the PDF page to a Pillow image, once, at OCR_DPI.
                 pixmap = pdf[page_data.page_number - 1].get_pixmap(
                     dpi=OCR_DPI,
                     colorspace=pymupdf.csRGB,
@@ -201,9 +367,23 @@ def _extract_pdf(document: ValidatedDocument) -> TextExtractionResult:
                     (pixmap.width, pixmap.height),
                     pixmap.samples,
                 )
+                extracted_pages.append(None)   # filled below, page order is kept
+                ocr_jobs.append((len(extracted_pages) - 1, image, page_data.page_number, text))
 
-                # The OCR engine handles image preprocessing.
-                extracted_pages.append(_ocr_page(page_data.page_number, image, text))
+        # OCR the rendered pages; several pages run in a bounded thread pool
+        # (Tesseract is a separate process, so threads overlap real work).
+        workers = _ocr_workers(len(ocr_jobs))
+        if workers > 1:
+            from concurrent.futures import ThreadPoolExecutor
+
+            with ThreadPoolExecutor(max_workers=workers, thread_name_prefix="docflow-ocr") as pool:
+                futures = [(slot, pool.submit(_ocr_page, number, image, text))
+                           for slot, image, number, text in ocr_jobs]
+                for slot, future in futures:
+                    extracted_pages[slot] = future.result()
+        else:
+            for slot, image, number, text in ocr_jobs:
+                extracted_pages[slot] = _ocr_page(number, image, text)
     except DocumentError:
         raise
     except Exception as exc:  # a page that cannot be loaded or rendered
@@ -226,7 +406,21 @@ def _extract_image(document: ValidatedDocument) -> TextExtractionResult:
         raise CorruptDocumentError(f"Invalid or damaged {document.format} image") from exc
 
     text = extract_text_from_image(rgb)
-    words = _ocr_words(rgb) if text else ()
+    words, boxes = _ocr_words(rgb) if text else ((), ())
+    language, missing = ("eng" if text else None), None
+
+    if boxes:
+        retry, missing = _arabic_retry(rgb, words)
+
+        if retry:
+            try:
+                arabic_text = extract_text_from_image(rgb, language=retry)
+            except OCRError:
+                arabic_text = ""
+
+            if arabic_text:
+                text, language = arabic_text, retry
+                words, boxes = _ocr_words(rgb, language=retry)
 
     return TextExtractionResult(
         file_path=str(document.path),
@@ -236,6 +430,9 @@ def _extract_image(document: ValidatedDocument) -> TextExtractionResult:
                 text=text,
                 source="ocr" if text else "empty",
                 words=words,
+                boxes=boxes,
+                ocr_language=language,
+                missing_language=missing,
             )
         ],
         format=document.format,

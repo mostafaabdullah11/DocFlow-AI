@@ -1,0 +1,144 @@
+{
+  "document_type": "INVOICE",
+  "header": {
+    "number": "INV04812",
+    "supplier_name": "الأفق لخدمات تكنولوجيا المعلومات",
+    "date": "2026-03-01",
+    "currency": "USD",
+    "subtotal": "22627.13",
+    "tax_amount": "0.00",
+    "discount_amount": null,
+    "total_amount": "22627.13"
+  },
+  "items": [
+    {
+      "line_no": 1,
+      "description": "كرسي مكتب",
+      "quantity": "1",
+      "unit_price": "2142.95",
+      "line_total": "2142.95"
+    },
+    {
+      "line_no": 2,
+      "description": "طابعة ليزر",
+      "quantity": "6",
+      "unit_price": "3414.03",
+      "line_total": "20484.18"
+    }
+  ],
+  "extra": {
+    "po_reference": "PO-2026-994",
+    "customer": "برايت للأدوية"
+  },
+  "language": "ar",
+  "boxes": {
+    "supplier_name": {
+      "page": 1,
+      "bbox": [
+        0.44682,
+        0.06048,
+        0.74232,
+        0.08168
+      ]
+    },
+    "number": {
+      "page": 1,
+      "bbox": [
+        0.67483,
+        0.13177,
+        0.74953,
+        0.14502
+      ]
+    },
+    "date": {
+      "page": 1,
+      "bbox": [
+        0.66361,
+        0.17452,
+        0.74956,
+        0.18778
+      ]
+    },
+    "po_reference": {
+      "page": 1,
+      "bbox": [
+        0.22851,
+        0.13177,
+        0.32936,
+        0.14502
+      ]
+    },
+    "currency": {
+      "page": 1,
+      "bbox": [
+        0.08568,
+        0.15315,
+        0.116,
+        0.1664
+      ]
+    },
+    "subtotal": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.30279,
+        0.15817,
+        0.31605
+      ]
+    },
+    "tax_amount": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.32417,
+        0.11753,
+        0.33742
+      ]
+    },
+    "total_amount": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.34555,
+        0.15817,
+        0.3588
+      ]
+    }
+  },
+  "rows": [
+    {
+      "line_no": 1,
+      "page": 1,
+      "bbox": [
+        0.14358,
+        0.24104,
+        0.87395,
+        0.25297
+      ]
+    },
+    {
+      "line_no": 2,
+      "page": 1,
+      "bbox": [
+        0.13961,
+        0.2636,
+        0.87395,
+        0.27553
+      ]
+    }
+  ],
+  "meta": {
+    "template": 8,
+    "split": "test",
+    "seed": 20008,
+    "font": "arial",
+    "money_style": "ar",
+    "date_style": "iso",
+    "digits": "latin",
+    "synthetic": true,
+    "format": "pdf",
+    "profile": "clean"
+  },
+  "document": "d2_09_ar_invoice_t8.pdf",
+  "split": "test"
+}

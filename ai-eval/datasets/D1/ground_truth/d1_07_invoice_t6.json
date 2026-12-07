@@ -1,0 +1,152 @@
+{
+  "document_type": "INVOICE",
+  "header": {
+    "number": "2026/438",
+    "supplier_name": "Delta Office Supplies LLC",
+    "date": "2026-11-26",
+    "currency": "EGP",
+    "subtotal": "13054.38",
+    "tax_amount": "1827.61",
+    "discount_amount": null,
+    "total_amount": "14881.99"
+  },
+  "items": [
+    {
+      "line_no": 1,
+      "description": "A4 paper box",
+      "quantity": "1",
+      "unit_price": "237.50",
+      "line_total": "237.50"
+    },
+    {
+      "line_no": 2,
+      "description": "Office chair",
+      "quantity": "6",
+      "unit_price": "861.73",
+      "line_total": "5170.38"
+    },
+    {
+      "line_no": 3,
+      "description": "Electrical wire roll",
+      "quantity": "10",
+      "unit_price": "764.65",
+      "line_total": "7646.50"
+    }
+  ],
+  "extra": {
+    "po_reference": null,
+    "customer": "Sunrise Hospital"
+  },
+  "language": "en",
+  "boxes": {
+    "supplier_name": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.06048,
+        0.39289,
+        0.08168
+      ]
+    },
+    "number": {
+      "page": 1,
+      "bbox": [
+        0.34622,
+        0.13177,
+        0.41629,
+        0.14502
+      ]
+    },
+    "date": {
+      "page": 1,
+      "bbox": [
+        0.34622,
+        0.17452,
+        0.43092,
+        0.18778
+      ]
+    },
+    "subtotal": {
+      "page": 1,
+      "bbox": [
+        0.83952,
+        0.34673,
+        0.91424,
+        0.35999
+      ]
+    },
+    "tax_amount": {
+      "page": 1,
+      "bbox": [
+        0.84886,
+        0.36811,
+        0.91424,
+        0.38137
+      ]
+    },
+    "total_amount": {
+      "page": 1,
+      "bbox": [
+        0.83952,
+        0.38949,
+        0.91424,
+        0.40274
+      ]
+    },
+    "currency": {
+      "page": 1,
+      "bbox": [
+        0.91765,
+        0.3895,
+        0.946,
+        0.4001
+      ]
+    }
+  },
+  "rows": [
+    {
+      "line_no": 1,
+      "page": 1,
+      "bbox": [
+        0.08908,
+        0.26242,
+        0.9109,
+        0.27435
+      ]
+    },
+    {
+      "line_no": 2,
+      "page": 1,
+      "bbox": [
+        0.08908,
+        0.28498,
+        0.91089,
+        0.29691
+      ]
+    },
+    {
+      "line_no": 3,
+      "page": 1,
+      "bbox": [
+        0.08908,
+        0.30755,
+        0.91089,
+        0.31948
+      ]
+    }
+  ],
+  "meta": {
+    "template": 6,
+    "split": "dev",
+    "seed": 10006,
+    "font": "arial",
+    "money_style": "us",
+    "date_style": "iso",
+    "digits": "latin",
+    "synthetic": true,
+    "format": "pdf",
+    "profile": "clean"
+  },
+  "document": "d1_07_invoice_t6.pdf",
+  "split": "dev"
+}

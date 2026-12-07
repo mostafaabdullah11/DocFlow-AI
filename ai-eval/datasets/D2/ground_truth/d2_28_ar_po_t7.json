@@ -1,0 +1,135 @@
+{
+  "document_type": "PO",
+  "header": {
+    "number": "PO03123",
+    "supplier_name": "سيناء للحلول التقنية",
+    "date": "2026-09-15",
+    "currency": "AED",
+    "subtotal": "17016.75",
+    "tax_amount": "850.84",
+    "discount_amount": null,
+    "total_amount": "17867.59"
+  },
+  "items": [
+    {
+      "line_no": 1,
+      "description": "خدمة نظافة شهرية",
+      "quantity": "1",
+      "unit_price": "3509.77",
+      "line_total": "3509.77"
+    },
+    {
+      "line_no": 2,
+      "description": "باب حديد",
+      "quantity": "2",
+      "unit_price": "6753.49",
+      "line_total": "13506.98"
+    }
+  ],
+  "extra": {
+    "po_reference": null,
+    "customer": "مجموعة أكمي للتجزئة"
+  },
+  "language": "ar",
+  "boxes": {
+    "supplier_name": {
+      "page": 1,
+      "bbox": [
+        0.32932,
+        0.11633,
+        0.43176,
+        0.12958
+      ]
+    },
+    "number": {
+      "page": 1,
+      "bbox": [
+        0.84327,
+        0.19234,
+        0.91424,
+        0.20559
+      ]
+    },
+    "date": {
+      "page": 1,
+      "bbox": [
+        0.83017,
+        0.23034,
+        0.91424,
+        0.2436
+      ]
+    },
+    "subtotal": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.3598,
+        0.16044,
+        0.37305
+      ]
+    },
+    "tax_amount": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.38118,
+        0.13709,
+        0.39443
+      ]
+    },
+    "total_amount": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.40255,
+        0.16044,
+        0.41581
+      ]
+    },
+    "currency": {
+      "page": 1,
+      "bbox": [
+        0.02688,
+        0.40257,
+        0.03794,
+        0.41317
+      ]
+    }
+  },
+  "rows": [
+    {
+      "line_no": 1,
+      "page": 1,
+      "bbox": [
+        0.14283,
+        0.29805,
+        0.61562,
+        0.30998
+      ]
+    },
+    {
+      "line_no": 2,
+      "page": 1,
+      "bbox": [
+        0.13862,
+        0.32061,
+        0.57012,
+        0.33254
+      ]
+    }
+  ],
+  "meta": {
+    "template": 7,
+    "split": "test",
+    "seed": 20027,
+    "font": "arial",
+    "money_style": "us",
+    "date_style": "dmy",
+    "digits": "latin",
+    "synthetic": true,
+    "format": "scan_pdf",
+    "profile": "degraded"
+  },
+  "document": "d2_28_ar_po_t7.pdf",
+  "split": "test"
+}

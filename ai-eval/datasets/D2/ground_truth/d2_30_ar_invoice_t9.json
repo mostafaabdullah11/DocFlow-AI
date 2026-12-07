@@ -1,0 +1,135 @@
+{
+  "document_type": "INVOICE",
+  "header": {
+    "number": "INV-2026-1885",
+    "supplier_name": "الهرم للتوريدات الصناعية",
+    "date": "2026-11-12",
+    "currency": "EGP",
+    "subtotal": "4773.84",
+    "tax_amount": "668.34",
+    "discount_amount": null,
+    "total_amount": "5442.18"
+  },
+  "items": [
+    {
+      "line_no": 1,
+      "description": "خوذة سلامة",
+      "quantity": "6",
+      "unit_price": "271.28",
+      "line_total": "1627.68"
+    },
+    {
+      "line_no": 2,
+      "description": "طابعة ليزر",
+      "quantity": "1",
+      "unit_price": "3146.16",
+      "line_total": "3146.16"
+    }
+  ],
+  "extra": {
+    "po_reference": null,
+    "customer": "مستشفى الشروق"
+  },
+  "language": "ar",
+  "boxes": {
+    "supplier_name": {
+      "page": 1,
+      "bbox": [
+        0.21165,
+        0.10089,
+        0.34875,
+        0.11414
+      ]
+    },
+    "number": {
+      "page": 1,
+      "bbox": [
+        0.54072,
+        0.14365,
+        0.65373,
+        0.1569
+      ]
+    },
+    "date": {
+      "page": 1,
+      "bbox": [
+        0.56906,
+        0.16502,
+        0.65376,
+        0.17828
+      ]
+    },
+    "subtotal": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.31467,
+        0.14934,
+        0.32792
+      ]
+    },
+    "tax_amount": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.33605,
+        0.13518,
+        0.3493
+      ]
+    },
+    "total_amount": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.35742,
+        0.14934,
+        0.37068
+      ]
+    },
+    "currency": {
+      "page": 1,
+      "bbox": [
+        0.02686,
+        0.35743,
+        0.04273,
+        0.36804
+      ]
+    }
+  },
+  "rows": [
+    {
+      "line_no": 1,
+      "page": 1,
+      "bbox": [
+        0.14358,
+        0.25292,
+        0.58291,
+        0.26484
+      ]
+    },
+    {
+      "line_no": 2,
+      "page": 1,
+      "bbox": [
+        0.14358,
+        0.27548,
+        0.57945,
+        0.28741
+      ]
+    }
+  ],
+  "meta": {
+    "template": 9,
+    "split": "test",
+    "seed": 20029,
+    "font": "arial",
+    "money_style": "ar",
+    "date_style": "iso",
+    "digits": "latin",
+    "synthetic": true,
+    "format": "pdf",
+    "profile": "clean"
+  },
+  "document": "d2_30_ar_invoice_t9.pdf",
+  "split": "test"
+}
