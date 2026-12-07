@@ -1,9 +1,11 @@
-# AI-01 Evaluation — Methodology and Results
+# AI-01 Evaluation — Methodology and Results (D0 regression set)
 
 **Owner:** M2 (AI/OCR). **Status:** measured on synthetic fixtures, Rules-only mode, 2026-11-30; follow-up (skew, overconfidence, stress set) 2026-12-01.
 Every number below was produced by the commands in [How to reproduce](#how-to-reproduce) and is stored in `ai-eval/results/`. Nothing was edited by hand.
 
 > **Read this first.** The 21 documents are synthetic and were used *while developing* the extractor. The rules were tuned on the 15 PDFs, and the preprocessing default plus three parser fixes were chosen while looking at the 6 new images (see [Preprocessing](#preprocessing-m2-8)). The results show the system works on the layouts it was built for. They are **not** an estimate of accuracy on unseen, real-world invoices. A held-out set of real (approved, anonymized) documents is still needed for that; see [limitations.md](limitations.md). The follow-up's settings (deskew threshold and order, the OCR confidence boundary of 85) were also chosen on the stress set, so its "after" column is optimistic in the same way.
+
+> **AI-02 (contract v2) evaluation.** This page covers the AI-01 Rules-only evaluation on D0 (the 21 documents below), which is still the regression gate: `python ai-eval/d0_gate.py` (or `make ai-gate`) requires 100% header accuracy, row F1 ≥ 94.4% and no confident wrong value, and it passes with the v2 code. The AI-02 evaluation (held-out templates, Arabic and bilingual documents, ablation, calibration, evidence boxes, intelligence features RQ4–RQ11) is in [../research/ai-evaluation-report.md](../research/ai-evaluation-report.md), with its protocol in [../research/methodology.md](../research/methodology.md).
 
 ## Dataset
 

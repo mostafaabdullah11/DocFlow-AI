@@ -1,0 +1,178 @@
+{
+  "document_type": "PO",
+  "header": {
+    "number": "PO05130",
+    "supplier_name": "Golden Wheat Foods",
+    "date": "2026-05-11",
+    "currency": "EGP",
+    "subtotal": "91965.66",
+    "tax_amount": "12231.43",
+    "discount_amount": "4598.28",
+    "total_amount": "99598.81"
+  },
+  "items": [
+    {
+      "line_no": 1,
+      "description": "Wooden desk",
+      "quantity": "2",
+      "unit_price": "2752.75",
+      "line_total": "5505.50"
+    },
+    {
+      "line_no": 2,
+      "description": "Safety helmet",
+      "quantity": "6",
+      "unit_price": "94.16",
+      "line_total": "564.96"
+    },
+    {
+      "line_no": 3,
+      "description": "Water pump",
+      "quantity": "20",
+      "unit_price": "2602.69",
+      "line_total": "52053.80"
+    },
+    {
+      "line_no": 4,
+      "description": "Cleaning service (monthly)",
+      "quantity": "10",
+      "unit_price": "3384.14",
+      "line_total": "33841.40"
+    }
+  ],
+  "extra": {
+    "po_reference": null,
+    "customer": "Unity School"
+  },
+  "language": "en",
+  "boxes": {
+    "supplier_name": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.06048,
+        0.33964,
+        0.08168
+      ]
+    },
+    "number": {
+      "page": 1,
+      "bbox": [
+        0.25042,
+        0.13177,
+        0.32139,
+        0.14502
+      ]
+    },
+    "date": {
+      "page": 1,
+      "bbox": [
+        0.67059,
+        0.13177,
+        0.75529,
+        0.14502
+      ]
+    },
+    "subtotal": {
+      "page": 1,
+      "bbox": [
+        0.83952,
+        0.32654,
+        0.91424,
+        0.3398
+      ]
+    },
+    "discount_amount": {
+      "page": 1,
+      "bbox": [
+        0.84886,
+        0.34792,
+        0.91424,
+        0.36118
+      ]
+    },
+    "tax_amount": {
+      "page": 1,
+      "bbox": [
+        0.83952,
+        0.3693,
+        0.91424,
+        0.38255
+      ]
+    },
+    "total_amount": {
+      "page": 1,
+      "bbox": [
+        0.83952,
+        0.39068,
+        0.91424,
+        0.40393
+      ]
+    },
+    "currency": {
+      "page": 1,
+      "bbox": [
+        0.91765,
+        0.39069,
+        0.946,
+        0.40129
+      ]
+    }
+  },
+  "rows": [
+    {
+      "line_no": 1,
+      "page": 1,
+      "bbox": [
+        0.16302,
+        0.21966,
+        0.91089,
+        0.23159
+      ]
+    },
+    {
+      "line_no": 2,
+      "page": 1,
+      "bbox": [
+        0.16302,
+        0.24223,
+        0.9109,
+        0.25416
+      ]
+    },
+    {
+      "line_no": 3,
+      "page": 1,
+      "bbox": [
+        0.1546,
+        0.26479,
+        0.91088,
+        0.27672
+      ]
+    },
+    {
+      "line_no": 4,
+      "page": 1,
+      "bbox": [
+        0.1546,
+        0.28736,
+        0.91088,
+        0.29929
+      ]
+    }
+  ],
+  "meta": {
+    "template": 8,
+    "split": "test",
+    "seed": 10008,
+    "font": "arial",
+    "money_style": "eu",
+    "date_style": "iso",
+    "digits": "latin",
+    "synthetic": true,
+    "format": "jpg",
+    "profile": "degraded"
+  },
+  "document": "d1_09_po_t8.jpg",
+  "split": "test"
+}

@@ -73,6 +73,7 @@ from ai.schemas import (
     TextSource,
 )
 from ai.text_extraction import extract_document_text
+from ai import extraction_v2
 from ai.hybrid_extractor import HEADER_ONLY_WARNING, process_text, resolve_mode
 from ai.line_items_extractor import LineItemsResult, extract_line_items_detailed
 
@@ -105,6 +106,7 @@ BLOCKING_PREFIXES = (
     "LINE_ITEM_AMBIGUOUS_COLUMNS:",
     "LINE_ITEM_SKIPPED:",
     "OCR_PAGE_FAILED:",
+    "OCR_LANGUAGE_MISSING:",       # a page needed an OCR model that is not installed (e.g. 'ara')
 )
 
 # Header-only markers of process_text; meaningless once rows were extracted.
@@ -369,10 +371,18 @@ def process_extracted_text(
     if not items:
         warnings.append("LINE_ITEMS_NOT_FOUND")
 
+    # Step 6b (contract v2): page layout, table reader for unread tables and
+    # the layout candidate ranker (conservative; see ai.extraction_v2).
+    header = result.header
+    pending_names = set((getattr(result, "pending_conflicts", {}) or {}).keys())
+    header, items, v2_state = extraction_v2.improve(
+        text_result, header, items, scores, sources, warnings, document_type.value,
+        pending_fields=pending_names, gemini_ok=gemini_ok,
+    )
+
     # Step 7: Settle conflicts by validation evidence: first amount
     # consistency (money fields), then what the OCR engine itself read
     # confidently. Anything still undecided stays a visible FIELD_CONFLICT.
-    header = result.header
     pending = {
         name: tuple(options)
         for name, options in (getattr(result, "pending_conflicts", {}) or {}).items()
@@ -483,6 +493,9 @@ def process_extracted_text(
             "rules": rules_status,
             "document": document_info,
         }).model_dump()
+        data["extraction"].update(
+            extraction_v2.describe(text_result, header, items, scores, sources, warnings, v2_state)
+        )
 
     return ExtractionResult.model_validate(data)
 

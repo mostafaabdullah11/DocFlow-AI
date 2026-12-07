@@ -1,0 +1,144 @@
+{
+  "document_type": "INVOICE",
+  "header": {
+    "number": "INV-2026-6237",
+    "supplier_name": "Nile Valley Trading Co.",
+    "date": "2026-11-21",
+    "currency": "EGP",
+    "subtotal": "18244.32",
+    "tax_amount": "2554.20",
+    "discount_amount": null,
+    "total_amount": "20798.52"
+  },
+  "items": [
+    {
+      "line_no": 1,
+      "description": "Cleaning service (monthly)",
+      "quantity": "5",
+      "unit_price": "3521.71",
+      "line_total": "17608.55"
+    },
+    {
+      "line_no": 2,
+      "description": "Ink cartridge",
+      "quantity": "1",
+      "unit_price": "635.77",
+      "line_total": "635.77"
+    }
+  ],
+  "extra": {
+    "po_reference": "PO-2026-940",
+    "customer": "Bright Pharma"
+  },
+  "language": "en",
+  "boxes": {
+    "supplier_name": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.06048,
+        0.35753,
+        0.08168
+      ]
+    },
+    "number": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.14721,
+        0.19872,
+        0.16046
+      ]
+    },
+    "date": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.22322,
+        0.16854,
+        0.23647
+      ]
+    },
+    "po_reference": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.26122,
+        0.18657,
+        0.27448
+      ]
+    },
+    "subtotal": {
+      "page": 1,
+      "bbox": [
+        0.83952,
+        0.42868,
+        0.91424,
+        0.44194
+      ]
+    },
+    "tax_amount": {
+      "page": 1,
+      "bbox": [
+        0.84886,
+        0.45006,
+        0.91424,
+        0.46331
+      ]
+    },
+    "total_amount": {
+      "page": 1,
+      "bbox": [
+        0.83952,
+        0.47144,
+        0.91424,
+        0.48469
+      ]
+    },
+    "currency": {
+      "page": 1,
+      "bbox": [
+        0.91765,
+        0.47145,
+        0.946,
+        0.48205
+      ]
+    }
+  },
+  "rows": [
+    {
+      "line_no": 1,
+      "page": 1,
+      "bbox": [
+        0.08908,
+        0.36693,
+        0.91088,
+        0.37886
+      ]
+    },
+    {
+      "line_no": 2,
+      "page": 1,
+      "bbox": [
+        0.08908,
+        0.3895,
+        0.9109,
+        0.40142
+      ]
+    }
+  ],
+  "meta": {
+    "template": 4,
+    "split": "train",
+    "seed": 10024,
+    "font": "arial",
+    "money_style": "eu",
+    "date_style": "dmy",
+    "digits": "latin",
+    "synthetic": true,
+    "format": "scan_pdf",
+    "profile": "degraded"
+  },
+  "document": "d1_25_invoice_t4.pdf",
+  "split": "train"
+}

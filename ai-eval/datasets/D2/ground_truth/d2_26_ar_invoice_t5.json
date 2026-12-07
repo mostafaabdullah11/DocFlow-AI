@@ -1,0 +1,153 @@
+{
+  "document_type": "INVOICE",
+  "header": {
+    "number": "INV06919",
+    "supplier_name": "سيناء للحلول التقنية",
+    "date": "2026-03-09",
+    "currency": "EGP",
+    "subtotal": "14940.84",
+    "tax_amount": "1987.13",
+    "discount_amount": "747.04",
+    "total_amount": "16180.93"
+  },
+  "items": [
+    {
+      "line_no": 1,
+      "description": "شيكارة أسمنت 50 كجم",
+      "quantity": "6",
+      "unit_price": "140.80",
+      "line_total": "844.80"
+    },
+    {
+      "line_no": 2,
+      "description": "توريد وتركيب بوابة حديدية",
+      "quantity": "2",
+      "unit_price": "7048.02",
+      "line_total": "14096.04"
+    }
+  ],
+  "extra": {
+    "po_reference": "PO-2026-761",
+    "customer": "برايت للأدوية"
+  },
+  "language": "ar",
+  "boxes": {
+    "supplier_name": {
+      "page": 1,
+      "bbox": [
+        0.50579,
+        0.10089,
+        0.60823,
+        0.11414
+      ]
+    },
+    "number": {
+      "page": 1,
+      "bbox": [
+        0.67483,
+        0.14365,
+        0.74953,
+        0.1569
+      ]
+    },
+    "date": {
+      "page": 1,
+      "bbox": [
+        0.50588,
+        0.16502,
+        0.59445,
+        0.17828
+      ]
+    },
+    "po_reference": {
+      "page": 1,
+      "bbox": [
+        0.22851,
+        0.10089,
+        0.32936,
+        0.11414
+      ]
+    },
+    "currency": {
+      "page": 1,
+      "bbox": [
+        0.29392,
+        0.12227,
+        0.32936,
+        0.13552
+      ]
+    },
+    "subtotal": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.29329,
+        0.15817,
+        0.30654
+      ]
+    },
+    "discount_amount": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.31467,
+        0.13518,
+        0.32792
+      ]
+    },
+    "tax_amount": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.33605,
+        0.14934,
+        0.3493
+      ]
+    },
+    "total_amount": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.35742,
+        0.15817,
+        0.37068
+      ]
+    }
+  },
+  "rows": [
+    {
+      "line_no": 1,
+      "page": 1,
+      "bbox": [
+        0.14997,
+        0.23154,
+        0.87395,
+        0.24347
+      ]
+    },
+    {
+      "line_no": 2,
+      "page": 1,
+      "bbox": [
+        0.13961,
+        0.2541,
+        0.87395,
+        0.26603
+      ]
+    }
+  ],
+  "meta": {
+    "template": 5,
+    "split": "dev",
+    "seed": 20025,
+    "font": "arial",
+    "money_style": "ar",
+    "date_style": "long",
+    "digits": "latin",
+    "synthetic": true,
+    "format": "pdf",
+    "profile": "clean"
+  },
+  "document": "d2_26_ar_invoice_t5.pdf",
+  "split": "dev"
+}

@@ -1,0 +1,195 @@
+{
+  "document_type": "INVOICE",
+  "header": {
+    "number": "INV-2026-9320",
+    "supplier_name": "سيناء للحلول التقنية",
+    "date": "2026-11-08",
+    "currency": "SAR",
+    "subtotal": "125389.66",
+    "tax_amount": "18808.45",
+    "discount_amount": null,
+    "total_amount": "144198.11"
+  },
+  "items": [
+    {
+      "line_no": 1,
+      "description": "كرسي مكتب",
+      "quantity": "10",
+      "unit_price": "1457.33",
+      "line_total": "14573.30"
+    },
+    {
+      "line_no": 2,
+      "description": "مكتب خشبي",
+      "quantity": "2",
+      "unit_price": "3391.19",
+      "line_total": "6782.38"
+    },
+    {
+      "line_no": 3,
+      "description": "صيانة مكيف هواء",
+      "quantity": "2",
+      "unit_price": "672.23",
+      "line_total": "1344.46"
+    },
+    {
+      "line_no": 4,
+      "description": "توريد وتركيب بوابة حديدية",
+      "quantity": "12",
+      "unit_price": "8240.62",
+      "line_total": "98887.44"
+    },
+    {
+      "line_no": 5,
+      "description": "خوذة سلامة",
+      "quantity": "12",
+      "unit_price": "316.84",
+      "line_total": "3802.08"
+    }
+  ],
+  "extra": {
+    "po_reference": "PO-2026-656",
+    "customer": "مدرسة الوحدة"
+  },
+  "language": "ar",
+  "boxes": {
+    "supplier_name": {
+      "page": 1,
+      "bbox": [
+        0.44691,
+        0.06048,
+        0.61081,
+        0.08168
+      ]
+    },
+    "number": {
+      "page": 1,
+      "bbox": [
+        0.63652,
+        0.13177,
+        0.74953,
+        0.14502
+      ]
+    },
+    "date": {
+      "page": 1,
+      "bbox": [
+        0.66768,
+        0.17452,
+        0.74952,
+        0.18778
+      ]
+    },
+    "po_reference": {
+      "page": 1,
+      "bbox": [
+        0.22851,
+        0.13177,
+        0.32936,
+        0.14502
+      ]
+    },
+    "currency": {
+      "page": 1,
+      "bbox": [
+        0.29485,
+        0.15315,
+        0.32938,
+        0.1664
+      ]
+    },
+    "subtotal": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.37049,
+        0.16699,
+        0.38374
+      ]
+    },
+    "tax_amount": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.39186,
+        0.15817,
+        0.40512
+      ]
+    },
+    "total_amount": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.41324,
+        0.16699,
+        0.4265
+      ]
+    }
+  },
+  "rows": [
+    {
+      "line_no": 1,
+      "page": 1,
+      "bbox": [
+        0.13961,
+        0.24104,
+        0.87768,
+        0.25297
+      ]
+    },
+    {
+      "line_no": 2,
+      "page": 1,
+      "bbox": [
+        0.14358,
+        0.2636,
+        0.87371,
+        0.27553
+      ]
+    },
+    {
+      "line_no": 3,
+      "page": 1,
+      "bbox": [
+        0.14358,
+        0.28617,
+        0.87371,
+        0.2981
+      ]
+    },
+    {
+      "line_no": 4,
+      "page": 1,
+      "bbox": [
+        0.13961,
+        0.30874,
+        0.87768,
+        0.32066
+      ]
+    },
+    {
+      "line_no": 5,
+      "page": 1,
+      "bbox": [
+        0.14358,
+        0.3313,
+        0.87768,
+        0.34323
+      ]
+    }
+  ],
+  "meta": {
+    "template": 8,
+    "split": "test",
+    "seed": 20018,
+    "font": "arial",
+    "money_style": "ar",
+    "date_style": "iso",
+    "digits": "arabic",
+    "synthetic": true,
+    "format": "scan_pdf",
+    "profile": "degraded"
+  },
+  "document": "d2_19_ar_invoice_t8.pdf",
+  "split": "test"
+}

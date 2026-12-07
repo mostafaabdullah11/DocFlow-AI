@@ -1,0 +1,178 @@
+{
+  "document_type": "INVOICE",
+  "header": {
+    "number": "2026/1781",
+    "supplier_name": "القمح الذهبي للأغذية",
+    "date": "2026-05-22",
+    "currency": "EGP",
+    "subtotal": "140316.95",
+    "tax_amount": "19644.37",
+    "discount_amount": null,
+    "total_amount": "159961.32"
+  },
+  "items": [
+    {
+      "line_no": 1,
+      "description": "خدمة نظافة شهرية",
+      "quantity": "10",
+      "unit_price": "2781.19",
+      "line_total": "27811.90"
+    },
+    {
+      "line_no": 2,
+      "description": "مضخة مياه",
+      "quantity": "6",
+      "unit_price": "4530.26",
+      "line_total": "27181.56"
+    },
+    {
+      "line_no": 3,
+      "description": "مكتب خشبي",
+      "quantity": "1",
+      "unit_price": "3571.59",
+      "line_total": "3571.59"
+    },
+    {
+      "line_no": 4,
+      "description": "طابعة ليزر",
+      "quantity": "10",
+      "unit_price": "8175.19",
+      "line_total": "81751.90"
+    }
+  ],
+  "extra": {
+    "po_reference": "PO-2026-343",
+    "customer": "مجموعة أكمي للتجزئة"
+  },
+  "language": "ar",
+  "boxes": {
+    "supplier_name": {
+      "page": 1,
+      "bbox": [
+        0.44686,
+        0.06048,
+        0.62122,
+        0.08168
+      ]
+    },
+    "number": {
+      "page": 1,
+      "bbox": [
+        0.67013,
+        0.13177,
+        0.74955,
+        0.14502
+      ]
+    },
+    "date": {
+      "page": 1,
+      "bbox": [
+        0.66546,
+        0.17452,
+        0.74953,
+        0.18778
+      ]
+    },
+    "po_reference": {
+      "page": 1,
+      "bbox": [
+        0.22851,
+        0.13177,
+        0.32936,
+        0.14502
+      ]
+    },
+    "subtotal": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.34792,
+        0.16978,
+        0.36118
+      ]
+    },
+    "tax_amount": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.3693,
+        0.16044,
+        0.38255
+      ]
+    },
+    "total_amount": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.39068,
+        0.16978,
+        0.40393
+      ]
+    },
+    "currency": {
+      "page": 1,
+      "bbox": [
+        0.05396,
+        0.39069,
+        0.08232,
+        0.40129
+      ]
+    }
+  },
+  "rows": [
+    {
+      "line_no": 1,
+      "page": 1,
+      "bbox": [
+        0.13918,
+        0.24104,
+        0.61562,
+        0.25297
+      ]
+    },
+    {
+      "line_no": 2,
+      "page": 1,
+      "bbox": [
+        0.13862,
+        0.2636,
+        0.58009,
+        0.27553
+      ]
+    },
+    {
+      "line_no": 3,
+      "page": 1,
+      "bbox": [
+        0.14283,
+        0.28617,
+        0.58529,
+        0.2981
+      ]
+    },
+    {
+      "line_no": 4,
+      "page": 1,
+      "bbox": [
+        0.13862,
+        0.30874,
+        0.57945,
+        0.32066
+      ]
+    }
+  ],
+  "meta": {
+    "template": 2,
+    "split": "train",
+    "seed": 20002,
+    "font": "arial",
+    "money_style": "us",
+    "date_style": "dmy",
+    "digits": "latin",
+    "synthetic": true,
+    "format": "pdf",
+    "profile": "clean"
+  },
+  "document": "d2_03_ar_invoice_t2.pdf",
+  "split": "train"
+}

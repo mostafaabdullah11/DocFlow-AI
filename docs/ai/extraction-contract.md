@@ -1,4 +1,4 @@
-# AI → Backend Extraction Contract (implemented, v1.0)
+# AI → Backend Extraction Contract (implemented, v1.0 + additive v2)
 
 **Owner:** M2 (AI/OCR). **Reviewer:** M3 (Backend). Implemented in `ai/schemas.py` and `ai/pipeline.py`; covered by `ai/tests/test_backend_handoff.py` and `ai/tests/test_document_failures.py`. Field definitions: [fields.md](fields.md). Behavior limits: [limitations.md](limitations.md). Real sample requests and responses: [samples/](samples/).
 
@@ -115,6 +115,9 @@ Warnings are plain strings, `CODE` or `CODE:detail`. Backend adapters can map th
 |---|---|---|---|
 | `UNREADABLE_DOCUMENT:<CODE>` | Document could not be read; codes below | FAILED | `UNREADABLE_DOCUMENT` |
 | `OCR_PAGE_FAILED:<page>:<CODE>` | OCR failed on one PDF page; other pages used | yes | `INCOMPLETE_TEXT` |
+| `OCR_LANGUAGE_MISSING:<code>` | v2: a scanned page is in a script whose Tesseract model is not installed (e.g. `ara`); the page was read with `eng` only, so Arabic text is missing or garbled. Script-dependent fields (supplier name) are not filled by the ranker on such pages | yes | `INCOMPLETE_TEXT` |
+| `RANKER_OVERRIDE:<key>` | v2: the ranker replaced an unverified single-source rules value (see [reason-codes.md](reason-codes.md)) | no | |
+| `LINE_ITEMS_FROM_TABLE_LAYOUT` | v2: rows read by the layout table reader because the text rules found none (replaces `LINE_ITEMS_NOT_FOUND`) | no | |
 | `MISSING:header.<f>` | Core header field not found | yes | `MISSING_CORE_FIELD` |
 | `MISSING:items.<i>.<f>` | Row cell not provided or unreadable | via `LINE_ITEM_INCOMPLETE` | `INCOMPLETE_LINE_ITEM` |
 | `LINE_ITEM_INCOMPLETE:<n>` | Row `n` (1-based) has a `null` cell | yes | `INCOMPLETE_LINE_ITEM` |
@@ -166,6 +169,43 @@ Other review reasons: `GEMINI_UNAVAILABLE` (degraded Hybrid), `LOW_CONFIDENCE` (
 On the synthetic evaluation set, all 355 values scored ≥ 0.80 were correct, and every wrong value scored ≤ 0.70 ([evaluation.md](evaluation.md#confidence-against-observed-correctness)). That set is small and in-distribution, so this is not a calibration.
 
 **Threshold compatibility.** With the Backend draft's 0.8 warning threshold, a clean searchable invoice with specific labels and consistent amounts produces no warnings. Generic labels without arithmetic confirmation, joined descriptions, inferred cells, resolved conflicts and Gemini-only values fall below 0.8 and get a warning. That is intended. Scores were not raised to pass the threshold: a weak label scores 0.70 whether or not that is convenient. Use `review_required` for routing to human review.
+
+## Contract v2 (AI-02-E)
+
+v2 is an **additive** extension. Every v1 top-level key (`document_type, header, items, field_confidence, ocr_text, outcome, warnings, extraction`) keeps its name, type and meaning, and `field_confidence` stays the v1 heuristic score. A v1 reader that ignores unknown keys inside `extraction` keeps working (tested: `test_contract_v2_backward_compatible`). The v2 data is stored under `extraction`:
+
+| Key | Meaning |
+|---|---|
+| `contract_version` | `2` |
+| `language` | `en`, `ar` or `mixed` (script of the recognized text) |
+| `ocr_languages`, `missing_ocr_languages` | Tesseract languages used / needed but not installed |
+| `ocr_engine` | `{"name": "tesseract", "languages": "eng", ...}` |
+| `extraction_profile` | `rules`, `rules+layout`, `rules+ranker` or `rules+ranker+calibration` (default; env `DOCFLOW_EXTRACTION_PROFILE`) |
+| `model_versions` | e.g. `{"ranker": "ranker_v1", "calibration": "calibration_v1"}` |
+| `fields.<name>` | `FieldDetail` for the 8 header fields plus `po_reference`: `value`, `confidence` (**calibrated** probability that the value is right, isotonic per field family, fitted on dev templates), `raw_confidence` (pre-calibration), `method` (`PDF_TEXT_RULE`, `OCR_RULE`, `PDF_TEXT_RANKER`, `OCR_RANKER`, `PDF_TEXT_TABLE`, `OCR_TABLE`, `LLM` or `MISSING`), `reasons` (closed list, [reason-codes.md](reason-codes.md)), `evidence` (`[{page, bbox, text}]`, bbox normalized 0–1, origin top-left) |
+| `line_evidence` | one entry per row of `items`: `{line_no, evidence[], reasons[]}` |
+
+`po_reference` is reported only on invoices and other non-PO documents, and only when it has a label or looks like a PO identifier (`PO…`, `LPO…`, `P.O.…`). It is never put into `header`, so v1 consumers do not see it.
+
+**Flat view for API consumers.** `ai.extraction_v2.to_contract_v2(result)` returns the section 6.7 shape: all v1 keys plus top-level `contract_version`, `language`, `ocr_engine`, `fields` and `line_items` (v1 rows with `evidence` and `reasons`). M3 decides whether the API returns this view or the stored shape.
+
+**Which confidence to use.** `fields.<name>.confidence` is the one that was measured against observed accuracy (ECE 0.035 on test templates; all 260 values with confidence ≥ 0.80 were right, [ai-evaluation-report.md](../research/ai-evaluation-report.md)). **Contradiction caps survive calibration:** a value with `ARITHMETIC_MISMATCH`, `OCR_WORD_CONF_LOW`, an open `FIELD_CONFLICT`, or read by OCR on a page with `OCR_LANGUAGE_MISSING` never gets a calibrated confidence above its raw score. `field_confidence` is unchanged for v1 consumers. `review_required` remains the routing signal.
+
+Real v2 samples: [samples/v2/](samples/v2/).
+
+## Ingestion adapter (AI-02-O)
+
+`ai.ingestion.ingest(data, source_type, source_id, document_type=None, run_id=None) -> IngestedDocument` turns an e-mail, a PDF, an image or an XLSX workbook into the extended procurement schema. It does not store anything and does not call the network.
+
+* `source_type`: `email` (RFC 822 bytes or a plain body), `pdf`, `image`, `xlsx`. `data` is bytes, a string (e-mail only) or a path.
+* Header fields (`IngestedDocument.header`): `po_number, po_date, invoice_number, invoice_date, supplier_name, supplier_tax_registration, customer_name, customer_tax_registration, currency, subtotal, discount_amount, tax_amount, net_amount, gross_amount, location, project, delivery_deadline, payment_terms, invoice_reference, credit_reference`. Line fields: `item_code, description, quantity, uom, unit_price, discount, tax, net_amount, gross_amount`.
+* Every field is `{value, evidence[]}`. A field that is not found is `null` with no evidence (never guessed). Evidence: `{source_type, source_id, part, page_or_sheet, bbox_or_cell, excerpt, confidence, ingestion_run}`.
+* PDF and image sources run `process_document` and keep the full result in `IngestedDocument.extraction`.
+* E-mail: labelled values are read from the body (English and Arabic labels from `ai/lexicon`). Attachments are **not** opened; each is listed as `ATTACHMENT_NOT_INGESTED:<name>:<sha256 prefix>` so the caller can ingest it separately.
+* XLSX safety: the input must be a real OOXML workbook (zip with `xl/workbook.xml`). Size (10 MB), decompressed size (100 MB) and compression ratio (100×) are checked **before** loading (zip-bomb guard). Formulas are never executed: cached values are read (`data_only=True`), and a formula without one is `null` with `FORMULA_NOT_EVALUATED:<sheet>!<cell>`. Macros and external links are not loaded (`MACROS_PRESENT_IGNORED`, `EXTERNAL_LINKS_IGNORED`). Hidden sheets and rows are skipped and reported. Merged cells take the top-left value. Limits: 20 sheets, 2,000 rows, 50 columns (`SHEET_TRUNCATED`).
+* Errors raise `IngestionError` with a stable `code`: `UNSUPPORTED_SOURCE_TYPE`, `WRONG_FILE_TYPE`, `CORRUPT_FILE`, `FILE_TOO_LARGE`, `RESOURCE_LIMIT`.
+
+Covered by `ai/tests/test_ingestion.py`. Where the fields are persisted is M1/M3's decision; the adapter only returns them.
 
 ## Gemini authorization
 

@@ -1,0 +1,195 @@
+{
+  "document_type": "INVOICE",
+  "header": {
+    "number": "INV-2026-6766",
+    "supplier_name": "Giza Furniture Factory",
+    "date": "2026-09-18",
+    "currency": "EGP",
+    "subtotal": "56831.44",
+    "tax_amount": "7558.58",
+    "discount_amount": "2841.57",
+    "total_amount": "61548.45"
+  },
+  "items": [
+    {
+      "line_no": 1,
+      "description": "Safety helmet",
+      "quantity": "1",
+      "unit_price": "113.96",
+      "line_total": "113.96"
+    },
+    {
+      "line_no": 2,
+      "description": "Wooden desk",
+      "quantity": "2",
+      "unit_price": "4894.44",
+      "line_total": "9788.88"
+    },
+    {
+      "line_no": 3,
+      "description": "Electrical wire roll",
+      "quantity": "6",
+      "unit_price": "1414.01",
+      "line_total": "8484.06"
+    },
+    {
+      "line_no": 4,
+      "description": "Laptop computer",
+      "quantity": "1",
+      "unit_price": "29504.62",
+      "line_total": "29504.62"
+    },
+    {
+      "line_no": 5,
+      "description": "Laser printer",
+      "quantity": "2",
+      "unit_price": "4469.96",
+      "line_total": "8939.92"
+    }
+  ],
+  "extra": {
+    "po_reference": null,
+    "customer": "Bright Pharma"
+  },
+  "language": "en",
+  "boxes": {
+    "supplier_name": {
+      "page": 1,
+      "bbox": [
+        0.25042,
+        0.10089,
+        0.41748,
+        0.11414
+      ]
+    },
+    "number": {
+      "page": 1,
+      "bbox": [
+        0.25042,
+        0.14365,
+        0.36343,
+        0.1569
+      ]
+    },
+    "date": {
+      "page": 1,
+      "bbox": [
+        0.67059,
+        0.10089,
+        0.75466,
+        0.11414
+      ]
+    },
+    "subtotal": {
+      "page": 1,
+      "bbox": [
+        0.83952,
+        0.33961,
+        0.91424,
+        0.35286
+      ]
+    },
+    "discount_amount": {
+      "page": 1,
+      "bbox": [
+        0.84886,
+        0.36099,
+        0.91424,
+        0.37424
+      ]
+    },
+    "tax_amount": {
+      "page": 1,
+      "bbox": [
+        0.84886,
+        0.38236,
+        0.91424,
+        0.39562
+      ]
+    },
+    "total_amount": {
+      "page": 1,
+      "bbox": [
+        0.83952,
+        0.40374,
+        0.91424,
+        0.417
+      ]
+    },
+    "currency": {
+      "page": 1,
+      "bbox": [
+        0.91765,
+        0.40375,
+        0.946,
+        0.41436
+      ]
+    }
+  },
+  "rows": [
+    {
+      "line_no": 1,
+      "page": 1,
+      "bbox": [
+        0.16302,
+        0.21016,
+        0.9109,
+        0.22209
+      ]
+    },
+    {
+      "line_no": 2,
+      "page": 1,
+      "bbox": [
+        0.16302,
+        0.23273,
+        0.91089,
+        0.24465
+      ]
+    },
+    {
+      "line_no": 3,
+      "page": 1,
+      "bbox": [
+        0.16302,
+        0.25529,
+        0.91089,
+        0.26722
+      ]
+    },
+    {
+      "line_no": 4,
+      "page": 1,
+      "bbox": [
+        0.16302,
+        0.27786,
+        0.91088,
+        0.28979
+      ]
+    },
+    {
+      "line_no": 5,
+      "page": 1,
+      "bbox": [
+        0.16302,
+        0.30042,
+        0.91089,
+        0.31235
+      ]
+    }
+  ],
+  "meta": {
+    "template": 5,
+    "split": "dev",
+    "seed": 10015,
+    "font": "arial",
+    "money_style": "us",
+    "date_style": "dmy",
+    "digits": "latin",
+    "synthetic": true,
+    "format": "pdf",
+    "profile": "clean"
+  },
+  "document": "d1_16_invoice_t5.pdf",
+  "split": "dev"
+}

@@ -271,8 +271,11 @@ _EXTRA_LABELS = (
 _KNOWN_LABEL = "|".join(
     [*_FIELD_ALIASES.values(), *_NUMBER_ALIASES.values(), _EXTRA_LABELS]
 )
+# Anchored at the start of a whitespace run: the same matches as without the
+# look-behind (no label starts with whitespace), without retrying the label
+# look-ahead from every position inside the long space runs of PDF text.
 _INLINE_LABEL_SPLIT = re.compile(
-    rf"[ \t]+(?=(?:{_KNOWN_LABEL})[ \t]*[:=](?:[ \t]|$))",
+    rf"(?<![ \t])[ \t]+(?=(?:{_KNOWN_LABEL})[ \t]*[:=](?:[ \t]|$))",
     re.IGNORECASE,
 )
 # A segment holds a complete pair once a separator is followed by a value.

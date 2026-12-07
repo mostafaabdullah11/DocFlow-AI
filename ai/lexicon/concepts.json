@@ -1,0 +1,306 @@
+{
+ "_comment": "Bilingual procurement concept lexicon for the built-in semantic embedder (AI-02-P). Each concept lists English and Arabic surface forms; Arabic forms are matched after light stemming. Written by M2; see docs/ai/semantic-matching.md for the bias this introduces.",
+ "version": "concepts-v1",
+ "concepts": {
+  "steel": [
+   "steel",
+   "iron",
+   "metal",
+   "حديد",
+   "حديدي",
+   "حديدية",
+   "صلب",
+   "معدن"
+  ],
+  "gate": [
+   "gate",
+   "gates",
+   "بوابة",
+   "بوابات",
+   "بوابه"
+  ],
+  "door": [
+   "door",
+   "doors",
+   "باب",
+   "أبواب",
+   "ابواب"
+  ],
+  "install": [
+   "installation",
+   "install",
+   "installing",
+   "fitting",
+   "mounting",
+   "تركيب",
+   "تركيبه"
+  ],
+  "supply": [
+   "supply",
+   "supplies",
+   "supplying",
+   "delivery",
+   "provision",
+   "توريد",
+   "توريدات",
+   "امداد"
+  ],
+  "chair": [
+   "chair",
+   "chairs",
+   "seat",
+   "كرسي",
+   "كراسي",
+   "مقعد"
+  ],
+  "office": [
+   "office",
+   "مكتب",
+   "مكتبي",
+   "مكتبية",
+   "مكاتب"
+  ],
+  "desk": [
+   "desk",
+   "desks",
+   "table",
+   "طاولة",
+   "ترابيزة"
+  ],
+  "wood": [
+   "wood",
+   "wooden",
+   "timber",
+   "خشب",
+   "خشبي",
+   "خشبية"
+  ],
+  "computer": [
+   "computer",
+   "laptop",
+   "notebook",
+   "pc",
+   "حاسب",
+   "حاسوب",
+   "كمبيوتر",
+   "لابتوب"
+  ],
+  "portable": [
+   "laptop",
+   "portable",
+   "mobile",
+   "محمول",
+   "نقال"
+  ],
+  "printer": [
+   "printer",
+   "printers",
+   "طابعة",
+   "طابعات"
+  ],
+  "laser": [
+   "laser",
+   "ليزر"
+  ],
+  "paper": [
+   "paper",
+   "sheets",
+   "ورق",
+   "اوراق",
+   "أوراق"
+  ],
+  "box": [
+   "box",
+   "carton",
+   "pack",
+   "صندوق",
+   "كرتونة",
+   "علبة"
+  ],
+  "cable": [
+   "cable",
+   "cables",
+   "wire",
+   "wiring",
+   "كابل",
+   "كابلات",
+   "سلك",
+   "اسلاك",
+   "أسلاك"
+  ],
+  "network": [
+   "network",
+   "ethernet",
+   "lan",
+   "شبكة",
+   "شبكات"
+  ],
+  "cement": [
+   "cement",
+   "concrete",
+   "اسمنت",
+   "أسمنت",
+   "خرسانة"
+  ],
+  "bag": [
+   "bag",
+   "sack",
+   "شيكارة",
+   "كيس",
+   "شكارة"
+  ],
+  "maintenance": [
+   "maintenance",
+   "repair",
+   "servicing",
+   "service",
+   "صيانة",
+   "اصلاح",
+   "إصلاح"
+  ],
+  "air_conditioner": [
+   "air conditioner",
+   "air conditioning",
+   "ac",
+   "hvac",
+   "مكيف",
+   "تكييف"
+  ],
+  "air": [
+   "air",
+   "هواء"
+  ],
+  "helmet": [
+   "helmet",
+   "hard hat",
+   "خوذة",
+   "خوذه"
+  ],
+  "safety": [
+   "safety",
+   "protective",
+   "سلامة",
+   "وقاية",
+   "امان",
+   "أمان"
+  ],
+  "lamp": [
+   "lamp",
+   "bulb",
+   "light",
+   "lighting",
+   "لمبة",
+   "مصباح",
+   "اضاءة",
+   "إضاءة"
+  ],
+  "led": [
+   "led",
+   "ليد"
+  ],
+  "pump": [
+   "pump",
+   "pumps",
+   "مضخة",
+   "مضخات",
+   "طلمبة"
+  ],
+  "water": [
+   "water",
+   "مياه",
+   "ماء"
+  ],
+  "ink": [
+   "ink",
+   "toner",
+   "حبر",
+   "تونر"
+  ],
+  "cartridge": [
+   "cartridge",
+   "cartridges",
+   "خرطوشة",
+   "خراطيش"
+  ],
+  "cleaning": [
+   "cleaning",
+   "janitorial",
+   "housekeeping",
+   "نظافة",
+   "تنظيف"
+  ],
+  "monthly": [
+   "monthly",
+   "per month",
+   "month",
+   "شهري",
+   "شهرية",
+   "شهريا"
+  ],
+  "electrical": [
+   "electrical",
+   "electric",
+   "power",
+   "كهرباء",
+   "كهربائي",
+   "كهربائية"
+  ],
+  "roll": [
+   "roll",
+   "reel",
+   "coil",
+   "لفة",
+   "بكرة"
+  ],
+  "kg": [
+   "kg",
+   "kilogram",
+   "كجم",
+   "كيلو"
+  ],
+  "meter": [
+   "meter",
+   "metre",
+   "m",
+   "متر"
+  ],
+  "transport": [
+   "transport",
+   "shipping",
+   "freight",
+   "نقل",
+   "شحن"
+  ],
+  "consulting": [
+   "consulting",
+   "consultancy",
+   "advisory",
+   "استشارات",
+   "استشاري"
+  ],
+  "software": [
+   "software",
+   "license",
+   "licence",
+   "subscription",
+   "برنامج",
+   "برمجيات",
+   "ترخيص",
+   "اشتراك"
+  ],
+  "food": [
+   "food",
+   "catering",
+   "meals",
+   "اغذية",
+   "أغذية",
+   "طعام",
+   "وجبات"
+  ],
+  "furniture": [
+   "furniture",
+   "اثاث",
+   "أثاث"
+  ]
+ }
+}

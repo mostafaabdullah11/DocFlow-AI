@@ -1,0 +1,12 @@
+{
+  "dataset": "D10",
+  "description": "bilingual matching groups",
+  "synthetic": true,
+  "records": 250,
+  "splits": {
+    "dev": 63,
+    "test": 187
+  },
+  "file": "d10.json",
+  "sha256": "d88fb146894eefc20dc373160068e6a990be46bdf81c76a990720209de57bdfd"
+}

@@ -108,9 +108,49 @@ def main() -> int:
             "failed_corrupt_image", broken, "INVOICE",
             "A truncated PNG upload: a controlled FAILED result, not an exception."))
 
+    written.extend(v2_samples())
+
     for path in written:
         print(f"wrote {path.relative_to(PROJECT_ROOT)}")
     return 0
+
+
+def v2_samples() -> list[Path]:
+    """Handoff H-02: contract v2 (flat view, section 6.7) for EN PDF, EN scan,
+    AR PDF, AR scan, mixed and failed documents, from the frozen D1/D2 sets."""
+
+    from ai.extraction_v2 import to_contract_v2
+
+    folder = SAMPLES / "v2"
+    folder.mkdir(parents=True, exist_ok=True)
+    datasets = PROJECT_ROOT / "ai-eval" / "datasets"
+    plan = [
+        ("en_pdf", datasets / "D1" / "documents" / "d1_01_invoice_t0.pdf", "INVOICE", "English text PDF"),
+        ("en_scan", datasets / "D1" / "documents" / "d1_04_invoice_t3.pdf", "INVOICE", "English scanned PDF (OCR)"),
+        ("ar_pdf", datasets / "D2" / "documents" / "d2_03_ar_invoice_t2.pdf", "INVOICE", "Arabic text PDF"),
+        ("ar_scan", datasets / "D2" / "documents" / "d2_02_ar_invoice_t1.jpg", "INVOICE",
+         "Arabic photo: Tesseract 'ara' is not installed here, so missing_ocr_languages = ['ara']"),
+        ("mixed_pdf", datasets / "D2" / "documents" / "d2_32_bi_po_t1.pdf", "PO", "Bilingual Arabic/English PDF"),
+    ]
+
+    def save(name: str, request: dict, result) -> Path:
+        target = folder / f"{name}.json"
+        payload = {"request": request, "response": to_contract_v2(result)}
+        target.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        return target
+
+    written = []
+    for name, path, kind, note in plan:
+        if path.is_file():
+            written.append(save(name, {"file": path.name, "document_type": kind, "note": note},
+                                process_document(path, kind)))
+    with tempfile.TemporaryDirectory() as tmp:
+        broken = Path(tmp) / "upload_7f3a.png"
+        broken.write_bytes(b"\x89PNG\r\n\x1a\n" + bytes(64))
+        written.append(save("failed", {"file": broken.name, "document_type": "INVOICE",
+                                       "note": "Truncated PNG: FAILED result"},
+                            process_document(broken, "INVOICE")))
+    return written
 
 
 if __name__ == "__main__":

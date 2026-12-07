@@ -77,7 +77,7 @@ OCR handling:
 
 * Two sources agreeing on OCR text is **not independent** evidence: both read the same characters. Agreement on OCR text is capped at 0.80.
 * When Tesseract's per-word confidence is available, a field containing a word below 70/100 is capped at 0.40, gets `OCR_UNCERTAIN:<key>` and sets `review_required`. Words that cannot be located on the page (normalized dates, rewritten amounts) are not judged: nothing is inferred about them.
-* Free text (supplier, number, description) has no arithmetic or format check, so the engine's confidence is its only evidence. It is judged **where the value was read** (its words as one run in reading order), so the same word read well elsewhere on the page cannot vouch for a misread. A weakest word of 70–85 caps the value at 0.70 (`OCR_WEAK:<key>`, review). The 85 boundary was measured on the stress set ([evaluation.md](evaluation.md#confidence)).
+* Free text (supplier, number, description) has no arithmetic or format check, so the engine's confidence is its only evidence. It is judged **where the value was read** (its words as one run in reading order), so the same word read well elsewhere on the page cannot vouch for a misread. A weakest word of 70–85 caps the value at 0.70 (`OCR_WEAK:<key>`, review). The 85 boundary was measured on the stress set ([evaluation.md](evaluation.md#stress-evaluation-and-confidence)).
 * Gemini cannot repair a character the OCR misread, because it receives the same text.
 
 ## Configuration

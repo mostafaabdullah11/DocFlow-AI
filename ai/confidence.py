@@ -256,7 +256,7 @@ def review_reasons(
     for warning in warnings:
         if warning.startswith("UNREADABLE_DOCUMENT:"):
             add("UNREADABLE_DOCUMENT")
-        elif warning.startswith("OCR_PAGE_FAILED:"):
+        elif warning.startswith(("OCR_PAGE_FAILED:", "OCR_LANGUAGE_MISSING:")):
             add("INCOMPLETE_TEXT")
         elif warning.startswith("FIELD_CONFLICT:"):
             add("UNRESOLVED_CONFLICT")

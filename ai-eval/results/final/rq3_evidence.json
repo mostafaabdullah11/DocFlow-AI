@@ -1,0 +1,18 @@
+{
+ "header_fields_with_box": 460,
+ "with_evidence": 1.0,
+ "iou_ge_0.5": 0.9522,
+ "iou_ge_0.5_ci95": [
+  0.9326,
+  0.9696
+ ],
+ "mean_iou": 0.8908,
+ "by_format": {
+  "jpg": 0.7692,
+  "pdf": 1.0,
+  "png": 1.0,
+  "scan_pdf": 0.814
+ },
+ "rows": 201,
+ "rows_iou_ge_0.5": 0.9254
+}

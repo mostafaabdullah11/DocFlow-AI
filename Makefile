@@ -13,7 +13,7 @@ COMPOSE = docker compose -p $(PROJECT_NAME)
         logs logs-backend logs-frontend logs-db \
         db-start db-stop db-up db-status db-rollback \
         db-test-up db-test-status db-test-rollback \
-        db-seed ai-test backend-test frontend-test \
+        db-seed ai-test ai-gate eval-final backend-test frontend-test \
         health config
 
 # ==========================================
@@ -51,6 +51,8 @@ help:
 	@echo ""
 	@echo "Testing:"
 	@echo "  make ai-test          Run isolated AI tests"
+	@echo "  make ai-gate          D0 regression gate (header 100%, row F1 >= 94.4%)"
+	@echo "  make eval-final       Rebuild datasets/models and run the final AI evaluation"
 	@echo "  make backend-test     Run backend tests"
 	@echo "  make frontend-test    Run frontend tests"
 	@echo "  make health           Check backend readiness"
@@ -150,6 +152,19 @@ db-seed:
 
 ai-test:
 	$(COMPOSE) --profile testing run --rm --build ai-tests
+
+# M2 (AI): offline, deterministic. PYTHON can point at a virtualenv interpreter.
+PYTHON ?= python
+
+ai-gate:
+	$(PYTHON) ai-eval/d0_gate.py
+
+eval-final:
+	$(PYTHON) ai-eval/build_datasets.py --check
+	$(PYTHON) ai-eval/build_intel_datasets.py
+	$(PYTHON) ai-eval/train_ranker.py
+	$(PYTHON) ai-eval/train_intelligence.py
+	$(PYTHON) ai-eval/evaluate_final.py
 
 backend-test:
 	$(COMPOSE) exec -T \

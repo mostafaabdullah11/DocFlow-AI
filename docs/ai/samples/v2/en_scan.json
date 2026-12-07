@@ -1,0 +1,805 @@
+{
+  "request": {
+    "file": "d1_04_invoice_t3.pdf",
+    "document_type": "INVOICE",
+    "note": "English scanned PDF (OCR)"
+  },
+  "response": {
+    "document_type": "INVOICE",
+    "header": {
+      "number": "2026/8525",
+      "supplier_name": "Nile Valley Trading Co.",
+      "date": "2026-03-14",
+      "currency": "EGP",
+      "subtotal": "36085.42",
+      "tax_amount": "5051.96",
+      "discount_amount": null,
+      "total_amount": "41137.38"
+    },
+    "items": [
+      {
+        "line_no": 1,
+        "description": "Safety helmet",
+        "quantity": "6",
+        "unit_price": "272.19",
+        "line_total": "1633.14"
+      },
+      {
+        "line_no": 2,
+        "description": "Cement bag 50kg",
+        "quantity": "1",
+        "unit_price": "90.63",
+        "line_total": "90.63"
+      },
+      {
+        "line_no": 3,
+        "description": "Laser printer",
+        "quantity": "1",
+        "unit_price": "6208.81",
+        "line_total": "6208.81"
+      },
+      {
+        "line_no": 4,
+        "description": "Cleaning service (monthly)",
+        "quantity": "4",
+        "unit_price": "2639.94",
+        "line_total": "10559.76"
+      },
+      {
+        "line_no": 5,
+        "description": "Wooden desk",
+        "quantity": "4",
+        "unit_price": "4398.27",
+        "line_total": "17593.08"
+      }
+    ],
+    "field_confidence": {
+      "header.number": 0.8,
+      "header.supplier_name": 0.8,
+      "header.date": 0.8,
+      "header.currency": 0.55,
+      "header.subtotal": 0.85,
+      "header.tax_amount": 0.85,
+      "header.total_amount": 0.85,
+      "items.0.description": 0.8,
+      "items.0.quantity": 0.85,
+      "items.0.unit_price": 0.85,
+      "items.0.line_total": 0.85,
+      "items.1.description": 0.8,
+      "items.1.quantity": 0.85,
+      "items.1.unit_price": 0.85,
+      "items.1.line_total": 0.85,
+      "items.2.description": 0.8,
+      "items.2.quantity": 0.85,
+      "items.2.unit_price": 0.85,
+      "items.2.line_total": 0.85,
+      "items.3.description": 0.8,
+      "items.3.quantity": 0.85,
+      "items.3.unit_price": 0.85,
+      "items.3.line_total": 0.85,
+      "items.4.description": 0.8,
+      "items.4.quantity": 0.85,
+      "items.4.unit_price": 0.85,
+      "items.4.line_total": 0.85
+    },
+    "ocr_text": "TAX INVOICE\nVendor: Nile Valley Trading Co.\nShip To: Unity School\nInv. No: 2026/8525\nInvoice Date: 2026-03-14\nPO Ref: PO-2026-100\nDue Date: 2026-04-14\nItem Quantity Price Line Total\nSafety helmet 6 272.19 1,633.14\nCement bag 50kg 1 90.63 90.63\nLaser printer 1 6,208.81 6,208.81\nCleaning service (monthly) 4 2,639.94 10,559.76\nWooden desk 4 4,398.27 17,593.08\nSub Total: 36,085.42\nVAT: 5,051.96\nAmount Due: 41,137.38 EGP\nPayment within 30 days. Thank you for your business.",
+    "outcome": "SUCCESS",
+    "warnings": [],
+    "extraction": {
+      "mode": "RULES_ONLY",
+      "execution": "RULES_ONLY",
+      "rules": {
+        "executed": true,
+        "ok": true,
+        "error": null,
+        "attempts": 0,
+        "latency_ms": 0,
+        "header_fields": 7,
+        "items": 5,
+        "cached": false,
+        "model": null,
+        "input_tokens": null,
+        "output_tokens": null,
+        "thought_tokens": null
+      },
+      "gemini": {
+        "executed": false,
+        "ok": false,
+        "error": null,
+        "attempts": 0,
+        "latency_ms": null,
+        "header_fields": 0,
+        "items": 0,
+        "cached": false,
+        "model": null,
+        "input_tokens": null,
+        "output_tokens": null,
+        "thought_tokens": null
+      },
+      "field_sources": {
+        "header.number": "RULES_ONLY",
+        "header.supplier_name": "RULES_ONLY",
+        "header.date": "RULES_ONLY",
+        "header.currency": "RULES_ONLY",
+        "header.subtotal": "RULES_ONLY",
+        "header.tax_amount": "RULES_ONLY",
+        "header.discount_amount": "MISSING",
+        "header.total_amount": "RULES_ONLY",
+        "items.0": "RULES_ONLY",
+        "items.1": "RULES_ONLY",
+        "items.2": "RULES_ONLY",
+        "items.3": "RULES_ONLY",
+        "items.4": "RULES_ONLY"
+      },
+      "review_required": false,
+      "review_reasons": [],
+      "document": {
+        "format": "PDF",
+        "pages": 1,
+        "embedded_text_pages": 0,
+        "ocr_pages": 1,
+        "empty_pages": 0,
+        "failed_pages": [],
+        "text_source": "OCR",
+        "error": null
+      },
+      "contract_version": 2,
+      "language": "en",
+      "ocr_languages": [
+        "eng"
+      ],
+      "missing_ocr_languages": [],
+      "ocr_engine": {
+        "name": "tesseract",
+        "languages": "eng",
+        "model": "tessdata"
+      },
+      "extraction_profile": "rules+ranker+calibration",
+      "model_versions": {
+        "ranker": "ranker_v1",
+        "calibration": "calibration_v1"
+      },
+      "fields": {
+        "number": {
+          "value": "2026/8525",
+          "confidence": 1.0,
+          "raw_confidence": 0.8,
+          "method": "OCR_RULE",
+          "reasons": [
+            "RULE_SELECTED",
+            "RULE_RANKER_AGREE",
+            "LABEL_MATCH_NUMBER",
+            "PATTERN_MATCH",
+            "POSITION_PRIOR",
+            "CALIBRATED"
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "bbox": [
+                0.33875,
+                0.14664,
+                0.41708,
+                0.15607
+              ],
+              "text": "2026/8525"
+            }
+          ]
+        },
+        "supplier_name": {
+          "value": "Nile Valley Trading Co.",
+          "confidence": 1.0,
+          "raw_confidence": 0.8,
+          "method": "OCR_RULE",
+          "reasons": [
+            "RULE_SELECTED",
+            "RULE_RANKER_AGREE",
+            "LABEL_MATCH_SUPPLIER",
+            "LEGAL_SUFFIX",
+            "PATTERN_MATCH",
+            "CALIBRATED"
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "bbox": [
+                0.33833,
+                0.10306,
+                0.50625,
+                0.11514
+              ],
+              "text": "Nile Valley Trading Co."
+            }
+          ]
+        },
+        "date": {
+          "value": "2026-03-14",
+          "confidence": 1.0,
+          "raw_confidence": 0.8,
+          "method": "OCR_RULE",
+          "reasons": [
+            "RULE_SELECTED",
+            "RULE_RANKER_AGREE",
+            "DATE_ORDER",
+            "POSITION_PRIOR",
+            "LABEL_MATCH_DATE",
+            "CALIBRATED"
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "bbox": [
+                0.33958,
+                0.16784,
+                0.42417,
+                0.17756
+              ],
+              "text": "2026-03-14"
+            }
+          ]
+        },
+        "currency": {
+          "value": "EGP",
+          "confidence": 1.0,
+          "raw_confidence": 0.55,
+          "method": "OCR_RULE",
+          "reasons": [
+            "RULE_SELECTED",
+            "RULE_RANKER_AGREE",
+            "CALIBRATED"
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "bbox": [
+                0.9175,
+                0.44317,
+                0.94417,
+                0.45024
+              ],
+              "text": "EGP"
+            }
+          ]
+        },
+        "subtotal": {
+          "value": "36085.42",
+          "confidence": 1.0,
+          "raw_confidence": 0.85,
+          "method": "OCR_RULE",
+          "reasons": [
+            "RULE_SELECTED",
+            "RULE_RANKER_AGREE",
+            "LABEL_MATCH_SUBTOTAL",
+            "ARITHMETIC_CONSISTENT",
+            "MULTIPLE_CANDIDATES",
+            "CALIBRATED"
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "bbox": [
+                0.83833,
+                0.40106,
+                0.91125,
+                0.41196
+              ],
+              "text": "36,085.42"
+            }
+          ]
+        },
+        "tax_amount": {
+          "value": "5051.96",
+          "confidence": 1.0,
+          "raw_confidence": 0.85,
+          "method": "OCR_RULE",
+          "reasons": [
+            "RULE_SELECTED",
+            "RULE_RANKER_AGREE",
+            "LABEL_MATCH_TAX",
+            "TAX_RATE_MATCH",
+            "ARITHMETIC_CONSISTENT",
+            "CALIBRATED"
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "bbox": [
+                0.84792,
+                0.42256,
+                0.91208,
+                0.43316
+              ],
+              "text": "5,051.96"
+            }
+          ]
+        },
+        "discount_amount": {
+          "value": null,
+          "confidence": null,
+          "raw_confidence": null,
+          "method": "MISSING",
+          "reasons": [
+            "MISSING"
+          ],
+          "evidence": []
+        },
+        "total_amount": {
+          "value": "41137.38",
+          "confidence": 1.0,
+          "raw_confidence": 0.85,
+          "method": "OCR_RULE",
+          "reasons": [
+            "RULE_SELECTED",
+            "RULE_RANKER_AGREE",
+            "LABEL_MATCH_TOTAL",
+            "ARITHMETIC_CONSISTENT",
+            "CALIBRATED"
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "bbox": [
+                0.83833,
+                0.44317,
+                0.94417,
+                0.45465
+              ],
+              "text": "41,137.38 EGP"
+            }
+          ]
+        },
+        "po_reference": {
+          "value": "PO-2026-100",
+          "confidence": 1.0,
+          "raw_confidence": 0.9802,
+          "method": "OCR_RANKER",
+          "reasons": [
+            "RANKER_SELECTED",
+            "PATTERN_MATCH",
+            "LABEL_MATCH_PO_REFERENCE",
+            "FONT_SIZE",
+            "CALIBRATED"
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "bbox": [
+                0.34042,
+                0.18905,
+                0.43958,
+                0.19876
+              ],
+              "text": "PO-2026-100"
+            }
+          ]
+        }
+      },
+      "line_evidence": [
+        {
+          "line_no": 1,
+          "evidence": [
+            {
+              "page": 1,
+              "bbox": [
+                0.085,
+                0.27179,
+                0.905,
+                0.29034
+              ],
+              "text": "Safety helmet 6 272.19 1,633.14"
+            }
+          ],
+          "reasons": [
+            "ROW_ARITHMETIC_OK"
+          ]
+        },
+        {
+          "line_no": 2,
+          "evidence": [
+            {
+              "page": 1,
+              "bbox": [
+                0.08542,
+                0.29446,
+                0.90583,
+                0.31243
+              ],
+              "text": "Cement bag 50kg 1 90.63 90.63"
+            }
+          ],
+          "reasons": [
+            "ROW_ARITHMETIC_OK"
+          ]
+        },
+        {
+          "line_no": 3,
+          "evidence": [
+            {
+              "page": 1,
+              "bbox": [
+                0.08625,
+                0.31714,
+                0.90417,
+                0.33539
+              ],
+              "text": "Laser printer 1 6,208.81 6,208.81"
+            }
+          ],
+          "reasons": [
+            "ROW_ARITHMETIC_OK"
+          ]
+        },
+        {
+          "line_no": 4,
+          "evidence": [
+            {
+              "page": 1,
+              "bbox": [
+                0.08625,
+                0.33922,
+                0.90667,
+                0.35777
+              ],
+              "text": "Cleaning service (monthly) 4 2,639.94 10,559.76"
+            }
+          ],
+          "reasons": [
+            "ROW_ARITHMETIC_OK"
+          ]
+        },
+        {
+          "line_no": 5,
+          "evidence": [
+            {
+              "page": 1,
+              "bbox": [
+                0.08625,
+                0.3619,
+                0.90708,
+                0.37868
+              ],
+              "text": "Wooden desk 4 4,398.27 17,593.08"
+            }
+          ],
+          "reasons": [
+            "ROW_ARITHMETIC_OK"
+          ]
+        }
+      ]
+    },
+    "contract_version": 2,
+    "language": "en",
+    "ocr_engine": {
+      "name": "tesseract",
+      "languages": "eng",
+      "model": "tessdata"
+    },
+    "fields": {
+      "number": {
+        "value": "2026/8525",
+        "confidence": 1.0,
+        "raw_confidence": 0.8,
+        "method": "OCR_RULE",
+        "reasons": [
+          "RULE_SELECTED",
+          "RULE_RANKER_AGREE",
+          "LABEL_MATCH_NUMBER",
+          "PATTERN_MATCH",
+          "POSITION_PRIOR",
+          "CALIBRATED"
+        ],
+        "evidence": [
+          {
+            "page": 1,
+            "bbox": [
+              0.33875,
+              0.14664,
+              0.41708,
+              0.15607
+            ],
+            "text": "2026/8525"
+          }
+        ]
+      },
+      "supplier_name": {
+        "value": "Nile Valley Trading Co.",
+        "confidence": 1.0,
+        "raw_confidence": 0.8,
+        "method": "OCR_RULE",
+        "reasons": [
+          "RULE_SELECTED",
+          "RULE_RANKER_AGREE",
+          "LABEL_MATCH_SUPPLIER",
+          "LEGAL_SUFFIX",
+          "PATTERN_MATCH",
+          "CALIBRATED"
+        ],
+        "evidence": [
+          {
+            "page": 1,
+            "bbox": [
+              0.33833,
+              0.10306,
+              0.50625,
+              0.11514
+            ],
+            "text": "Nile Valley Trading Co."
+          }
+        ]
+      },
+      "date": {
+        "value": "2026-03-14",
+        "confidence": 1.0,
+        "raw_confidence": 0.8,
+        "method": "OCR_RULE",
+        "reasons": [
+          "RULE_SELECTED",
+          "RULE_RANKER_AGREE",
+          "DATE_ORDER",
+          "POSITION_PRIOR",
+          "LABEL_MATCH_DATE",
+          "CALIBRATED"
+        ],
+        "evidence": [
+          {
+            "page": 1,
+            "bbox": [
+              0.33958,
+              0.16784,
+              0.42417,
+              0.17756
+            ],
+            "text": "2026-03-14"
+          }
+        ]
+      },
+      "currency": {
+        "value": "EGP",
+        "confidence": 1.0,
+        "raw_confidence": 0.55,
+        "method": "OCR_RULE",
+        "reasons": [
+          "RULE_SELECTED",
+          "RULE_RANKER_AGREE",
+          "CALIBRATED"
+        ],
+        "evidence": [
+          {
+            "page": 1,
+            "bbox": [
+              0.9175,
+              0.44317,
+              0.94417,
+              0.45024
+            ],
+            "text": "EGP"
+          }
+        ]
+      },
+      "subtotal": {
+        "value": "36085.42",
+        "confidence": 1.0,
+        "raw_confidence": 0.85,
+        "method": "OCR_RULE",
+        "reasons": [
+          "RULE_SELECTED",
+          "RULE_RANKER_AGREE",
+          "LABEL_MATCH_SUBTOTAL",
+          "ARITHMETIC_CONSISTENT",
+          "MULTIPLE_CANDIDATES",
+          "CALIBRATED"
+        ],
+        "evidence": [
+          {
+            "page": 1,
+            "bbox": [
+              0.83833,
+              0.40106,
+              0.91125,
+              0.41196
+            ],
+            "text": "36,085.42"
+          }
+        ]
+      },
+      "tax_amount": {
+        "value": "5051.96",
+        "confidence": 1.0,
+        "raw_confidence": 0.85,
+        "method": "OCR_RULE",
+        "reasons": [
+          "RULE_SELECTED",
+          "RULE_RANKER_AGREE",
+          "LABEL_MATCH_TAX",
+          "TAX_RATE_MATCH",
+          "ARITHMETIC_CONSISTENT",
+          "CALIBRATED"
+        ],
+        "evidence": [
+          {
+            "page": 1,
+            "bbox": [
+              0.84792,
+              0.42256,
+              0.91208,
+              0.43316
+            ],
+            "text": "5,051.96"
+          }
+        ]
+      },
+      "discount_amount": {
+        "value": null,
+        "confidence": null,
+        "raw_confidence": null,
+        "method": "MISSING",
+        "reasons": [
+          "MISSING"
+        ],
+        "evidence": []
+      },
+      "total_amount": {
+        "value": "41137.38",
+        "confidence": 1.0,
+        "raw_confidence": 0.85,
+        "method": "OCR_RULE",
+        "reasons": [
+          "RULE_SELECTED",
+          "RULE_RANKER_AGREE",
+          "LABEL_MATCH_TOTAL",
+          "ARITHMETIC_CONSISTENT",
+          "CALIBRATED"
+        ],
+        "evidence": [
+          {
+            "page": 1,
+            "bbox": [
+              0.83833,
+              0.44317,
+              0.94417,
+              0.45465
+            ],
+            "text": "41,137.38 EGP"
+          }
+        ]
+      },
+      "po_reference": {
+        "value": "PO-2026-100",
+        "confidence": 1.0,
+        "raw_confidence": 0.9802,
+        "method": "OCR_RANKER",
+        "reasons": [
+          "RANKER_SELECTED",
+          "PATTERN_MATCH",
+          "LABEL_MATCH_PO_REFERENCE",
+          "FONT_SIZE",
+          "CALIBRATED"
+        ],
+        "evidence": [
+          {
+            "page": 1,
+            "bbox": [
+              0.34042,
+              0.18905,
+              0.43958,
+              0.19876
+            ],
+            "text": "PO-2026-100"
+          }
+        ]
+      }
+    },
+    "line_items": [
+      {
+        "line_no": 1,
+        "description": "Safety helmet",
+        "quantity": "6",
+        "unit_price": "272.19",
+        "line_total": "1633.14",
+        "evidence": [
+          {
+            "page": 1,
+            "bbox": [
+              0.085,
+              0.27179,
+              0.905,
+              0.29034
+            ],
+            "text": "Safety helmet 6 272.19 1,633.14"
+          }
+        ],
+        "reasons": [
+          "ROW_ARITHMETIC_OK"
+        ]
+      },
+      {
+        "line_no": 2,
+        "description": "Cement bag 50kg",
+        "quantity": "1",
+        "unit_price": "90.63",
+        "line_total": "90.63",
+        "evidence": [
+          {
+            "page": 1,
+            "bbox": [
+              0.08542,
+              0.29446,
+              0.90583,
+              0.31243
+            ],
+            "text": "Cement bag 50kg 1 90.63 90.63"
+          }
+        ],
+        "reasons": [
+          "ROW_ARITHMETIC_OK"
+        ]
+      },
+      {
+        "line_no": 3,
+        "description": "Laser printer",
+        "quantity": "1",
+        "unit_price": "6208.81",
+        "line_total": "6208.81",
+        "evidence": [
+          {
+            "page": 1,
+            "bbox": [
+              0.08625,
+              0.31714,
+              0.90417,
+              0.33539
+            ],
+            "text": "Laser printer 1 6,208.81 6,208.81"
+          }
+        ],
+        "reasons": [
+          "ROW_ARITHMETIC_OK"
+        ]
+      },
+      {
+        "line_no": 4,
+        "description": "Cleaning service (monthly)",
+        "quantity": "4",
+        "unit_price": "2639.94",
+        "line_total": "10559.76",
+        "evidence": [
+          {
+            "page": 1,
+            "bbox": [
+              0.08625,
+              0.33922,
+              0.90667,
+              0.35777
+            ],
+            "text": "Cleaning service (monthly) 4 2,639.94 10,559.76"
+          }
+        ],
+        "reasons": [
+          "ROW_ARITHMETIC_OK"
+        ]
+      },
+      {
+        "line_no": 5,
+        "description": "Wooden desk",
+        "quantity": "4",
+        "unit_price": "4398.27",
+        "line_total": "17593.08",
+        "evidence": [
+          {
+            "page": 1,
+            "bbox": [
+              0.08625,
+              0.3619,
+              0.90708,
+              0.37868
+            ],
+            "text": "Wooden desk 4 4,398.27 17,593.08"
+          }
+        ],
+        "reasons": [
+          "ROW_ARITHMETIC_OK"
+        ]
+      }
+    ]
+  }
+}

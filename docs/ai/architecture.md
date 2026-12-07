@@ -51,6 +51,31 @@ flowchart TD
 | `evaluation.py`, `line_items_evaluation.py`, `batch_evaluation.py` | Scoring against ground truth and the original batch report. Only these read ground truth. |
 | `llm_cache.py` | Replay cache for evaluation runs only. |
 
+### AI-02 additions (contract v2 and intelligence)
+
+Pipeline after AI-02: [../diagrams/src/ai-pipeline-v2.mmd](../diagrams/src/ai-pipeline-v2.mmd). The v1 path above is unchanged; v2 runs after the rules on the same recognized text and adds data under `extraction` (see [extraction-contract.md](extraction-contract.md#contract-v2-ai-02-e)).
+
+| Module | Responsibility |
+|---|---|
+| `extraction_v2.py` | Profiles (`DOCFLOW_EXTRACTION_PROFILE`), the fill/override policy, `po_reference`, `OCR_LANGUAGE_MISSING`, building `FieldDetail` / `line_evidence`, `to_contract_v2` flat view |
+| `layout.py` | Words with normalized boxes (PDF text layer and OCR), lines, RTL reading order, value location (`locate`, `locate_row`) |
+| `ranker.py` | Candidate generation and logistic ranking of header candidates (`ai/models/ranker_v1.json`) |
+| `calibration.py` | Isotonic calibration per field family (`ai/models/calibration_v1.json`) |
+| `table_items.py` | Column-header table reader for rows the text rules miss |
+| `mlcore.py` | numpy-only logistic/softmax regression, hashing TF-IDF, isotonic regression, ECE, reliability bins, bootstrap CI, McNemar, macro-F1. Models are JSON (no pickle) |
+| `lexicon/` | English/Arabic label vocabularies (`en.json`, `ar.json`) and bilingual procurement concepts (`concepts.json`) |
+| `ingestion.py` | Typed ingestion adapter for e-mail / PDF / image / XLSX into the extended schema (AI-02-O) |
+| `intelligence/normalize.py`, `similarity.py`, `suppliers.py` | Arabic/English normalization, string and image similarity, supplier resolution |
+| `intelligence/duplicates.py` | Duplicate detection with basis and evidence (RQ5) |
+| `intelligence/anomalies.py` | Anomaly signals A1–A8 and risk level (RQ4) |
+| `intelligence/matching.py`, `hybrid_matching.py`, `semantic.py` | Rule matching (RQ6), bilingual semantic + hybrid matching with a safety gate and `FeedbackLog` (RQ11) |
+| `intelligence/forecasting.py` | Method selection by rolling-origin backtest with a dev-tuned margin over the last-value baseline, combination method, 80% intervals (RQ7) |
+| `intelligence/po_events.py`, `lifecycle.py` | PO amendments / cancellations, credit-note references, lifecycle signals (AI-02-Q/R) |
+| `intelligence/mail/` | Mail parsing, classification, thread relations (AI-02-N, RQ10) |
+| `intelligence/copilot/` | Question understanding (`nlu`, with the concept lexicon `ai/lexicon/copilot_terms.json`) and bilingual answer templates (`answers`) (AI-02-J/R, RQ8) |
+
+The intelligence package is a **library**: it takes plain dicts/lists and returns plain dicts. It has no database access. M3 calls it with tenant-scoped data and stores the results. Copilot sequence: [../diagrams/src/copilot-sequence.mmd](../diagrams/src/copilot-sequence.mmd). Training and evaluation scripts are in `ai-eval/` (`train_ranker.py`, `train_intelligence.py`, `evaluate_final.py`, `d0_gate.py`); `make eval-final` rebuilds everything.
+
 ## Invoice and purchase-order extractors (AI-01 M2-14)
 
 The assignment lists `ai/invoice_extractor.py` and `ai/po_extractor.py`. Invoices and POs share one engine. The type-specific behavior is data in that engine, not separate code paths:
@@ -103,6 +128,10 @@ python -c "from ai.pipeline import process_document; print(process_document('ai-
 | `DOCFLOW_EXTRACTION_MODE` | `hybrid` once authorized | `rules_only` / `gemini_only` / `hybrid` |
 | `DOCFLOW_OCR_PREPROCESSING` | `gray_300dpi_deskew_median_otsu` | a variant name from `ai.preprocessing.VARIANTS` |
 | `DOCFLOW_OCR_TIMEOUT_SECONDS` | `30` | Tesseract limit per page |
+| `DOCFLOW_EXTRACTION_PROFILE` | `rules+ranker+calibration` | v2 profile: `rules`, `rules+layout`, `rules+ranker`, `rules+ranker+calibration` |
+| `DOCFLOW_OCR_WORKERS` | `2` (max 8) | pages of one PDF OCR'd in parallel |
+| `DOCFLOW_TESSDATA_MODEL` | `tessdata` | label recorded in `ocr_engine.model` (which tessdata variant is installed) |
+| `DOCFLOW_EMBEDDING_MODEL_DIR` | unset | optional local ONNX multilingual embedder for semantic matching (untested) |
 | `DOCFLOW_MAX_FILE_BYTES` / `DOCFLOW_MAX_PDF_PAGES` | 10 MB / 10 | input limits |
 | `TESSERACT_CMD` | auto-detected | Tesseract executable |
 | Gemini settings | | see [hybrid-extraction.md](hybrid-extraction.md) |

@@ -1,0 +1,152 @@
+{
+  "document_type": "INVOICE",
+  "header": {
+    "number": "INV-2026-5231",
+    "supplier_name": "سيناء للحلول التقنية",
+    "date": "2026-10-14",
+    "currency": "AED",
+    "subtotal": "120417.69",
+    "tax_amount": "6020.88",
+    "discount_amount": null,
+    "total_amount": "126438.57"
+  },
+  "items": [
+    {
+      "line_no": 1,
+      "description": "طابعة ليزر",
+      "quantity": "12",
+      "unit_price": "4877.65",
+      "line_total": "58531.80"
+    },
+    {
+      "line_no": 2,
+      "description": "توريد وتركيب بوابة حديدية",
+      "quantity": "6",
+      "unit_price": "8725.79",
+      "line_total": "52354.74"
+    },
+    {
+      "line_no": 3,
+      "description": "مكتب خشبي",
+      "quantity": "5",
+      "unit_price": "1906.23",
+      "line_total": "9531.15"
+    }
+  ],
+  "extra": {
+    "po_reference": null,
+    "customer": "مجموعة أكمي للتجزئة"
+  },
+  "language": "ar",
+  "boxes": {
+    "supplier_name": {
+      "page": 1,
+      "bbox": [
+        0.21167,
+        0.10089,
+        0.31411,
+        0.11414
+      ]
+    },
+    "number": {
+      "page": 1,
+      "bbox": [
+        0.54072,
+        0.14365,
+        0.65373,
+        0.1569
+      ]
+    },
+    "date": {
+      "page": 1,
+      "bbox": [
+        0.57374,
+        0.16502,
+        0.65364,
+        0.17828
+      ]
+    },
+    "currency": {
+      "page": 1,
+      "bbox": [
+        0.61922,
+        0.1864,
+        0.65375,
+        0.19966
+      ]
+    },
+    "subtotal": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.35861,
+        0.16699,
+        0.37186
+      ]
+    },
+    "tax_amount": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.37999,
+        0.14934,
+        0.39324
+      ]
+    },
+    "total_amount": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.40137,
+        0.16699,
+        0.41462
+      ]
+    }
+  },
+  "rows": [
+    {
+      "line_no": 1,
+      "page": 1,
+      "bbox": [
+        0.13961,
+        0.27429,
+        0.57945,
+        0.28622
+      ]
+    },
+    {
+      "line_no": 2,
+      "page": 1,
+      "bbox": [
+        0.13961,
+        0.29686,
+        0.65715,
+        0.30879
+      ]
+    },
+    {
+      "line_no": 3,
+      "page": 1,
+      "bbox": [
+        0.14358,
+        0.31942,
+        0.58529,
+        0.33135
+      ]
+    }
+  ],
+  "meta": {
+    "template": 3,
+    "split": "train",
+    "seed": 20013,
+    "font": "arial",
+    "money_style": "ar",
+    "date_style": "dmy",
+    "digits": "arabic",
+    "synthetic": true,
+    "format": "pdf",
+    "profile": "clean"
+  },
+  "document": "d2_14_ar_invoice_t3.pdf",
+  "split": "train"
+}

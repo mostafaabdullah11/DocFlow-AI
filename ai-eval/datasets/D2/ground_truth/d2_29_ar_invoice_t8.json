@@ -1,0 +1,144 @@
+{
+  "document_type": "INVOICE",
+  "header": {
+    "number": "INV00049",
+    "supplier_name": "الأفق لخدمات تكنولوجيا المعلومات",
+    "date": "2026-03-09",
+    "currency": "EGP",
+    "subtotal": "9538.36",
+    "tax_amount": "1335.37",
+    "discount_amount": null,
+    "total_amount": "10873.73"
+  },
+  "items": [
+    {
+      "line_no": 1,
+      "description": "لفة سلك كهرباء",
+      "quantity": "4",
+      "unit_price": "1610.74",
+      "line_total": "6442.96"
+    },
+    {
+      "line_no": 2,
+      "description": "صندوق ورق A4",
+      "quantity": "10",
+      "unit_price": "309.54",
+      "line_total": "3095.40"
+    }
+  ],
+  "extra": {
+    "po_reference": "PO-2026-601",
+    "customer": "مجموعة أكمي للتجزئة"
+  },
+  "language": "ar",
+  "boxes": {
+    "supplier_name": {
+      "page": 1,
+      "bbox": [
+        0.44682,
+        0.06048,
+        0.74232,
+        0.08168
+      ]
+    },
+    "number": {
+      "page": 1,
+      "bbox": [
+        0.67483,
+        0.13177,
+        0.74953,
+        0.14502
+      ]
+    },
+    "date": {
+      "page": 1,
+      "bbox": [
+        0.66361,
+        0.17452,
+        0.74956,
+        0.18778
+      ]
+    },
+    "po_reference": {
+      "page": 1,
+      "bbox": [
+        0.22851,
+        0.13177,
+        0.32936,
+        0.14502
+      ]
+    },
+    "subtotal": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.30279,
+        0.14934,
+        0.31605
+      ]
+    },
+    "tax_amount": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.32417,
+        0.14934,
+        0.33742
+      ]
+    },
+    "total_amount": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.34555,
+        0.15817,
+        0.3588
+      ]
+    },
+    "currency": {
+      "page": 1,
+      "bbox": [
+        0.02686,
+        0.34556,
+        0.04273,
+        0.35616
+      ]
+    }
+  },
+  "rows": [
+    {
+      "line_no": 1,
+      "page": 1,
+      "bbox": [
+        0.14358,
+        0.24104,
+        0.87395,
+        0.25297
+      ]
+    },
+    {
+      "line_no": 2,
+      "page": 1,
+      "bbox": [
+        0.14358,
+        0.2636,
+        0.87816,
+        0.27553
+      ]
+    }
+  ],
+  "meta": {
+    "template": 8,
+    "split": "test",
+    "seed": 20028,
+    "font": "arial",
+    "money_style": "ar",
+    "date_style": "iso",
+    "digits": "latin",
+    "synthetic": true,
+    "format": "pdf",
+    "profile": "clean"
+  },
+  "document": "d2_29_ar_invoice_t8.pdf",
+  "split": "test"
+}

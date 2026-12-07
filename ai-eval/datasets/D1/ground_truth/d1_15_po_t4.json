@@ -1,0 +1,161 @@
+{
+  "document_type": "PO",
+  "header": {
+    "number": "2026/3886",
+    "supplier_name": "Red Sea Logistics Ltd",
+    "date": "2026-12-09",
+    "currency": "USD",
+    "subtotal": "22932.91",
+    "tax_amount": "0.00",
+    "discount_amount": "1146.65",
+    "total_amount": "21786.26"
+  },
+  "items": [
+    {
+      "line_no": 1,
+      "description": "Steel door",
+      "quantity": "1",
+      "unit_price": "6384.87",
+      "line_total": "6384.87"
+    },
+    {
+      "line_no": 2,
+      "description": "Air conditioner maintenance",
+      "quantity": "12",
+      "unit_price": "1254.01",
+      "line_total": "15048.12"
+    },
+    {
+      "line_no": 3,
+      "description": "Ink cartridge",
+      "quantity": "2",
+      "unit_price": "749.96",
+      "line_total": "1499.92"
+    }
+  ],
+  "extra": {
+    "po_reference": null,
+    "customer": "Bright Pharma"
+  },
+  "language": "en",
+  "boxes": {
+    "supplier_name": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.06048,
+        0.34712,
+        0.08168
+      ]
+    },
+    "number": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.14721,
+        0.16513,
+        0.16046
+      ]
+    },
+    "date": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.22322,
+        0.21926,
+        0.23647
+      ]
+    },
+    "subtotal": {
+      "page": 1,
+      "bbox": [
+        0.83952,
+        0.37524,
+        0.91424,
+        0.38849
+      ]
+    },
+    "discount_amount": {
+      "page": 1,
+      "bbox": [
+        0.84886,
+        0.39662,
+        0.91424,
+        0.40987
+      ]
+    },
+    "tax_amount": {
+      "page": 1,
+      "bbox": [
+        0.88157,
+        0.41799,
+        0.91426,
+        0.43125
+      ]
+    },
+    "total_amount": {
+      "page": 1,
+      "bbox": [
+        0.83952,
+        0.43937,
+        0.91424,
+        0.45262
+      ]
+    },
+    "currency": {
+      "page": 1,
+      "bbox": [
+        0.91765,
+        0.43938,
+        0.94602,
+        0.44999
+      ]
+    }
+  },
+  "rows": [
+    {
+      "line_no": 1,
+      "page": 1,
+      "bbox": [
+        0.08908,
+        0.29092,
+        0.91089,
+        0.30285
+      ]
+    },
+    {
+      "line_no": 2,
+      "page": 1,
+      "bbox": [
+        0.08908,
+        0.31349,
+        0.91088,
+        0.32541
+      ]
+    },
+    {
+      "line_no": 3,
+      "page": 1,
+      "bbox": [
+        0.08908,
+        0.33605,
+        0.91089,
+        0.34798
+      ]
+    }
+  ],
+  "meta": {
+    "template": 4,
+    "split": "train",
+    "seed": 10014,
+    "font": "arial",
+    "money_style": "us",
+    "date_style": "long",
+    "digits": "latin",
+    "synthetic": true,
+    "format": "pdf",
+    "profile": "clean"
+  },
+  "document": "d1_15_po_t4.pdf",
+  "split": "train"
+}

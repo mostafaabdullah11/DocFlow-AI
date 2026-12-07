@@ -1,0 +1,161 @@
+{
+  "document_type": "INVOICE",
+  "header": {
+    "number": "2026/8379",
+    "supplier_name": "Red Sea Logistics Ltd",
+    "date": "2026-02-09",
+    "currency": "EGP",
+    "subtotal": "115800.23",
+    "tax_amount": "16212.03",
+    "discount_amount": null,
+    "total_amount": "132012.26"
+  },
+  "items": [
+    {
+      "line_no": 1,
+      "description": "Steel door",
+      "quantity": "20",
+      "unit_price": "5505.41",
+      "line_total": "110108.20"
+    },
+    {
+      "line_no": 2,
+      "description": "Electrical wire roll",
+      "quantity": "6",
+      "unit_price": "868.63",
+      "line_total": "5211.78"
+    },
+    {
+      "line_no": 3,
+      "description": "Safety helmet",
+      "quantity": "5",
+      "unit_price": "96.05",
+      "line_total": "480.25"
+    }
+  ],
+  "extra": {
+    "po_reference": "PO-2026-346",
+    "customer": "Unity School"
+  },
+  "language": "mixed",
+  "boxes": {
+    "supplier_name": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.06048,
+        0.34712,
+        0.08168
+      ]
+    },
+    "number": {
+      "page": 1,
+      "bbox": [
+        0.25042,
+        0.13177,
+        0.32983,
+        0.14502
+      ]
+    },
+    "date": {
+      "page": 1,
+      "bbox": [
+        0.25042,
+        0.17452,
+        0.33637,
+        0.18778
+      ]
+    },
+    "po_reference": {
+      "page": 1,
+      "bbox": [
+        0.67059,
+        0.13177,
+        0.77145,
+        0.14502
+      ]
+    },
+    "subtotal": {
+      "page": 1,
+      "bbox": [
+        0.83142,
+        0.33961,
+        0.91424,
+        0.35286
+      ]
+    },
+    "tax_amount": {
+      "page": 1,
+      "bbox": [
+        0.83952,
+        0.36099,
+        0.91424,
+        0.37424
+      ]
+    },
+    "total_amount": {
+      "page": 1,
+      "bbox": [
+        0.83017,
+        0.38236,
+        0.91424,
+        0.39562
+      ]
+    },
+    "currency": {
+      "page": 1,
+      "bbox": [
+        0.91765,
+        0.38238,
+        0.946,
+        0.39298
+      ]
+    }
+  },
+  "rows": [
+    {
+      "line_no": 1,
+      "page": 1,
+      "bbox": [
+        0.1546,
+        0.25529,
+        0.91088,
+        0.26722
+      ]
+    },
+    {
+      "line_no": 2,
+      "page": 1,
+      "bbox": [
+        0.16302,
+        0.27786,
+        0.91089,
+        0.28979
+      ]
+    },
+    {
+      "line_no": 3,
+      "page": 1,
+      "bbox": [
+        0.16302,
+        0.30042,
+        0.9109,
+        0.31235
+      ]
+    }
+  ],
+  "meta": {
+    "template": 8,
+    "split": "test",
+    "seed": 20038,
+    "font": "arial",
+    "money_style": "us",
+    "date_style": "iso",
+    "digits": "latin",
+    "synthetic": true,
+    "format": "pdf",
+    "profile": "clean"
+  },
+  "document": "d2_39_bi_invoice_t8.pdf",
+  "split": "test"
+}

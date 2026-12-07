@@ -107,7 +107,260 @@
         "failed_pages": [],
         "text_source": "OCR",
         "error": null
-      }
+      },
+      "contract_version": 2,
+      "language": "en",
+      "ocr_languages": [
+        "eng"
+      ],
+      "missing_ocr_languages": [],
+      "ocr_engine": {
+        "name": "tesseract",
+        "languages": "eng",
+        "model": "tessdata"
+      },
+      "extraction_profile": "rules+ranker+calibration",
+      "model_versions": {
+        "ranker": "ranker_v1",
+        "calibration": "calibration_v1"
+      },
+      "fields": {
+        "number": {
+          "value": "INV-SCAN-002",
+          "confidence": 1.0,
+          "raw_confidence": 0.8,
+          "method": "OCR_RULE",
+          "reasons": [
+            "RULE_SELECTED",
+            "RULE_RANKER_AGREE",
+            "PATTERN_MATCH",
+            "LABEL_MATCH_NUMBER",
+            "CALIBRATED"
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "bbox": [
+                0.28333,
+                0.20819,
+                0.47458,
+                0.2232
+              ],
+              "text": "INV-SCAN-002"
+            }
+          ]
+        },
+        "supplier_name": {
+          "value": "Nile Office Supplies",
+          "confidence": 1.0,
+          "raw_confidence": 0.8,
+          "method": "OCR_RULE",
+          "reasons": [
+            "RULE_SELECTED",
+            "RULE_RANKER_AGREE",
+            "LABEL_MATCH_SUPPLIER",
+            "LEGAL_SUFFIX",
+            "FONT_SIZE",
+            "CALIBRATED"
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "bbox": [
+                0.17125,
+                0.16313,
+                0.42125,
+                0.18257
+              ],
+              "text": "Nile Office Supplies"
+            }
+          ]
+        },
+        "date": {
+          "value": "2026-10-24",
+          "confidence": 1.0,
+          "raw_confidence": 0.8,
+          "method": "OCR_RULE",
+          "reasons": [
+            "RULE_SELECTED",
+            "RULE_RANKER_AGREE",
+            "DATE_ORDER",
+            "LABEL_MATCH_DATE",
+            "CALIBRATED"
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "bbox": [
+                0.23958,
+                0.25324,
+                0.38292,
+                0.26826
+              ],
+              "text": "24/10/2026"
+            }
+          ]
+        },
+        "currency": {
+          "value": "EGP",
+          "confidence": 1.0,
+          "raw_confidence": 0.8,
+          "method": "OCR_RULE",
+          "reasons": [
+            "RULE_SELECTED",
+            "RULE_RANKER_AGREE",
+            "CALIBRATED"
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "bbox": [
+                0.19667,
+                0.298,
+                0.255,
+                0.31331
+              ],
+              "text": "EGP"
+            }
+          ]
+        },
+        "subtotal": {
+          "value": "420.00",
+          "confidence": 1.0,
+          "raw_confidence": 0.85,
+          "method": "OCR_RULE",
+          "reasons": [
+            "RULE_SELECTED",
+            "RULE_RANKER_AGREE",
+            "LABEL_MATCH_SUBTOTAL",
+            "ARITHMETIC_CONSISTENT",
+            "MULTIPLE_CANDIDATES",
+            "CALIBRATED"
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "bbox": [
+                0.18375,
+                0.56802,
+                0.27125,
+                0.58304
+              ],
+              "text": "420.00"
+            }
+          ]
+        },
+        "tax_amount": {
+          "value": "58.80",
+          "confidence": 1.0,
+          "raw_confidence": 0.85,
+          "method": "OCR_RULE",
+          "reasons": [
+            "RULE_SELECTED",
+            "RULE_RANKER_AGREE",
+            "LABEL_MATCH_TAX",
+            "POSITION_PRIOR",
+            "ARITHMETIC_CONSISTENT",
+            "CALIBRATED"
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "bbox": [
+                0.1275,
+                0.61307,
+                0.19708,
+                0.62809
+              ],
+              "text": "58.80"
+            }
+          ]
+        },
+        "discount_amount": {
+          "value": null,
+          "confidence": null,
+          "raw_confidence": null,
+          "method": "MISSING",
+          "reasons": [
+            "MISSING"
+          ],
+          "evidence": []
+        },
+        "total_amount": {
+          "value": "478.80",
+          "confidence": 1.0,
+          "raw_confidence": 0.85,
+          "method": "OCR_RULE",
+          "reasons": [
+            "RULE_SELECTED",
+            "RULE_RANKER_AGREE",
+            "LABEL_MATCH_TOTAL",
+            "POSITION_PRIOR",
+            "ARITHMETIC_CONSISTENT",
+            "CALIBRATED"
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "bbox": [
+                0.22708,
+                0.65813,
+                0.31417,
+                0.67314
+              ],
+              "text": "478.80"
+            }
+          ]
+        },
+        "po_reference": {
+          "value": null,
+          "confidence": null,
+          "raw_confidence": null,
+          "method": "MISSING",
+          "reasons": [
+            "MISSING"
+          ],
+          "evidence": []
+        }
+      },
+      "line_evidence": [
+        {
+          "line_no": 1,
+          "evidence": [
+            {
+              "page": 1,
+              "bbox": [
+                0.06292,
+                0.43316,
+                0.38625,
+                0.44817
+              ],
+              "text": "Notebook 4 75.00 300.00"
+            }
+          ],
+          "reasons": [
+            "ROW_ARITHMETIC_OK"
+          ]
+        },
+        {
+          "line_no": 2,
+          "evidence": [
+            {
+              "page": 1,
+              "bbox": [
+                0.06292,
+                0.47821,
+                0.365,
+                0.49323
+              ],
+              "text": "Pen Set 2 60.00 120.00"
+            }
+          ],
+          "reasons": [
+            "ROW_ARITHMETIC_OK"
+          ]
+        }
+      ]
     }
   }
 }

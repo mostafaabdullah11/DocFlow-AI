@@ -1,0 +1,169 @@
+{
+  "document_type": "PO",
+  "header": {
+    "number": "PO07235",
+    "supplier_name": "Golden Wheat Foods",
+    "date": "2026-05-16",
+    "currency": "SAR",
+    "subtotal": "16709.78",
+    "tax_amount": "2506.47",
+    "discount_amount": null,
+    "total_amount": "19216.25"
+  },
+  "items": [
+    {
+      "line_no": 1,
+      "description": "Office chair",
+      "quantity": "5",
+      "unit_price": "627.00",
+      "line_total": "3135.00"
+    },
+    {
+      "line_no": 2,
+      "description": "A4 paper box",
+      "quantity": "2",
+      "unit_price": "308.12",
+      "line_total": "616.24"
+    },
+    {
+      "line_no": 3,
+      "description": "Air conditioner maintenance",
+      "quantity": "2",
+      "unit_price": "402.05",
+      "line_total": "804.10"
+    },
+    {
+      "line_no": 4,
+      "description": "Electrical wire roll",
+      "quantity": "12",
+      "unit_price": "1012.87",
+      "line_total": "12154.44"
+    }
+  ],
+  "extra": {
+    "po_reference": null,
+    "customer": "Acme Retail Group"
+  },
+  "language": "en",
+  "boxes": {
+    "supplier_name": {
+      "page": 1,
+      "bbox": [
+        0.25042,
+        0.10089,
+        0.40913,
+        0.11414
+      ]
+    },
+    "number": {
+      "page": 1,
+      "bbox": [
+        0.67059,
+        0.10089,
+        0.74156,
+        0.11414
+      ]
+    },
+    "date": {
+      "page": 1,
+      "bbox": [
+        0.67059,
+        0.12227,
+        0.75466,
+        0.13552
+      ]
+    },
+    "subtotal": {
+      "page": 1,
+      "bbox": [
+        0.83952,
+        0.29567,
+        0.91424,
+        0.30892
+      ]
+    },
+    "tax_amount": {
+      "page": 1,
+      "bbox": [
+        0.84886,
+        0.31704,
+        0.91424,
+        0.3303
+      ]
+    },
+    "total_amount": {
+      "page": 1,
+      "bbox": [
+        0.83952,
+        0.33842,
+        0.91424,
+        0.35167
+      ]
+    },
+    "currency": {
+      "page": 1,
+      "bbox": [
+        0.91765,
+        0.33843,
+        0.94526,
+        0.34904
+      ]
+    }
+  },
+  "rows": [
+    {
+      "line_no": 1,
+      "page": 1,
+      "bbox": [
+        0.16302,
+        0.18878,
+        0.91089,
+        0.20071
+      ]
+    },
+    {
+      "line_no": 2,
+      "page": 1,
+      "bbox": [
+        0.16302,
+        0.21135,
+        0.9109,
+        0.22328
+      ]
+    },
+    {
+      "line_no": 3,
+      "page": 1,
+      "bbox": [
+        0.16302,
+        0.23391,
+        0.9109,
+        0.24584
+      ]
+    },
+    {
+      "line_no": 4,
+      "page": 1,
+      "bbox": [
+        0.1546,
+        0.25648,
+        0.91088,
+        0.26841
+      ]
+    }
+  ],
+  "meta": {
+    "template": 5,
+    "split": "dev",
+    "seed": 10005,
+    "font": "arial",
+    "money_style": "eu",
+    "date_style": "dmy",
+    "digits": "latin",
+    "synthetic": true,
+    "format": "pdf",
+    "profile": "clean"
+  },
+  "document": "d1_06_po_t5.pdf",
+  "split": "dev"
+}
