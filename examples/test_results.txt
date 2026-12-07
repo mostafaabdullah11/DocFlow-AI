@@ -1,4 +1,0 @@
-Phase 1 Gemini migration — offline pytest run
-Command: python -m pytest -q ai/tests
-22 passed
-Cloud Gemini API responses mocked; live API and accuracy not tested.

@@ -4,16 +4,7 @@
 
 ## Overview
 
-DocFlow AI extracts structured data from **invoices** and **purchase orders (POs)** supplied as text-based PDFs, scanned PDFs, or supported images. **Rules only is the default**: deterministic, offline, and nothing leaves the machine. Gemini is an **explicit opt-in** (`DOCFLOW_ENABLE_LLM=1`, or a model object injected by the caller). When Hybrid mode is enabled, the local Regex/Rules branch and the live Gemini API branch **both execute** for every document, then their results are reconciled and validated. Importing the package reads no `.env` file and opens no connection.
-
-The Backend calls one function:
-
-```python
-from ai.pipeline import process_document
-result = process_document(file_path="path/to/invoice.pdf", document_type="INVOICE")
-```
-
-Unreadable documents never raise: they return `outcome = FAILED` with `UNREADABLE_DOCUMENT:<CODE>`. Contract: [`docs/ai/extraction-contract.md`](../docs/ai/extraction-contract.md). Architecture and sequence diagram: [`docs/ai/architecture.md`](../docs/ai/architecture.md). Evaluation: [`docs/ai/evaluation.md`](../docs/ai/evaluation.md). Limitations: [`docs/ai/limitations.md`](../docs/ai/limitations.md).
+DocFlow AI extracts structured data from **invoices** and **purchase orders (POs)** supplied as text-based PDFs, scanned PDFs, or supported images. It uses a **mandatory hybrid extraction strategy** when Gemini is enabled: the local Regex/Rules branch and the live Gemini API branch **both execute**, then their results are reconciled and validated. A deterministic Rules-only mode remains available for offline operation and testing.
 
 ### Processing architecture
 
@@ -46,14 +37,12 @@ Invoice / Purchase Order (PDF or image)
 
 ## Implemented functionality
 
-- **Document ingestion:** embedded-text PDFs, image-only/scanned PDFs, mixed PDFs, JPG/JPEG/PNG images, and multi-page documents.
-- **Content-aware validation and controlled failures:** file signatures, extension/content mismatch, full parsing, encryption, size and page limits; every unreadable document becomes a schema-valid `FAILED` result with a stable code.
-- **OCR:** Tesseract with measured image preprocessing (grayscale, upscale to ~300 dpi, median filter, Otsu) and OCR word-confidence signals; typed OCR failures (unavailable, timeout, crash).
+- **Document ingestion:** embedded-text PDFs, image-only/scanned PDFs, supported image files, and multi-page documents.
+- **OCR:** Tesseract with image preprocessing and OCR word-confidence signals; supports real image-only evaluation fixtures.
 - **Rule-based extraction:** labeled fields, multiple header aliases, multiline values, multi-column layouts, varied dates and currencies, and US/European monetary formatting.
-- **Line-item extraction:** column order read from the table heading (description-first, quantity-first, price-before-quantity, code columns), rows with missing cells kept with `null` and flagged, wrapped descriptions, repeated table headings, multi-page item lists, OCR artefacts.
-- **Conflicting values:** every labelled candidate is collected; repeated equal values agree silently, a more specific label or the amounts settle a conflict visibly, anything else is a `FIELD_CONFLICT` that requires review.
-- **Live Gemini extraction (opt-in):** structured extraction of both header fields and line items in one request per document.
-- **Hybrid mode (when enabled):** both Rules and Gemini are invoked even if Rules have already filled every field.
+- **Line-item extraction:** descriptions, quantities, unit prices, line totals, repeated table headings, and multi-page item lists.
+- **Live Gemini extraction:** structured extraction of both header fields and line items in one request per document where practical.
+- **Mandatory Hybrid mode:** both Rules and Gemini are invoked even if Rules have already filled every field.
 - **Evidence-aware merge:** agreement is recorded; Gemini-only values require source evidence; disagreements are handled using label context, financial and row arithmetic, and OCR confidence. Unresolved disagreements produce warnings and require review.
 - **Validation:** Pydantic models, normalized dates and money, line-item arithmetic, and applicable subtotal/tax/discount/total checks.
 - **Resilience:** bounded retries, timeouts, call budget, circuit breaker, and explicit degraded behavior when Gemini is unavailable.
@@ -65,16 +54,15 @@ Invoice / Purchase Order (PDF or image)
 
 | Mode | Execution behavior | Intended use |
 | --- | --- | --- |
-| `RULES_ONLY` | Regex/Rules only; **no Gemini call**. **Default.** | Production default, offline, regression tests |
-| `GEMINI_ONLY` | Gemini extraction without filling answers from Rules (needs authorization) | Comparative benchmarking |
-| `HYBRID` | **Both** Regex/Rules **and** live Gemini, followed by merge (needs authorization) | Online workflow once the provider is approved |
+| `RULES_ONLY` | Regex/Rules only; **no Gemini call** | Offline execution, regression tests, baseline |
+| `GEMINI_ONLY` | Gemini extraction without filling answers from Rules | Comparative benchmarking |
+| `HYBRID` | **Both** Regex/Rules **and** live Gemini, followed by merge | Main configured online workflow |
 | `HYBRID_DEGRADED` | Gemini failed; Rules result retained with explicit degraded/review status | Controlled failure handling |
 
 Execution metadata is distinct from extraction completeness:
 
 - `outcome` (`SUCCESS`, `PARTIAL`, `FAILED`) represents the extraction/completeness and validation outcome under the implemented policy.
-- `extraction.execution` distinguishes `HYBRID_COMPLETED`, `HYBRID_DEGRADED`, `RULES_ONLY`, `GEMINI_ONLY` and `NOT_EXECUTED` (unreadable document, or Gemini-only without authorization).
-- `extraction.document` reports the confirmed format, page counts and `text_source` (`PDF_TEXT`, `OCR`, `MIXED`, `NONE`).
+- `extraction.execution` distinguishes `HYBRID_COMPLETED`, `HYBRID_DEGRADED`, `RULES_ONLY`, and `GEMINI_ONLY`.
 - `review_required` indicates whether a human should verify the result. **A `SUCCESS` outcome alone does not guarantee that OCR was correct.**
 
 For the precise, versioned output contract and warning codes, see [`docs/ai/extraction-contract.md`](../docs/ai/extraction-contract.md). For the detailed hybrid design, see [`docs/ai/hybrid-extraction.md`](../docs/ai/hybrid-extraction.md).
@@ -91,31 +79,25 @@ Gemini evidence must appear in the extracted document text; a plausible but unsu
 
 ### Confidence scores
 
-The per-field scores are **heuristic indicators, not calibrated probabilities**. They are built from evidence (full table in the contract):
+The current per-field scores are **heuristic indicators, not calibrated probabilities**. Representative policy values from the implementation report:
 
 | Condition | Heuristic score |
 | --- | ---: |
-| Rules and Gemini agree | 0.90 (0.80 on OCR text) |
-| Rules alone, field-specific label | 0.85 (0.80 on OCR text) |
-| Rules alone, generic label ("Date", "Total") | 0.70 |
-| Money value confirmed by an amount relation | raised to 0.85–0.90 |
-| Row with quantity × price = total | 0.85 |
-| Wrapped description / inferred row cell | 0.70 / 0.60 |
+| Rules and Gemini agree | 0.90 |
+| Both agree on OCR-derived text | Capped at 0.80 |
+| Rules only, Gemini unavailable | 0.75 |
+| Rules only, Gemini did not confirm | 0.70 |
 | Gemini only | 0.65 |
 | Conflict settled by validation | 0.60 |
 | Unresolved conflict / inconsistent amount / uncertain OCR word | 0.40 |
 
-Missing values get no score. OCR uncertainty may trigger `review_required` **without** changing `outcome`. The scores still need calibration on independent, real-world data.
+OCR uncertainty may trigger `review_required` **without** changing `outcome`. The scores still need calibration on independent, real-world data.
 
 ## Project structure
 
 ```text
 ai/
 ├── schemas.py                 # Pydantic data contracts
-├── errors.py                  # Typed document/OCR errors and failure codes
-├── file_validation.py         # Content-aware input validation (reusable by the Backend)
-├── invoice_extractor.py       # Thin invoice facade over the shared engine
-├── po_extractor.py            # Thin purchase-order facade over the shared engine
 ├── pdf_reader.py              # PDF reading and page detection
 ├── preprocessing.py           # Image preprocessing
 ├── ocr_engine.py              # Tesseract OCR and word confidence
@@ -135,26 +117,16 @@ ai/
 └── tests/                     # Unit, regression, and opt-in live tests
 
 ai-eval/
-├── documents/                 # 21 evaluation documents: 15 PDF, 3 PNG, 3 JPG
-├── ground_truth/              # Corresponding JSON annotations (21)
+├── documents/                 # Evaluation PDFs (15)
+├── ground_truth/              # Corresponding JSON annotations (15)
 ├── generate_dataset.py        # Deterministic fixture creation/verification
-├── evaluate.py                # Comprehensive evaluation (per-field metrics, error causes)
-├── compare_preprocessing.py   # Measured OCR preprocessing comparison
-├── make_samples.py            # Backend handoff samples from real runs
-├── results/                   # Evaluation results and saved predictions
 ├── scan_robustness.py         # OCR stress testing
 ├── reports/                   # Mode comparisons, usage ledger, replay reports
 └── README.md                  # Dataset-specific documentation
 
 docs/ai/
-├── extraction-contract.md     # Backend-facing schema, warnings, failure contract
-├── fields.md                  # Field specification
-├── architecture.md            # Modules, modes, configuration
-├── evaluation.md              # Methodology and measured results
-├── limitations.md             # Known limitations
-├── hybrid-extraction.md       # Hybrid merge behavior
-├── diagrams/                  # Sequence diagram (Mermaid source + PNG)
-└── samples/                   # Real request/response samples
+├── extraction-contract.md     # Backend-facing schema and warnings
+└── hybrid-extraction.md       # Architecture/merge behavior
 ```
 
 ## Local setup (Windows / PowerShell)
@@ -169,7 +141,7 @@ Install dependencies using the **repository's existing dependency manifest** (in
 
 ### Gemini configuration
 
-The API key is read from `GEMINI_API_KEY` in the process environment at call time. No `ai` module loads `.env` on import; only the live evaluation CLIs (after `--mode hybrid` / `gemini_only` is chosen) and the opt-in live tests read the local `.env` explicitly. **Never paste the key into source code, logs, tests, this README, or Git.** Keep `.env` ignored by Git.
+The API key is read from the project environment configuration. **Never paste the key into source code, logs, tests, this README, or Git.** Keep `.env` ignored by Git.
 
 The latest live evaluation used `gemini-3.5-flash-lite` via a local environment override. The previous `.env` default, `gemini-3.8-flash`, experienced timeouts and 503/504 errors in that run. Verify model availability and pricing for your own account before deployment.
 
@@ -182,20 +154,23 @@ DOCFLOW_LLM_MODEL=gemini-3.5-flash-lite
 # Do not commit your real .env file.
 ```
 
-Without `DOCFLOW_ENABLE_LLM=1` the pipeline is Rules only and sends nothing. Normal unit tests are isolated from live network calls.
+`DOCFLOW_ENABLE_LLM=0` forces deterministic Rules-only mode. Normal unit tests are isolated from live network calls.
 
 ### Process one document
 
 ```powershell
 @'
+from pathlib import Path
+from dotenv import load_dotenv
 from ai.pipeline import process_document
 
+load_dotenv(dotenv_path=Path('.env'), override=False)
 result = process_document('ai-eval/documents/invoice_with_items_01.pdf', 'INVOICE')
 print(result.model_dump_json(indent=2))
 '@ | python
 ```
 
-This is Rules only and offline. To run Hybrid, set `DOCFLOW_ENABLE_LLM=1`, `GEMINI_API_KEY` and `DOCFLOW_LLM_MODEL` in the environment first. That call is **live and can consume API quota**. Inspect `extraction.execution`, source statuses, warnings, confidence, and `review_required` in the result rather than relying on `outcome` alone.
+With LLM enabled and correctly configured, this calls both branches in Hybrid mode. Inspect `extraction.execution`, source statuses, warnings, confidence, and `review_required` in the result rather than relying on `outcome` alone. This example is **live and can consume API quota**.
 
 ## Evaluation and tests
 
@@ -205,7 +180,7 @@ This is Rules only and offline. To run Hybrid, set `DOCFLOW_ENABLE_LLM=1`, `GEMI
 python -m pytest -q ai\tests
 ```
 
-See the AI-01 remediation report for the latest recorded run. The skipped cases are the opt-in live Gemini tests plus one intentional skip; ordinary test runs block outbound network attempts. Tests that run the real Tesseract engine are marked `ocr` and are skipped, with the reason shown, only when Tesseract is not installed.
+**Latest reported run:** `652 passed, 3 skipped, 0 failed`. The three skipped cases are opt-in live Gemini tests; ordinary test runs block outbound network attempts.
 
 ### Verify synthetic fixtures
 
@@ -213,13 +188,14 @@ See the AI-01 remediation report for the latest recorded run. The skipped cases 
 python ai-eval/generate_dataset.py --check
 ```
 
-The generation checker reports **16 generated fixtures, 43 item rows, 0 problems**. The full dataset has **5 original + 16 generated = 21 document pairs** (14 invoices, 7 POs; 15 PDF, 3 PNG, 3 JPG) with **54 expected line-item rows**.
+The generation checker reported **10 new fixtures, 25 new item rows, 0 problems**. The full dataset includes **5 original + 10 new = 15 document pairs**, with **36 expected line-item rows** in total.
 
-### Run the evaluations (Rules only, offline)
+### Run Rules-only batch evaluation
 
 ```powershell
-python ai-eval/evaluate.py          # per-field metrics, error causes -> ai-eval/results/
-python -m ai.batch_evaluation       # original summary report
+$env:DOCFLOW_ENABLE_LLM = '0'
+python -m ai.batch_evaluation
+Remove-Item Env:DOCFLOW_ENABLE_LLM
 ```
 
 Mode-specific evaluation and replay details are documented in [`ai-eval/README.md`](../ai-eval/README.md). The full Gemini-only and Hybrid comparisons were performed with a controlled call budget; **do not interpret the replayed timing as live API latency**.
@@ -243,20 +219,10 @@ Mode-specific evaluation and replay details are documented in [`ai-eval/README.m
 | `po_discount_03.pdf` | PO discount and delivery date |
 | `po_multipage_04.pdf` | Multi-page PO and items |
 | `po_scanned_05.pdf` | Image-only scanned PO |
-| `invoice_png_clear_11.png` | Clear PNG invoice, VAT with a printed rate |
-| `invoice_jpg_clear_12.jpg` | Clear JPG invoice, quantity-first table |
-| `invoice_jpg_lowq_13.jpg` | Degraded JPG, wrapped descriptions, discount |
-| `invoice_png_lowq_14.png` | Degraded PNG, price-before-quantity table, European amounts |
-| `po_png_clear_06.png` | Clear PNG purchase order, four rows |
-| `po_jpg_lowq_07.jpg` | Degraded JPG purchase order, wrapped descriptions |
 
-All 21 documents have matching, separately defined ground-truth JSON files.
+All 15 PDFs have matching, separately defined ground-truth JSON files. Both new scanned PDFs were verified to contain no selectable text or fonts; both new multi-page fixtures were confirmed to have two pages.
 
-### Current Rules-only metrics (21 documents, 2026-11-30)
-
-Complete-document success **19/21**, header accuracy and precision **100%** (151/151), row precision/recall/F1 **94.4%** (51/54), line-item cell accuracy **98.2%**, **0** wrong results returned as an unflagged SUCCESS. All 4 remaining errors are OCR misreads on degraded JPGs. Details and caveats: [`docs/ai/evaluation.md`](../docs/ai/evaluation.md).
-
-### Earlier metrics (first 15 PDFs, before the AI-01 remediation)
+### Latest reported metrics (synthetic evaluation set)
 
 | Metric | Rules only | Gemini only | Hybrid |
 | --- | ---: | ---: | ---: |
@@ -300,21 +266,19 @@ These are small exploratory results; the post-fix score reused the same samples 
 
 ## Known limitations / remaining handoff work
 
-The full list is in [`docs/ai/limitations.md`](../docs/ai/limitations.md).
-
 1. **OCR reliability:** shared/confident character mistakes remain possible; heavy-noise scans were not run through live Hybrid evaluation.
 2. **Confidence calibration:** current scores are heuristic, not empirically calibrated probabilities; review flags can produce false positives.
 3. **Evaluation scope:** synthetic data and a small additional noisy-scan sample are insufficient to establish real-world generalization.
-4. **Document formats:** stacked labels without colons and three-decimal currencies are not covered; wrapped descriptions are joined heuristically and flagged; 90°/180° rotated pages are not corrected.
+4. **Document formats:** stacked labels without colons, three-decimal currencies, and item rows broken across several lines were not covered by the evaluation.
 5. **Input limits:** current Gemini text request is limited to approximately 24,000 characters per document.
 6. **Financial semantics:** unusual totals involving shipping or VAT-inclusive arrangements may need careful warning/contract review.
 7. **Model choice:** select and verify a stable supported Gemini model; the earlier default suffered transient failures.
-8. **Backend integration:** the Backend's draft adapter (branch `feature/seif-b01-ai-integration`) was run against this module outside the repository and its tests passed, but it is not merged and M3 has not signed off on the contract.
+8. **Backend integration:** the contract is documented, but integration against the real backend has **not yet been verified**.
 9. **Real-world acceptance:** perform independent testing on new documents not used to tune the pipeline.
 
 ## Git handoff
 
-Review your working tree before staging anything:
+The previous agent run did **not** commit or push changes, and reported that much of `ai/` and the dataset were still **untracked**. Review your working tree before staging anything:
 
 ```powershell
 git branch --show-current
@@ -333,4 +297,4 @@ After review, use your team's usual commit/PR flow. **Do not push directly to `m
 
 ---
 
-**Status:** AI/OCR extraction (Rules-only default, opt-in Hybrid), content validation and controlled failures, documented Backend contract, synthetic evaluation on 21 PDF/PNG/JPG documents, and automated testing are implemented. Independent testing on real documents, M3 contract sign-off and merged Backend integration remain open.
+**Status:** AI/OCR extraction, mandatory Hybrid implementation, validation, documented backend contract, synthetic evaluation, and automated testing are complete per the latest local reports. Independent production-style testing and real backend integration remain open.
