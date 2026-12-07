@@ -1,20 +1,6 @@
 """Rule-based invoice / purchase-order header extraction.
 
-``extract_rule_fields`` returns, per field, EVERY labelled candidate found in
-the text and a decision about them:
-
-* SINGLE      one candidate;
-* AGREE       several candidates, all with the same normalized value
-              (a header repeated on page 2) - no warning;
-* LABEL       candidates differ, but exactly one value carries the most
-              specific label ('Grand Total' beats 'Total', 'Invoice Date'
-              beats 'Date') - resolved, reported as a resolved conflict;
-* UNRESOLVED  candidates with equally specific labels differ - the first one
-              is kept provisionally and the conflict must be reported (money
-              fields may still be settled by arithmetic in ai.pipeline).
-
-``extract_rule_candidates`` keeps the original contract
-{field_name: (normalized_value, literal_source_evidence)}.
+Returns {field_name: (normalized_value, literal_source_evidence)}.
 
 Rules are deliberately conservative: ambiguous information is left for the
 hybrid extractor rather than guessed. Numeric dates are day-first by policy.
@@ -22,24 +8,11 @@ hybrid extractor rather than guessed. Numeric dates are day-first by policy.
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from typing import Iterator
 
 from ai.schemas import DocumentType
-
-# Label specificity of a candidate, strongest first.
-STRONG = "STRONG"      # a field-specific label: 'Invoice Date', 'Grand Total'
-WEAK = "WEAK"          # a generic label: 'Date', 'Total', 'From'
-FALLBACK = "FALLBACK"  # no label at all, e.g. a bare currency code in the text
-_RANK = {STRONG: 3, WEAK: 2, FALLBACK: 1}
-
-# Decisions over the candidates of one field.
-SINGLE = "SINGLE"
-AGREE = "AGREE"
-LABEL = "LABEL"
-UNRESOLVED = "UNRESOLVED"
 
 
 # A label can be followed by ':', '-', '=', '#', or whitespace.
@@ -134,15 +107,6 @@ _FIELD_ALIASES: dict[str, str] = {
     ),
 }
 
-# Generic labels: a value behind one of these is plausible but not specific.
-# Matched against the whole label text (case-insensitive, spaces collapsed).
-_WEAK_LABELS: dict[str, re.Pattern[str]] = {
-    "supplier_name": re.compile(r"from", re.IGNORECASE),
-    "date": re.compile(r"date|dated|created on", re.IGNORECASE),
-    "total_amount": re.compile(r"total", re.IGNORECASE),
-    "number": re.compile(r"invoice|purchase order|p\.? ?o\.?", re.IGNORECASE),
-}
-
 _NUMBER_ALIASES: dict[DocumentType, str] = {
     DocumentType.INVOICE: (
         r"tax[ \t]+invoice[ \t]*(?:number|no\.?|num\.?|#|ref(?:erence)?\.?|id)"
@@ -194,10 +158,9 @@ _KNOWN_CURRENCIES = frozenset({
     "BHD", "OMR", "JOD", "CAD", "AUD", "JPY", "CHF", "INR",
     "CNY", "TRY", "MAD", "TND", "NGN", "ZAR",
 })
-# Unlabelled fallback: an UPPERCASE ISO code anywhere in the text. Case
-# matters here: lower-case words such as 'try' or 'mad' in prose are not codes.
 _CURRENCY_RE = re.compile(
     r"\b(" + "|".join(sorted(_KNOWN_CURRENCIES)) + r")\b",
+    re.IGNORECASE,
 )
 
 
@@ -225,23 +188,16 @@ _LEADING_JUNK = r"(?:[^A-Za-z0-9\s]{1,3}[ \t]*|[A-Za-z0-9]{1,2}[^A-Za-z0-9\s]?[ 
 
 def _pattern(aliases: str, content: str) -> re.Pattern[str]:
     return re.compile(
-        rf"^[ \t]*{_LEADING_JUNK}(?P<label>{aliases}){_SEPARATOR}{content}",
+        rf"^[ \t]*{_LEADING_JUNK}(?:{aliases}){_SEPARATOR}{content}",
         re.IGNORECASE,
     )
 
 
 def _label_only_pattern(aliases: str) -> re.Pattern[str]:
     return re.compile(
-        rf"^[ \t]*{_LEADING_JUNK}(?P<label>{aliases}){_LABEL_ONLY_SEPARATOR}",
+        rf"^[ \t]*{_LEADING_JUNK}(?:{aliases}){_LABEL_ONLY_SEPARATOR}",
         re.IGNORECASE,
     )
-
-
-def _label_strength(field_name: str, label: str) -> str:
-    weak = _WEAK_LABELS.get(field_name)
-    label = " ".join(label.split())
-
-    return WEAK if weak is not None and weak.fullmatch(label) else STRONG
 
 
 def _following_value_segment(segments: list[str], label_index: int) -> str | None:
@@ -259,39 +215,6 @@ def _following_value_segment(segments: list[str], label_index: int) -> str | Non
     return None
 
 
-# OCR collapses the gap between two columns to one space, so
-# 'Supplier: Acme Parts    Due Date: 01/02/2026' arrives as
-# 'Supplier: Acme Parts Due Date: 01/02/2026' and the supplier would swallow
-# the date. A KNOWN header label followed by ':' or '=' that comes after a
-# complete 'label: value' pair therefore starts a new segment. Unknown words
-# never split ('Supplier: Total Supplies Ltd' has no separator after 'Total').
-_EXTRA_LABELS = (
-    r"due[ \t]+date|delivery[ \t]+date|ship(?:ping)?[ \t]+date|payment[ \t]+terms|terms"
-)
-_KNOWN_LABEL = "|".join(
-    [*_FIELD_ALIASES.values(), *_NUMBER_ALIASES.values(), _EXTRA_LABELS]
-)
-# Anchored at the start of a whitespace run: the same matches as without the
-# look-behind (no label starts with whitespace), without retrying the label
-# look-ahead from every position inside the long space runs of PDF text.
-_INLINE_LABEL_SPLIT = re.compile(
-    rf"(?<![ \t])[ \t]+(?=(?:{_KNOWN_LABEL})[ \t]*[:=](?:[ \t]|$))",
-    re.IGNORECASE,
-)
-# A segment holds a complete pair once a separator is followed by a value.
-_PAIR_SO_FAR = re.compile(r"[:=][ \t]*\S")
-
-
-def _split_inline_labels(segment: str) -> Iterator[str]:
-    start = 0
-    for boundary in _INLINE_LABEL_SPLIT.finditer(segment):
-        if boundary.start() <= start or not _PAIR_SO_FAR.search(segment, start, boundary.start()):
-            continue
-        yield segment[start:boundary.start()]
-        start = boundary.end()
-    yield segment[start:]
-
-
 def _iter_layout_segments(text: str) -> Iterator[str]:
     """Yield exact substrings of source lines, separating adjacent columns.
 
@@ -301,9 +224,9 @@ def _iter_layout_segments(text: str) -> Iterator[str]:
     for line in text.splitlines():
         start = 0
         for boundary in _COLUMN_SPLIT.finditer(line):
-            yield from _split_inline_labels(line[start:boundary.start()])
+            yield line[start:boundary.start()]
             start = boundary.end()
-        yield from _split_inline_labels(line[start:])
+        yield line[start:]
 
 
 def _normalize_multicolumn_text(text: str) -> str:
@@ -381,104 +304,16 @@ def _canonical_currency(value: str) -> str | None:
     return None
 
 
-@dataclass(frozen=True)
-class RuleCandidate:
-    """One labelled value found in the text."""
-
-    value: str          # normalized
-    evidence: str       # literal substring(s) of the text
-    label: str          # the label text as printed ('' for FALLBACK)
-    strength: str       # STRONG | WEAK | FALLBACK
-    position: int       # layout-segment index, i.e. document order
-
-
-@dataclass(frozen=True)
-class RuleField:
-    """All candidates of one field and the decision taken over them."""
-
-    value: str                          # chosen (or, if UNRESOLVED, provisional) value
-    evidence: str
-    strength: str
-    resolution: str                     # SINGLE | AGREE | LABEL | UNRESOLVED
-    options: tuple[str, ...]            # distinct values, chosen value first
-    candidates: tuple[RuleCandidate, ...]
-
-    @property
-    def conflicting(self) -> bool:
-        return self.resolution == UNRESOLVED
-
-
-def _same_key(field_name: str, value: str) -> str:
-    """Values that differ only in case or spacing are the same printed value."""
-
-    if field_name in ("supplier_name", "number"):
-        return " ".join(value.casefold().split())
-
-    return value
-
-
-def _decide(field_name: str, candidates: list[RuleCandidate]) -> RuleField:
-    keys: dict[str, str] = {}
-
-    for candidate in candidates:
-        keys.setdefault(_same_key(field_name, candidate.value), candidate.value)
-
-    best_rank = max(_RANK[c.strength] for c in candidates)
-    top = [c for c in candidates if _RANK[c.strength] == best_rank]
-    chosen = top[0]
-    top_keys = {_same_key(field_name, c.value) for c in top}
-
-    if len(keys) == 1:
-        resolution = SINGLE if len(candidates) == 1 else AGREE
-    elif len(top_keys) == 1:
-        resolution = LABEL
-    else:
-        resolution = UNRESOLVED
-
-    chosen_key = _same_key(field_name, chosen.value)
-    options = (keys[chosen_key],) + tuple(
-        value for key, value in keys.items() if key != chosen_key
-    )
-
-    return RuleField(
-        value=chosen.value,
-        evidence=chosen.evidence,
-        strength=chosen.strength,
-        resolution=resolution,
-        options=options,
-        candidates=tuple(candidates),
-    )
-
-
-_CONTINUED_SUFFIX = re.compile(r"[ \t]*\((?:continued|cont\.?)\)[ \t]*$", re.IGNORECASE)
-
-
 def extract_rule_candidates(
     text: str,
     document_type: DocumentType,
 ) -> dict[str, tuple[str, str]]:
-    """{field: (value, evidence)} - the decided value of every field found.
+    """Extract the first valid value for each field, with literal evidence.
 
-    For a field with UNRESOLVED candidates this is the provisional value; use
-    ``extract_rule_fields`` to see the conflict.
+    Does not invent missing values. Other fields/line-items belong to later
+    stages of the hybrid extraction pipeline.
     """
-
-    return {
-        name: (field.value, field.evidence)
-        for name, field in extract_rule_fields(text, document_type).items()
-    }
-
-
-def extract_rule_fields(
-    text: str,
-    document_type: DocumentType,
-) -> dict[str, RuleField]:
-    """Every labelled candidate of every header field, and the decision taken.
-
-    Does not invent missing values: a field without any valid candidate is
-    absent from the result.
-    """
-    found: dict[str, list[RuleCandidate]] = {}
+    result: dict[str, tuple[str, str]] = {}
     money_fields = {"subtotal", "tax_amount", "discount_amount", "total_amount"}
     aliases = dict(_FIELD_ALIASES)
     aliases["number"] = _NUMBER_ALIASES[document_type]
@@ -505,9 +340,7 @@ def extract_rule_fields(
         if field_name == "currency":
             return _canonical_currency(raw)
         if field_name == "supplier_name":
-            # Only trim obvious punctuation, not meaningful name words; drop a
-            # '(continued)' marker repeated on later pages.
-            raw = _CONTINUED_SUFFIX.sub("", raw)
+            # Only trim obvious punctuation, not meaningful name words.
             return raw.strip(" \t,;").lstrip("-–—_|~'\"‘’“”«»•·:=") or None
         if field_name == "number":
             return raw.rstrip(".,;_") or None
@@ -518,14 +351,9 @@ def extract_rule_fields(
         for index, segment in enumerate(segments):
             match = pattern.search(segment)
             if match is not None:
-                label = match.group("label")
                 evidence = segment[match.start():match.end()].strip()
-            else:
-                label_match = label_only[field_name].search(segment)
-                if label_match is None:
-                    continue
+            elif label_only[field_name].search(segment):
                 # A label on one line with its value on the next.
-                label = label_match.group("label")
                 value_segment = _following_value_segment(segments, index)
                 if value_segment is None:
                     continue
@@ -538,25 +366,17 @@ def extract_rule_fields(
                 adjacent = f"{segment.strip()}\n{evidence}"
                 if adjacent in text:
                     evidence = adjacent
+            else:
+                continue
 
             value = normalize(field_name, match.group("value").strip())
             if value is not None:
-                found.setdefault(field_name, []).append(RuleCandidate(
-                    value=value,
-                    evidence=evidence,
-                    label=" ".join(label.split()),
-                    strength=_label_strength(field_name, label),
-                    position=index,
-                ))
+                result[field_name] = (value, evidence)
+                break
 
-    if "currency" not in found:
-        for position, fallback in enumerate(_CURRENCY_RE.finditer(text)):
-            found.setdefault("currency", []).append(RuleCandidate(
-                value=fallback.group(1),
-                evidence=fallback.group(0),
-                label="",
-                strength=FALLBACK,
-                position=position,
-            ))
+    if "currency" not in result:
+        fallback = _CURRENCY_RE.search(text)
+        if fallback:
+            result["currency"] = (fallback.group(1).upper(), fallback.group(0))
 
-    return {name: _decide(name, candidates) for name, candidates in found.items()}
+    return result

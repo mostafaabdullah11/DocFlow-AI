@@ -1,15 +1,11 @@
 
 """Integrity and end-to-end tests for the synthetic evaluation dataset.
 
-The 21 documents in ai-eval/documents are synthetic evaluation data: 15 PDFs
-(searchable and image-only) and 6 standalone PNG/JPG images (3 clear, 3
-deliberately degraded). These tests check that the dataset is what it claims
-to be (counts, formats, schema, arithmetic, page counts, scans really
-image-only) and that the real pipeline reproduces the ground truth where that
-is a stable expectation (PDFs and clear images). Degraded images are measured
-by the evaluation, not asserted to be perfect; for EVERY document the tests
-assert that a wrong result is never an unflagged SUCCESS. OCR documents need
-Tesseract and are skipped only when it is not installed.
+The 15 documents in ai-eval/documents are synthetic evaluation data. These
+tests check that the dataset is what it claims to be (counts, schema,
+arithmetic, page counts, scans really image-only) and that the real pipeline
+reproduces the ground truth. Scanned documents need Tesseract and are skipped
+only when it is not installed.
 """
 
 import importlib.util
@@ -43,11 +39,6 @@ ORIGINAL_STEMS = {
 }
 SCANNED_STEMS = {"invoice_scanned_02", "invoice_scanned_rotated_07", "po_scanned_05"}
 MULTIPAGE_STEMS = {"invoice_multipage_08": 2, "po_multipage_04": 2}
-CLEAR_IMAGE_STEMS = {"invoice_png_clear_11", "invoice_jpg_clear_12", "po_png_clear_06"}
-DEGRADED_IMAGE_STEMS = {"invoice_jpg_lowq_13", "invoice_png_lowq_14", "po_jpg_lowq_07"}
-IMAGE_STEMS = CLEAR_IMAGE_STEMS | DEGRADED_IMAGE_STEMS
-OCR_STEMS = SCANNED_STEMS | IMAGE_STEMS
-SUPPORTED = {".pdf", ".png", ".jpg", ".jpeg"}
 
 
 def tesseract_installed():
@@ -62,7 +53,7 @@ def needs_ocr(stem):
     return pytest.param(
         stem,
         marks=pytest.mark.skipif(
-            stem in OCR_STEMS and not tesseract_installed(),
+            stem in SCANNED_STEMS and not tesseract_installed(),
             reason="Tesseract OCR is not installed",
         ),
     )
@@ -83,19 +74,14 @@ def generator():
     return load_generator()
 
 
-def document_paths():
-    return {
-        path.stem: path for path in sorted(DOCUMENTS.iterdir())
-        if path.suffix.lower() in SUPPORTED
-        and (GROUND_TRUTH / f"{path.stem}.json").is_file()
-    }
+def document_stems():
+    return sorted(
+        path.stem for path in DOCUMENTS.glob("*.pdf")
+        if (GROUND_TRUTH / f"{path.stem}.json").is_file()
+    )
 
 
-PATHS = document_paths()
-ALL_STEMS = sorted(PATHS)
-PDF_STEMS = sorted(stem for stem, path in PATHS.items() if path.suffix == ".pdf")
-# Stems whose exact ground truth the pipeline is expected to reproduce.
-EXACT_STEMS = sorted(set(PDF_STEMS) | CLEAR_IMAGE_STEMS)
+ALL_STEMS = document_stems()
 
 
 @pytest.fixture(scope="module")
@@ -112,7 +98,7 @@ def pipeline_results(monkeypatch_module):
             document_type = json.loads(
                 (GROUND_TRUTH / f"{stem}.json").read_text(encoding="utf-8")
             )["document_type"]
-            cache[stem] = process_document(PATHS[stem], document_type)
+            cache[stem] = process_document(DOCUMENTS / f"{stem}.pdf", document_type)
         return cache[stem]
 
     return get
@@ -135,9 +121,8 @@ def monkeypatch_module():
 # Dataset composition
 # ----------------------------------------------------------------------
 
-def test_dataset_has_twenty_one_document_pairs():
-    assert len(ALL_STEMS) == 21
-    assert len(ALL_STEMS) >= 15          # AI-01 minimum
+def test_dataset_has_fifteen_document_pairs():
+    assert len(ALL_STEMS) == 15
 
 
 def test_original_five_documents_are_still_in_scope():
@@ -147,57 +132,25 @@ def test_original_five_documents_are_still_in_scope():
 def test_ten_invoices_and_five_purchase_orders(truth):
     types = [data["document_type"] for data in truth.values()]
 
-    assert types.count("INVOICE") == 14      # AI-01 minimum: 10
-    assert types.count("PO") == 7            # AI-01 minimum: 5
-
-
-def test_format_and_quality_coverage(truth):
-    """AI-01: searchable and scanned PDFs, JPG and PNG, clear and degraded."""
-
-    suffixes = [PATHS[stem].suffix for stem in ALL_STEMS]
-
-    assert suffixes.count(".pdf") == 15
-    assert suffixes.count(".png") == 3
-    assert suffixes.count(".jpg") == 3
-    assert SCANNED_STEMS < set(PDF_STEMS)
-    assert len(set(PDF_STEMS) - SCANNED_STEMS) == 12
-
-    for suffix in (".png", ".jpg"):
-        stems = {stem for stem in IMAGE_STEMS if PATHS[stem].suffix == suffix}
-        assert stems & CLEAR_IMAGE_STEMS and stems & DEGRADED_IMAGE_STEMS
-
-    image_types = {truth[stem]["document_type"] for stem in IMAGE_STEMS}
-    assert image_types == {"INVOICE", "PO"}
-    assert all(len(truth[stem]["items"]) >= 2 for stem in IMAGE_STEMS)
-
-
-def test_at_least_four_distinct_layouts(generator):
-    layouts = {fixture.layout for fixture in generator.FIXTURES}
-    orders = {fixture.column_order for fixture in generator.FIXTURES}
-    wrapped = [fixture.stem for fixture in generator.FIXTURES if fixture.wrap]
-
-    assert layouts == {"text", "stacked", "columns", "dense"}
-    assert len(orders) == 3              # description-first, qty-first, price-before-qty
-    assert len(wrapped) == 2
+    assert types.count("INVOICE") == 10
+    assert types.count("PO") == 5
 
 
 def test_every_ground_truth_file_has_a_document():
     for path in GROUND_TRUTH.glob("*.json"):
         if path.stem == "sample_invoice":
             continue  # used by `python -m ai.evaluation` with the root-level sample
-        assert path.stem in PATHS, path.name
+        assert (DOCUMENTS / f"{path.stem}.pdf").is_file(), path.name
 
 
 def test_expected_item_row_totals(truth):
-    """The generated fixtures hold 43 rows (25 PDF + 18 image); with the
-    original 11 the dataset has 54."""
+    """Ten new fixtures hold 25 rows; with the original 11 the dataset has 36."""
 
     rows = {stem: len(data["items"]) for stem, data in truth.items()}
 
     assert sum(rows[stem] for stem in ORIGINAL_STEMS) == 11
-    assert sum(rows[stem] for stem in IMAGE_STEMS) == 18
-    assert sum(rows[stem] for stem in rows if stem not in ORIGINAL_STEMS) == 43
-    assert sum(rows.values()) == 54
+    assert sum(rows[stem] for stem in rows if stem not in ORIGINAL_STEMS) == 25
+    assert sum(rows.values()) == 36
 
 
 # ----------------------------------------------------------------------
@@ -250,12 +203,6 @@ def test_new_fixtures_use_the_specified_identifiers(truth):
         "po_discount_03": ("PO-DISC-003", "Apex Industrial", "2026-10-22", "USD"),
         "po_multipage_04": ("PO-MP-004", "Greenfield Systems", "2026-10-23", "EGP"),
         "po_scanned_05": ("PO-SCAN-005", "Al Noor Electronics", "2026-10-24", "AED"),
-        "invoice_png_clear_11": ("INV-PNG-011", "Lotus Office Mart", "2026-11-02", "SAR"),
-        "invoice_jpg_clear_12": ("INV-JPG-012", "Harbor Print Studio", "2026-11-03", "GBP"),
-        "invoice_jpg_lowq_13": ("INV-LQ-013", "Cedar Hardware Supply", "2026-11-04", "USD"),
-        "invoice_png_lowq_14": ("INV-LQ-014", "Delta Lab Instruments", "2026-11-05", "EUR"),
-        "po_png_clear_06": ("PO-PNG-006", "Summit Industrial Parts", "2026-11-06", "AED"),
-        "po_jpg_lowq_07": ("PO-LQ-007", "Riverside Food Packaging", "2026-11-07", "EGP"),
     }
 
     for stem, (number, supplier, date, currency) in expected.items():
@@ -270,7 +217,7 @@ def test_new_fixtures_use_the_specified_identifiers(truth):
 # PDF properties
 # ----------------------------------------------------------------------
 
-@pytest.mark.parametrize("stem", PDF_STEMS)
+@pytest.mark.parametrize("stem", ALL_STEMS)
 def test_pdf_opens_and_has_pages(stem):
     with pymupdf.open(DOCUMENTS / f"{stem}.pdf") as document:
         assert document.page_count >= 1
@@ -292,13 +239,13 @@ def test_scanned_documents_contain_no_searchable_text(stem):
             assert len(page.get_images()) >= 1
 
 
-@pytest.mark.parametrize("stem", sorted(set(PDF_STEMS) - SCANNED_STEMS))
+@pytest.mark.parametrize("stem", sorted(set(ALL_STEMS) - SCANNED_STEMS))
 def test_text_documents_contain_searchable_text(stem):
     with pymupdf.open(DOCUMENTS / f"{stem}.pdf") as document:
         assert all(len(page.get_text().split()) > 10 for page in document)
 
 
-@pytest.mark.parametrize("stem", PDF_STEMS)
+@pytest.mark.parametrize("stem", ALL_STEMS)
 def test_text_stays_inside_the_page(stem):
     with pymupdf.open(DOCUMENTS / f"{stem}.pdf") as document:
         for page in document:
@@ -326,37 +273,35 @@ def test_invoice_with_real_table_columns_is_not_one_text_string():
 # ----------------------------------------------------------------------
 
 @pytest.mark.parametrize("stem", [needs_ocr(s) for s in ALL_STEMS])
-def test_ocr_is_used_exactly_for_scanned_documents_and_images(stem):
-    result = extract_document_text(PATHS[stem])
+def test_ocr_is_used_exactly_for_scanned_documents(stem):
+    result = extract_document_text(DOCUMENTS / f"{stem}.pdf")
 
-    assert result.used_ocr is (stem in OCR_STEMS)
+    assert result.used_ocr is (stem in SCANNED_STEMS)
     assert all(
-        page.source == ("ocr" if stem in OCR_STEMS else "embedded")
+        page.source == ("ocr" if stem in SCANNED_STEMS else "embedded")
         for page in result.pages
     )
-    expected_format = {".pdf": "PDF", ".png": "PNG", ".jpg": "JPEG"}[PATHS[stem].suffix]
-    assert result.format == expected_format
 
 
 # ----------------------------------------------------------------------
 # End-to-end: real pipeline against ground truth
 # ----------------------------------------------------------------------
 
-@pytest.mark.parametrize("stem", [needs_ocr(s) for s in EXACT_STEMS])
+@pytest.mark.parametrize("stem", [needs_ocr(s) for s in ALL_STEMS])
 def test_pipeline_reproduces_ground_truth_header(truth, pipeline_results, stem):
     result = pipeline_results(stem)
 
     assert result.header.model_dump() == truth[stem]["header"]
 
 
-@pytest.mark.parametrize("stem", [needs_ocr(s) for s in EXACT_STEMS])
+@pytest.mark.parametrize("stem", [needs_ocr(s) for s in ALL_STEMS])
 def test_pipeline_reproduces_ground_truth_items(truth, pipeline_results, stem):
     result = pipeline_results(stem)
 
     assert [item.model_dump() for item in result.items] == truth[stem]["items"]
 
 
-@pytest.mark.parametrize("stem", [needs_ocr(s) for s in EXACT_STEMS])
+@pytest.mark.parametrize("stem", [needs_ocr(s) for s in ALL_STEMS])
 def test_pipeline_outcome_is_success_without_conflicts(pipeline_results, stem):
     result = pipeline_results(stem)
 
@@ -373,39 +318,19 @@ def test_batch_evaluation_over_the_whole_dataset(monkeypatch_module):
     report = evaluate_dataset()
     summary = report["summary"]
 
-    assert summary["documents_evaluated"] == 21
+    assert summary["documents_evaluated"] == 15
     assert summary["documents_skipped"] == 0
     assert summary["documents_failed"] == 0
-    assert summary["documents_by_type"] == {"INVOICE": 14, "PO": 7}
-    assert summary["line_items"]["expected_rows"] == 54
+    assert summary["documents_by_type"] == {"INVOICE": 10, "PO": 5}
+    assert summary["documents_fully_correct"] == 15
 
-    fully_correct = {
-        record["name"] for record in report["documents"]
-        if record["status"] == "EVALUATED"
-        and record["header"]["wrong"] == record["header"]["missing"] == 0
-        and record["header"]["unexpected"] == 0
-        and record["items"]["correct_rows"] == record["items"]["expected_rows"]
-        == record["items"]["predicted_rows"]
-    }
-
-    assert set(EXACT_STEMS) <= fully_correct
-    assert summary["documents_fully_correct"] == len(fully_correct)
-
-
-@pytest.mark.parametrize("stem", [needs_ocr(s) for s in ALL_STEMS])
-def test_a_wrong_result_is_never_an_unflagged_success(truth, pipeline_results, stem):
-    """Safety invariant on every document, degraded images included: if any
-    header value or row differs from ground truth, the result is not a
-    SUCCESS without a review flag."""
-
-    result = pipeline_results(stem)
-    exact = (
-        result.header.model_dump() == truth[stem]["header"]
-        and [item.model_dump() for item in result.items] == truth[stem]["items"]
-    )
-
-    if not exact:
-        assert result.outcome != Outcome.SUCCESS or result.extraction.review_required
+    assert summary["line_items"]["expected_rows"] == 36
+    assert summary["line_items"]["predicted_rows"] == 36
+    assert summary["line_items"]["correct_rows"] == 36
+    assert summary["line_items"]["field_accuracy"] == 1.0
+    assert summary["header"]["accuracy"] == 1.0
+    assert summary["header"]["precision"] == 1.0
+    assert summary["header"]["recall"] == 1.0
 
 
 # ----------------------------------------------------------------------
@@ -420,10 +345,10 @@ def test_existing_fixtures_still_match_the_independent_specification(generator):
         assert generator.verify_files(fixture, pdf_path, json_path) == [], fixture.stem
 
 
-def test_generator_covers_exactly_the_sixteen_generated_documents(generator):
+def test_generator_covers_exactly_the_ten_new_documents(generator):
     stems = {fixture.stem for fixture in generator.FIXTURES}
 
-    assert len(generator.FIXTURES) == 16
+    assert len(generator.FIXTURES) == 10
     assert stems == set(ALL_STEMS) - ORIGINAL_STEMS
     assert stems.isdisjoint(generator.PROTECTED_STEMS)
     assert generator.PROTECTED_STEMS == ORIGINAL_STEMS

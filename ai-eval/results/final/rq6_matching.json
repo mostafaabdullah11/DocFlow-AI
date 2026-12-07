@@ -1,9 +1,0 @@
-{
- "groups_with_answer": 90,
- "top1": 0.9889,
- "top3": 1.0,
- "strong_suggestions": 53,
- "strong_precision": 1.0,
- "no_answer_groups": 30,
- "no_answer_with_score_ge_0.90": 0
-}

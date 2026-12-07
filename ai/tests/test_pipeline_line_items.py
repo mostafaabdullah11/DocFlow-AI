@@ -77,9 +77,8 @@ Subtotal: 3300.00
     assert result.items[1].line_no == 2
     assert result.items[1].description == "Mouse"
 
-    # Rows whose quantity x price = total (AI-01 M2-10 evidence-based score).
-    assert result.field_confidence["items.0.line_total"] == 0.85
-    assert result.field_confidence["items.1.line_total"] == 0.85
+    assert result.field_confidence["items.0.line_total"] == 0.75
+    assert result.field_confidence["items.1.line_total"] == 0.75
 
     assert "PHASE1_LINE_ITEMS_NOT_IMPLEMENTED" not in result.warnings
 
