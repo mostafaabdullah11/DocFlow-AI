@@ -1,3 +1,5 @@
+> **Historical (Phase 1, October 2026).** Superseded: `process_document` and line items are implemented, Gemini is opt-in and no module loads `.env` on import. Current documentation: [architecture.md](architecture.md), [extraction-contract.md](extraction-contract.md).
+
 # AI-01 Phase 1 — Add-only merge notes
 
 ## Repository integrity

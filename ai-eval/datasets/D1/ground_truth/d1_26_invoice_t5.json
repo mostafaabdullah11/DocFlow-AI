@@ -1,0 +1,178 @@
+{
+  "document_type": "INVOICE",
+  "header": {
+    "number": "2026/3800",
+    "supplier_name": "Cairo Steel Works",
+    "date": "2026-10-13",
+    "currency": "USD",
+    "subtotal": "81683.93",
+    "tax_amount": "0.00",
+    "discount_amount": null,
+    "total_amount": "81683.93"
+  },
+  "items": [
+    {
+      "line_no": 1,
+      "description": "Safety helmet",
+      "quantity": "5",
+      "unit_price": "83.11",
+      "line_total": "415.55"
+    },
+    {
+      "line_no": 2,
+      "description": "Cleaning service (monthly)",
+      "quantity": "1",
+      "unit_price": "4420.80",
+      "line_total": "4420.80"
+    },
+    {
+      "line_no": 3,
+      "description": "Steel door",
+      "quantity": "12",
+      "unit_price": "5588.30",
+      "line_total": "67059.60"
+    },
+    {
+      "line_no": 4,
+      "description": "Wooden desk",
+      "quantity": "2",
+      "unit_price": "4893.99",
+      "line_total": "9787.98"
+    }
+  ],
+  "extra": {
+    "po_reference": "PO-2026-452",
+    "customer": "Sunrise Hospital"
+  },
+  "language": "en",
+  "boxes": {
+    "supplier_name": {
+      "page": 1,
+      "bbox": [
+        0.25042,
+        0.10089,
+        0.38545,
+        0.11414
+      ]
+    },
+    "number": {
+      "page": 1,
+      "bbox": [
+        0.25042,
+        0.14365,
+        0.32983,
+        0.1569
+      ]
+    },
+    "date": {
+      "page": 1,
+      "bbox": [
+        0.25042,
+        0.16502,
+        0.33637,
+        0.17828
+      ]
+    },
+    "po_reference": {
+      "page": 1,
+      "bbox": [
+        0.67059,
+        0.10089,
+        0.77145,
+        0.11414
+      ]
+    },
+    "currency": {
+      "page": 1,
+      "bbox": [
+        0.67059,
+        0.12227,
+        0.70605,
+        0.13552
+      ]
+    },
+    "subtotal": {
+      "page": 1,
+      "bbox": [
+        0.83952,
+        0.33842,
+        0.91424,
+        0.35167
+      ]
+    },
+    "tax_amount": {
+      "page": 1,
+      "bbox": [
+        0.88157,
+        0.3598,
+        0.91426,
+        0.37305
+      ]
+    },
+    "total_amount": {
+      "page": 1,
+      "bbox": [
+        0.83952,
+        0.38118,
+        0.91424,
+        0.39443
+      ]
+    }
+  },
+  "rows": [
+    {
+      "line_no": 1,
+      "page": 1,
+      "bbox": [
+        0.16302,
+        0.23154,
+        0.9109,
+        0.24347
+      ]
+    },
+    {
+      "line_no": 2,
+      "page": 1,
+      "bbox": [
+        0.16302,
+        0.2541,
+        0.91089,
+        0.26603
+      ]
+    },
+    {
+      "line_no": 3,
+      "page": 1,
+      "bbox": [
+        0.1546,
+        0.27667,
+        0.91088,
+        0.2886
+      ]
+    },
+    {
+      "line_no": 4,
+      "page": 1,
+      "bbox": [
+        0.16302,
+        0.29923,
+        0.91089,
+        0.31116
+      ]
+    }
+  ],
+  "meta": {
+    "template": 5,
+    "split": "dev",
+    "seed": 10025,
+    "font": "arial",
+    "money_style": "us",
+    "date_style": "iso",
+    "digits": "latin",
+    "synthetic": true,
+    "format": "jpg",
+    "profile": "degraded"
+  },
+  "document": "d1_26_invoice_t5.jpg",
+  "split": "dev"
+}

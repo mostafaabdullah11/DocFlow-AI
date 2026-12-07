@@ -1,0 +1,32 @@
+{
+  "dataset": "D4",
+  "description": "anomaly scenarios A1-A8 + near misses",
+  "synthetic": true,
+  "records": 270,
+  "splits": {
+    "dev": 90,
+    "test": 180
+  },
+  "file": "d4.json",
+  "sha256": "bf514826c1eecc05d2eb319f504f8f1d57fa0f1ea1142934d49ee860b86f9c1f",
+  "history": {
+    "file": "d4_history.json",
+    "sha256": "3055f9f84d4a92a572cbcbfb3c43788c964b5deb05bab5666b4a90c877a66649",
+    "records": 1422,
+    "splits": {
+      "dev": 420,
+      "test": 1002
+    },
+    "description": "3 companies x 18 months (2025-06..2026-11): clean invoice streams with injected anomalies A1-A8, near misses and A2 boundary cases; context = history uploaded before each document",
+    "companies": {
+      "C1": "dev",
+      "C2": "test",
+      "C3": "test"
+    },
+    "clean_invoices": 1149,
+    "clean_invoices_test": 820,
+    "labelled_anomalies": 168,
+    "near_misses": 93,
+    "seed": 44
+  }
+}

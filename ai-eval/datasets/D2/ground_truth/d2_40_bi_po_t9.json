@@ -1,0 +1,152 @@
+{
+  "document_type": "PO",
+  "header": {
+    "number": "PO-2026-0700",
+    "supplier_name": "Falcon Safety Equipment",
+    "date": "2026-05-20",
+    "currency": "USD",
+    "subtotal": "394453.71",
+    "tax_amount": "0.00",
+    "discount_amount": null,
+    "total_amount": "394453.71"
+  },
+  "items": [
+    {
+      "line_no": 1,
+      "description": "Laptop computer",
+      "quantity": "12",
+      "unit_price": "32487.86",
+      "line_total": "389854.32"
+    },
+    {
+      "line_no": 2,
+      "description": "Office chair",
+      "quantity": "2",
+      "unit_price": "1938.52",
+      "line_total": "3877.04"
+    },
+    {
+      "line_no": 3,
+      "description": "LED lamp",
+      "quantity": "5",
+      "unit_price": "144.47",
+      "line_total": "722.35"
+    }
+  ],
+  "extra": {
+    "po_reference": null,
+    "customer": "Bright Pharma"
+  },
+  "language": "mixed",
+  "boxes": {
+    "supplier_name": {
+      "page": 1,
+      "bbox": [
+        0.34622,
+        0.10089,
+        0.53385,
+        0.11414
+      ]
+    },
+    "number": {
+      "page": 1,
+      "bbox": [
+        0.34622,
+        0.14365,
+        0.45642,
+        0.1569
+      ]
+    },
+    "date": {
+      "page": 1,
+      "bbox": [
+        0.34622,
+        0.16502,
+        0.43217,
+        0.17828
+      ]
+    },
+    "currency": {
+      "page": 1,
+      "bbox": [
+        0.34622,
+        0.1864,
+        0.38168,
+        0.19966
+      ]
+    },
+    "subtotal": {
+      "page": 1,
+      "bbox": [
+        0.83017,
+        0.35148,
+        0.91424,
+        0.36474
+      ]
+    },
+    "tax_amount": {
+      "page": 1,
+      "bbox": [
+        0.88157,
+        0.37286,
+        0.91426,
+        0.38612
+      ]
+    },
+    "total_amount": {
+      "page": 1,
+      "bbox": [
+        0.83017,
+        0.39424,
+        0.91424,
+        0.40749
+      ]
+    }
+  },
+  "rows": [
+    {
+      "line_no": 1,
+      "page": 1,
+      "bbox": [
+        0.08908,
+        0.26717,
+        0.91088,
+        0.2791
+      ]
+    },
+    {
+      "line_no": 2,
+      "page": 1,
+      "bbox": [
+        0.08908,
+        0.28973,
+        0.91089,
+        0.30166
+      ]
+    },
+    {
+      "line_no": 3,
+      "page": 1,
+      "bbox": [
+        0.08908,
+        0.3123,
+        0.9109,
+        0.32423
+      ]
+    }
+  ],
+  "meta": {
+    "template": 9,
+    "split": "test",
+    "seed": 20039,
+    "font": "arial",
+    "money_style": "us",
+    "date_style": "iso",
+    "digits": "latin",
+    "synthetic": true,
+    "format": "scan_pdf",
+    "profile": "degraded"
+  },
+  "document": "d2_40_bi_po_t9.pdf",
+  "split": "test"
+}

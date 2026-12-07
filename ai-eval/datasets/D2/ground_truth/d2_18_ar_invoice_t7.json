@@ -1,0 +1,169 @@
+{
+  "document_type": "INVOICE",
+  "header": {
+    "number": "INV03738",
+    "supplier_name": "أسوان لمواد البناء",
+    "date": "2026-04-09",
+    "currency": "SAR",
+    "subtotal": "53792.91",
+    "tax_amount": "8068.94",
+    "discount_amount": null,
+    "total_amount": "61861.85"
+  },
+  "items": [
+    {
+      "line_no": 1,
+      "description": "خدمة نظافة شهرية",
+      "quantity": "12",
+      "unit_price": "3869.14",
+      "line_total": "46429.68"
+    },
+    {
+      "line_no": 2,
+      "description": "صندوق ورق A4",
+      "quantity": "10",
+      "unit_price": "309.66",
+      "line_total": "3096.60"
+    },
+    {
+      "line_no": 3,
+      "description": "لفة سلك كهرباء",
+      "quantity": "4",
+      "unit_price": "1053.61",
+      "line_total": "4214.44"
+    },
+    {
+      "line_no": 4,
+      "description": "لمبة ليد",
+      "quantity": "1",
+      "unit_price": "52.19",
+      "line_total": "52.19"
+    }
+  ],
+  "extra": {
+    "po_reference": null,
+    "customer": "مجموعة أكمي للتجزئة"
+  },
+  "language": "ar",
+  "boxes": {
+    "supplier_name": {
+      "page": 1,
+      "bbox": [
+        0.32934,
+        0.11633,
+        0.4232,
+        0.12958
+      ]
+    },
+    "number": {
+      "page": 1,
+      "bbox": [
+        0.83953,
+        0.19234,
+        0.91424,
+        0.20559
+      ]
+    },
+    "date": {
+      "page": 1,
+      "bbox": [
+        0.83017,
+        0.23034,
+        0.91424,
+        0.2436
+      ]
+    },
+    "subtotal": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.44293,
+        0.15817,
+        0.45619
+      ]
+    },
+    "tax_amount": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.46431,
+        0.14934,
+        0.47757
+      ]
+    },
+    "total_amount": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.48569,
+        0.15817,
+        0.49894
+      ]
+    },
+    "currency": {
+      "page": 1,
+      "bbox": [
+        0.05471,
+        0.4857,
+        0.08232,
+        0.4963
+      ]
+    }
+  },
+  "rows": [
+    {
+      "line_no": 1,
+      "page": 1,
+      "bbox": [
+        0.13961,
+        0.33605,
+        0.61562,
+        0.34798
+      ]
+    },
+    {
+      "line_no": 2,
+      "page": 1,
+      "bbox": [
+        0.14358,
+        0.35862,
+        0.61261,
+        0.37055
+      ]
+    },
+    {
+      "line_no": 3,
+      "page": 1,
+      "bbox": [
+        0.14358,
+        0.38118,
+        0.6002,
+        0.39311
+      ]
+    },
+    {
+      "line_no": 4,
+      "page": 1,
+      "bbox": [
+        0.15395,
+        0.40375,
+        0.56064,
+        0.41568
+      ]
+    }
+  ],
+  "meta": {
+    "template": 7,
+    "split": "test",
+    "seed": 20017,
+    "font": "arial",
+    "money_style": "ar",
+    "date_style": "dmy",
+    "digits": "latin",
+    "synthetic": true,
+    "format": "pdf",
+    "profile": "clean"
+  },
+  "document": "d2_18_ar_invoice_t7.pdf",
+  "split": "test"
+}

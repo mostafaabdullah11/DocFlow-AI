@@ -1,0 +1,676 @@
+{
+  "request": {
+    "file": "d2_32_bi_po_t1.pdf",
+    "document_type": "PO",
+    "note": "Bilingual Arabic/English PDF"
+  },
+  "response": {
+    "document_type": "PO",
+    "header": {
+      "number": "PO01365",
+      "supplier_name": "Cairo Steel Works",
+      "date": "2026-10-02",
+      "currency": "SAR",
+      "subtotal": "44097.70",
+      "tax_amount": "6614.66",
+      "discount_amount": null,
+      "total_amount": "50712.36"
+    },
+    "items": [
+      {
+        "line_no": 1,
+        "description": "Steel door",
+        "quantity": "12",
+        "unit_price": "2240.21",
+        "line_total": "26882.52"
+      },
+      {
+        "line_no": 2,
+        "description": "Laser printer",
+        "quantity": "4",
+        "unit_price": "4237.13",
+        "line_total": "16948.52"
+      },
+      {
+        "line_no": 3,
+        "description": "Cement bag 50kg",
+        "quantity": "2",
+        "unit_price": "133.33",
+        "line_total": "266.66"
+      }
+    ],
+    "field_confidence": {
+      "header.supplier_name": 0.75,
+      "header.currency": 0.55,
+      "items.0.description": 0.8,
+      "items.0.quantity": 0.8,
+      "items.0.unit_price": 0.8,
+      "items.0.line_total": 0.8,
+      "items.1.description": 0.8,
+      "items.1.quantity": 0.8,
+      "items.1.unit_price": 0.8,
+      "items.1.line_total": 0.8,
+      "items.2.description": 0.8,
+      "items.2.quantity": 0.8,
+      "items.2.unit_price": 0.8,
+      "items.2.line_total": 0.8,
+      "header.number": 0.75,
+      "header.date": 0.75,
+      "header.subtotal": 0.85,
+      "header.tax_amount": 0.85,
+      "header.total_amount": 0.85
+    },
+    "ocr_text": "PURCHASE ORDER / ء ﺷﺭﺍ ﺃﻣﺭ\n\n\nSupplier / ﺍﻟﻣﻭﺭﺩ\nCairo Steel Works\n\nCustomer / ﺇﻟﻰ\nMetro Construction\n\n                                                                                                 ﺭﻗﻡ ء ﺷﺭﺍ ﺃﻣﺭ / PO No\nPO01365\n\n                                                                                                                             ﺍﻟﺗﺎﺭﻳﺦ / Date\n                                                     2026 ﺃﻛﺗﻭﺑﺭ 2\n\nCurrency / ﺍﻟﻌﻣﻠﺔ\nSAR\n\n\n    Quantity Item                                                                    Unit Price              Amount\n             ﺍﻟﻛﻣﻳﺔ ﺍﻟﻭﺻﻑ                                                                                        ﺍﻟﺳﻌﺭ                                   ﺍﻟﻘﻳﻣﺔ\n\n        12 Steel door                                                            ۲٬۲٤۰٫۲۱               ۲٬٦۸۸۲٥٫۲\n\n         4 Laser printer                                                         ٬٤۲۳۷٫۱۳               ۱٬٦۹٤۸٥٫۲\n\n         2 Cement bag 50kg                                                    ۱۳۳٫۳۳                  ۲٦٦٫٦٦\n\n\n                                                                    ﺍﻟﻔﺭﻋﻲ: ﺍﻟﻣﺟﻣﻭﻉ / Subtotal                     ٬٤٤۰۹۷٫۷۰\n\n                                                                       ﺍﻟﻣﺿﺎﻓﺔ: ﺍﻟﻘﻳﻣﺔ ﺿﺭﻳﺑﺔ / Tax                       ٦٬٦۱٦٦٫٤\n\n                                                                   ﺍﻹﺟﻣﺎﻟﻲ: ﺍﻟﻣﺑﻠﻎ / Grand Total                   ٥۰٬۷۱۲٫۳٦\n\n\n\n                                                                                                                                                         ﻣﻌﻧﺎ. ﻟﺗﻌﺎﻣﻠﻛﻡ ﺷﻛﺭﺍ ﻳﻭﻣﺎ. ۳۰ ﺧﻼﻝ ﺍﻟﺳﺩﺍﺩ ﻳﺗﻡ",
+    "outcome": "SUCCESS",
+    "warnings": [
+      "LINE_ITEMS_FROM_TABLE_LAYOUT",
+      "RANKER_OVERRIDE:header.supplier_name"
+    ],
+    "extraction": {
+      "mode": "RULES_ONLY",
+      "execution": "RULES_ONLY",
+      "rules": {
+        "executed": true,
+        "ok": true,
+        "error": null,
+        "attempts": 0,
+        "latency_ms": 9,
+        "header_fields": 2,
+        "items": 0,
+        "cached": false,
+        "model": null,
+        "input_tokens": null,
+        "output_tokens": null,
+        "thought_tokens": null
+      },
+      "gemini": {
+        "executed": false,
+        "ok": false,
+        "error": null,
+        "attempts": 0,
+        "latency_ms": null,
+        "header_fields": 0,
+        "items": 0,
+        "cached": false,
+        "model": null,
+        "input_tokens": null,
+        "output_tokens": null,
+        "thought_tokens": null
+      },
+      "field_sources": {
+        "header.number": "RANKER",
+        "header.supplier_name": "RANKER_OVERRIDE",
+        "header.date": "RANKER",
+        "header.currency": "RULES_ONLY",
+        "header.subtotal": "RANKER",
+        "header.tax_amount": "RANKER",
+        "header.discount_amount": "MISSING",
+        "header.total_amount": "RANKER",
+        "items.0": "TABLE_LAYOUT",
+        "items.1": "TABLE_LAYOUT",
+        "items.2": "TABLE_LAYOUT"
+      },
+      "review_required": false,
+      "review_reasons": [],
+      "document": {
+        "format": "PDF",
+        "pages": 1,
+        "embedded_text_pages": 1,
+        "ocr_pages": 0,
+        "empty_pages": 0,
+        "failed_pages": [],
+        "text_source": "PDF_TEXT",
+        "error": null
+      },
+      "contract_version": 2,
+      "language": "mixed",
+      "ocr_languages": [],
+      "missing_ocr_languages": [],
+      "ocr_engine": null,
+      "extraction_profile": "rules+ranker+calibration",
+      "model_versions": {
+        "ranker": "ranker_v1",
+        "calibration": "calibration_v1"
+      },
+      "fields": {
+        "number": {
+          "value": "PO01365",
+          "confidence": 1.0,
+          "raw_confidence": 0.75,
+          "method": "PDF_TEXT_RANKER",
+          "reasons": [
+            "RANKER_SELECTED",
+            "PATTERN_MATCH",
+            "LABEL_ABOVE",
+            "FONT_SIZE",
+            "CALIBRATED"
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "bbox": [
+                0.08571,
+                0.19234,
+                0.15669,
+                0.20559
+              ],
+              "text": "PO01365"
+            }
+          ]
+        },
+        "supplier_name": {
+          "value": "Cairo Steel Works",
+          "confidence": 0.7273,
+          "raw_confidence": 0.75,
+          "method": "PDF_TEXT_RANKER",
+          "reasons": [
+            "RANKER_SELECTED",
+            "RANKER_OVERRIDE",
+            "LABEL_ABOVE",
+            "LEGAL_SUFFIX",
+            "POSITION_PRIOR",
+            "CALIBRATED"
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "bbox": [
+                0.08571,
+                0.11633,
+                0.22074,
+                0.12958
+              ],
+              "text": "Cairo Steel Works"
+            }
+          ]
+        },
+        "date": {
+          "value": "2026-10-02",
+          "confidence": 1.0,
+          "raw_confidence": 0.75,
+          "method": "PDF_TEXT_RANKER",
+          "reasons": [
+            "RANKER_SELECTED",
+            "DATE_ORDER",
+            "LABEL_ABOVE",
+            "PATTERN_MATCH",
+            "LABEL_MATCH_AR",
+            "CALIBRATED"
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "bbox": [
+                0.58073,
+                0.23034,
+                0.67059,
+                0.2436
+              ],
+              "text": "2 أكتوبر 2026"
+            }
+          ]
+        },
+        "currency": {
+          "value": "SAR",
+          "confidence": 1.0,
+          "raw_confidence": 0.55,
+          "method": "PDF_TEXT_RULE",
+          "reasons": [
+            "RULE_SELECTED",
+            "RULE_RANKER_AGREE",
+            "CALIBRATED"
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "bbox": [
+                0.08571,
+                0.26835,
+                0.12024,
+                0.2816
+              ],
+              "text": "SAR"
+            }
+          ]
+        },
+        "subtotal": {
+          "value": "44097.70",
+          "confidence": 1.0,
+          "raw_confidence": 0.85,
+          "method": "PDF_TEXT_RANKER",
+          "reasons": [
+            "RANKER_SELECTED",
+            "LABEL_MATCH_SUBTOTAL",
+            "ARITHMETIC_CONSISTENT",
+            "PATTERN_MATCH",
+            "LABEL_MATCH_AR",
+            "VALUE_NORMALIZED_DIGITS",
+            "CALIBRATED"
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "bbox": [
+                0.8417,
+                0.43462,
+                0.91415,
+                0.44787
+              ],
+              "text": "٤٤٬۰۹۷٫۷۰"
+            }
+          ]
+        },
+        "tax_amount": {
+          "value": "6614.66",
+          "confidence": 1.0,
+          "raw_confidence": 0.85,
+          "method": "PDF_TEXT_RANKER",
+          "reasons": [
+            "RANKER_SELECTED",
+            "LABEL_MATCH_TAX",
+            "TAX_RATE_MATCH",
+            "PATTERN_MATCH",
+            "LABEL_MATCH_AR",
+            "ARITHMETIC_CONSISTENT",
+            "VALUE_NORMALIZED_DIGITS",
+            "CALIBRATED"
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "bbox": [
+                0.85054,
+                0.456,
+                0.91417,
+                0.46925
+              ],
+              "text": "٦٬٦۱٤٫٦٦"
+            }
+          ]
+        },
+        "discount_amount": {
+          "value": null,
+          "confidence": null,
+          "raw_confidence": null,
+          "method": "MISSING",
+          "reasons": [
+            "MISSING"
+          ],
+          "evidence": []
+        },
+        "total_amount": {
+          "value": "50712.36",
+          "confidence": 1.0,
+          "raw_confidence": 0.85,
+          "method": "PDF_TEXT_RANKER",
+          "reasons": [
+            "RANKER_SELECTED",
+            "LABEL_MATCH_TOTAL",
+            "ARITHMETIC_CONSISTENT",
+            "AMOUNT_RANK",
+            "VALUE_NORMALIZED_DIGITS",
+            "CALIBRATED"
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "bbox": [
+                0.8417,
+                0.47738,
+                0.91415,
+                0.49063
+              ],
+              "text": "٥۰٬۷۱۲٫۳٦"
+            }
+          ]
+        },
+        "po_reference": {
+          "value": null,
+          "confidence": null,
+          "raw_confidence": null,
+          "method": "MISSING",
+          "reasons": [
+            "MISSING"
+          ],
+          "evidence": []
+        }
+      },
+      "line_evidence": [
+        {
+          "line_no": 1,
+          "evidence": [
+            {
+              "page": 1,
+              "bbox": [
+                0.1546,
+                0.3503,
+                0.91081,
+                0.36223
+              ],
+              "text": "Steel door"
+            }
+          ],
+          "reasons": [
+            "TABLE_COLUMNS",
+            "ROW_ARITHMETIC_OK"
+          ]
+        },
+        {
+          "line_no": 2,
+          "evidence": [
+            {
+              "page": 1,
+              "bbox": [
+                0.16302,
+                0.37287,
+                0.91081,
+                0.3848
+              ],
+              "text": "Laser printer"
+            }
+          ],
+          "reasons": [
+            "TABLE_COLUMNS",
+            "ROW_ARITHMETIC_OK"
+          ]
+        },
+        {
+          "line_no": 3,
+          "evidence": [
+            {
+              "page": 1,
+              "bbox": [
+                0.16302,
+                0.39543,
+                0.91084,
+                0.40736
+              ],
+              "text": "Cement bag 50kg"
+            }
+          ],
+          "reasons": [
+            "TABLE_COLUMNS",
+            "ROW_ARITHMETIC_OK"
+          ]
+        }
+      ]
+    },
+    "contract_version": 2,
+    "language": "mixed",
+    "ocr_engine": null,
+    "fields": {
+      "number": {
+        "value": "PO01365",
+        "confidence": 1.0,
+        "raw_confidence": 0.75,
+        "method": "PDF_TEXT_RANKER",
+        "reasons": [
+          "RANKER_SELECTED",
+          "PATTERN_MATCH",
+          "LABEL_ABOVE",
+          "FONT_SIZE",
+          "CALIBRATED"
+        ],
+        "evidence": [
+          {
+            "page": 1,
+            "bbox": [
+              0.08571,
+              0.19234,
+              0.15669,
+              0.20559
+            ],
+            "text": "PO01365"
+          }
+        ]
+      },
+      "supplier_name": {
+        "value": "Cairo Steel Works",
+        "confidence": 0.7273,
+        "raw_confidence": 0.75,
+        "method": "PDF_TEXT_RANKER",
+        "reasons": [
+          "RANKER_SELECTED",
+          "RANKER_OVERRIDE",
+          "LABEL_ABOVE",
+          "LEGAL_SUFFIX",
+          "POSITION_PRIOR",
+          "CALIBRATED"
+        ],
+        "evidence": [
+          {
+            "page": 1,
+            "bbox": [
+              0.08571,
+              0.11633,
+              0.22074,
+              0.12958
+            ],
+            "text": "Cairo Steel Works"
+          }
+        ]
+      },
+      "date": {
+        "value": "2026-10-02",
+        "confidence": 1.0,
+        "raw_confidence": 0.75,
+        "method": "PDF_TEXT_RANKER",
+        "reasons": [
+          "RANKER_SELECTED",
+          "DATE_ORDER",
+          "LABEL_ABOVE",
+          "PATTERN_MATCH",
+          "LABEL_MATCH_AR",
+          "CALIBRATED"
+        ],
+        "evidence": [
+          {
+            "page": 1,
+            "bbox": [
+              0.58073,
+              0.23034,
+              0.67059,
+              0.2436
+            ],
+            "text": "2 أكتوبر 2026"
+          }
+        ]
+      },
+      "currency": {
+        "value": "SAR",
+        "confidence": 1.0,
+        "raw_confidence": 0.55,
+        "method": "PDF_TEXT_RULE",
+        "reasons": [
+          "RULE_SELECTED",
+          "RULE_RANKER_AGREE",
+          "CALIBRATED"
+        ],
+        "evidence": [
+          {
+            "page": 1,
+            "bbox": [
+              0.08571,
+              0.26835,
+              0.12024,
+              0.2816
+            ],
+            "text": "SAR"
+          }
+        ]
+      },
+      "subtotal": {
+        "value": "44097.70",
+        "confidence": 1.0,
+        "raw_confidence": 0.85,
+        "method": "PDF_TEXT_RANKER",
+        "reasons": [
+          "RANKER_SELECTED",
+          "LABEL_MATCH_SUBTOTAL",
+          "ARITHMETIC_CONSISTENT",
+          "PATTERN_MATCH",
+          "LABEL_MATCH_AR",
+          "VALUE_NORMALIZED_DIGITS",
+          "CALIBRATED"
+        ],
+        "evidence": [
+          {
+            "page": 1,
+            "bbox": [
+              0.8417,
+              0.43462,
+              0.91415,
+              0.44787
+            ],
+            "text": "٤٤٬۰۹۷٫۷۰"
+          }
+        ]
+      },
+      "tax_amount": {
+        "value": "6614.66",
+        "confidence": 1.0,
+        "raw_confidence": 0.85,
+        "method": "PDF_TEXT_RANKER",
+        "reasons": [
+          "RANKER_SELECTED",
+          "LABEL_MATCH_TAX",
+          "TAX_RATE_MATCH",
+          "PATTERN_MATCH",
+          "LABEL_MATCH_AR",
+          "ARITHMETIC_CONSISTENT",
+          "VALUE_NORMALIZED_DIGITS",
+          "CALIBRATED"
+        ],
+        "evidence": [
+          {
+            "page": 1,
+            "bbox": [
+              0.85054,
+              0.456,
+              0.91417,
+              0.46925
+            ],
+            "text": "٦٬٦۱٤٫٦٦"
+          }
+        ]
+      },
+      "discount_amount": {
+        "value": null,
+        "confidence": null,
+        "raw_confidence": null,
+        "method": "MISSING",
+        "reasons": [
+          "MISSING"
+        ],
+        "evidence": []
+      },
+      "total_amount": {
+        "value": "50712.36",
+        "confidence": 1.0,
+        "raw_confidence": 0.85,
+        "method": "PDF_TEXT_RANKER",
+        "reasons": [
+          "RANKER_SELECTED",
+          "LABEL_MATCH_TOTAL",
+          "ARITHMETIC_CONSISTENT",
+          "AMOUNT_RANK",
+          "VALUE_NORMALIZED_DIGITS",
+          "CALIBRATED"
+        ],
+        "evidence": [
+          {
+            "page": 1,
+            "bbox": [
+              0.8417,
+              0.47738,
+              0.91415,
+              0.49063
+            ],
+            "text": "٥۰٬۷۱۲٫۳٦"
+          }
+        ]
+      },
+      "po_reference": {
+        "value": null,
+        "confidence": null,
+        "raw_confidence": null,
+        "method": "MISSING",
+        "reasons": [
+          "MISSING"
+        ],
+        "evidence": []
+      }
+    },
+    "line_items": [
+      {
+        "line_no": 1,
+        "description": "Steel door",
+        "quantity": "12",
+        "unit_price": "2240.21",
+        "line_total": "26882.52",
+        "evidence": [
+          {
+            "page": 1,
+            "bbox": [
+              0.1546,
+              0.3503,
+              0.91081,
+              0.36223
+            ],
+            "text": "Steel door"
+          }
+        ],
+        "reasons": [
+          "TABLE_COLUMNS",
+          "ROW_ARITHMETIC_OK"
+        ]
+      },
+      {
+        "line_no": 2,
+        "description": "Laser printer",
+        "quantity": "4",
+        "unit_price": "4237.13",
+        "line_total": "16948.52",
+        "evidence": [
+          {
+            "page": 1,
+            "bbox": [
+              0.16302,
+              0.37287,
+              0.91081,
+              0.3848
+            ],
+            "text": "Laser printer"
+          }
+        ],
+        "reasons": [
+          "TABLE_COLUMNS",
+          "ROW_ARITHMETIC_OK"
+        ]
+      },
+      {
+        "line_no": 3,
+        "description": "Cement bag 50kg",
+        "quantity": "2",
+        "unit_price": "133.33",
+        "line_total": "266.66",
+        "evidence": [
+          {
+            "page": 1,
+            "bbox": [
+              0.16302,
+              0.39543,
+              0.91084,
+              0.40736
+            ],
+            "text": "Cement bag 50kg"
+          }
+        ],
+        "reasons": [
+          "TABLE_COLUMNS",
+          "ROW_ARITHMETIC_OK"
+        ]
+      }
+    ]
+  }
+}

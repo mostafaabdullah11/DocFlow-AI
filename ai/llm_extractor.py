@@ -10,6 +10,12 @@ Two entry points share one transport (bounded retry, usage ledger, budget):
 
 Secrets: the API key is read from GEMINI_API_KEY at call time and is never
 logged, stored in a ledger, or placed in an error record.
+
+Privacy: importing this module (or any ai.* module) reads NO configuration
+file and opens NO connection. A local ``.env`` file is loaded only when a
+caller asks for it explicitly with ``load_local_env_file`` (the live
+evaluation CLI and the opt-in live tests do). Whether a document may be sent
+to Gemini at all is decided in ai.hybrid_extractor (``gemini_authorized``).
 """
 from __future__ import annotations
 
@@ -24,10 +30,28 @@ from typing import Callable, Protocol
 from pydantic import BaseModel, ConfigDict
 
 from ai.schemas import DocumentType
-from dotenv import load_dotenv
 
-load_dotenv(dotenv_path=".env")
 MAX_TEXT_CHARS = 24_000
+
+
+def load_local_env_file(path: str | Path = ".env") -> bool:
+    """Load KEY=VALUE pairs from a local .env file into the environment.
+
+    Explicit opt-in only: never called on import. Existing environment
+    variables win (override=False). Returns whether the file existed. Values
+    are never printed or logged.
+    """
+
+    env_path = Path(path)
+
+    if not env_path.is_file():
+        return False
+
+    from dotenv import load_dotenv
+
+    load_dotenv(dotenv_path=env_path, override=False)
+
+    return True
 
 SYSTEM_INSTRUCTIONS = (
     "Extract invoice or purchase-order header fields from OCR text. "

@@ -1,0 +1,376 @@
+{
+  "request": {
+    "call": "process_document(file_path, document_type)",
+    "file": "invoice_noisy_09.pdf",
+    "document_type": "INVOICE",
+    "note": "Searchable PDF, Rules only (default). Distractor labels (Due Date, Customer Reference, Total Quantity) are not extracted."
+  },
+  "response": {
+    "document_type": "INVOICE",
+    "header": {
+      "number": "INV-NOISE-009",
+      "supplier_name": "Sigma Works",
+      "date": "2026-10-20",
+      "currency": "GBP",
+      "subtotal": "146.00",
+      "tax_amount": "28.00",
+      "discount_amount": "6.00",
+      "total_amount": "168.00"
+    },
+    "items": [
+      {
+        "line_no": 1,
+        "description": "Steel Bracket",
+        "quantity": "6",
+        "unit_price": "18.00",
+        "line_total": "108.00"
+      },
+      {
+        "line_no": 2,
+        "description": "Bolt Kit",
+        "quantity": "4",
+        "unit_price": "9.50",
+        "line_total": "38.00"
+      }
+    ],
+    "field_confidence": {
+      "header.number": 0.85,
+      "header.supplier_name": 0.85,
+      "header.date": 0.85,
+      "header.currency": 0.85,
+      "header.subtotal": 0.9,
+      "header.tax_amount": 0.9,
+      "header.discount_amount": 0.9,
+      "header.total_amount": 0.9,
+      "items.0.description": 0.8,
+      "items.0.quantity": 0.85,
+      "items.0.unit_price": 0.85,
+      "items.0.line_total": 0.85,
+      "items.1.description": 0.8,
+      "items.1.quantity": 0.85,
+      "items.1.unit_price": 0.85,
+      "items.1.line_total": 0.85
+    },
+    "ocr_text": "INVOICE\n\n\nBill To: Harbor Retail Ltd\nCustomer Reference: CR-48213        Shipping Reference: SHP-77120\nBilling Address: 14 Quay Street, Bristol BS1 4XY\nEmail: accounts@sigmaworks.example        Telephone: +44 20 7946 0321\nInvoice Reference: INV-NOISE-009       Date Issued: 20/10/2026\nVendor: Sigma Works      Due Date: 03/11/2026\nCurrency: GBP       Payment Terms: Net 14 days\n\n\nDescription                 Quantity    Unit Price    Line Total\nSteel Bracket                      6         18.00        108.00\nBolt Kit                           4          9.50         38.00\n\n                                                        Total Quantity: 10\n                                                         Subtotal: 146.00\n                                                      Discount: 6.00\n                                                   Tax: 28.00\n                                             Grand Total: 168.00",
+    "outcome": "SUCCESS",
+    "warnings": [],
+    "extraction": {
+      "mode": "RULES_ONLY",
+      "execution": "RULES_ONLY",
+      "rules": {
+        "executed": true,
+        "ok": true,
+        "error": null,
+        "attempts": 0,
+        "latency_ms": 21,
+        "header_fields": 8,
+        "items": 2,
+        "cached": false,
+        "model": null,
+        "input_tokens": null,
+        "output_tokens": null,
+        "thought_tokens": null
+      },
+      "gemini": {
+        "executed": false,
+        "ok": false,
+        "error": null,
+        "attempts": 0,
+        "latency_ms": null,
+        "header_fields": 0,
+        "items": 0,
+        "cached": false,
+        "model": null,
+        "input_tokens": null,
+        "output_tokens": null,
+        "thought_tokens": null
+      },
+      "field_sources": {
+        "header.number": "RULES_ONLY",
+        "header.supplier_name": "RULES_ONLY",
+        "header.date": "RULES_ONLY",
+        "header.currency": "RULES_ONLY",
+        "header.subtotal": "RULES_ONLY",
+        "header.tax_amount": "RULES_ONLY",
+        "header.discount_amount": "RULES_ONLY",
+        "header.total_amount": "RULES_ONLY",
+        "items.0": "RULES_ONLY",
+        "items.1": "RULES_ONLY"
+      },
+      "review_required": false,
+      "review_reasons": [],
+      "document": {
+        "format": "PDF",
+        "pages": 1,
+        "embedded_text_pages": 1,
+        "ocr_pages": 0,
+        "empty_pages": 0,
+        "failed_pages": [],
+        "text_source": "PDF_TEXT",
+        "error": null
+      },
+      "contract_version": 2,
+      "language": "en",
+      "ocr_languages": [],
+      "missing_ocr_languages": [],
+      "ocr_engine": null,
+      "extraction_profile": "rules+ranker+calibration",
+      "model_versions": {
+        "ranker": "ranker_v1",
+        "calibration": "calibration_v1"
+      },
+      "fields": {
+        "number": {
+          "value": "INV-NOISE-009",
+          "confidence": 1.0,
+          "raw_confidence": 0.85,
+          "method": "PDF_TEXT_RULE",
+          "reasons": [
+            "RULE_SELECTED",
+            "RULE_RANKER_AGREE",
+            "PATTERN_MATCH",
+            "LABEL_MATCH_NUMBER",
+            "CALIBRATED"
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "bbox": [
+                0.25339,
+                0.21446,
+                0.38489,
+                0.23241
+              ],
+              "text": "INV-NOISE-009"
+            }
+          ]
+        },
+        "supplier_name": {
+          "value": "Sigma Works",
+          "confidence": 1.0,
+          "raw_confidence": 0.85,
+          "method": "PDF_TEXT_RULE",
+          "reasons": [
+            "RULE_SELECTED",
+            "RULE_RANKER_AGREE",
+            "LABEL_MATCH_SUPPLIER",
+            "LEGAL_SUFFIX",
+            "CALIBRATED"
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "bbox": [
+                0.164,
+                0.23667,
+                0.27391,
+                0.25462
+              ],
+              "text": "Sigma Works"
+            }
+          ]
+        },
+        "date": {
+          "value": "2026-10-20",
+          "confidence": 1.0,
+          "raw_confidence": 0.85,
+          "method": "PDF_TEXT_RULE",
+          "reasons": [
+            "RULE_SELECTED",
+            "RULE_RANKER_AGREE",
+            "DATE_ORDER",
+            "LABEL_MATCH_DATE",
+            "CALIBRATED"
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "bbox": [
+                0.50103,
+                0.21446,
+                0.65828,
+                0.23241
+              ],
+              "text": "Issued: 20/10/2026"
+            }
+          ]
+        },
+        "currency": {
+          "value": "GBP",
+          "confidence": 1.0,
+          "raw_confidence": 0.85,
+          "method": "PDF_TEXT_RULE",
+          "reasons": [
+            "RULE_SELECTED",
+            "RULE_RANKER_AGREE",
+            "CALIBRATED"
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "bbox": [
+                0.17938,
+                0.25888,
+                0.21843,
+                0.27683
+              ],
+              "text": "GBP"
+            }
+          ]
+        },
+        "subtotal": {
+          "value": "146.00",
+          "confidence": 1.0,
+          "raw_confidence": 0.9,
+          "method": "PDF_TEXT_RULE",
+          "reasons": [
+            "RULE_SELECTED",
+            "RULE_RANKER_AGREE",
+            "LABEL_MATCH_SUBTOTAL",
+            "ARITHMETIC_CONSISTENT",
+            "MULTIPLE_CANDIDATES",
+            "CALIBRATED"
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "bbox": [
+                0.63273,
+                0.3995,
+                0.68927,
+                0.41745
+              ],
+              "text": "146.00"
+            }
+          ]
+        },
+        "tax_amount": {
+          "value": "28.00",
+          "confidence": 1.0,
+          "raw_confidence": 0.9,
+          "method": "PDF_TEXT_RULE",
+          "reasons": [
+            "RULE_SELECTED",
+            "RULE_RANKER_AGREE",
+            "LABEL_MATCH_TAX",
+            "PATTERN_MATCH",
+            "ARITHMETIC_CONSISTENT",
+            "CALIBRATED"
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "bbox": [
+                0.59572,
+                0.44391,
+                0.64197,
+                0.46186
+              ],
+              "text": "28.00"
+            }
+          ]
+        },
+        "discount_amount": {
+          "value": "6.00",
+          "confidence": 1.0,
+          "raw_confidence": 0.9,
+          "method": "PDF_TEXT_RULE",
+          "reasons": [
+            "RULE_SELECTED",
+            "RULE_RANKER_AGREE",
+            "LABEL_MATCH_DISCOUNT",
+            "PATTERN_MATCH",
+            "ARITHMETIC_CONSISTENT",
+            "CALIBRATED"
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "bbox": [
+                0.63682,
+                0.4217,
+                0.67279,
+                0.43965
+              ],
+              "text": "6.00"
+            }
+          ]
+        },
+        "total_amount": {
+          "value": "168.00",
+          "confidence": 1.0,
+          "raw_confidence": 0.9,
+          "method": "PDF_TEXT_RULE",
+          "reasons": [
+            "RULE_SELECTED",
+            "RULE_RANKER_AGREE",
+            "LABEL_MATCH_TOTAL",
+            "PATTERN_MATCH",
+            "ARITHMETIC_CONSISTENT",
+            "CALIBRATED"
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "bbox": [
+                0.66251,
+                0.46612,
+                0.71905,
+                0.48407
+              ],
+              "text": "168.00"
+            }
+          ]
+        },
+        "po_reference": {
+          "value": null,
+          "confidence": null,
+          "raw_confidence": null,
+          "method": "MISSING",
+          "reasons": [
+            "MISSING"
+          ],
+          "evidence": []
+        }
+      },
+      "line_evidence": [
+        {
+          "line_no": 1,
+          "evidence": [
+            {
+              "page": 1,
+              "bbox": [
+                0.09412,
+                0.32325,
+                0.7395,
+                0.33809
+              ],
+              "text": "Steel Bracket 6 18.00 108.00"
+            }
+          ],
+          "reasons": [
+            "ROW_ARITHMETIC_OK"
+          ]
+        },
+        {
+          "line_no": 2,
+          "evidence": [
+            {
+              "page": 1,
+              "bbox": [
+                0.09412,
+                0.34344,
+                0.7395,
+                0.35828
+              ],
+              "text": "Bolt Kit 4 9.50 38.00"
+            }
+          ],
+          "reasons": [
+            "ROW_ARITHMETIC_OK"
+          ]
+        }
+      ]
+    }
+  }
+}

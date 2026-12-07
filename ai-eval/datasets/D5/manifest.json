@@ -1,0 +1,12 @@
+{
+  "dataset": "D5",
+  "description": "duplicate pairs + hard negatives",
+  "synthetic": true,
+  "records": 240,
+  "splits": {
+    "dev": 81,
+    "test": 159
+  },
+  "file": "d5.json",
+  "sha256": "2318be2f1c964680ed8a5b938af003c777ddd3ce3abdcbe498d45c0892b8840c"
+}

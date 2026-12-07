@@ -1,0 +1,186 @@
+{
+  "document_type": "INVOICE",
+  "header": {
+    "number": "2026/9842",
+    "supplier_name": "الأفق لخدمات تكنولوجيا المعلومات",
+    "date": "2026-10-01",
+    "currency": "AED",
+    "subtotal": "108206.85",
+    "tax_amount": "5410.34",
+    "discount_amount": null,
+    "total_amount": "113617.19"
+  },
+  "items": [
+    {
+      "line_no": 1,
+      "description": "مكتب خشبي",
+      "quantity": "2",
+      "unit_price": "3345.07",
+      "line_total": "6690.14"
+    },
+    {
+      "line_no": 2,
+      "description": "حاسب محمول",
+      "quantity": "6",
+      "unit_price": "11200.36",
+      "line_total": "67202.16"
+    },
+    {
+      "line_no": 3,
+      "description": "خوذة سلامة",
+      "quantity": "2",
+      "unit_price": "340.42",
+      "line_total": "680.84"
+    },
+    {
+      "line_no": 4,
+      "description": "توريد وتركيب بوابة حديدية",
+      "quantity": "5",
+      "unit_price": "6672.54",
+      "line_total": "33362.70"
+    },
+    {
+      "line_no": 5,
+      "description": "صندوق ورق A4",
+      "quantity": "1",
+      "unit_price": "271.01",
+      "line_total": "271.01"
+    }
+  ],
+  "extra": {
+    "po_reference": null,
+    "customer": "مجموعة أكمي للتجزئة"
+  },
+  "language": "ar",
+  "boxes": {
+    "supplier_name": {
+      "page": 1,
+      "bbox": [
+        0.44682,
+        0.06048,
+        0.74232,
+        0.08168
+      ]
+    },
+    "number": {
+      "page": 1,
+      "bbox": [
+        0.57434,
+        0.13177,
+        0.65375,
+        0.14502
+      ]
+    },
+    "date": {
+      "page": 1,
+      "bbox": [
+        0.21176,
+        0.17452,
+        0.29907,
+        0.18778
+      ]
+    },
+    "currency": {
+      "page": 1,
+      "bbox": [
+        0.61922,
+        0.1959,
+        0.65375,
+        0.20916
+      ]
+    },
+    "subtotal": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.41324,
+        0.16699,
+        0.4265
+      ]
+    },
+    "tax_amount": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.43462,
+        0.14934,
+        0.44787
+      ]
+    },
+    "total_amount": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.456,
+        0.16699,
+        0.46925
+      ]
+    }
+  },
+  "rows": [
+    {
+      "line_no": 1,
+      "page": 1,
+      "bbox": [
+        0.14358,
+        0.28379,
+        0.58529,
+        0.29572
+      ]
+    },
+    {
+      "line_no": 2,
+      "page": 1,
+      "bbox": [
+        0.13961,
+        0.30636,
+        0.59467,
+        0.31829
+      ]
+    },
+    {
+      "line_no": 3,
+      "page": 1,
+      "bbox": [
+        0.14997,
+        0.32893,
+        0.58291,
+        0.34085
+      ]
+    },
+    {
+      "line_no": 4,
+      "page": 1,
+      "bbox": [
+        0.13961,
+        0.35149,
+        0.65715,
+        0.36342
+      ]
+    },
+    {
+      "line_no": 5,
+      "page": 1,
+      "bbox": [
+        0.14997,
+        0.37406,
+        0.61261,
+        0.38598
+      ]
+    }
+  ],
+  "meta": {
+    "template": 0,
+    "split": "train",
+    "seed": 20010,
+    "font": "arial",
+    "money_style": "ar",
+    "date_style": "long",
+    "digits": "arabic",
+    "synthetic": true,
+    "format": "pdf",
+    "profile": "clean"
+  },
+  "document": "d2_11_ar_invoice_t0.pdf",
+  "split": "train"
+}

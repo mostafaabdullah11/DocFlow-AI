@@ -1,18 +1,31 @@
-"""Hybrid extraction: rules (regex) + live Gemini on the same document text.
+"""Hybrid extraction: rules (regex) + Gemini on the same document text.
 
 Modes (ExtractionMode):
-  RULES_ONLY   rules only; Gemini is never contacted.
+  RULES_ONLY   rules only; Gemini is never contacted. THE DEFAULT.
   GEMINI_ONLY  Gemini only; rule results are not used to fill Gemini fields.
   HYBRID       BOTH sources always run, even when the rules found every field.
                Results are merged field by field (ai.hybrid_merge).
 
+Privacy and authorization
+-------------------------
+Document text leaves the machine only with explicit authorization:
+
+* the deployment opts in with DOCFLOW_ENABLE_LLM=1 (an operator decision that
+  the provider is approved for the documents being processed), or
+* the caller injects a model object through ``llm=`` (code-level opt-in, used
+  by tests with mocks and by the evaluation CLI).
+
+Without either, a request for GEMINI_ONLY or HYBRID does not build a Gemini
+client and sends nothing: the result says so (warning LLM_NOT_AUTHORIZED,
+``gemini.executed = false``, execution HYBRID_DEGRADED or NOT_EXECUTED).
+Importing this module reads no configuration file and opens no connection.
+
 Mode selection, strongest first:
-  1. the explicit `mode` argument;
-  2. DOCFLOW_ENABLE_LLM=0 forces RULES_ONLY (offline / deterministic callers);
-  3. DOCFLOW_EXTRACTION_MODE (rules_only | gemini_only | hybrid);
-  4. HYBRID, the normal mode when Gemini is enabled.
-An explicitly injected `llm` object (tests, evaluation) implies HYBRID unless a
-mode is given.
+  1. the explicit ``mode`` argument;
+  2. an injected ``llm`` object implies HYBRID;
+  3. without DOCFLOW_ENABLE_LLM=1: RULES_ONLY;
+  4. DOCFLOW_EXTRACTION_MODE (rules_only | gemini_only | hybrid);
+  5. HYBRID (Gemini enabled, no mode configured).
 
 If Gemini fails in HYBRID mode the rules result is still returned, but the
 execution status is HYBRID_DEGRADED and review is required: a rules-only
@@ -27,7 +40,7 @@ import time
 
 from pydantic import Field, ValidationError
 
-from ai.confidence import review_reasons
+from ai.confidence import review_reasons, rule_field_score
 from ai.hybrid_merge import merge_header
 from ai.llm_extractor import (
     HeaderModel,
@@ -36,7 +49,7 @@ from ai.llm_extractor import (
     default_header_model,
     error_label,
 )
-from ai.rules_extractor import extract_rule_candidates
+from ai.rules_extractor import extract_rule_fields
 from ai.schemas import (
     DocumentType,
     ExecutionStatus,
@@ -51,6 +64,10 @@ from ai.schemas import (
 MONEY_FIELDS = {"subtotal", "tax_amount", "discount_amount", "total_amount"}
 CORE_FIELDS = {"number", "supplier_name", "date", "currency", "total_amount"}
 
+# process_text extracts header fields only; process_document adds the rows.
+HEADER_ONLY_WARNING = "TEXT_HEADER_ONLY"
+NOT_AUTHORIZED = "NOT_AUTHORIZED"
+
 
 class HybridHeaderResult(ExtractionResult):
     """process_text result plus what the pipeline needs to finish the merge.
@@ -60,14 +77,28 @@ class HybridHeaderResult(ExtractionResult):
     """
 
     llm_items: list[LLMItem] = Field(default_factory=list, exclude=True)
-    pending_conflicts: dict[str, tuple[str, str]] = Field(default_factory=dict, exclude=True)
+    # field -> competing values, the kept value first.
+    pending_conflicts: dict[str, tuple[str, ...]] = Field(default_factory=dict, exclude=True)
+    # field -> {value: "RULES" | "GEMINI"}
+    conflict_origins: dict[str, dict[str, str]] = Field(default_factory=dict, exclude=True)
+    # field -> literal evidence of the rules value (where in the text it was read)
+    rule_evidence: dict[str, str] = Field(default_factory=dict, exclude=True)
+
+
+def gemini_authorized() -> bool:
+    """Whether the deployment opted in to sending document text to Gemini."""
+
+    return os.getenv("DOCFLOW_ENABLE_LLM", "0").strip() == "1"
 
 
 def resolve_mode(
     mode: ExtractionMode | str | None = None,
     llm: HeaderModel | None = None,
 ) -> ExtractionMode:
-    """Decide which sources to run. See the module docstring for the order."""
+    """Decide which sources to run. See the module docstring for the order.
+
+    Raises ValueError for an unknown mode name (a caller error).
+    """
 
     if mode is not None:
         return ExtractionMode(str(getattr(mode, "value", mode)).upper().replace("-", "_"))
@@ -75,7 +106,7 @@ def resolve_mode(
     if llm is not None:
         return ExtractionMode.HYBRID
 
-    if os.getenv("DOCFLOW_ENABLE_LLM", "1") != "1":
+    if not gemini_authorized():
         return ExtractionMode.RULES_ONLY
 
     configured = os.getenv("DOCFLOW_EXTRACTION_MODE", "").strip()
@@ -91,7 +122,7 @@ def _execution(mode: ExtractionMode, rules: SourceStatus, gemini: SourceStatus) 
         return ExecutionStatus.RULES_ONLY
 
     if mode == ExtractionMode.GEMINI_ONLY:
-        return ExecutionStatus.GEMINI_ONLY
+        return ExecutionStatus.GEMINI_ONLY if gemini.executed else ExecutionStatus.NOT_EXECUTED
 
     both = rules.ok and gemini.ok
 
@@ -153,25 +184,32 @@ def process_text(
     warnings: list[str] = []
 
     # --- Branch 1: regex + rules -------------------------------------
-    rules: dict[str, tuple[str, str]] = {}
+    rule_fields = {}
     rules_status = SourceStatus()
 
     if resolved != ExtractionMode.GEMINI_ONLY:
         started = time.perf_counter()
-        rules = extract_rule_candidates(text, doc_type)
+        rule_fields = extract_rule_fields(text, doc_type)
         rules_status = SourceStatus(
             executed=True,
             ok=True,
             latency_ms=int((time.perf_counter() - started) * 1000),
-            header_fields=len(rules),
+            header_fields=len(rule_fields),
         )
 
-    # --- Branch 2: live Gemini ---------------------------------------
+    rules = {name: (field.value, field.evidence) for name, field in rule_fields.items()}
+    rule_scores = {name: rule_field_score(field) for name, field in rule_fields.items()}
+
+    # --- Branch 2: Gemini (only when authorized) -----------------------
     proposal = None
     gemini_status = SourceStatus()
 
     if resolved != ExtractionMode.RULES_ONLY:
-        if llm is None:
+        if llm is None and not gemini_authorized():
+            # Never send document text without explicit authorization.
+            warnings.append("LLM_NOT_AUTHORIZED")
+            gemini_status = SourceStatus(executed=False, ok=False, error=NOT_AUTHORIZED)
+        elif llm is None:
             try:
                 llm = default_header_model()
             except (ValueError, RuntimeError) as exc:
@@ -188,7 +226,10 @@ def process_text(
 
     # --- Merge, validate -----------------------------------------------
     merged = merge_header(
-        rules, proposal, text, doc_type, gemini_ok=gemini_status.ok
+        rules, proposal, text, doc_type,
+        gemini_ok=gemini_status.ok,
+        rule_fields=rule_fields,
+        rule_scores=rule_scores,
     )
     warnings.extend(merged.warnings)
     chosen = merged.values
@@ -203,7 +244,6 @@ def process_text(
         header = Header.model_validate({k: v for k, v in chosen.items() if k not in bad_fields})
         for field in bad_fields:
             scores.pop(f"header.{field}", None)
-
     available = sum(getattr(header, k) is not None for k in CORE_FIELDS)
     if available == 0:
         outcome = Outcome.FAILED
@@ -214,7 +254,7 @@ def process_text(
             if getattr(header, field) is None:
                 warnings.append(f"MISSING:header.{field}")
     if outcome == Outcome.PARTIAL:
-        warnings.append("PHASE1_LINE_ITEMS_NOT_IMPLEMENTED")
+        warnings.append(HEADER_ONLY_WARNING)
 
     execution = _execution(resolved, rules_status, gemini_status)
     reasons = review_reasons(
@@ -240,4 +280,6 @@ def process_text(
         ),
         llm_items=list(getattr(proposal, "items", []) or []),
         pending_conflicts=merged.conflicts,
+        conflict_origins=merged.conflict_origins,
+        rule_evidence={name: evidence for name, (_, evidence) in rules.items()},
     )

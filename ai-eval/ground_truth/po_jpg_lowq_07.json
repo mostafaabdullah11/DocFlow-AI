@@ -1,0 +1,36 @@
+{
+  "document_type": "PO",
+  "header": {
+    "number": "PO-LQ-007",
+    "supplier_name": "Riverside Food Packaging",
+    "date": "2026-11-07",
+    "currency": "EGP",
+    "subtotal": "3360.00",
+    "tax_amount": "470.40",
+    "discount_amount": null,
+    "total_amount": "3830.40"
+  },
+  "items": [
+    {
+      "line_no": 1,
+      "description": "Food Grade Container 500ml",
+      "quantity": "200",
+      "unit_price": "6.50",
+      "line_total": "1300.00"
+    },
+    {
+      "line_no": 2,
+      "description": "Kraft Paper Bag Large",
+      "quantity": "400",
+      "unit_price": "2.75",
+      "line_total": "1100.00"
+    },
+    {
+      "line_no": 3,
+      "description": "Aluminium Tray with Lid",
+      "quantity": "160",
+      "unit_price": "6.00",
+      "line_total": "960.00"
+    }
+  ]
+}

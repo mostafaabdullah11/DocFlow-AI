@@ -1,0 +1,186 @@
+{
+  "document_type": "INVOICE",
+  "header": {
+    "number": "2026/1240",
+    "supplier_name": "مصنع القاهرة للحديد",
+    "date": "2026-11-02",
+    "currency": "EGP",
+    "subtotal": "16885.49",
+    "tax_amount": "2363.97",
+    "discount_amount": null,
+    "total_amount": "19249.46"
+  },
+  "items": [
+    {
+      "line_no": 1,
+      "description": "خدمة نظافة شهرية",
+      "quantity": "3",
+      "unit_price": "2574.52",
+      "line_total": "7723.56"
+    },
+    {
+      "line_no": 2,
+      "description": "صندوق ورق A4",
+      "quantity": "6",
+      "unit_price": "164.91",
+      "line_total": "989.46"
+    },
+    {
+      "line_no": 3,
+      "description": "خوذة سلامة",
+      "quantity": "4",
+      "unit_price": "332.88",
+      "line_total": "1331.52"
+    },
+    {
+      "line_no": 4,
+      "description": "صيانة مكيف هواء",
+      "quantity": "4",
+      "unit_price": "770.52",
+      "line_total": "3082.08"
+    },
+    {
+      "line_no": 5,
+      "description": "باب حديد",
+      "quantity": "1",
+      "unit_price": "3758.87",
+      "line_total": "3758.87"
+    }
+  ],
+  "extra": {
+    "po_reference": null,
+    "customer": "مترو للمقاولات"
+  },
+  "language": "mixed",
+  "boxes": {
+    "supplier_name": {
+      "page": 1,
+      "bbox": [
+        0.56156,
+        0.11633,
+        0.67059,
+        0.12958
+      ]
+    },
+    "number": {
+      "page": 1,
+      "bbox": [
+        0.08571,
+        0.19234,
+        0.16513,
+        0.20559
+      ]
+    },
+    "date": {
+      "page": 1,
+      "bbox": [
+        0.57971,
+        0.23034,
+        0.67059,
+        0.2436
+      ]
+    },
+    "subtotal": {
+      "page": 1,
+      "bbox": [
+        0.8417,
+        0.47975,
+        0.91415,
+        0.493
+      ]
+    },
+    "tax_amount": {
+      "page": 1,
+      "bbox": [
+        0.85054,
+        0.50113,
+        0.91417,
+        0.51438
+      ]
+    },
+    "total_amount": {
+      "page": 1,
+      "bbox": [
+        0.8417,
+        0.52251,
+        0.91415,
+        0.53576
+      ]
+    },
+    "currency": {
+      "page": 1,
+      "bbox": [
+        0.91765,
+        0.52252,
+        0.946,
+        0.53312
+      ]
+    }
+  },
+  "rows": [
+    {
+      "line_no": 1,
+      "page": 1,
+      "bbox": [
+        0.38426,
+        0.3503,
+        0.91082,
+        0.36223
+      ]
+    },
+    {
+      "line_no": 2,
+      "page": 1,
+      "bbox": [
+        0.38739,
+        0.37287,
+        0.91084,
+        0.3848
+      ]
+    },
+    {
+      "line_no": 3,
+      "page": 1,
+      "bbox": [
+        0.417,
+        0.39543,
+        0.91082,
+        0.40736
+      ]
+    },
+    {
+      "line_no": 4,
+      "page": 1,
+      "bbox": [
+        0.3859,
+        0.418,
+        0.91082,
+        0.42993
+      ]
+    },
+    {
+      "line_no": 5,
+      "page": 1,
+      "bbox": [
+        0.42981,
+        0.44056,
+        0.91082,
+        0.45249
+      ]
+    }
+  ],
+  "meta": {
+    "template": 7,
+    "split": "test",
+    "seed": 20037,
+    "font": "arial",
+    "money_style": "ar",
+    "date_style": "long",
+    "digits": "latin",
+    "synthetic": true,
+    "format": "pdf",
+    "profile": "clean"
+  },
+  "document": "d2_38_bi_invoice_t7.pdf",
+  "split": "test"
+}

@@ -1,0 +1,434 @@
+{
+ "dev_series": 30,
+ "grid": [
+  {
+   "margin": 0.0,
+   "use_combination": false,
+   "types_worse": 0,
+   "series_worse": 4,
+   "mean_smape": 5.767,
+   "per_type": {
+    "flat": {
+     "selected": 4.14,
+     "last_value": 4.459
+    },
+    "trend": {
+     "selected": 4.385,
+     "last_value": 4.741
+    },
+    "seasonal": {
+     "selected": 5.968,
+     "last_value": 5.968
+    },
+    "trend_seasonal": {
+     "selected": 6.764,
+     "last_value": 6.764
+    },
+    "level_shift": {
+     "selected": 4.535,
+     "last_value": 4.535
+    },
+    "noisy": {
+     "selected": 8.813,
+     "last_value": 11.579
+    }
+   }
+  },
+  {
+   "margin": 0.05,
+   "use_combination": false,
+   "types_worse": 0,
+   "series_worse": 4,
+   "mean_smape": 5.929,
+   "per_type": {
+    "flat": {
+     "selected": 4.14,
+     "last_value": 4.459
+    },
+    "trend": {
+     "selected": 4.385,
+     "last_value": 4.741
+    },
+    "seasonal": {
+     "selected": 5.968,
+     "last_value": 5.968
+    },
+    "trend_seasonal": {
+     "selected": 6.764,
+     "last_value": 6.764
+    },
+    "level_shift": {
+     "selected": 4.535,
+     "last_value": 4.535
+    },
+    "noisy": {
+     "selected": 9.781,
+     "last_value": 11.579
+    }
+   }
+  },
+  {
+   "margin": 0.1,
+   "use_combination": false,
+   "types_worse": 0,
+   "series_worse": 4,
+   "mean_smape": 5.929,
+   "per_type": {
+    "flat": {
+     "selected": 4.14,
+     "last_value": 4.459
+    },
+    "trend": {
+     "selected": 4.385,
+     "last_value": 4.741
+    },
+    "seasonal": {
+     "selected": 5.968,
+     "last_value": 5.968
+    },
+    "trend_seasonal": {
+     "selected": 6.764,
+     "last_value": 6.764
+    },
+    "level_shift": {
+     "selected": 4.535,
+     "last_value": 4.535
+    },
+    "noisy": {
+     "selected": 9.781,
+     "last_value": 11.579
+    }
+   }
+  },
+  {
+   "margin": 0.15,
+   "use_combination": false,
+   "types_worse": 0,
+   "series_worse": 2,
+   "mean_smape": 5.937,
+   "per_type": {
+    "flat": {
+     "selected": 3.959,
+     "last_value": 4.459
+    },
+    "trend": {
+     "selected": 4.618,
+     "last_value": 4.741
+    },
+    "seasonal": {
+     "selected": 5.968,
+     "last_value": 5.968
+    },
+    "trend_seasonal": {
+     "selected": 6.764,
+     "last_value": 6.764
+    },
+    "level_shift": {
+     "selected": 4.535,
+     "last_value": 4.535
+    },
+    "noisy": {
+     "selected": 9.776,
+     "last_value": 11.579
+    }
+   }
+  },
+  {
+   "margin": 0.2,
+   "use_combination": false,
+   "types_worse": 0,
+   "series_worse": 1,
+   "mean_smape": 6.027,
+   "per_type": {
+    "flat": {
+     "selected": 4.146,
+     "last_value": 4.459
+    },
+    "trend": {
+     "selected": 4.498,
+     "last_value": 4.741
+    },
+    "seasonal": {
+     "selected": 5.968,
+     "last_value": 5.968
+    },
+    "trend_seasonal": {
+     "selected": 6.764,
+     "last_value": 6.764
+    },
+    "level_shift": {
+     "selected": 4.535,
+     "last_value": 4.535
+    },
+    "noisy": {
+     "selected": 10.253,
+     "last_value": 11.579
+    }
+   }
+  },
+  {
+   "margin": 0.3,
+   "use_combination": false,
+   "types_worse": 0,
+   "series_worse": 0,
+   "mean_smape": 6.339,
+   "per_type": {
+    "flat": {
+     "selected": 4.459,
+     "last_value": 4.459
+    },
+    "trend": {
+     "selected": 4.731,
+     "last_value": 4.741
+    },
+    "seasonal": {
+     "selected": 5.968,
+     "last_value": 5.968
+    },
+    "trend_seasonal": {
+     "selected": 6.764,
+     "last_value": 6.764
+    },
+    "level_shift": {
+     "selected": 4.535,
+     "last_value": 4.535
+    },
+    "noisy": {
+     "selected": 11.579,
+     "last_value": 11.579
+    }
+   }
+  },
+  {
+   "margin": 0.0,
+   "use_combination": true,
+   "types_worse": 0,
+   "series_worse": 4,
+   "mean_smape": 5.752,
+   "per_type": {
+    "flat": {
+     "selected": 4.14,
+     "last_value": 4.459
+    },
+    "trend": {
+     "selected": 4.289,
+     "last_value": 4.741
+    },
+    "seasonal": {
+     "selected": 5.968,
+     "last_value": 5.968
+    },
+    "trend_seasonal": {
+     "selected": 6.764,
+     "last_value": 6.764
+    },
+    "level_shift": {
+     "selected": 4.535,
+     "last_value": 4.535
+    },
+    "noisy": {
+     "selected": 8.813,
+     "last_value": 11.579
+    }
+   }
+  },
+  {
+   "margin": 0.05,
+   "use_combination": true,
+   "types_worse": 0,
+   "series_worse": 4,
+   "mean_smape": 5.913,
+   "per_type": {
+    "flat": {
+     "selected": 4.14,
+     "last_value": 4.459
+    },
+    "trend": {
+     "selected": 4.289,
+     "last_value": 4.741
+    },
+    "seasonal": {
+     "selected": 5.968,
+     "last_value": 5.968
+    },
+    "trend_seasonal": {
+     "selected": 6.764,
+     "last_value": 6.764
+    },
+    "level_shift": {
+     "selected": 4.535,
+     "last_value": 4.535
+    },
+    "noisy": {
+     "selected": 9.781,
+     "last_value": 11.579
+    }
+   }
+  },
+  {
+   "margin": 0.1,
+   "use_combination": true,
+   "types_worse": 0,
+   "series_worse": 4,
+   "mean_smape": 5.913,
+   "per_type": {
+    "flat": {
+     "selected": 4.14,
+     "last_value": 4.459
+    },
+    "trend": {
+     "selected": 4.289,
+     "last_value": 4.741
+    },
+    "seasonal": {
+     "selected": 5.968,
+     "last_value": 5.968
+    },
+    "trend_seasonal": {
+     "selected": 6.764,
+     "last_value": 6.764
+    },
+    "level_shift": {
+     "selected": 4.535,
+     "last_value": 4.535
+    },
+    "noisy": {
+     "selected": 9.781,
+     "last_value": 11.579
+    }
+   }
+  },
+  {
+   "margin": 0.15,
+   "use_combination": true,
+   "types_worse": 0,
+   "series_worse": 2,
+   "mean_smape": 5.898,
+   "per_type": {
+    "flat": {
+     "selected": 3.959,
+     "last_value": 4.459
+    },
+    "trend": {
+     "selected": 4.384,
+     "last_value": 4.741
+    },
+    "seasonal": {
+     "selected": 5.968,
+     "last_value": 5.968
+    },
+    "trend_seasonal": {
+     "selected": 6.764,
+     "last_value": 6.764
+    },
+    "level_shift": {
+     "selected": 4.535,
+     "last_value": 4.535
+    },
+    "noisy": {
+     "selected": 9.776,
+     "last_value": 11.579
+    }
+   }
+  },
+  {
+   "margin": 0.2,
+   "use_combination": true,
+   "types_worse": 0,
+   "series_worse": 1,
+   "mean_smape": 6.001,
+   "per_type": {
+    "flat": {
+     "selected": 4.146,
+     "last_value": 4.459
+    },
+    "trend": {
+     "selected": 4.341,
+     "last_value": 4.741
+    },
+    "seasonal": {
+     "selected": 5.968,
+     "last_value": 5.968
+    },
+    "trend_seasonal": {
+     "selected": 6.764,
+     "last_value": 6.764
+    },
+    "level_shift": {
+     "selected": 4.535,
+     "last_value": 4.535
+    },
+    "noisy": {
+     "selected": 10.253,
+     "last_value": 11.579
+    }
+   }
+  },
+  {
+   "margin": 0.3,
+   "use_combination": true,
+   "types_worse": 0,
+   "series_worse": 0,
+   "mean_smape": 6.313,
+   "per_type": {
+    "flat": {
+     "selected": 4.459,
+     "last_value": 4.459
+    },
+    "trend": {
+     "selected": 4.574,
+     "last_value": 4.741
+    },
+    "seasonal": {
+     "selected": 5.968,
+     "last_value": 5.968
+    },
+    "trend_seasonal": {
+     "selected": 6.764,
+     "last_value": 6.764
+    },
+    "level_shift": {
+     "selected": 4.535,
+     "last_value": 4.535
+    },
+    "noisy": {
+     "selected": 11.579,
+     "last_value": 11.579
+    }
+   }
+  }
+ ],
+ "chosen": {
+  "margin": 0.3,
+  "use_combination": true,
+  "types_worse": 0,
+  "series_worse": 0,
+  "mean_smape": 6.313,
+  "per_type": {
+   "flat": {
+    "selected": 4.459,
+    "last_value": 4.459
+   },
+   "trend": {
+    "selected": 4.574,
+    "last_value": 4.741
+   },
+   "seasonal": {
+    "selected": 5.968,
+    "last_value": 5.968
+   },
+   "trend_seasonal": {
+    "selected": 6.764,
+    "last_value": 6.764
+   },
+   "level_shift": {
+    "selected": 4.535,
+    "last_value": 4.535
+   },
+   "noisy": {
+    "selected": 11.579,
+    "last_value": 11.579
+   }
+  }
+ }
+}

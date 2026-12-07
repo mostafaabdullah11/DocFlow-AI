@@ -1,0 +1,11 @@
+{
+  "dataset": "D6",
+  "description": "invoice-PO matching groups",
+  "synthetic": true,
+  "records": 120,
+  "splits": {
+    "test": 120
+  },
+  "file": "d6.json",
+  "sha256": "640e177bd596ed1572274bd1a7b02e2817e14ac74abc0e0bdba01eab0a60e793"
+}
