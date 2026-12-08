@@ -242,7 +242,8 @@ def assert_standard_error_response(
     {
         "error": {
             "code": "...",
-            "message": "..."
+            "message": "...",
+            "details": null
         }
     }
     """
@@ -264,8 +265,11 @@ def assert_standard_error_response(
 
     assert isinstance(error, dict)
 
-    assert "code" in error
-    assert "message" in error
+    assert set(error.keys()) == {
+        "code",
+        "message",
+        "details",
+    }
 
     assert isinstance(error["code"], str)
     assert isinstance(error["message"], str)
@@ -665,9 +669,10 @@ def test_errors_use_same_json_structure(
         expected_status_code=expected_status,
     )
 
-    assert set(error.keys()) >= {
+    assert set(error.keys()) == {
         "code",
         "message",
+        "details",
     }
 
 
@@ -682,6 +687,87 @@ def test_success_is_not_wrapped_as_error(
 
     assert data["status"] == "ok"
     assert "error" not in data
+
+
+# ============================================================
+# 16. OPTIONAL DETAILS AND SAFE VALIDATION DIAGNOSTICS
+# ============================================================
+
+
+def test_standard_error_has_null_details(
+    client: TestClient,
+) -> None:
+    response = client.get("/resource-not-found")
+
+    error = assert_standard_error_response(
+        response,
+        expected_status_code=404,
+    )
+
+    assert error["details"] is None
+
+
+def test_app_exception_accepts_structured_details() -> None:
+    error = AppException(
+        code="TEST_WITH_DETAILS",
+        message="A test issue occurred.",
+        status_code=409,
+        details={"reason": "REVISION_MISMATCH"},
+    )
+
+    assert error.details == {"reason": "REVISION_MISMATCH"}
+
+
+def test_validation_details_do_not_leak_input(
+    client: TestClient,
+) -> None:
+    secret = "PRIVATE_INPUT_DO_NOT_EXPOSE"
+
+    response = client.post(
+        "/validate-body",
+        json={
+            "name": "Test Document",
+            "quantity": secret,
+        },
+    )
+
+    error = assert_standard_error_response(
+        response,
+        expected_status_code=422,
+    )
+
+    assert error["code"] == "VALIDATION_ERROR"
+    assert secret not in response.text
+
+    issues = error["details"]["issues"]
+
+    assert any(
+        issue["field"] == "body.quantity"
+        and issue["type"] == "int_parsing"
+        for issue in issues
+    )
+
+
+def test_query_validation_reports_field_without_input(
+    client: TestClient,
+) -> None:
+    secret = "PRIVATE_QUERY_INPUT"
+
+    response = client.get(
+        "/validate-query",
+        params={"count": secret},
+    )
+
+    error = assert_standard_error_response(
+        response,
+        expected_status_code=422,
+    )
+
+    assert secret not in response.text
+    assert any(
+        issue["field"] == "query.count"
+        for issue in error["details"]["issues"]
+    )
 
 
 # ============================================================

@@ -307,15 +307,14 @@ class UserListResponse(AuthBaseSchema):
     )
 
 
-# ==========================================
-# STANDARD API ERROR DETAILS
-# ==========================================
 
 class APIErrorDetail(AuthBaseSchema):
 
     code: str
 
     message: str
+
+    details: dict[str, object] | None = None
 
 
 # ==========================================
@@ -332,7 +331,8 @@ class APIError(AuthBaseSchema):
     {
         "error": {
             "code": "AUTHENTICATION_FAILED",
-            "message": "Invalid credentials."
+            "message": "Invalid credentials.",
+            "details": null
         }
     }
     """
