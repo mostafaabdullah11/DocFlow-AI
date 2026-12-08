@@ -20,12 +20,11 @@ from app.api.workflow import router as workflow_router
 
 from app.core.config import get_settings
 from app.core.dependencies import BearerTokenDep
+from app.core.permissions import check_permission
 
 from app.repositories.postgres_workspace_repository import (
     PostgresWorkspace,
 )
-
-from app.schemas.auth import UserRole
 
 from app.schemas.workspace import (
     Bucket,
@@ -142,6 +141,8 @@ def upload_document(
     file: UploadFile = File(...),
 ):
 
+    check_permission(user.role, 'documents:upload')
+
     settings = get_settings()
 
     max_size = min(
@@ -239,6 +240,8 @@ def list_documents(
     bucket: Bucket | None = None,
 ):
 
+    check_permission(user.role, 'documents:view')
+
     if (
         date_from
         and date_to
@@ -272,6 +275,8 @@ def get_document(
     user: CurrentUser,
 ):
 
+    check_permission(user.role, 'documents:view')
+
     return workspace.get(
         user.company_id,
         document_id,
@@ -285,6 +290,8 @@ def get_original_file(
     document_id: UUID,
     user: CurrentUser,
 ):
+
+    check_permission(user.role, 'documents:view')
 
     document, content = workspace.original(
         user.company_id,
@@ -306,6 +313,8 @@ def get_preview(
     page: int,
     user: CurrentUser,
 ):
+
+    check_permission(user.role, 'documents:view')
 
     document, content = workspace.original(
         user.company_id,
@@ -347,6 +356,8 @@ def get_checks(
     user: CurrentUser,
 ):
 
+    check_permission(user.role, 'documents:view')
+
     issues, duplicates = workspace.checks(
         user.company_id,
         document_id,
@@ -366,6 +377,8 @@ def refresh_checks(
     document_id: UUID,
     user: CurrentUser,
 ):
+
+    check_permission(user.role, 'documents:review')
 
     if isinstance(
         workspace,
@@ -399,6 +412,8 @@ def get_issues(
     user: CurrentUser,
 ):
 
+    check_permission(user.role, 'documents:view')
+
     issues, _ = workspace.checks(
         user.company_id,
         document_id,
@@ -417,6 +432,8 @@ def acknowledge_issue(
     user: CurrentUser,
 ):
 
+    check_permission(user.role, 'documents:review')
+
     return workspace.acknowledge(
         user.company_id,
         user.id,
@@ -433,6 +450,8 @@ def get_duplicate_flags(
     document_id: UUID,
     user: CurrentUser,
 ):
+
+    check_permission(user.role, 'documents:view')
 
     _, duplicates = workspace.checks(
         user.company_id,
@@ -452,6 +471,8 @@ def resolve_duplicate(
     user: CurrentUser,
 ):
 
+    check_permission(user.role, 'flags:resolve')
+
     return workspace.resolve(
         user.company_id,
         user.id,
@@ -469,6 +490,8 @@ def get_dashboard(
     user: CurrentUser,
 ):
 
+    check_permission(user.role, 'analytics:view')
+
     return workspace.dashboard(
         user.company_id
     )
@@ -481,6 +504,8 @@ def export_documents(
     request: ExportRequest,
     user: CurrentUser,
 ):
+
+    check_permission(user.role, 'exports:create')
 
     documents = workspace.export_documents(
         user.company_id,
@@ -533,12 +558,7 @@ def create_fixtures(
             "Not found.",
         )
 
-    if user.role != UserRole.ADMIN:
-
-        raise HTTPException(
-            403,
-            "Administrator access is required.",
-        )
+    check_permission(user.role, "users:manage")
 
     created = workspace.seed(
         user.company_id,

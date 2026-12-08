@@ -213,7 +213,7 @@
           "User Management"
         ],
         "summary": "Create Employee",
-        "description": "Allow an authenticated company administrator to create a new employee account.",
+        "description": "Allow an authenticated company OWNER or ADMIN to create a new employee account.",
         "operationId": "create_employee_users_post",
         "security": [
           {
@@ -252,7 +252,7 @@
             }
           },
           "403": {
-            "description": "Administrator privileges required",
+            "description": "User management permission required",
             "content": {
               "application/json": {
                 "schema": {
@@ -308,7 +308,7 @@
           "User Management"
         ],
         "summary": "List Company Users",
-        "description": "Return a paginated list of users belonging to the authenticated administrator's company.",
+        "description": "Return a paginated list of users belonging to the authenticated authenticated user's company.",
         "operationId": "list_company_users_users_get",
         "security": [
           {
@@ -366,7 +366,7 @@
             }
           },
           "403": {
-            "description": "Administrator privileges required",
+            "description": "User management permission required",
             "content": {
               "application/json": {
                 "schema": {

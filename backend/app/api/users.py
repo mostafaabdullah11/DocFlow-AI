@@ -43,7 +43,7 @@ router = APIRouter(
     summary="Create Employee",
     description=(
         "Allow an authenticated company "
-        "administrator to create a new "
+        "OWNER or ADMIN to create a new "
         "employee account."
     ),
     responses={
@@ -53,7 +53,7 @@ router = APIRouter(
         },
         403: {
             "model": APIError,
-            "description": "Administrator privileges required"
+            "description": "User management permission required"
         },
         409: {
             "model": APIError,
@@ -86,7 +86,7 @@ def create_employee(
         Required
 
     Authorization:
-        ADMIN only
+        OWNER or ADMIN
 
     Request:
         EmployeeCreateRequest
@@ -112,7 +112,7 @@ def create_employee(
     # STEP 2: CREATE EMPLOYEE
     # ======================================
 
-    # AuthService checks ADMIN permission.
+    # AuthService checks users:manage permission.
     #
     # The company ID is obtained from
     # the authenticated user.
@@ -144,7 +144,7 @@ def create_employee(
     description=(
         "Return a paginated list of users "
         "belonging to the authenticated "
-        "administrator's company."
+        "authenticated user's company."
     ),
     responses={
         401: {
@@ -153,7 +153,7 @@ def create_employee(
         },
         403: {
             "model": APIError,
-            "description": "Administrator privileges required"
+            "description": "User management permission required"
         },
         422: {
             "model": APIError,
@@ -181,7 +181,7 @@ def list_company_users(
         Required
 
     Authorization:
-        ADMIN only
+        OWNER or ADMIN
 
     Query Parameters:
         page: int
@@ -208,7 +208,7 @@ def list_company_users(
     # STEP 2: RETRIEVE COMPANY USERS
     # ======================================
 
-    # The service verifies ADMIN access
+    # The service verifies users:manage permission
     # and filters by current_user.company_id.
 
     result = service.list_company_users(

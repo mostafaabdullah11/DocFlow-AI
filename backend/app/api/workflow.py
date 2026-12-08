@@ -17,6 +17,7 @@ from sqlalchemy import select
 from app.api.auth import AuthServiceDep
 from app.core.config import get_settings
 from app.core.dependencies import BearerTokenDep
+from app.core.permissions import check_permission
 from app.db.models import Document
 
 from app.repositories.postgres_workflow_repository import (
@@ -81,6 +82,7 @@ def document_status(
     user: CurrentUser,
     workflow: WorkflowDep,
 ):
+    check_permission(user.role, "documents:view")
 
     return workflow.status(
         user.company_id,
@@ -95,6 +97,7 @@ def document_ocr_text(
     workflow: WorkflowDep,
     response: Response,
 ):
+    check_permission(user.role, "documents:view")
 
     response.headers["Cache-Control"] = "private, no-store"
 
@@ -162,6 +165,7 @@ def start_processing(
     user: CurrentUser,
     workflow: WorkflowDep,
 ):
+    check_permission(user.role, "documents:edit")
 
     return schedule_processing(
         document_id,
@@ -181,6 +185,7 @@ def reprocess_document(
     user: CurrentUser,
     workflow: WorkflowDep,
 ):
+    check_permission(user.role, "documents:edit")
 
     return schedule_processing(
         document_id,
@@ -201,6 +206,7 @@ def save_document_data(
     user: CurrentUser,
     workflow: WorkflowDep,
 ):
+    check_permission(user.role, "documents:edit")
 
     return workflow.save(
         user.company_id,
@@ -220,6 +226,7 @@ def review_document(
     user: CurrentUser,
     workflow: WorkflowDep,
 ):
+    check_permission(user.role, "documents:review")
 
     return workflow.review(
         user.company_id,
@@ -239,6 +246,7 @@ def approve_document(
     user: CurrentUser,
     workflow: WorkflowDep,
 ):
+    check_permission(user.role, "documents:approve")
 
     return workflow.approve(
         user.company_id,
@@ -254,6 +262,7 @@ def po_candidates(
     user: CurrentUser,
     workflow: WorkflowDep,
 ):
+    check_permission(user.role, "documents:view")
 
     return jsonable_encoder(
         workflow.candidates(
@@ -272,6 +281,7 @@ def create_match(
     user: CurrentUser,
     workflow: WorkflowDep,
 ):
+    check_permission(user.role, "matches:manage")
 
     return workflow.match(
         user.company_id,
@@ -286,6 +296,7 @@ def get_matches(
     user: CurrentUser,
     workflow: WorkflowDep,
 ):
+    check_permission(user.role, "documents:view")
 
     return workflow.matches(
         user.company_id,
@@ -301,6 +312,7 @@ def remove_match(
     user: CurrentUser,
     workflow: WorkflowDep,
 ):
+    check_permission(user.role, "matches:manage")
 
     return workflow.remove_match(
         user.company_id,
