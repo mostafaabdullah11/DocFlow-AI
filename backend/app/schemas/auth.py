@@ -39,9 +39,9 @@ class AuthBaseSchema(BaseModel):
 # ==========================================
 
 class UserRole(str, Enum):
-
+    OWNER = "OWNER"
     ADMIN = "ADMIN"
-
+    MANAGER = "MANAGER"
     EMPLOYEE = "EMPLOYEE"
 
 
@@ -200,6 +200,8 @@ class UserResponse(AuthBaseSchema):
 
     created_at: AwareDatetime | None = None
 
+class CurrentUserResponse(UserResponse):
+    permissions: list[str]
 
 # ==========================================
 # COMPANY REGISTRATION RESPONSE

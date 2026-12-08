@@ -4,6 +4,9 @@
 
 from typing import Annotated
 
+from app.core.permissions import get_permissions
+from app.schemas.auth import CurrentUserResponse
+
 from fastapi import (
     APIRouter,
     Depends,
@@ -33,7 +36,6 @@ from app.schemas.auth import (
     CompanyRegistrationResponse,
     LoginRequest,
     TokenResponse,
-    UserResponse
 )
 
 
@@ -214,7 +216,7 @@ def login(
 
 @router.get(
     "/me",
-    response_model=UserResponse,
+    response_model=CurrentUserResponse,
     status_code=status.HTTP_200_OK,
     summary="Get Current User",
     description=(
@@ -235,14 +237,11 @@ def login(
 def get_current_user(
     token: BearerTokenDep,
     service: AuthServiceDep
-) -> UserResponse:
+) -> CurrentUserResponse:
 
-    """
-    GET /auth/me
+    user = service.get_current_user(token=token)
 
-    Requires an authenticated user.
-    """
-
-    return service.get_current_user(
-        token=token
+    return CurrentUserResponse(
+        **user.model_dump(),
+        permissions=get_permissions(user.role)
     )

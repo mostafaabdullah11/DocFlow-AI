@@ -2,6 +2,7 @@
 # DOCFLOW AI - AUTHENTICATION SERVICE
 # ==========================================
 
+from app.core.permissions import check_permission
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Protocol
@@ -11,7 +12,6 @@ from app.core.dependencies import PaginationParams
 
 from app.core.exceptions import (
     AuthenticationError,
-    PermissionDeniedError,
     ResourceConflictError
 )
 
@@ -530,11 +530,7 @@ class AuthService:
                 message="Authentication credentials are no longer valid."
             )
 
-        if current_user.role != UserRole.ADMIN:
-
-            raise PermissionDeniedError(
-                message="Administrator privileges are required."
-            )
+        check_permission(current_user.role, "users:manage")
 
 
     # ======================================

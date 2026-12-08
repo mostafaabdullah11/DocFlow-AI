@@ -536,6 +536,10 @@ def test_get_current_user_success(
 
     assert data["role"] == "ADMIN"
 
+    assert isinstance(data["permissions"], list)
+    assert "profile:self" in data["permissions"]
+    assert "users:manage" in data["permissions"]
+
     assert "password_hash" not in data
     assert "password" not in data
 
@@ -890,6 +894,9 @@ def test_employee_can_access_own_profile(
     assert data["id"] == employee_id
     assert data["email"] == "sara@abc.com"
     assert data["role"] == "EMPLOYEE"
+    assert isinstance(data["permissions"], list)
+    assert "profile:self" in data["permissions"]
+    assert "users:manage" not in data["permissions"]
 
 
 # ============================================================
