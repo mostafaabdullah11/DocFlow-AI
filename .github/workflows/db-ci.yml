@@ -95,15 +95,20 @@ jobs:
       - name: Install database test dependencies
         run: python -m pip install -r requirements-dev.txt
 
-      - name: Verify PostgreSQL host connectivity
+      - name: Resolve PostgreSQL bridge connectivity
         run: |
           docker compose ps db
-          docker compose port db 5432
-          python -c "import socket; socket.create_connection(('127.0.0.1', 5432), timeout=5).close(); print('PostgreSQL TCP connection OK')"
+          DB_CID=$(docker compose ps -q db)
+          test -n "$DB_CID"
+          DB_IP=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$DB_CID")
+          test -n "$DB_IP"
+          python -c "import socket,sys; socket.create_connection((sys.argv[1],5432),timeout=5).close(); print('Runner-to-PostgreSQL connectivity OK')" "$DB_IP"
+          echo "DB_CI_HOST=$DB_IP" >> "$GITHUB_ENV"
       - name: Run PostgreSQL integration tests
         env:
           DOCFLOW_TEST_DATABASE_URL: postgresql://docflow_test_user:ci_test_password_only@127.0.0.1:5432/docflow_migration_test?sslmode=disable
         run: |
+          export DOCFLOW_TEST_DATABASE_URL="${DOCFLOW_TEST_DATABASE_URL/127.0.0.1/$DB_CI_HOST}"
           set -o pipefail
           python -m pytest -q database/tests -rs | tee /tmp/db-tests.txt
 
@@ -167,6 +172,8 @@ jobs:
           DOCFLOW_TEST_DATABASE_URL: postgresql://docflow_test_user:ci_test_password_only@127.0.0.1:5432/docflow_migration_test?sslmode=disable
           DOCFLOW_REBUILD_DATABASE_URL: postgresql://docflow_test_user:ci_test_password_only@127.0.0.1:5432/docflow_ci_rebuild_test?sslmode=disable
         run: |
+          export DOCFLOW_TEST_DATABASE_URL="${DOCFLOW_TEST_DATABASE_URL/127.0.0.1/$DB_CI_HOST}"
+          export DOCFLOW_REBUILD_DATABASE_URL="${DOCFLOW_REBUILD_DATABASE_URL/127.0.0.1/$DB_CI_HOST}"
           python database/scripts/verify_rebuild.py --allow-drop
 
       - name: Show PostgreSQL logs on failure
