@@ -336,16 +336,8 @@ class AuthService:
     # USER LOGIN
     # ======================================
 
-    def login(
-        self,
-        request: LoginRequest
-    ) -> TokenResponse:
-
-        """
-        Authenticate a user and
-        generate a JWT access token.
-        """
-
+    def authenticate_credentials(self, request: LoginRequest) -> UserRecord:
+        """Check password and account state without issuing any token."""
         email = str(request.email).lower()
 
         password = (
@@ -391,27 +383,25 @@ class AuthService:
                 message="Invalid email or password."
             )
 
-        # ----------------------------------
-        # GENERATE ACCESS TOKEN
-        # ----------------------------------
+        return user
 
+    def token_for_user(self, user: UserRecord) -> TokenResponse:
+        """Issue a JWT after all required authentication factors complete."""
+        if not user.is_active:
+            raise AuthenticationError(message="Authentication credentials are no longer valid.")
         access_token = create_access_token(
             user_id=user.id,
             company_id=user.company_id,
-            role=user.role.value
+            role=user.role.value,
         )
-
-        # ----------------------------------
-        # RETURN AUTHENTICATION RESPONSE
-        # ----------------------------------
-
         return TokenResponse(
             access_token=access_token,
             token_type="bearer",
-            user=self._to_user_response(
-                user
-            )
+            user=self._to_user_response(user),
         )
+
+    def login(self, request: LoginRequest) -> TokenResponse:
+        return self.token_for_user(self.authenticate_credentials(request))
 
 
     # ======================================

@@ -340,3 +340,26 @@ class APIError(AuthBaseSchema):
     """
 
     error: APIErrorDetail
+
+
+# Development-only MFA API shapes.
+class MFAChallengeResponse(AuthBaseSchema):
+    mfa_required: bool = True
+    challenge_token: str
+
+
+class MFACodeRequest(AuthBaseSchema):
+    code: str = Field(min_length=6, max_length=6, pattern=r"^[0-9]{6}$")
+
+
+class MFAFinishLoginRequest(MFACodeRequest):
+    challenge_token: str = Field(min_length=20, max_length=256)
+
+
+class MFASetupResponse(AuthBaseSchema):
+    secret: str
+    otpauth_uri: str
+
+
+class MFAStatusResponse(AuthBaseSchema):
+    enabled: bool

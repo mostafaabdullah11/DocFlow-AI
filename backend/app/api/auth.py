@@ -10,6 +10,12 @@ from fastapi import Cookie, Header, HTTPException, Response
 from app.core.permissions import get_permissions
 from app.schemas.auth import CurrentUserResponse
 from app.services.session_service import InMemorySessionService
+from app.services.mfa_service import InMemoryMFAService, MFAError
+from app.core.security import create_access_token
+from app.schemas.auth import (
+    MFAChallengeResponse, MFACodeRequest, MFAFinishLoginRequest,
+    MFASetupResponse, MFAStatusResponse,
+)
 
 from fastapi import (
     APIRouter,
@@ -46,6 +52,7 @@ from app.schemas.auth import (
 # Development/testing only: sessions are in process memory and are not
 # suitable for a shared or multi-worker production deployment.
 _dev_sessions = InMemorySessionService()
+_dev_mfa = InMemoryMFAService()
 _REFRESH_COOKIE = "docflow_refresh"
 _CSRF_COOKIE = "docflow_csrf"
 
@@ -216,7 +223,7 @@ def register_company(
 
 @router.post(
     "/login",
-    response_model=TokenResponse,
+    response_model=TokenResponse | MFAChallengeResponse,
     status_code=status.HTTP_200_OK,
     summary="User Login",
     description=(
@@ -251,11 +258,17 @@ def login(
     create an access token.
     """
 
-    result = service.login(request=request)
-    # Keep the original login response contract; issue a refresh cookie only
-    # while running an isolated in-memory development/testing backend.
+    # Validate the password before checking whether a second factor is required.
+    user = service.authenticate_credentials(request)
     if get_settings().AUTH_STORAGE == "memory" and not get_settings().is_production:
-        refresh, _ = _dev_sessions.issue(result.user.id, result.user.company_id)
+        if _dev_mfa.enabled(user.id):
+            response.headers["Cache-Control"] = "no-store"
+            return MFAChallengeResponse(
+                challenge_token=_dev_mfa.create_challenge(user.id, user.company_id),
+            )
+    result = service.token_for_user(user)
+    if get_settings().AUTH_STORAGE == "memory" and not get_settings().is_production:
+        refresh, _ = _dev_sessions.issue(user.id, user.company_id)
         _put_session_cookies(response, refresh)
     return result
 
@@ -343,3 +356,70 @@ def logout_session(
     if refresh_token:
         _dev_sessions.revoke(refresh_token)
     _clear_session_cookies(response)
+
+
+# The MFA store is process-local and deliberately unavailable with PostgreSQL.
+@router.get("/mfa/status", response_model=MFAStatusResponse)
+def mfa_status(token: BearerTokenDep, service: AuthServiceDep) -> MFAStatusResponse:
+    _require_dev_sessions()
+    user = service.get_current_user_record(token)
+    return MFAStatusResponse(enabled=_dev_mfa.enabled(user.id))
+
+
+@router.post("/mfa/setup", response_model=MFASetupResponse)
+def mfa_setup(token: BearerTokenDep, service: AuthServiceDep, response: Response) -> MFASetupResponse:
+    _require_dev_sessions()
+    user = service.get_current_user_record(token)
+    try:
+        secret, uri = _dev_mfa.begin_setup(user.id, user.email)
+    except MFAError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    response.headers["Cache-Control"] = "no-store"
+    return MFASetupResponse(secret=secret, otpauth_uri=uri)
+
+
+@router.post("/mfa/enable", status_code=204)
+def mfa_enable(request: MFACodeRequest, token: BearerTokenDep, service: AuthServiceDep) -> None:
+    _require_dev_sessions()
+    user = service.get_current_user_record(token)
+    try:
+        _dev_mfa.finish_setup(user.id, request.code)
+        _dev_sessions.revoke_user(user.id)
+    except MFAError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/mfa/disable", status_code=204)
+def mfa_disable(request: MFACodeRequest, token: BearerTokenDep, service: AuthServiceDep) -> None:
+    _require_dev_sessions()
+    user = service.get_current_user_record(token)
+    try:
+        _dev_mfa.disable(user.id, request.code)
+        _dev_sessions.revoke_user(user.id)
+    except MFAError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/mfa/verify-login", response_model=TokenResponse)
+def mfa_verify_login(
+    request: MFAFinishLoginRequest,
+    service: AuthServiceDep,
+    response: Response,
+) -> TokenResponse:
+    """Complete the second factor without accepting an access token from login."""
+    _require_dev_sessions()
+    try:
+        user_id, company_id = _dev_mfa.complete_challenge(
+            request.challenge_token, request.code,
+        )
+    except MFAError as exc:
+        raise HTTPException(status_code=401, detail=str(exc)) from exc
+    user = service.repository.find_user_by_id(user_id)
+    if user is None or not user.is_active or user.company_id != company_id:
+        raise HTTPException(status_code=401, detail="Authentication credentials are no longer valid.")
+    access_token = create_access_token(
+        user_id=user.id, company_id=user.company_id, role=user.role.value,
+    )
+    refresh, _ = _dev_sessions.issue(user.id, user.company_id)
+    _put_session_cookies(response, refresh)
+    return TokenResponse(access_token=access_token, user=service._to_user_response(user))
