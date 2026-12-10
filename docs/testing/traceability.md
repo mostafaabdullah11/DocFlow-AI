@@ -106,10 +106,10 @@ Snapshot: dev `07950cb`; no v2 runtime execution performed. `NOT RUN` is not a p
 | F-20.3 | QA-02-C/D; E2E-19 | NOT RUN | Pending case IDs and execution |
 | F-20.4 | QA-02-C/D; E2E-19 | NOT RUN | Pending case IDs and execution |
 | F-20.5 | QA-02-C/D; E2E-19 | NOT RUN | Pending case IDs and execution |
-| F-21.1 | QA-02-C/F | NOT RUN | Pending case IDs and execution |
-| F-21.2 | QA-02-C/F | NOT RUN | Pending case IDs and execution |
-| F-21.3 | QA-02-C/F | NOT RUN | Pending case IDs and execution |
-| F-21.4 | QA-02-C/F | NOT RUN | Pending case IDs and execution |
+| F-21.1 | QA-02-C/F — PROC-V2-01/02/03 | NOT RUN | Pending integrated v2 worker/DB; further resilience cases pending |
+| F-21.2 | QA-02-C/F — PROC-V2-01/02/04 | NOT RUN | Pending integrated v2 worker/DB; further resilience cases pending |
+| F-21.3 | QA-02-C/F — PROC-V2-05 | NOT RUN | Pending integrated v2 worker/DB; further resilience cases pending |
+| F-21.4 | QA-02-C/F — PROC-V2-04 (simulated stale lease only) | NOT RUN | Pending integrated v2 worker/DB; further resilience cases pending |
 | F-22.1 | QA-02-C/F/I | NOT RUN | Pending case IDs and execution |
 | F-22.2 | QA-02-C/F/I | NOT RUN | Pending case IDs and execution |
 | F-22.3 | QA-02-C/F/I | NOT RUN | Pending case IDs and execution |
