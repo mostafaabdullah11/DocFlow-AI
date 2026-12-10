@@ -48,17 +48,17 @@ Snapshot: dev `07950cb`; no v2 runtime execution performed. `NOT RUN` is not a p
 | F-08.3 | QA-02-C; QA-02-I; E2E-14/17 | NOT RUN | Pending case IDs and execution |
 | F-08.4 | QA-02-C; QA-02-I; E2E-14/17 | NOT RUN | Pending case IDs and execution |
 | F-08.5 | QA-02-C; QA-02-I; E2E-14/17 | NOT RUN | Pending case IDs and execution |
-| F-09.1 | QA-02-D; E2E-08/21 | NOT RUN | [Auth tranche 1 case IDs](qa-02-c-auth-integration.md); partial coverage; runtime NOT RUN |
+| F-09.1 | QA-02-D; E2E-08/21 | NOT RUN | [Auth tranche 1 case IDs](qa-02-c-auth-integration.md); partial coverage; runtime NOT RUN; [Management tranche 2 case IDs](qa-02-c-management-integration.md) |
 | F-09.2 | QA-02-D; E2E-08/21 | NOT RUN | Pending case IDs and execution |
-| F-09.3 | QA-02-D; E2E-08/21 | NOT RUN | Pending case IDs and execution |
+| F-09.3 | QA-02-D; E2E-08/21 | NOT RUN | [Management tranche 2 case IDs](qa-02-c-management-integration.md); partial coverage; runtime NOT RUN |
 | F-09.4 | QA-02-D; E2E-08/21 | NOT RUN | Pending case IDs and execution |
-| F-10.1 | QA-02-C/D; E2E-08 | NOT RUN | Pending case IDs and execution |
-| F-10.2 | QA-02-C/D; E2E-08 | NOT RUN | Pending case IDs and execution |
-| F-10.3 | QA-02-C/D; E2E-08 | NOT RUN | Pending case IDs and execution |
-| F-10.4 | QA-02-C/D; E2E-08 | NOT RUN | Pending case IDs and execution |
-| F-10.5 | QA-02-C/D; E2E-08 | NOT RUN | Pending case IDs and execution |
-| F-11.1 | QA-02-C; E2E-06/07/20 | NOT RUN | Pending case IDs and execution |
-| F-11.2 | QA-02-C; E2E-06/07/20 | NOT RUN | Pending case IDs and execution |
+| F-10.1 | QA-02-C/D; E2E-08 | NOT RUN | [Management tranche 2 case IDs](qa-02-c-management-integration.md); partial coverage; runtime NOT RUN |
+| F-10.2 | QA-02-C/D; E2E-08 | NOT RUN | [Management tranche 2 case IDs](qa-02-c-management-integration.md); partial coverage; runtime NOT RUN |
+| F-10.3 | QA-02-C/D; E2E-08 | NOT RUN | [Management tranche 2 case IDs](qa-02-c-management-integration.md); partial coverage; runtime NOT RUN |
+| F-10.4 | QA-02-C/D; E2E-08 | NOT RUN | [Management tranche 2 case IDs](qa-02-c-management-integration.md); partial coverage; runtime NOT RUN |
+| F-10.5 | QA-02-C/D; E2E-08 | NOT RUN | [Management tranche 2 case IDs](qa-02-c-management-integration.md); partial coverage; runtime NOT RUN |
+| F-11.1 | QA-02-C; E2E-06/07/20 | NOT RUN | [Management tranche 2 case IDs](qa-02-c-management-integration.md); partial coverage; runtime NOT RUN |
+| F-11.2 | QA-02-C; E2E-06/07/20 | NOT RUN | [Management tranche 2 case IDs](qa-02-c-management-integration.md); partial coverage; runtime NOT RUN |
 | F-11.3 | QA-02-C; E2E-06/07/20 | NOT RUN | Pending case IDs and execution |
 | F-11.4 | QA-02-C; E2E-06/07/20 | NOT RUN | Pending case IDs and execution |
 | F-12.1 | QA-02-C/D; E2E-06 | NOT RUN | [Auth tranche 1 case IDs](qa-02-c-auth-integration.md); partial coverage; runtime NOT RUN |
@@ -70,7 +70,7 @@ Snapshot: dev `07950cb`; no v2 runtime execution performed. `NOT RUN` is not a p
 | F-13.2 | QA-02-C/D; E2E-07/22 | NOT RUN | [Auth tranche 1 case IDs](qa-02-c-auth-integration.md); partial coverage; runtime NOT RUN |
 | F-13.3 | QA-02-C/D; E2E-07/22 | NOT RUN | [Auth tranche 1 case IDs](qa-02-c-auth-integration.md); partial coverage; runtime NOT RUN |
 | F-13.4 | QA-02-C/D; E2E-07/22 | NOT RUN | [Auth tranche 1 case IDs](qa-02-c-auth-integration.md); partial coverage; runtime NOT RUN |
-| F-13.5 | QA-02-C/D; E2E-07/22 | NOT RUN | [Auth tranche 1 case IDs](qa-02-c-auth-integration.md); partial coverage; runtime NOT RUN |
+| F-13.5 | QA-02-C/D; E2E-07/22 | NOT RUN | [Auth tranche 1 case IDs](qa-02-c-auth-integration.md); partial coverage; runtime NOT RUN; [Management tranche 2 case IDs](qa-02-c-management-integration.md) |
 | F-13.6 | QA-02-C/D; E2E-07/22 | NOT RUN | Pending case IDs and execution |
 | F-13.7 | QA-02-C/D; E2E-07/22 | NOT RUN | Pending case IDs and execution |
 | F-14.1 | QA-02-C/D; E2E-18 | NOT RUN | Pending case IDs and execution |
@@ -97,7 +97,7 @@ Snapshot: dev `07950cb`; no v2 runtime execution performed. `NOT RUN` is not a p
 | F-18.2 | QA-02-C; E2E-17 | NOT RUN | Pending case IDs and execution |
 | F-18.3 | QA-02-C; E2E-17 | NOT RUN | Pending case IDs and execution |
 | F-18.4 | QA-02-C; E2E-17 | NOT RUN | Pending case IDs and execution |
-| F-19.1 | QA-02-C; E2E-10/15 | NOT RUN | Pending case IDs and execution |
+| F-19.1 | QA-02-C; E2E-10/15 | NOT RUN | [Management tranche 2 case IDs](qa-02-c-management-integration.md); partial coverage; runtime NOT RUN |
 | F-19.2 | QA-02-C; E2E-10/15 | NOT RUN | Pending case IDs and execution |
 | F-19.3 | QA-02-C; E2E-10/15 | NOT RUN | Pending case IDs and execution |
 | F-19.4 | QA-02-C; E2E-10/15 | NOT RUN | Pending case IDs and execution |
