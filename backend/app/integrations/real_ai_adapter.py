@@ -4,9 +4,12 @@ import json
 import re
 import sys
 
+from copy import deepcopy
 from dataclasses import dataclass
 from pathlib import Path
 from tempfile import TemporaryDirectory
+
+from pydantic import ValidationError
 
 from app.schemas.documents import (
     DocumentType,
@@ -20,6 +23,7 @@ from app.schemas.documents import (
     PurchaseOrderData,
     WarningCode,
 )
+from app.schemas.extraction_v2 import EvidenceBox, ExtractionV2Metadata
 from app.schemas.workflow import EditableDocumentData
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
@@ -35,6 +39,7 @@ class AdapterOutput:
     warnings: list[dict]
     raw: dict
     ocr_text: str | None = None
+    extraction_v2: ExtractionV2Metadata | None = None
 
 
 def warning_from_ai(value: str) -> dict:
@@ -78,6 +83,24 @@ def normalize_confidence_key(key: str, kind: str) -> str:
     return key
 
 
+def map_extraction_v2(payload: dict) -> ExtractionV2Metadata | None:
+    metadata = payload.get("extraction") or {}
+    if metadata.get("contract_version") != 2:
+        return None
+    metadata = deepcopy(metadata)
+    groups = list((metadata.get("fields") or {}).values())
+    groups.extend(metadata.get("line_evidence") or [])
+    for group in groups:
+        valid = []
+        for box in group.get("evidence") or []:
+            try:
+                valid.append(EvidenceBox.model_validate(box).model_dump(mode="json"))
+            except ValidationError:
+                continue
+        group["evidence"] = valid
+    return ExtractionV2Metadata.model_validate(metadata)
+
+
 def map_ai_output(
     payload: dict,
     kind: str,
@@ -98,6 +121,7 @@ def map_ai_output(
 
     metadata = payload.get("extraction") or {}
     document_info = metadata.get("document") or {}
+    extraction_v2 = map_extraction_v2(payload)
 
     source = document_info.get("text_source") or source_hint
 
@@ -116,6 +140,11 @@ def map_ai_output(
         if 0 <= float(score) <= 1
     }
 
+    if extraction_v2 is not None:
+        for field, detail in extraction_v2.fields.items():
+            if detail.confidence is not None:
+                confidences[normalize_confidence_key(field, kind)] = detail.confidence
+
     warnings = [
         warning_from_ai(value)
         for value in payload.get("warnings") or []
@@ -129,6 +158,15 @@ def map_ai_output(
             for warning in warnings
         ):
             warnings.append(warning_from_ai(message))
+
+    if extraction_v2 is not None:
+        original_groups = list((metadata.get("fields") or {}).values())
+        original_groups.extend(metadata.get("line_evidence") or [])
+        original_count = sum(len(group.get("evidence") or []) for group in original_groups)
+        valid_count = sum(len(detail.evidence) for detail in extraction_v2.fields.values())
+        valid_count += sum(len(line.evidence) for line in extraction_v2.line_evidence)
+        if original_count != valid_count:
+            warnings.append(warning_from_ai("INVALID_EVIDENCE_BOX_SKIPPED"))
 
     data = None
 
@@ -173,6 +211,7 @@ def map_ai_output(
             "is_mock": False,
         },
         ocr_text=payload.get("ocr_text"),
+        extraction_v2=extraction_v2,
     )
 
 

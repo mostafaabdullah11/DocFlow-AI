@@ -7,12 +7,13 @@ from fastapi import (
     BackgroundTasks,
     Depends,
     HTTPException,
+    Query,
     Response,
 )
 
 from fastapi.encoders import jsonable_encoder
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 
 from app.api.auth import AuthServiceDep
 from app.core.config import get_settings
@@ -321,3 +322,103 @@ def remove_match(
         match_id,
         request.revision,
     )
+
+
+
+def extraction_document(session, company_id, document_id):
+    session.execute(
+        text("SELECT set_config('app.company_id', :company, true)"),
+        {"company": str(company_id)},
+    )
+    row = session.execute(
+        text("""
+            SELECT ai_raw, language
+            FROM documents
+            WHERE company_id = :company AND id = :document
+        """),
+        {"company": company_id, "document": document_id},
+    ).mappings().one_or_none()
+    if row is None:
+        raise HTTPException(404, "Document not found.")
+    return row
+
+
+@router.get("/documents/{document_id}/extraction/evidence")
+def extraction_evidence(
+    document_id: UUID,
+    user: CurrentUser,
+    workflow: WorkflowDep,
+    response: Response,
+    extraction_run: Annotated[int | None, Query(ge=1)] = None,
+):
+    check_permission(user.role, "documents:view")
+    response.headers["Cache-Control"] = "private, no-store"
+    with workflow.sessions()() as session:
+        document = extraction_document(session, user.company_id, document_id)
+        raw = document["ai_raw"] or {}
+        run = extraction_run if extraction_run is not None else raw.get("attempt", 1)
+        rows = session.execute(
+            text("""
+                SELECT id, target, field_name, line_item_id, page,
+                       bbox_x0, bbox_y0, bbox_x1, bbox_y1, source_text,
+                       method, confidence, raw_confidence, reasons, extraction_run,
+                       created_at
+                FROM extraction_evidence
+                WHERE company_id = :company AND document_id = :document
+                  AND extraction_run = :run
+                ORDER BY page, field_name, id
+            """),
+            {"company": user.company_id, "document": document_id, "run": run},
+        ).mappings().all()
+    items = []
+    for row in rows:
+        item = dict(row)
+        item["bbox"] = [float(item.pop(key)) for key in (
+            "bbox_x0", "bbox_y0", "bbox_x1", "bbox_y1"
+        )]
+        items.append(item)
+    return {"document_id": document_id, "extraction_run": run, "items": items}
+
+
+@router.get("/documents/{document_id}/extraction/history")
+def extraction_history(
+    document_id: UUID,
+    user: CurrentUser,
+    workflow: WorkflowDep,
+    response: Response,
+):
+    check_permission(user.role, "documents:view")
+    response.headers["Cache-Control"] = "private, no-store"
+    with workflow.sessions()() as session:
+        document = extraction_document(session, user.company_id, document_id)
+        raw = document["ai_raw"] or {}
+    return {
+        "document_id": document_id,
+        "language": document["language"],
+        "latest_attempt": raw.get("attempt", 0),
+        "items": raw.get("extraction_history") or [],
+    }
+
+
+@router.get("/documents/{document_id}/extraction/corrections")
+def extraction_corrections(
+    document_id: UUID,
+    user: CurrentUser,
+    workflow: WorkflowDep,
+    response: Response,
+):
+    check_permission(user.role, "documents:view")
+    response.headers["Cache-Control"] = "private, no-store"
+    with workflow.sessions()() as session:
+        extraction_document(session, user.company_id, document_id)
+        rows = session.execute(
+            text("""
+                SELECT id, field_name, ai_value, ai_confidence, human_value,
+                       corrected_by, corrected_at
+                FROM field_corrections
+                WHERE company_id = :company AND document_id = :document
+                ORDER BY corrected_at DESC, id
+            """),
+            {"company": user.company_id, "document": document_id},
+        ).mappings().all()
+    return {"document_id": document_id, "items": [dict(row) for row in rows]}

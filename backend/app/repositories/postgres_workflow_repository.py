@@ -10,6 +10,9 @@ from sqlalchemy import text
 
 from app.db.session import get_session_factory
 
+from app.repositories.extraction_v2_repository import persist_extraction_v2
+from app.repositories.field_corrections_repository import record_field_corrections
+
 from app.repositories.postgres_workspace_repository import (
     document_row,
     full_document,
@@ -313,6 +316,29 @@ def persist_data(
     return parent
 
 
+def get_line_item_ids(session, company, parent_id, kind):
+    if kind == "INVOICE":
+        table = "invoice_items"
+        parent_column = "invoice_id"
+    elif kind == "PO":
+        table = "po_items"
+        parent_column = "purchase_order_id"
+    else:
+        raise ValueError("Unsupported document type.")
+
+    rows = session.execute(
+        text(f"""
+            SELECT id, line_no
+            FROM {table}
+            WHERE company_id = :company
+              AND {parent_column} = :parent
+            ORDER BY line_no
+        """),
+        {"company": company, "parent": parent_id},
+    ).mappings().all()
+    return {row["line_no"]: row["id"] for row in rows}
+
+
 def matching_rows(session, company, document_id):
 
     return session.execute(
@@ -419,6 +445,43 @@ def required_fields_missing(document):
     )
 
 
+def build_extraction_history(previous, output):
+    attempt = int(previous.get("attempt", 0)) + 1
+    history = list(previous.get("extraction_history") or [])
+
+    if not history and previous.get("attempt"):
+        history.append({
+            "attempt": previous["attempt"],
+            "method": previous.get("method"),
+            "warnings": previous.get("warnings", []),
+            "ai_payload": previous.get("ai_payload"),
+            "is_mock": previous.get("is_mock", False),
+            "legacy": True,
+        })
+
+    raw = dict(output.raw)
+    history.append({
+        "attempt": attempt,
+        "outcome": output.outcome,
+        "method": output.method,
+        "warnings": output.warnings,
+        "ai_payload": raw.get("ai_payload"),
+        "is_mock": raw.get("is_mock", False),
+        "confidences": output.confidences,
+        "data": (
+            output.data.model_dump(mode="json")
+            if output.data is not None else None
+        ),
+        "extraction_v2": (
+            output.extraction_v2.model_dump(mode="json")
+            if output.extraction_v2 is not None else None
+        ),
+    })
+    raw["attempt"] = attempt
+    raw["extraction_history"] = history
+    return raw
+
+
 class PostgresWorkflow:
 
     def __init__(self, session_factory=None):
@@ -514,6 +577,13 @@ class PostgresWorkflow:
 
         with self.sessions().begin() as session:
 
+            session.execute(
+                text("""
+                    SELECT set_config('app.company_id', :company, true)
+                """),
+                {"company": str(company)},
+            )
+
             lock_company(session, company)
 
             row = document_row(
@@ -535,12 +605,12 @@ class PostgresWorkflow:
                 document_id,
             )
 
-            raw = dict(output.raw)
-            raw["attempt"] = int(previous.get("attempt", 0)) + 1
+            raw = build_extraction_history(previous, output)
+            parent_id = None
 
             if output.data is not None:
 
-                persist_data(
+                parent_id = persist_data(
                     session,
                     company,
                     document_id,
@@ -565,6 +635,22 @@ class PostgresWorkflow:
                         EditableDocumentData(),
                         {},
                     )
+
+            if output.extraction_v2 is not None:
+                line_item_ids = {}
+                if parent_id is not None:
+                    line_item_ids = get_line_item_ids(
+                        session, company, parent_id, row["doc_type"],
+                    )
+                raw["evidence_persistence"] = persist_extraction_v2(
+                    session,
+                    company,
+                    document_id,
+                    row["doc_type"],
+                    output.extraction_v2,
+                    raw["attempt"],
+                    line_item_ids=line_item_ids,
+                )
 
             session.execute(
                 text("""
@@ -657,6 +743,11 @@ class PostgresWorkflow:
 
         with self.sessions().begin() as session:
 
+            session.execute(
+                text("SELECT set_config('app.company_id', :company, true)"),
+                {"company": str(company)},
+            )
+
             lock_company(session, company)
             require_active_user(session, company, user)
 
@@ -674,6 +765,10 @@ class PostgresWorkflow:
                 session,
                 company,
                 document_id,
+            )
+
+            record_field_corrections(
+                session, company, document_id, user, raw, request.data, row["doc_type"],
             )
 
             raw["manual_edit"] = {
