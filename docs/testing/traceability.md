@@ -77,12 +77,12 @@ Snapshot: dev `07950cb`; no v2 runtime execution performed. `NOT RUN` is not a p
 | F-14.2 | QA-02-C/D; E2E-18 | NOT RUN | Pending case IDs and execution |
 | F-14.3 | QA-02-C/D; E2E-18 | NOT RUN | Pending case IDs and execution |
 | F-14.4 | QA-02-C/D; E2E-18 | NOT RUN | Pending case IDs and execution |
-| F-15.1 | QA-02-C/D; E2E-09/10/13 | NOT RUN | Pending case IDs and execution |
-| F-15.2 | QA-02-C/D; E2E-09/10/13 | NOT RUN | Pending case IDs and execution |
-| F-15.3 | QA-02-C/D; E2E-09/10/13 | NOT RUN | Pending case IDs and execution |
-| F-15.4 | QA-02-C/D; E2E-09/10/13 | NOT RUN | Pending case IDs and execution |
-| F-15.5 | QA-02-C/D; E2E-09/10/13 | NOT RUN | Pending case IDs and execution |
-| F-15.6 | QA-02-C/D; E2E-09/10/13 | NOT RUN | Pending case IDs and execution |
+| F-15.1 | QA-02-C/D; E2E-09/10/13 | NOT RUN | [Approval tranche 3 case IDs](qa-02-c-approval-integration.md); runtime NOT RUN; pending v2 integration; QA-F15-DEFAULT-01 (candidate) |
+| F-15.2 | QA-02-C/D; E2E-09/10/13 | NOT RUN | [Approval tranche 3 case IDs](qa-02-c-approval-integration.md); runtime NOT RUN; pending v2 integration |
+| F-15.3 | QA-02-C/D; E2E-09/10/13 | NOT RUN | [Approval tranche 3 case IDs](qa-02-c-approval-integration.md); runtime NOT RUN; pending v2 integration; partial coverage |
+| F-15.4 | QA-02-C/D; E2E-09/10/13 | NOT RUN | [Approval tranche 3 case IDs](qa-02-c-approval-integration.md); runtime NOT RUN; pending v2 integration |
+| F-15.5 | QA-02-C/D; E2E-09/10/13 | NOT RUN | [Approval tranche 3 case IDs](qa-02-c-approval-integration.md); runtime NOT RUN; pending v2 integration |
+| F-15.6 | QA-02-C/D; E2E-09/10/13 | NOT RUN | [Approval tranche 3 case IDs](qa-02-c-approval-integration.md); runtime NOT RUN; pending v2 integration; partial coverage |
 | F-16.1 | QA-02-D; E2E-21 | NOT RUN | Pending case IDs and execution |
 | F-16.2 | QA-02-D; E2E-21 | NOT RUN | Pending case IDs and execution |
 | F-16.3 | QA-02-D; E2E-21 | NOT RUN | Pending case IDs and execution |
