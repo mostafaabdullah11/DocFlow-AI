@@ -1,0 +1,3 @@
+# Poster content brief — M6 content / M4 design
+
+Title and author block: approved title and six verified author names. Layout: problem and motivation; system workflow with an architecture figure; bilingual extraction/evidence example; evaluation protocol; verified RQ1–RQ9 result figures; limitations; conclusion and approved demo/repository QR link. Use fictional documents only. Show evidence overlay and explain why human confirmation matters. Do not use screenshots of keys or real invoices. Figures and statistics must be sourced in the evidence pack; pending values must not appear in the submitted PDF. Confirm UGRF size/template and accessibility with M4. Final PDF pending.
