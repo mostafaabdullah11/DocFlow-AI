@@ -7,17 +7,17 @@ Snapshot: dev `07950cb`; no v2 runtime execution performed. `NOT RUN` is not a p
 | F-01.1 | QA-02-I; QA-02-C | NOT RUN | Pending case IDs and execution |
 | F-01.2 | QA-02-I; QA-02-C | NOT RUN | Pending case IDs and execution |
 | F-01.3 | QA-02-I; QA-02-C | NOT RUN | Pending case IDs and execution |
-| F-01.4 | QA-02-I; QA-02-C | NOT RUN | Pending case IDs and execution |
+| F-01.4 | QA-02-I; QA-02-C — AI-V2-05/06 | NOT RUN | Direct confidence contract passed; DB/R6 pending |
 | F-01.5 | QA-02-I; QA-02-C | NOT RUN | Pending case IDs and execution |
 | F-01.6 | QA-02-I; QA-02-C | NOT RUN | Pending case IDs and execution |
-| F-02.1 | QA-02-C; E2E-11 | NOT RUN | Pending case IDs and execution |
-| F-02.2 | QA-02-C; E2E-11 | NOT RUN | Pending case IDs and execution |
-| F-02.3 | QA-02-C; E2E-11 | NOT RUN | Pending case IDs and execution |
-| F-02.4 | QA-02-C; E2E-11 | NOT RUN | Pending case IDs and execution |
-| F-02.5 | QA-02-C; E2E-11 | NOT RUN | Pending case IDs and execution |
-| F-03.1 | QA-02-C; QA-02-I; E2E-11; QA-02-H | NOT RUN | Pending case IDs and execution |
-| F-03.2 | QA-02-C; QA-02-I; E2E-11; QA-02-H | NOT RUN | Pending case IDs and execution |
-| F-03.3 | QA-02-C; QA-02-I; E2E-11; QA-02-H | NOT RUN | Pending case IDs and execution |
+| F-02.1 | QA-02-C; E2E-11 — AI-V2-01/06 | NOT RUN | Direct language passed; DB pending |
+| F-02.2 | QA-02-C; E2E-11 — AI-V2-01 | NOT RUN | Arabic scan OCR passed; model comparison pending |
+| F-02.3 | QA-02-C; E2E-11 — AI-V2-02/03 | NOT RUN | Selected values passed; currency missing on AR scan (QA-AI-AR-CURRENCY-01); variants pending |
+| F-02.4 | QA-02-C; E2E-11 — AI-V2-03/04/05 | NOT RUN | Partial: currency/date defects QA-AI-AR-CURRENCY-01, QA-AI-MIXED-DATE-01; RTL variants pending |
+| F-02.5 | QA-02-C; E2E-11 — AI-V2-06 | NOT RUN | DB and UI pending |
+| F-03.1 | QA-02-C; QA-02-I; E2E-11; QA-02-H — AI-V2-05/06 | NOT RUN | Direct evidence contract passed; DB/API/geometry pending |
+| F-03.2 | QA-02-C; QA-02-I; E2E-11; QA-02-H — AI-V2-05 | NOT RUN | Direct evidence consistency passed; broader missing cases pending |
+| F-03.3 | QA-02-C; QA-02-I; E2E-11; QA-02-H — AI-V2-01/06 | NOT RUN | Direct contract passed; DB corrections/history pending |
 | F-03.4 | QA-02-C; QA-02-I; E2E-11; QA-02-H | NOT RUN | Pending case IDs and execution |
 | F-03.5 | QA-02-C; QA-02-I; E2E-11; QA-02-H | NOT RUN | Pending case IDs and execution |
 | F-03.6 | QA-02-C; QA-02-I; E2E-11; QA-02-H | NOT RUN | Pending case IDs and execution |
