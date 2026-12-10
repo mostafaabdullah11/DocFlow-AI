@@ -73,10 +73,10 @@ Snapshot: dev `07950cb`; no v2 runtime execution performed. `NOT RUN` is not a p
 | F-13.5 | QA-02-C/D; E2E-07/22 | NOT RUN | [Auth tranche 1 case IDs](qa-02-c-auth-integration.md); partial coverage; runtime NOT RUN; [Management tranche 2 case IDs](qa-02-c-management-integration.md) |
 | F-13.6 | QA-02-C/D; E2E-07/22 | NOT RUN | Pending case IDs and execution |
 | F-13.7 | QA-02-C/D; E2E-07/22 | NOT RUN | Pending case IDs and execution |
-| F-14.1 | QA-02-C/D; E2E-18 | NOT RUN | Pending case IDs and execution |
-| F-14.2 | QA-02-C/D; E2E-18 | NOT RUN | Pending case IDs and execution |
-| F-14.3 | QA-02-C/D; E2E-18 | NOT RUN | Pending case IDs and execution |
-| F-14.4 | QA-02-C/D; E2E-18 | NOT RUN | Pending case IDs and execution |
+| F-14.1 | QA-02-C/D; E2E-18 | NOT RUN | AUD-EVT-01/02/03/04/05/06; partial mandatory action coverage; [audit tranche 10](qa-02-c-audit-integration.md) |
+| F-14.2 | QA-02-C/D; E2E-18 | NOT RUN | AUD-DB-01/02/03/04; append-only, concurrency and tamper draft; [audit tranche 10](qa-02-c-audit-integration.md) |
+| F-14.3 | QA-02-C/D; E2E-18 | NOT RUN | AUD-SEC-01; credential checks drafted; OCR/file/recovery checks pending; [audit tranche 10](qa-02-c-audit-integration.md) |
+| F-14.4 | QA-02-C/D; E2E-18 | NOT RUN | AUD-API-01/02/03/04; endpoint/filter/CSV draft; UI pending; [audit tranche 10](qa-02-c-audit-integration.md) |
 | F-15.1 | QA-02-C/D; E2E-09/10/13 | NOT RUN | [Approval tranche 3 case IDs](qa-02-c-approval-integration.md); runtime NOT RUN; pending v2 integration; QA-F15-DEFAULT-01 (candidate) |
 | F-15.2 | QA-02-C/D; E2E-09/10/13 | NOT RUN | [Approval tranche 3 case IDs](qa-02-c-approval-integration.md); runtime NOT RUN; pending v2 integration |
 | F-15.3 | QA-02-C/D; E2E-09/10/13 | NOT RUN | [Approval tranche 3 case IDs](qa-02-c-approval-integration.md); runtime NOT RUN; pending v2 integration; partial coverage |
