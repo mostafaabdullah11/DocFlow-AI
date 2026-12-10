@@ -37,12 +37,12 @@ Snapshot: dev `07950cb`; no v2 runtime execution performed. `NOT RUN` is not a p
 | F-06.4 | QA-02-C; QA-02-I; E2E-12 — INTEL-DUP-01/02 | NOT RUN | Direct explicit 3-day policy passed; backend settings wiring pending |
 | F-06.5 | QA-02-C; QA-02-I; E2E-12 — INTEL-DUP-01; INTEL-API-01 | NOT RUN | Direct explanations passed; API/permissions pending |
 | F-06.6 | QA-02-C; QA-02-I; E2E-12 | NOT RUN | Pending case IDs and execution |
-| F-07.1 | QA-02-C; QA-02-I; E2E-17 | NOT RUN | Pending case IDs and execution |
-| F-07.2 | QA-02-C; QA-02-I; E2E-17 | NOT RUN | Pending case IDs and execution |
-| F-07.3 | QA-02-C; QA-02-I; E2E-17 | NOT RUN | Pending case IDs and execution |
-| F-07.4 | QA-02-C; QA-02-I; E2E-17 | NOT RUN | Pending case IDs and execution |
-| F-07.5 | QA-02-C; QA-02-I; E2E-17 | NOT RUN | Pending case IDs and execution |
-| F-07.6 | QA-02-C; QA-02-I; E2E-17 | NOT RUN | Pending case IDs and execution |
+| F-07.1 | QA-02-C; QA-02-I; E2E-17 — AN-02/04/05 | NOT RUN | Direct methods passed; integrated forecast pending |
+| F-07.2 | QA-02-C; QA-02-I; E2E-17 — AN-03/04 | NOT RUN | Direct reference backtest passed; RQ7 benchmark pending |
+| F-07.3 | QA-02-C; QA-02-I; E2E-17 — AN-01; AN-API-02 | NOT RUN | Three direct cases passed; API not run |
+| F-07.4 | QA-02-C; QA-02-I; E2E-17 — AN-04/05/06 | NOT RUN | Direct interval failed QA-F07-INTERVAL-01; API/UI pending |
+| F-07.5 | QA-02-C; QA-02-I; E2E-17 — AN-04 | NOT RUN | Direct selected backtest score passed; held-out RQ7 pending |
+| F-07.6 | QA-02-C; QA-02-I; E2E-17 — AN-07/08; AN-DB-01; AN-API-01 | NOT RUN | Direct arithmetic passed; currency DB/API not run |
 | F-08.1 | QA-02-C; QA-02-I; E2E-14/17 — INTEL-PO-01 | NOT RUN | Direct supplier resolution passed; DB pending |
 | F-08.2 | QA-02-C; QA-02-I; E2E-14/17 — INTEL-PO-01; INTEL-API-03 | NOT RUN | Direct ranking/alignment passed; integration not run |
 | F-08.3 | QA-02-C; QA-02-I; E2E-14/17 — INTEL-PO-01/02; INTEL-API-03 | NOT RUN | Direct strong/tie checks passed; human acceptance integration not run |
@@ -94,9 +94,9 @@ Snapshot: dev `07950cb`; no v2 runtime execution performed. `NOT RUN` is not a p
 | F-17.4 | QA-02-G; E2E-20 | NOT RUN | Pending case IDs and execution |
 | F-17.5 | QA-02-G; E2E-20 | NOT RUN | Pending case IDs and execution |
 | F-18.1 | QA-02-C; E2E-17 | NOT RUN | Pending case IDs and execution |
-| F-18.2 | QA-02-C; E2E-17 | NOT RUN | Pending case IDs and execution |
-| F-18.3 | QA-02-C; E2E-17 | NOT RUN | Pending case IDs and execution |
-| F-18.4 | QA-02-C; E2E-17 | NOT RUN | Pending case IDs and execution |
+| F-18.2 | QA-02-C; E2E-17 — AN-07/08/09; AN-DB-01 | NOT RUN | Direct spending helpers passed; KPI/counters pending |
+| F-18.3 | QA-02-C; E2E-17 — AN-API-03 | NOT RUN | CSV fixture authored, not run; remaining reports/formats pending |
+| F-18.4 | QA-02-C; E2E-17 — AN-DB-01; AN-API-01/03 | NOT RUN | Hand-calculated fixture authored, not run |
 | F-19.1 | QA-02-C; E2E-10/15 | NOT RUN | [Management tranche 2 case IDs](qa-02-c-management-integration.md); partial coverage; runtime NOT RUN |
 | F-19.2 | QA-02-C; E2E-10/15 | NOT RUN | Pending case IDs and execution |
 | F-19.3 | QA-02-C; E2E-10/15 | NOT RUN | Pending case IDs and execution |
@@ -110,7 +110,7 @@ Snapshot: dev `07950cb`; no v2 runtime execution performed. `NOT RUN` is not a p
 | F-21.2 | QA-02-C/F — PROC-V2-01/02/04 | NOT RUN | Pending integrated v2 worker/DB; further resilience cases pending |
 | F-21.3 | QA-02-C/F — PROC-V2-05 | NOT RUN | Pending integrated v2 worker/DB; further resilience cases pending |
 | F-21.4 | QA-02-C/F — PROC-V2-04 (simulated stale lease only) | NOT RUN | Pending integrated v2 worker/DB; further resilience cases pending |
-| F-22.1 | QA-02-C/F/I | NOT RUN | Pending case IDs and execution |
+| F-22.1 | QA-02-C/F/I — AN-DB-01 | NOT RUN | Tenant/currency view verification authored, not run |
 | F-22.2 | QA-02-C/F/I | NOT RUN | Pending case IDs and execution |
 | F-22.3 | QA-02-C/F/I | NOT RUN | Pending case IDs and execution |
 | F-22.4 | QA-02-C/F/I | NOT RUN | Pending case IDs and execution |
