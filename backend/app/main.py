@@ -15,7 +15,7 @@ from sqlalchemy.exc import (
     TimeoutError,
 )
 
-from app.api import auth, users, workspace
+from app.api import accounts, auth, users, workspace
 
 from app.core.config import get_settings
 
@@ -153,6 +153,7 @@ app.add_middleware(
         "Authorization",
         "Content-Type",
         "Accept",
+        "X-CSRF-Token",
     ],
     expose_headers=[
         "Content-Disposition",
@@ -224,6 +225,8 @@ async def database_error_handler(
 # ==========================================
 
 app.include_router(auth.router)
+
+app.include_router(accounts.router)
 
 app.include_router(users.router)
 
@@ -311,6 +314,7 @@ def readiness_check():
 # ==========================================
 
 def custom_openapi():
+
     """
     Generate the OpenAPI contract using
     the standard DocFlow AI error schema.

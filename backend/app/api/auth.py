@@ -260,6 +260,8 @@ def login(
 
     # Validate the password before checking whether a second factor is required.
     user = service.authenticate_credentials(request)
+    if user.must_change_password:
+        raise HTTPException(403, "Password change required before login.")
     if get_settings().AUTH_STORAGE == "memory" and not get_settings().is_production:
         if _dev_mfa.enabled(user.id):
             response.headers["Cache-Control"] = "no-store"
@@ -326,7 +328,9 @@ def refresh_session(
     rotated_token, session = _dev_sessions.rotate(refresh_token)
     user = service.repository.find_user_by_id(session.user_id)
     if (
-        user is None or not user.is_active
+        user is None
+        or not user.is_active
+        or user.must_change_password
         or user.company_id != session.company_id
     ):
         _dev_sessions.revoke(rotated_token)
@@ -415,7 +419,12 @@ def mfa_verify_login(
     except MFAError as exc:
         raise HTTPException(status_code=401, detail=str(exc)) from exc
     user = service.repository.find_user_by_id(user_id)
-    if user is None or not user.is_active or user.company_id != company_id:
+    if (
+        user is None
+        or not user.is_active
+        or user.must_change_password
+        or user.company_id != company_id
+    ):
         raise HTTPException(status_code=401, detail="Authentication credentials are no longer valid.")
     access_token = create_access_token(
         user_id=user.id, company_id=user.company_id, role=user.role.value,

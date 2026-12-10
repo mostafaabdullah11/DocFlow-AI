@@ -1,223 +1,156 @@
-# ==========================================
-# DOCFLOW AI - USER MANAGEMENT API
-# ==========================================
+"""BE-02-E employee management API."""
 
-from fastapi import (
-    APIRouter,
-    status
+from uuid import UUID
+
+from fastapi import APIRouter, Query, Response, status
+
+from app.api.auth import AuthRepositoryDep, AuthServiceDep
+from app.core.dependencies import BearerTokenDep, PaginationDep
+from app.repositories.account_repository import AccountRepository
+from app.schemas.auth import APIError, UserRole
+from app.schemas.employee_management import (
+    EmployeeCreate,
+    EmployeeCreated,
+    EmployeeDetails,
+    EmployeeList,
+    EmployeeStatus,
+    EmployeeUpdate,
+)
+from app.services.employee_management_service import (
+    EmployeeManagementService,
 )
 
-from app.api.auth import AuthServiceDep
-
-from app.core.dependencies import (
-    BearerTokenDep,
-    PaginationDep
-)
-
-from app.schemas.auth import (
-    APIError,
-    EmployeeCreateRequest,
-    UserListResponse,
-    UserResponse
-)
-
-
-# ==========================================
-# USERS ROUTER
-# ==========================================
 
 router = APIRouter(
     prefix="/users",
-    tags=["User Management"]
+    tags=["User Management"],
+    responses={
+        401: {"model": APIError},
+        403: {"model": APIError},
+        404: {"model": APIError},
+        409: {"model": APIError},
+        422: {"model": APIError},
+    },
 )
 
 
+def _context(token, auth, repo):
+
+    actor = auth.get_current_user_record(token)
+
+    service = EmployeeManagementService(
+        AccountRepository(repo)
+    )
+
+    return actor, service
+
+
 # ==========================================
-# CREATE EMPLOYEE ENDPOINT
+# CREATE EMPLOYEE
 # ==========================================
 
 @router.post(
     "",
-    response_model=UserResponse,
+    response_model=EmployeeCreated,
     status_code=status.HTTP_201_CREATED,
     summary="Create Employee",
-    description=(
-        "Allow an authenticated company "
-        "OWNER or ADMIN to create a new "
-        "employee account."
-    ),
-    responses={
-        401: {
-            "model": APIError,
-            "description": "Missing or invalid authentication"
-        },
-        403: {
-            "model": APIError,
-            "description": "User management permission required"
-        },
-        409: {
-            "model": APIError,
-            "description": "Email address already registered"
-        },
-        422: {
-            "model": APIError,
-            "description": "Invalid employee information"
-        },
-        500: {
-            "model": APIError,
-            "description": "Internal server error"
-        }
-    }
 )
 def create_employee(
-    request: EmployeeCreateRequest,
+    request: EmployeeCreate,
+    response: Response,
     token: BearerTokenDep,
-    service: AuthServiceDep
-) -> UserResponse:
+    auth: AuthServiceDep,
+    repo: AuthRepositoryDep,
+):
 
-    """
-    POST /users
+    actor, service = _context(token, auth, repo)
 
-    Create a new employee account
-    inside the authenticated
-    administrator's company.
+    response.headers["Cache-Control"] = "no-store"
 
-    Authentication:
-        Required
-
-    Authorization:
-        OWNER or ADMIN
-
-    Request:
-        EmployeeCreateRequest
-
-    Response:
-        UserResponse
-
-    Success:
-        HTTP 201 Created
-    """
-
-    # ======================================
-    # STEP 1: AUTHENTICATE USER
-    # ======================================
-
-    current_user = (
-        service.get_current_user_record(
-            token=token
-        )
+    return service.create_employee(
+        actor,
+        request,
     )
-
-    # ======================================
-    # STEP 2: CREATE EMPLOYEE
-    # ======================================
-
-    # AuthService checks users:manage permission.
-    #
-    # The company ID is obtained from
-    # the authenticated user.
-    #
-    # The request cannot specify
-    # another company's ID.
-
-    employee = service.create_employee(
-        current_user=current_user,
-        request=request
-    )
-
-    # ======================================
-    # STEP 3: RETURN EMPLOYEE DATA
-    # ======================================
-
-    return employee
 
 
 # ==========================================
-# LIST COMPANY USERS ENDPOINT
+# LIST COMPANY EMPLOYEES
 # ==========================================
 
 @router.get(
     "",
-    response_model=UserListResponse,
-    status_code=status.HTTP_200_OK,
-    summary="List Company Users",
-    description=(
-        "Return a paginated list of users "
-        "belonging to the authenticated "
-        "authenticated user's company."
-    ),
-    responses={
-        401: {
-            "model": APIError,
-            "description": "Missing or invalid authentication"
-        },
-        403: {
-            "model": APIError,
-            "description": "User management permission required"
-        },
-        422: {
-            "model": APIError,
-            "description": "Invalid pagination parameters"
-        },
-        500: {
-            "model": APIError,
-            "description": "Internal server error"
-        }
-    }
+    response_model=EmployeeList,
+    summary="List Company Employees",
 )
 def list_company_users(
     token: BearerTokenDep,
     pagination: PaginationDep,
-    service: AuthServiceDep
-) -> UserListResponse:
+    auth: AuthServiceDep,
+    repo: AuthRepositoryDep,
+    search: str | None = Query(
+        default=None,
+        max_length=150,
+    ),
+    role: UserRole | None = None,
+    status: EmployeeStatus | None = None,
+):
 
-    """
-    GET /users
+    actor, service = _context(token, auth, repo)
 
-    Return users belonging only
-    to the authenticated company.
-
-    Authentication:
-        Required
-
-    Authorization:
-        OWNER or ADMIN
-
-    Query Parameters:
-        page: int
-        page_size: int
-
-    Response:
-        UserListResponse
-
-    Success:
-        HTTP 200 OK
-    """
-
-    # ======================================
-    # STEP 1: AUTHENTICATE USER
-    # ======================================
-
-    current_user = (
-        service.get_current_user_record(
-            token=token
-        )
+    return service.list_employees(
+        actor=actor,
+        pagination=pagination,
+        search=search,
+        role=role,
+        status=status,
     )
 
-    # ======================================
-    # STEP 2: RETRIEVE COMPANY USERS
-    # ======================================
 
-    # The service verifies users:manage permission
-    # and filters by current_user.company_id.
+# ==========================================
+# GET EMPLOYEE DETAILS
+# ==========================================
 
-    result = service.list_company_users(
-        current_user=current_user,
-        pagination=pagination
+@router.get(
+    "/{user_id}",
+    response_model=EmployeeDetails,
+    summary="Get Employee Details",
+)
+def get_employee(
+    user_id: UUID,
+    token: BearerTokenDep,
+    auth: AuthServiceDep,
+    repo: AuthRepositoryDep,
+):
+
+    actor, service = _context(token, auth, repo)
+
+    return service.get_employee(
+        actor,
+        user_id,
     )
 
-    # ======================================
-    # STEP 3: RETURN PAGINATED RESPONSE
-    # ======================================
 
-    return result
+# ==========================================
+# UPDATE EMPLOYEE
+# ==========================================
+
+@router.patch(
+    "/{user_id}",
+    response_model=EmployeeDetails,
+    summary="Update Employee",
+)
+def update_employee(
+    user_id: UUID,
+    request: EmployeeUpdate,
+    token: BearerTokenDep,
+    auth: AuthServiceDep,
+    repo: AuthRepositoryDep,
+):
+
+    actor, service = _context(token, auth, repo)
+
+    return service.update_employee(
+        actor,
+        user_id,
+        request,
+    )

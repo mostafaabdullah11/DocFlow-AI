@@ -1,26 +1,16 @@
+
 /**
  * ============================================================
  * DOCFLOW AI - AUTHENTICATION TYPES
  * ============================================================
  *
- * Sprint 1 - Frontend
+ * Sprint 1 + Sprint 2 (BE-02-E)
  *
- * This file defines the TypeScript contracts used by:
- *
- * - Company registration
- * - User login
- * - JWT authentication
- * - Current user profile
- * - Employee creation
- * - Company user listing
- * - API error handling
- * - Pagination
- * - Authentication state
- *
- * These types must remain consistent with:
+ * Backend contracts:
  *
  * backend/app/schemas/auth.py
- * docs/api.md
+ * backend/app/schemas/accounts.py
+ * backend/app/schemas/employee_management.py
  *
  * ============================================================
  */
@@ -30,62 +20,46 @@
    1. COMMON DATA TYPES
    ============================================================ */
 
-/**
- * UUID values are represented as strings in JSON.
- */
 export type UUID = string;
 
-
-/**
- * The Backend returns datetime values
- * as ISO 8601 strings.
- *
- * Some fields may contain null.
- */
 export type ISODateTimeString = string;
+
+export type DecimalString = string;
 
 
 /* ============================================================
    2. USER ROLES
    ============================================================ */
 
-/**
- * Supported user roles.
- *
- * ADMIN:
- *   Can manage employees and list company users.
- *
- * EMPLOYEE:
- *   Can access their own authenticated profile.
- */
-
 export const USER_ROLES = {
+  OWNER: "OWNER",
   ADMIN: "ADMIN",
+  MANAGER: "MANAGER",
   EMPLOYEE: "EMPLOYEE",
 } as const;
 
-
-/**
- * Generates the union:
- *
- * "ADMIN" | "EMPLOYEE"
- */
 export type UserRole =
   (typeof USER_ROLES)[keyof typeof USER_ROLES];
+
+export type AssignableUserRole = Exclude<
+  UserRole,
+  "OWNER"
+>;
+
+export type EmployeeStatus =
+  | "ACTIVE"
+  | "INACTIVE";
+
+export type ThemePreference =
+  | "LIGHT"
+  | "DARK"
+  | "SYSTEM";
 
 
 /* ============================================================
    3. COMPANY MODEL
    ============================================================ */
 
-/**
- * Public company information.
- *
- * Matches:
- * backend/app/schemas/auth.py
- *
- * CompanyResponse
- */
 export interface Company {
   id: UUID;
 
@@ -102,13 +76,10 @@ export interface Company {
 /**
  * Public user information.
  *
- * Matches:
- * UserResponse
- *
- * Security:
- * Passwords and password hashes must
- * never appear in this interface.
+ * Never include passwords, password hashes,
+ * temporary credentials or MFA secrets.
  */
+
 export interface User {
   id: UUID;
 
@@ -127,17 +98,9 @@ export interface User {
 
 
 /* ============================================================
-   5. COMPANY REGISTRATION REQUEST
+   5. COMPANY REGISTRATION
    ============================================================ */
 
-/**
- * Request:
- *
- * POST /auth/register-company
- *
- * The Backend automatically creates
- * the initial ADMIN user.
- */
 export interface RegisterCompanyRequest {
   company_name: string;
 
@@ -148,18 +111,6 @@ export interface RegisterCompanyRequest {
   password: string;
 }
 
-
-/* ============================================================
-   6. COMPANY REGISTRATION RESPONSE
-   ============================================================ */
-
-/**
- * Response:
- *
- * POST /auth/register-company
- *
- * HTTP 201 Created
- */
 export interface RegisterCompanyResponse {
   company: Company;
 
@@ -168,14 +119,9 @@ export interface RegisterCompanyResponse {
 
 
 /* ============================================================
-   7. LOGIN REQUEST
+   6. LOGIN REQUEST
    ============================================================ */
 
-/**
- * Request:
- *
- * POST /auth/login
- */
 export interface LoginRequest {
   email: string;
 
@@ -184,18 +130,9 @@ export interface LoginRequest {
 
 
 /* ============================================================
-   8. LOGIN RESPONSE
+   7. LOGIN RESPONSE
    ============================================================ */
 
-/**
- * Response:
- *
- * POST /auth/login
- *
- * HTTP 200 OK
- *
- * The Backend returns a signed JWT.
- */
 export interface LoginResponse {
   access_token: string;
 
@@ -206,18 +143,60 @@ export interface LoginResponse {
 
 
 /* ============================================================
+   8. MFA LOGIN CONTRACTS
+   ============================================================ */
+
+export interface MFAChallengeResponse {
+  mfa_required: true;
+
+  challenge_token: string;
+}
+
+/**
+ * Login can return either a complete session
+ * or an MFA challenge.
+ */
+
+export type LoginResult =
+  | LoginResponse
+  | MFAChallengeResponse;
+
+export interface MFACodeRequest {
+  code: string;
+}
+
+export interface MFAFinishLoginRequest
+  extends MFACodeRequest {
+  challenge_token: string;
+}
+
+export interface MFASetupResponse {
+  secret: string;
+
+  otpauth_uri: string;
+}
+
+export interface MFAStatusResponse {
+  enabled: boolean;
+}
+
+export function isMFAChallenge(
+  result: LoginResult
+): result is MFAChallengeResponse {
+  return (
+    "mfa_required" in result &&
+    result.mfa_required === true
+  );
+}
+
+
+/* ============================================================
    9. CURRENT USER RESPONSE
    ============================================================ */
 
-/**
- * Response:
- *
- * GET /auth/me
- *
- * Requires:
- * Authorization: Bearer <token>
- */
-export type CurrentUserResponse = User;
+export interface CurrentUserResponse extends User {
+  permissions: string[];
+}
 
 
 /* ============================================================
@@ -225,76 +204,223 @@ export type CurrentUserResponse = User;
    ============================================================ */
 
 /**
- * Request:
- *
  * POST /users
+ * POST /users/invite
  *
- * ADMIN only.
+ * The backend generates a temporary password.
  *
- * Important:
+ * company_id, password, temporary_password
+ * and is_active must not be supplied.
  *
- * The Frontend must not provide:
- *
- * - role
- * - company_id
- * - is_active
- *
- * The Backend assigns the company
- * and EMPLOYEE role automatically.
+ * Managers require an explicit approval limit.
  */
-export interface CreateEmployeeRequest {
+
+interface EmployeeIdentity {
   full_name: string;
 
   email: string;
+}
 
-  password: string;
+export type CreateEmployeeRequest =
+  EmployeeIdentity &
+  (
+    | {
+      role?: "EMPLOYEE" | "ADMIN";
+
+      approval_limit?: null;
+    }
+    | {
+      role: "MANAGER";
+
+      approval_limit:
+      | DecimalString
+      | number;
+    }
+  );
+
+
+/* ============================================================
+   11. EMPLOYEE DETAILS
+   ============================================================ */
+
+export interface EmployeeDetails extends User {
+  approval_limit: DecimalString | null;
+
+  phone: string | null;
+
+  must_change_password: boolean;
 }
 
 
 /* ============================================================
-   11. EMPLOYEE CREATION RESPONSE
+   12. EMPLOYEE CREATION RESPONSE
    ============================================================ */
 
 /**
- * Response:
+ * HTTP 201 Created.
  *
- * POST /users
+ * The temporary password is returned once.
  *
- * HTTP 201 Created
+ * Never store this response in localStorage,
+ * sessionStorage, logs or persistent auth state.
  */
-export type CreateEmployeeResponse = User;
+
+export interface CreateEmployeeResponse
+  extends EmployeeDetails {
+  temporary_password: string;
+}
 
 
 /* ============================================================
-   12. PAGINATION PARAMETERS
+   13. EMPLOYEE UPDATE REQUESTS
+   ============================================================ */
+
+export interface UpdateEmployeeRequest {
+  full_name?: string;
+
+  role?: AssignableUserRole;
+
+  approval_limit?:
+  | DecimalString
+  | number
+  | null;
+}
+
+export interface UpdateEmployeeStatusRequest {
+  is_active: boolean;
+}
+
+export interface UpdateEmployeeRoleRequest {
+  role: AssignableUserRole;
+
+  approval_limit?:
+  | DecimalString
+  | number
+  | null;
+}
+
+
+/* ============================================================
+   14. EMPLOYEE PASSWORD RESET
+   ============================================================ */
+
+export interface EmployeePasswordResetResponse {
+  user_id: UUID;
+
+  must_change_password: boolean;
+
+  temporary_password: string;
+}
+
+
+/* ============================================================
+   15. TEMPORARY PASSWORD COMPLETION
    ============================================================ */
 
 /**
- * Query parameters used by list endpoints.
+ * POST /auth/complete-temporary-password
  *
- * Defaults provided by the Backend:
- *
- * page = 1
- * page_size = 20
- *
- * Maximum page_size = 100
+ * HTTP 204 No Content
  */
+
+export interface CompleteTemporaryPasswordRequest {
+  email: string;
+
+  temporary_password: string;
+
+  new_password: string;
+}
+
+
+/* ============================================================
+   16. CHANGE PASSWORD
+   ============================================================ */
+
+/**
+ * POST /account/change-password
+ *
+ * HTTP 204 No Content
+ */
+
+export interface ChangePasswordRequest {
+  current_password: string;
+
+  new_password: string;
+}
+
+
+/* ============================================================
+   17. ACCOUNT PROFILE
+   ============================================================ */
+
+export interface AccountProfile {
+  id: UUID;
+
+  full_name: string;
+
+  email: string;
+
+  role: UserRole;
+
+  phone: string | null;
+
+  theme_preference: ThemePreference;
+
+  must_change_password: boolean;
+}
+
+export interface UpdateAccountProfileRequest {
+  full_name?: string;
+
+  phone?: string | null;
+
+  theme_preference?: ThemePreference;
+}
+
+
+/* ============================================================
+   18. COMPANY OWNERSHIP TRANSFER
+   ============================================================ */
+
+/**
+ * POST /company/transfer-ownership
+ *
+ * Requires current password and MFA verification.
+ */
+
+export interface TransferOwnershipRequest {
+  new_owner_id: UUID;
+
+  current_password: string;
+
+  mfa_code: string;
+}
+
+
+/* ============================================================
+   19. PAGINATION PARAMETERS
+   ============================================================ */
+
 export interface PaginationParams {
   page?: number;
 
   page_size?: number;
 }
 
+export interface EmployeeListParams
+  extends PaginationParams {
+  search?: string;
+
+  role?: UserRole;
+
+  status?: EmployeeStatus;
+}
+
 
 /* ============================================================
-   13. PAGINATED RESPONSE
+   20. PAGINATED RESPONSE
    ============================================================ */
 
-/**
- * Generic pagination structure.
- *
- * T represents the item type.
- */
 export interface PaginatedResponse<T> {
   items: T[];
 
@@ -307,64 +433,40 @@ export interface PaginatedResponse<T> {
 
 
 /* ============================================================
-   14. COMPANY USERS RESPONSE
+   21. COMPANY USERS RESPONSE
    ============================================================ */
 
-/**
- * Response:
- *
- * GET /users
- *
- * ADMIN only.
- */
-export type UserListResponse = PaginatedResponse<User>;
+export type UserListResponse =
+  PaginatedResponse<EmployeeDetails>;
 
 
 /* ============================================================
-   15. API ERROR DETAILS
+   22. API ERROR DETAILS
    ============================================================ */
 
-/**
- * Error information returned by the Backend.
- */
+export interface APIValidationIssue {
+  field: string;
+
+  type: string;
+}
+
 export interface APIErrorDetail {
   code: string;
 
   message: string;
+
+  details?: Record<string, unknown> | null;
 }
 
-
-/* ============================================================
-   16. STANDARD API ERROR RESPONSE
-   ============================================================ */
-
-/**
- * All Backend errors follow:
- *
- * {
- *   "error": {
- *     "code": "...",
- *     "message": "..."
- *   }
- * }
- */
 export interface APIErrorResponse {
   error: APIErrorDetail;
 }
 
 
 /* ============================================================
-   17. APPLICATION REQUEST STATUS
+   23. APPLICATION REQUEST STATUS
    ============================================================ */
 
-/**
- * Useful for:
- *
- * - Login forms
- * - Registration forms
- * - Employee creation
- * - API data loading
- */
 export type RequestStatus =
   | "idle"
   | "loading"
@@ -373,16 +475,9 @@ export type RequestStatus =
 
 
 /* ============================================================
-   18. AUTHENTICATION STATE
+   24. AUTHENTICATION STATE
    ============================================================ */
 
-/**
- * Represents authentication information
- * stored in the React application state.
- *
- * The authentication provider will manage
- * this state in a later file.
- */
 export interface AuthState {
   user: User | null;
 
@@ -395,13 +490,9 @@ export interface AuthState {
 
 
 /* ============================================================
-   19. AUTHENTICATED SESSION
+   25. AUTHENTICATED SESSION
    ============================================================ */
 
-/**
- * Represents a successfully authenticated
- * session returned after login.
- */
 export interface AuthSession {
   user: User;
 
@@ -410,53 +501,42 @@ export interface AuthSession {
 
 
 /* ============================================================
-   20. FORM VALIDATION ERRORS
+   26. FORM VALIDATION ERRORS
    ============================================================ */
 
-/**
- * Maps request fields to optional
- * validation messages.
- *
- * Example:
- *
- * {
- *   email: "Invalid email address",
- *   password: "Password is too short"
- * }
- */
 export type FormErrors<T> = Partial<
   Record<keyof T, string>
 >;
 
 
 /* ============================================================
-   21. ROLE CHECK HELPERS
+   27. ROLE CHECK HELPERS
    ============================================================ */
 
-/**
- * Returns true if the user is an ADMIN.
- */
+export function isOwner(
+  user: User | null | undefined
+): boolean {
+  return user?.role === USER_ROLES.OWNER;
+}
+
 export function isAdmin(
   user: User | null | undefined
 ): boolean {
   return user?.role === USER_ROLES.ADMIN;
 }
 
+export function isManager(
+  user: User | null | undefined
+): boolean {
+  return user?.role === USER_ROLES.MANAGER;
+}
 
-/**
- * Returns true if the user is an EMPLOYEE.
- */
 export function isEmployee(
   user: User | null | undefined
 ): boolean {
   return user?.role === USER_ROLES.EMPLOYEE;
 }
 
-
-/**
- * Returns true if the user has
- * the requested role.
- */
 export function hasRole(
   user: User | null | undefined,
   role: UserRole
@@ -464,14 +544,48 @@ export function hasRole(
   return user?.role === role;
 }
 
-
-/**
- * Returns true if the user is active.
- */
 export function isActiveUser(
   user: User | null | undefined
 ): boolean {
   return user?.is_active === true;
+}
+
+
+/* ============================================================
+   28. PERMISSION HELPERS
+   ============================================================ */
+
+/**
+ * These helpers are for UI visibility only.
+ * Backend authorization remains mandatory.
+ */
+
+export function canManageUsers(
+  user: User | null | undefined
+): boolean {
+  return (
+    isActiveUser(user) &&
+    (isOwner(user) || isAdmin(user))
+  );
+}
+
+export function canManageAdmins(
+  user: User | null | undefined
+): boolean {
+  return (
+    isActiveUser(user) &&
+    isOwner(user)
+  );
+}
+
+export function hasPermission(
+  user: CurrentUserResponse | null | undefined,
+  permission: string
+): boolean {
+  return (
+    user?.is_active === true &&
+    user.permissions.includes(permission)
+  );
 }
 
 

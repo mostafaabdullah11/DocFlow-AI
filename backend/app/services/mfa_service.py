@@ -139,3 +139,36 @@ class InMemoryMFAService:
             entry.last_step = step
             del self._challenges[token]
             return challenge.user_id, challenge.company_id
+    def verify_sensitive_action(
+        self,
+        user_id: UUID,
+        code: str,
+        *,
+        now: float | None = None,
+    ) -> None:
+
+        now = time.time() if now is None else now
+
+        with self._lock:
+
+            entry = self._enrollments.get(user_id)
+
+            if entry is None or not entry.enabled:
+
+                raise MFAError(
+                    "MFA enrollment is required."
+                )
+
+            step = self._valid_step(
+                entry,
+                code,
+                now,
+            )
+
+            if step is None:
+
+                raise MFAError(
+                    "Invalid or replayed MFA code."
+                )
+
+            entry.last_step = step
