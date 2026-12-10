@@ -97,10 +97,10 @@ Snapshot: dev `07950cb`; no v2 runtime execution performed. `NOT RUN` is not a p
 | F-18.2 | QA-02-C; E2E-17 — AN-07/08/09; AN-DB-01 | NOT RUN | Direct spending helpers passed; KPI/counters pending |
 | F-18.3 | QA-02-C; E2E-17 — AN-API-03 | NOT RUN | CSV fixture authored, not run; remaining reports/formats pending |
 | F-18.4 | QA-02-C; E2E-17 — AN-DB-01; AN-API-01/03 | NOT RUN | Hand-calculated fixture authored, not run |
-| F-19.1 | QA-02-C; E2E-10/15 | NOT RUN | [Management tranche 2 case IDs](qa-02-c-management-integration.md); partial coverage; runtime NOT RUN |
-| F-19.2 | QA-02-C; E2E-10/15 | NOT RUN | Pending case IDs and execution |
-| F-19.3 | QA-02-C; E2E-10/15 | NOT RUN | Pending case IDs and execution |
-| F-19.4 | QA-02-C; E2E-10/15 | NOT RUN | Pending case IDs and execution |
+| F-19.1 | QA-02-C; E2E-10/15 — NOT-01…10; NOT-TXN-01 | NOT RUN | [Notifications tranche 9](qa-02-c-notifications-integration.md); recipient assertions drafted; transaction rollback proof pending |
+| F-19.2 | QA-02-C; E2E-10/15 — NOT-PREF-01/02 | NOT RUN | Preferences and mandatory N9 drafted; runtime pending |
+| F-19.3 | QA-02-C; E2E-10/15 — NOT-API-01/02/03 | NOT RUN | List/count/read/privacy drafted; browser polling and deep links pending |
+| F-19.4 | QA-02-C; E2E-10/15 — NOT-04/08/09 | NOT RUN | Event checks drafted; high-priority toasts require E2E |
 | F-20.1 | QA-02-C/D; E2E-19 | NOT RUN | Pending case IDs and execution |
 | F-20.2 | QA-02-C/D; E2E-19 | NOT RUN | Pending case IDs and execution |
 | F-20.3 | QA-02-C/D; E2E-19 | NOT RUN | Pending case IDs and execution |
