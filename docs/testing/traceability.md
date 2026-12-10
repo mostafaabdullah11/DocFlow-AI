@@ -27,15 +27,15 @@ Snapshot: dev `07950cb`; no v2 runtime execution performed. `NOT RUN` is not a p
 | F-04.4 | QA-02-C; QA-02-D; QA-02-I; E2E-16/21 | NOT RUN | Pending case IDs and execution |
 | F-04.5 | QA-02-C; QA-02-D; QA-02-I; E2E-16/21 | NOT RUN | Pending case IDs and execution |
 | F-04.6 | QA-02-C; QA-02-D; QA-02-I; E2E-16/21 | NOT RUN | Pending case IDs and execution |
-| F-05.1 | QA-02-C; QA-02-I; E2E-13 | NOT RUN | Pending case IDs and execution |
-| F-05.2 | QA-02-C; QA-02-I; E2E-13 | NOT RUN | Pending case IDs and execution |
-| F-05.3 | QA-02-C; QA-02-I; E2E-13 | NOT RUN | Pending case IDs and execution |
+| F-05.1 | QA-02-C; QA-02-I; E2E-13 — INTEL-ANOM-01/02 | NOT RUN | A1–A8 controls passed; PO-price contract failed QA-A2-PO-PRICE-01; DB history pending |
+| F-05.2 | QA-02-C; QA-02-I; E2E-13 — INTEL-RISK-01 | NOT RUN | Five direct risk cases passed; persistence pending |
+| F-05.3 | QA-02-C; QA-02-I; E2E-13 — INTEL-API-02 | NOT RUN | Resolution/risk integration not run; permission tests pending |
 | F-05.4 | QA-02-C; QA-02-I; E2E-13 | NOT RUN | Pending case IDs and execution |
-| F-06.1 | QA-02-C; QA-02-I; E2E-12 | NOT RUN | Pending case IDs and execution |
-| F-06.2 | QA-02-C; QA-02-I; E2E-12 | NOT RUN | Pending case IDs and execution |
-| F-06.3 | QA-02-C; QA-02-I; E2E-12 | NOT RUN | Pending case IDs and execution |
-| F-06.4 | QA-02-C; QA-02-I; E2E-12 | NOT RUN | Pending case IDs and execution |
-| F-06.5 | QA-02-C; QA-02-I; E2E-12 | NOT RUN | Pending case IDs and execution |
+| F-06.1 | QA-02-C; QA-02-I; E2E-12 — INTEL-DUP-01; INTEL-API-01 | NOT RUN | Direct SHA passed; API/DB not run |
+| F-06.2 | QA-02-C; QA-02-I; E2E-12 — INTEL-DUP-01 | NOT RUN | Direct normalization passed; integration pending |
+| F-06.3 | QA-02-C; QA-02-I; E2E-12 — INTEL-DUP-01/02 | NOT RUN | Direct dHash/text passed; real rescan integration pending |
+| F-06.4 | QA-02-C; QA-02-I; E2E-12 — INTEL-DUP-01/02 | NOT RUN | Direct explicit 3-day policy passed; backend settings wiring pending |
+| F-06.5 | QA-02-C; QA-02-I; E2E-12 — INTEL-DUP-01; INTEL-API-01 | NOT RUN | Direct explanations passed; API/permissions pending |
 | F-06.6 | QA-02-C; QA-02-I; E2E-12 | NOT RUN | Pending case IDs and execution |
 | F-07.1 | QA-02-C; QA-02-I; E2E-17 | NOT RUN | Pending case IDs and execution |
 | F-07.2 | QA-02-C; QA-02-I; E2E-17 | NOT RUN | Pending case IDs and execution |
@@ -43,9 +43,9 @@ Snapshot: dev `07950cb`; no v2 runtime execution performed. `NOT RUN` is not a p
 | F-07.4 | QA-02-C; QA-02-I; E2E-17 | NOT RUN | Pending case IDs and execution |
 | F-07.5 | QA-02-C; QA-02-I; E2E-17 | NOT RUN | Pending case IDs and execution |
 | F-07.6 | QA-02-C; QA-02-I; E2E-17 | NOT RUN | Pending case IDs and execution |
-| F-08.1 | QA-02-C; QA-02-I; E2E-14/17 | NOT RUN | Pending case IDs and execution |
-| F-08.2 | QA-02-C; QA-02-I; E2E-14/17 | NOT RUN | Pending case IDs and execution |
-| F-08.3 | QA-02-C; QA-02-I; E2E-14/17 | NOT RUN | Pending case IDs and execution |
+| F-08.1 | QA-02-C; QA-02-I; E2E-14/17 — INTEL-PO-01 | NOT RUN | Direct supplier resolution passed; DB pending |
+| F-08.2 | QA-02-C; QA-02-I; E2E-14/17 — INTEL-PO-01; INTEL-API-03 | NOT RUN | Direct ranking/alignment passed; integration not run |
+| F-08.3 | QA-02-C; QA-02-I; E2E-14/17 — INTEL-PO-01/02; INTEL-API-03 | NOT RUN | Direct strong/tie checks passed; human acceptance integration not run |
 | F-08.4 | QA-02-C; QA-02-I; E2E-14/17 | NOT RUN | Pending case IDs and execution |
 | F-08.5 | QA-02-C; QA-02-I; E2E-14/17 | NOT RUN | Pending case IDs and execution |
 | F-09.1 | QA-02-D; E2E-08/21 | NOT RUN | [Auth tranche 1 case IDs](qa-02-c-auth-integration.md); partial coverage; runtime NOT RUN; [Management tranche 2 case IDs](qa-02-c-management-integration.md) |
