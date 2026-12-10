@@ -1,38 +1,185 @@
-# DocFlow AI — Requirements Traceability Matrix
+# Requirements traceability v2
 
-Execution date: 2026-12-04. Requirement IDs are the functional areas defined
-in [requirements-checklist.md](requirements-checklist.md).
+Snapshot: dev `07950cb`; no v2 runtime execution performed. `NOT RUN` is not a pass. QA-01 historical results are in [archive](archive/qa-01/traceability.md); conflicting behavior must be retested against v2. Test groups below are planned, not implemented test IDs. At release replace groups with executable case IDs and measured evidence; no unresolved rows.
 
-> **SRS mapping BLOCKED:** the approved SRS defining FR-01 … FR-30 is not in the
-> repository, so the `FR` column cannot be filled without inventing
-> requirement text. When the SRS is provided, add the FR IDs to the first
-> column; the test mapping below stays valid.
+| Requirement | Planned test group | Latest result | Evidence / defects |
+|---|---|---|---|
+| F-01.1 | QA-02-I; QA-02-C | NOT RUN | Pending case IDs and execution |
+| F-01.2 | QA-02-I; QA-02-C | NOT RUN | Pending case IDs and execution |
+| F-01.3 | QA-02-I; QA-02-C | NOT RUN | Pending case IDs and execution |
+| F-01.4 | QA-02-I; QA-02-C | NOT RUN | Pending case IDs and execution |
+| F-01.5 | QA-02-I; QA-02-C | NOT RUN | Pending case IDs and execution |
+| F-01.6 | QA-02-I; QA-02-C | NOT RUN | Pending case IDs and execution |
+| F-02.1 | QA-02-C; E2E-11 | NOT RUN | Pending case IDs and execution |
+| F-02.2 | QA-02-C; E2E-11 | NOT RUN | Pending case IDs and execution |
+| F-02.3 | QA-02-C; E2E-11 | NOT RUN | Pending case IDs and execution |
+| F-02.4 | QA-02-C; E2E-11 | NOT RUN | Pending case IDs and execution |
+| F-02.5 | QA-02-C; E2E-11 | NOT RUN | Pending case IDs and execution |
+| F-03.1 | QA-02-C; QA-02-I; E2E-11; QA-02-H | NOT RUN | Pending case IDs and execution |
+| F-03.2 | QA-02-C; QA-02-I; E2E-11; QA-02-H | NOT RUN | Pending case IDs and execution |
+| F-03.3 | QA-02-C; QA-02-I; E2E-11; QA-02-H | NOT RUN | Pending case IDs and execution |
+| F-03.4 | QA-02-C; QA-02-I; E2E-11; QA-02-H | NOT RUN | Pending case IDs and execution |
+| F-03.5 | QA-02-C; QA-02-I; E2E-11; QA-02-H | NOT RUN | Pending case IDs and execution |
+| F-03.6 | QA-02-C; QA-02-I; E2E-11; QA-02-H | NOT RUN | Pending case IDs and execution |
+| F-04.1 | QA-02-C; QA-02-D; QA-02-I; E2E-16/21 | NOT RUN | Pending case IDs and execution |
+| F-04.2 | QA-02-C; QA-02-D; QA-02-I; E2E-16/21 | NOT RUN | Pending case IDs and execution |
+| F-04.3 | QA-02-C; QA-02-D; QA-02-I; E2E-16/21 | NOT RUN | Pending case IDs and execution |
+| F-04.4 | QA-02-C; QA-02-D; QA-02-I; E2E-16/21 | NOT RUN | Pending case IDs and execution |
+| F-04.5 | QA-02-C; QA-02-D; QA-02-I; E2E-16/21 | NOT RUN | Pending case IDs and execution |
+| F-04.6 | QA-02-C; QA-02-D; QA-02-I; E2E-16/21 | NOT RUN | Pending case IDs and execution |
+| F-05.1 | QA-02-C; QA-02-I; E2E-13 | NOT RUN | Pending case IDs and execution |
+| F-05.2 | QA-02-C; QA-02-I; E2E-13 | NOT RUN | Pending case IDs and execution |
+| F-05.3 | QA-02-C; QA-02-I; E2E-13 | NOT RUN | Pending case IDs and execution |
+| F-05.4 | QA-02-C; QA-02-I; E2E-13 | NOT RUN | Pending case IDs and execution |
+| F-06.1 | QA-02-C; QA-02-I; E2E-12 | NOT RUN | Pending case IDs and execution |
+| F-06.2 | QA-02-C; QA-02-I; E2E-12 | NOT RUN | Pending case IDs and execution |
+| F-06.3 | QA-02-C; QA-02-I; E2E-12 | NOT RUN | Pending case IDs and execution |
+| F-06.4 | QA-02-C; QA-02-I; E2E-12 | NOT RUN | Pending case IDs and execution |
+| F-06.5 | QA-02-C; QA-02-I; E2E-12 | NOT RUN | Pending case IDs and execution |
+| F-06.6 | QA-02-C; QA-02-I; E2E-12 | NOT RUN | Pending case IDs and execution |
+| F-07.1 | QA-02-C; QA-02-I; E2E-17 | NOT RUN | Pending case IDs and execution |
+| F-07.2 | QA-02-C; QA-02-I; E2E-17 | NOT RUN | Pending case IDs and execution |
+| F-07.3 | QA-02-C; QA-02-I; E2E-17 | NOT RUN | Pending case IDs and execution |
+| F-07.4 | QA-02-C; QA-02-I; E2E-17 | NOT RUN | Pending case IDs and execution |
+| F-07.5 | QA-02-C; QA-02-I; E2E-17 | NOT RUN | Pending case IDs and execution |
+| F-07.6 | QA-02-C; QA-02-I; E2E-17 | NOT RUN | Pending case IDs and execution |
+| F-08.1 | QA-02-C; QA-02-I; E2E-14/17 | NOT RUN | Pending case IDs and execution |
+| F-08.2 | QA-02-C; QA-02-I; E2E-14/17 | NOT RUN | Pending case IDs and execution |
+| F-08.3 | QA-02-C; QA-02-I; E2E-14/17 | NOT RUN | Pending case IDs and execution |
+| F-08.4 | QA-02-C; QA-02-I; E2E-14/17 | NOT RUN | Pending case IDs and execution |
+| F-08.5 | QA-02-C; QA-02-I; E2E-14/17 | NOT RUN | Pending case IDs and execution |
+| F-09.1 | QA-02-D; E2E-08/21 | NOT RUN | Pending case IDs and execution |
+| F-09.2 | QA-02-D; E2E-08/21 | NOT RUN | Pending case IDs and execution |
+| F-09.3 | QA-02-D; E2E-08/21 | NOT RUN | Pending case IDs and execution |
+| F-09.4 | QA-02-D; E2E-08/21 | NOT RUN | Pending case IDs and execution |
+| F-10.1 | QA-02-C/D; E2E-08 | NOT RUN | Pending case IDs and execution |
+| F-10.2 | QA-02-C/D; E2E-08 | NOT RUN | Pending case IDs and execution |
+| F-10.3 | QA-02-C/D; E2E-08 | NOT RUN | Pending case IDs and execution |
+| F-10.4 | QA-02-C/D; E2E-08 | NOT RUN | Pending case IDs and execution |
+| F-10.5 | QA-02-C/D; E2E-08 | NOT RUN | Pending case IDs and execution |
+| F-11.1 | QA-02-C; E2E-06/07/20 | NOT RUN | Pending case IDs and execution |
+| F-11.2 | QA-02-C; E2E-06/07/20 | NOT RUN | Pending case IDs and execution |
+| F-11.3 | QA-02-C; E2E-06/07/20 | NOT RUN | Pending case IDs and execution |
+| F-11.4 | QA-02-C; E2E-06/07/20 | NOT RUN | Pending case IDs and execution |
+| F-12.1 | QA-02-C/D; E2E-06 | NOT RUN | Pending case IDs and execution |
+| F-12.2 | QA-02-C/D; E2E-06 | NOT RUN | Pending case IDs and execution |
+| F-12.3 | QA-02-C/D; E2E-06 | NOT RUN | Pending case IDs and execution |
+| F-12.4 | QA-02-C/D; E2E-06 | NOT RUN | Pending case IDs and execution |
+| F-12.5 | QA-02-C/D; E2E-06 | NOT RUN | Pending case IDs and execution |
+| F-13.1 | QA-02-C/D; E2E-07/22 | NOT RUN | Pending case IDs and execution |
+| F-13.2 | QA-02-C/D; E2E-07/22 | NOT RUN | Pending case IDs and execution |
+| F-13.3 | QA-02-C/D; E2E-07/22 | NOT RUN | Pending case IDs and execution |
+| F-13.4 | QA-02-C/D; E2E-07/22 | NOT RUN | Pending case IDs and execution |
+| F-13.5 | QA-02-C/D; E2E-07/22 | NOT RUN | Pending case IDs and execution |
+| F-13.6 | QA-02-C/D; E2E-07/22 | NOT RUN | Pending case IDs and execution |
+| F-13.7 | QA-02-C/D; E2E-07/22 | NOT RUN | Pending case IDs and execution |
+| F-14.1 | QA-02-C/D; E2E-18 | NOT RUN | Pending case IDs and execution |
+| F-14.2 | QA-02-C/D; E2E-18 | NOT RUN | Pending case IDs and execution |
+| F-14.3 | QA-02-C/D; E2E-18 | NOT RUN | Pending case IDs and execution |
+| F-14.4 | QA-02-C/D; E2E-18 | NOT RUN | Pending case IDs and execution |
+| F-15.1 | QA-02-C/D; E2E-09/10/13 | NOT RUN | Pending case IDs and execution |
+| F-15.2 | QA-02-C/D; E2E-09/10/13 | NOT RUN | Pending case IDs and execution |
+| F-15.3 | QA-02-C/D; E2E-09/10/13 | NOT RUN | Pending case IDs and execution |
+| F-15.4 | QA-02-C/D; E2E-09/10/13 | NOT RUN | Pending case IDs and execution |
+| F-15.5 | QA-02-C/D; E2E-09/10/13 | NOT RUN | Pending case IDs and execution |
+| F-15.6 | QA-02-C/D; E2E-09/10/13 | NOT RUN | Pending case IDs and execution |
+| F-16.1 | QA-02-D; E2E-21 | NOT RUN | Pending case IDs and execution |
+| F-16.2 | QA-02-D; E2E-21 | NOT RUN | Pending case IDs and execution |
+| F-16.3 | QA-02-D; E2E-21 | NOT RUN | Pending case IDs and execution |
+| F-16.4 | QA-02-D; E2E-21 | NOT RUN | Pending case IDs and execution |
+| F-16.5 | QA-02-D; E2E-21 | NOT RUN | Pending case IDs and execution |
+| F-17.1 | QA-02-G; E2E-20 | NOT RUN | Pending case IDs and execution |
+| F-17.2 | QA-02-G; E2E-20 | NOT RUN | Pending case IDs and execution |
+| F-17.3 | QA-02-G; E2E-20 | NOT RUN | Pending case IDs and execution |
+| F-17.4 | QA-02-G; E2E-20 | NOT RUN | Pending case IDs and execution |
+| F-17.5 | QA-02-G; E2E-20 | NOT RUN | Pending case IDs and execution |
+| F-18.1 | QA-02-C; E2E-17 | NOT RUN | Pending case IDs and execution |
+| F-18.2 | QA-02-C; E2E-17 | NOT RUN | Pending case IDs and execution |
+| F-18.3 | QA-02-C; E2E-17 | NOT RUN | Pending case IDs and execution |
+| F-18.4 | QA-02-C; E2E-17 | NOT RUN | Pending case IDs and execution |
+| F-19.1 | QA-02-C; E2E-10/15 | NOT RUN | Pending case IDs and execution |
+| F-19.2 | QA-02-C; E2E-10/15 | NOT RUN | Pending case IDs and execution |
+| F-19.3 | QA-02-C; E2E-10/15 | NOT RUN | Pending case IDs and execution |
+| F-19.4 | QA-02-C; E2E-10/15 | NOT RUN | Pending case IDs and execution |
+| F-20.1 | QA-02-C/D; E2E-19 | NOT RUN | Pending case IDs and execution |
+| F-20.2 | QA-02-C/D; E2E-19 | NOT RUN | Pending case IDs and execution |
+| F-20.3 | QA-02-C/D; E2E-19 | NOT RUN | Pending case IDs and execution |
+| F-20.4 | QA-02-C/D; E2E-19 | NOT RUN | Pending case IDs and execution |
+| F-20.5 | QA-02-C/D; E2E-19 | NOT RUN | Pending case IDs and execution |
+| F-21.1 | QA-02-C/F | NOT RUN | Pending case IDs and execution |
+| F-21.2 | QA-02-C/F | NOT RUN | Pending case IDs and execution |
+| F-21.3 | QA-02-C/F | NOT RUN | Pending case IDs and execution |
+| F-21.4 | QA-02-C/F | NOT RUN | Pending case IDs and execution |
+| F-22.1 | QA-02-C/F/I | NOT RUN | Pending case IDs and execution |
+| F-22.2 | QA-02-C/F/I | NOT RUN | Pending case IDs and execution |
+| F-22.3 | QA-02-C/F/I | NOT RUN | Pending case IDs and execution |
+| F-22.4 | QA-02-C/F/I | NOT RUN | Pending case IDs and execution |
+| F-23.1 | QA-02-B/L; OPS smoke evidence | NOT RUN | Pending case IDs and execution |
+| F-23.2 | QA-02-B/L; OPS smoke evidence | NOT RUN | Pending case IDs and execution |
+| F-23.3 | QA-02-B/L; OPS smoke evidence | NOT RUN | Pending case IDs and execution |
+| F-23.4 | QA-02-B/L; OPS smoke evidence | NOT RUN | Pending case IDs and execution |
+| F-23.5 | QA-02-B/L; OPS smoke evidence | NOT RUN | Pending case IDs and execution |
+| F-24.1 | QA-02-F; OPS monitoring evidence | NOT RUN | Pending case IDs and execution |
+| F-24.2 | QA-02-F; OPS monitoring evidence | NOT RUN | Pending case IDs and execution |
+| F-24.3 | QA-02-F; OPS monitoring evidence | NOT RUN | Pending case IDs and execution |
+| F-24.4 | QA-02-F; OPS monitoring evidence | NOT RUN | Pending case IDs and execution |
+| F-25.1 | QA-02-F/L; OPS restore evidence | NOT RUN | Pending case IDs and execution |
+| F-25.2 | QA-02-F/L; OPS restore evidence | NOT RUN | Pending case IDs and execution |
+| F-25.3 | QA-02-F/L; OPS restore evidence | NOT RUN | Pending case IDs and execution |
+| F-25.4 | QA-02-F/L; OPS restore evidence | NOT RUN | Pending case IDs and execution |
+| F-26.1 | QA-02-D/E | NOT RUN | Pending case IDs and execution |
+| F-26.2 | QA-02-D/E | NOT RUN | Pending case IDs and execution |
+| F-26.3 | QA-02-D/E | NOT RUN | Pending case IDs and execution |
+| F-26.4 | QA-02-D/E | NOT RUN | Pending case IDs and execution |
+| F-26.5 | QA-02-D/E | NOT RUN | Pending case IDs and execution |
+| F-27.1 | QA-02-F/G | NOT RUN | Pending case IDs and execution |
+| F-27.2 | QA-02-F/G | NOT RUN | Pending case IDs and execution |
+| F-27.3 | QA-02-F/G | NOT RUN | Pending case IDs and execution |
+| F-27.4 | QA-02-F/G | NOT RUN | Pending case IDs and execution |
+| F-27.5 | QA-02-F/G | NOT RUN | Pending case IDs and execution |
+| F-27.6 | QA-02-F/G | NOT RUN | Pending case IDs and execution |
+| F-28.1 | QA-02-B/C/D/G/L | NOT RUN | Pending case IDs and execution |
+| F-28.2 | QA-02-B/C/D/G/L | NOT RUN | Pending case IDs and execution |
+| F-28.3 | QA-02-B/C/D/G/L | NOT RUN | Pending case IDs and execution |
+| F-28.4 | QA-02-B/C/D/G/L | NOT RUN | Pending case IDs and execution |
+| F-28.5 | QA-02-B/C/D/G/L | NOT RUN | Pending case IDs and execution |
+| F-28.6 | QA-02-B/C/D/G/L | NOT RUN | Pending case IDs and execution |
+| F-29.1 | QA-02-H | NOT RUN | Pending case IDs and execution |
+| F-29.2 | QA-02-H | NOT RUN | Pending case IDs and execution |
+| F-29.3 | QA-02-H | NOT RUN | Pending case IDs and execution |
+| F-29.4 | QA-02-H | NOT RUN | Pending case IDs and execution |
+| F-30.1 | QA-02-I/J/K/L | NOT RUN | Pending case IDs and execution |
+| F-30.2 | QA-02-I/J/K/L | NOT RUN | Pending case IDs and execution |
+| F-30.3 | QA-02-I/J/K/L | NOT RUN | Pending case IDs and execution |
+| F-30.4 | QA-02-I/J/K/L | NOT RUN | Pending case IDs and execution |
+| F-30.5 | QA-02-I/J/K/L | NOT RUN | Pending case IDs and execution |
 
-| Requirement | FR (SRS) | Description | Test cases | Execution | Defects | Result |
-|---|---|---|---|---|---|---|
-| REQ-AUTH-1 | blocked | Company registration with admin | TC-AUTH-01..03, TC-E2E-01 | 4/4 passed | — | Verified |
-| REQ-AUTH-2 | blocked | Login, 8-hour JWT, inactive users rejected | TC-AUTH-04, 05, 08, TC-SEC-01..04 | 7/7 passed | — | Verified |
-| REQ-AUTH-3 | blocked | Admin/employee roles | TC-AUTH-06, 07, TC-SEC-05 | 3/3 passed | — | Verified |
-| REQ-ISO-1 | blocked | Company data isolation | TC-ISO-01..03, TC-DUP-04, TC-MATCH-04, TC-EXP-04, TC-E2E-05 | 7/7 passed | — | Verified |
-| REQ-UP-1 | blocked | Upload PDF/JPG/PNG for INVOICE/PO | TC-UP-01, 02, 04, TC-SEC-08 (10 pages accepted) | 4/4 passed | — | Verified |
-| REQ-UP-2 | blocked | Reject invalid/oversized/malicious uploads | TC-SEC-06 (×5), 07, 08, 09 | 8/8 passed | — | Verified |
-| REQ-AI-1 | blocked | PDF text and OCR extraction with confidence | TC-UP-01, 03, TC-DOC-02, AI suite (926 passed) | passed | — | Verified on synthetic documents only |
-| REQ-AI-2 | blocked | Failed extraction handled, manual entry | TC-PROC-02, TC-APP-07, TC-E2E-04 | 3/3 passed | — | Verified |
-| REQ-PROC-1 | blocked | Status polling and reprocessing | TC-PROC-01 | 1/1 passed | — | Verified |
-| REQ-VAL-1 | blocked | Financial validation R1–R6 | TC-VAL-01..07, TC-DASH-02, TC-E2E-01 | 9/9 passed | — | Verified |
-| REQ-VAL-2 | blocked | Acknowledgement of errors | TC-VAL-08, TC-APP-05 | 2/2 passed | — | Verified |
-| REQ-DUP-1 | blocked | Duplicate detection | TC-DUP-01..03, TC-E2E-02 | 4/4 passed | — | Verified |
-| REQ-DUP-2 | blocked | Duplicate decision workflow | TC-DUP-05, 06, TC-E2E-02 | 3/3 passed | — | Verified |
-| REQ-MATCH-1 | blocked | Invoice–PO matching | TC-MATCH-01..03, TC-E2E-03 | 4/4 passed | — | Verified |
-| REQ-REV-1 | blocked | Review and approval rules | TC-APP-01..06, TC-E2E-01, TC-E2E-04 | 8/8 passed | — | Verified |
-| REQ-REV-2 | blocked | Optimistic concurrency | TC-APP-08 | 1/1 passed | — | Verified |
-| REQ-DOC-1 | blocked | Search, filters, pagination | TC-DOC-01 | 1/1 passed | — | Verified |
-| REQ-EXP-1 | blocked | CSV/XLSX export | TC-EXP-01..05, TC-E2E-01 | 6/6 passed | DEF-04 (fixed) | Verified |
-| REQ-DASH-1 | blocked | Dashboard statistics | TC-DASH-01, 02, TC-ISO-03 | 3/3 passed | — | Verified |
-| NFR-SEC-1/2 | blocked | Authentication security, input handling | TC-SEC-01..13 | passed | — | Verified |
-| NFR-PRIV-1 | blocked | No external AI calls by default | AI suite network guard | passed | — | Verified |
-| NFR-OPS-1 | blocked | Health, smoke, backup/restore | TC-OPS-01..04 | 4/4 passed | — | Verified locally |
-| NFR-OPS-2 | blocked | Docker stack, production deployment | TC-OPS-05, 06 | not run / blocked | — | **Not verified** |
-| NFR-USE-1 | blocked | Usability (UAT) | UAT session | not run | — | **Not verified** |
+## Legacy checklist coverage
 
-Defect IDs refer to the defect list in [test-report.md](test-report.md).
+| Legacy ID | Prior mapping / source | v2 disposition | Latest v2 result |
+|---|---|---|---|
+| REQ-AUTH-1 | TC-AUTH-01..03, TC-E2E-01 | Retest against v2; reconcile at sign-off | NOT RUN |
+| REQ-AUTH-2 | TC-AUTH-04, 05, 08, TC-SEC-01..04 | Retest against v2; reconcile at sign-off | NOT RUN |
+| REQ-AUTH-3 | TC-AUTH-06, 07, TC-SEC-05 | Retest against v2; reconcile at sign-off | NOT RUN |
+| REQ-ISO-1 | TC-ISO-01..03, TC-DUP-04, TC-MATCH-04, TC-EXP-04, TC-E2E-05 | Retest against v2; reconcile at sign-off | NOT RUN |
+| REQ-UP-1 | TC-UP-01..04 | Retest against v2; reconcile at sign-off | NOT RUN |
+| REQ-UP-2 | TC-SEC-06..09 | Retest against v2; reconcile at sign-off | NOT RUN |
+| REQ-AI-1 | TC-UP-01, 03, TC-DOC-02, AI unit suite | Retest against v2; reconcile at sign-off | NOT RUN |
+| REQ-AI-2 | TC-PROC-02, TC-APP-07, TC-E2E-04 | Retest against v2; reconcile at sign-off | NOT RUN |
+| REQ-PROC-1 | TC-PROC-01 | Retest against v2; reconcile at sign-off | NOT RUN |
+| REQ-VAL-1 | TC-VAL-01..07, TC-DASH-02 | Retest against v2; reconcile at sign-off | NOT RUN |
+| REQ-VAL-2 | TC-VAL-08, TC-APP-05 | Retest against v2; reconcile at sign-off | NOT RUN |
+| REQ-DUP-1 | TC-DUP-01..03, TC-E2E-02 | Retest against v2; reconcile at sign-off | NOT RUN |
+| REQ-DUP-2 | TC-DUP-05, 06, TC-E2E-02 | Retest against v2; reconcile at sign-off | NOT RUN |
+| REQ-MATCH-1 | TC-MATCH-01..03, TC-E2E-03 | Retest against v2; reconcile at sign-off | NOT RUN |
+| REQ-REV-1 | TC-APP-01..06 | Retest against v2; reconcile at sign-off | NOT RUN |
+| REQ-REV-2 | TC-APP-08 | Retest against v2; reconcile at sign-off | NOT RUN |
+| REQ-DOC-1 | TC-DOC-01 | Retest against v2; reconcile at sign-off | NOT RUN |
+| REQ-EXP-1 | TC-EXP-01..05, TC-E2E-01 | Retest against v2; reconcile at sign-off | NOT RUN |
+| REQ-DASH-1 | TC-DASH-01, 02, TC-ISO-03 | Retest against v2; reconcile at sign-off | NOT RUN |
+| NFR-SEC-1 | TC-SEC-01..04, backend security tests | Retest against v2; reconcile at sign-off | NOT RUN |
+| NFR-SEC-2 | TC-SEC-10..13 | Retest against v2; reconcile at sign-off | NOT RUN |
+| NFR-PRIV-1 | AI suite "outbound network attempts blocked: 0", `DOCFLOW_ENABLE_LLM=0` | Retest against v2; reconcile at sign-off | NOT RUN |
+| NFR-OPS-1 | `devops/scripts/smoke-test.sh`, `docs/devops/backup-recovery.md` | Retest against v2; reconcile at sign-off | NOT RUN |
+| NFR-USE-1 | UAT — **NOT RUN** (`uat-results.md`) | Retest against v2; reconcile at sign-off | NOT RUN |
+| NFR-PERF-1 | **Not specified** in the available documents (CL-03) | Retest against v2; reconcile at sign-off | NOT RUN |
