@@ -21,12 +21,12 @@ Snapshot: dev `07950cb`; no v2 runtime execution performed. `NOT RUN` is not a p
 | F-03.4 | QA-02-C; QA-02-I; E2E-11; QA-02-H | NOT RUN | Pending case IDs and execution |
 | F-03.5 | QA-02-C; QA-02-I; E2E-11; QA-02-H | NOT RUN | Pending case IDs and execution |
 | F-03.6 | QA-02-C; QA-02-I; E2E-11; QA-02-H | NOT RUN | Pending case IDs and execution |
-| F-04.1 | QA-02-C; QA-02-D; QA-02-I; E2E-16/21 | NOT RUN | Pending case IDs and execution |
-| F-04.2 | QA-02-C; QA-02-D; QA-02-I; E2E-16/21 | NOT RUN | Pending case IDs and execution |
-| F-04.3 | QA-02-C; QA-02-D; QA-02-I; E2E-16/21 | NOT RUN | Pending case IDs and execution |
-| F-04.4 | QA-02-C; QA-02-D; QA-02-I; E2E-16/21 | NOT RUN | Pending case IDs and execution |
+| F-04.1 | QA-02-C; QA-02-D; QA-02-I; E2E-16/21 — COP-01/02/03/04/05 | NOT RUN | 26 catalogue cases passed; AR compare slot failed QA-COP-AR-PERIOD-01; negated status finding QA-COP-NEGATED-STATUS-01 |
+| F-04.2 | QA-02-C; QA-02-D; QA-02-I; E2E-16/21 — COP-API-01 | NOT RUN | Renderer tested offline; whitelisted parameterized backend execution not verified |
+| F-04.3 | QA-02-C; QA-02-D; QA-02-I; E2E-16/21 — COP-01/05; COP-API-01/02/03 | NOT RUN | Permission metadata passed; tenant/RBAC/limits not run |
+| F-04.4 | QA-02-C; QA-02-D; QA-02-I; E2E-16/21 — COP-06/07; COP-API-01 | NOT RUN | Renderer passed; integrated calculation and citation correctness pending |
 | F-04.5 | QA-02-C; QA-02-D; QA-02-I; E2E-16/21 | NOT RUN | Pending case IDs and execution |
-| F-04.6 | QA-02-C; QA-02-D; QA-02-I; E2E-16/21 | NOT RUN | Pending case IDs and execution |
+| F-04.6 | QA-02-C; QA-02-D; QA-02-I; E2E-16/21 — COP-01/06 | NOT RUN | Smoke checks only; independent D8 and full API evaluation pending |
 | F-05.1 | QA-02-C; QA-02-I; E2E-13 — INTEL-ANOM-01/02 | NOT RUN | A1–A8 controls passed; PO-price contract failed QA-A2-PO-PRICE-01; DB history pending |
 | F-05.2 | QA-02-C; QA-02-I; E2E-13 — INTEL-RISK-01 | NOT RUN | Five direct risk cases passed; persistence pending |
 | F-05.3 | QA-02-C; QA-02-I; E2E-13 — INTEL-API-02 | NOT RUN | Resolution/risk integration not run; permission tests pending |
