@@ -1,0 +1,47 @@
+name: QA-02 staging ZAP
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '15 2 * * *'
+permissions:
+  contents: read
+jobs:
+  scan:
+    if: ${{ vars.QA_STAGING_SCAN_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    environment: qa-staging
+    timeout-minutes: 30
+    env:
+      TARGET: ${{ vars.QA_STAGING_ORIGIN }}
+      APPROVED: ${{ vars.QA_APPROVED_STAGING_ORIGIN }}
+      QA_EMAIL: ${{ secrets.QA_ZAP_EMAIL }}
+      QA_PASSWORD: ${{ secrets.QA_ZAP_PASSWORD }}
+    steps:
+      - name: Validate authorized target and authenticate
+        id: auth
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$TARGET" =~ ^https://[A-Za-z0-9.-]+(:[0-9]+)?$ && "$TARGET" == "$APPROVED" ]]
+          [[ -n "$QA_EMAIL" && -n "$QA_PASSWORD" ]]
+          token=$(jq -nc '{email:env.QA_EMAIL,password:env.QA_PASSWORD}' | curl --fail --silent --show-error --max-time 30 -H 'Content-Type: application/json' --data-binary @- "$TARGET/auth/login" | jq -er '.access_token | select(type=="string" and length>0)')
+          echo "::add-mask::$token"
+          curl --fail --silent --show-error --max-time 30 -H "Authorization: Bearer $token" "$TARGET/auth/me" >/dev/null
+          printf 'ZAP_AUTH_HEADER_VALUE=Bearer %s\nZAP_AUTH_HEADER=Authorization\nZAP_AUTH_HEADER_SITE=%s\n' "$token" "${TARGET#https://}" >> "$GITHUB_ENV"
+      - name: Baseline passive scan
+        id: baseline
+        run: |
+          mkdir -p reports && chmod 777 reports
+          docker run --rm -v "$PWD/reports:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t "$TARGET" -m 2 -J baseline.json -r baseline.html
+      - name: Authenticated API passive scan
+        if: ${{ !cancelled() && steps.auth.outcome == 'success' }}
+        run: |
+          docker run --rm -v "$PWD/reports:/zap/wrk:rw" -e ZAP_AUTH_HEADER_VALUE -e ZAP_AUTH_HEADER -e ZAP_AUTH_HEADER_SITE ghcr.io/zaproxy/zaproxy:stable zap-api-scan.py -t "$TARGET/openapi.json" -f openapi -S -J api.json -r api.html
+      - name: Store restricted staging reports
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa02-zap-staging
+          path: reports/
+          retention-days: 7
+          if-no-files-found: warn

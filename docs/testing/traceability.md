@@ -48,10 +48,10 @@ Snapshot: dev `07950cb`; no v2 runtime execution performed. `NOT RUN` is not a p
 | F-08.3 | QA-02-C; QA-02-I; E2E-14/17 — INTEL-PO-01/02; INTEL-API-03 | NOT RUN | Direct strong/tie checks passed; human acceptance integration not run |
 | F-08.4 | QA-02-C; QA-02-I; E2E-14/17 | NOT RUN | Pending case IDs and execution |
 | F-08.5 | QA-02-C; QA-02-I; E2E-14/17 | NOT RUN | Pending case IDs and execution |
-| F-09.1 | QA-02-D; E2E-08/21 | NOT RUN | [Auth tranche 1 case IDs](qa-02-c-auth-integration.md); partial coverage; runtime NOT RUN; [Management tranche 2 case IDs](qa-02-c-management-integration.md) |
-| F-09.2 | QA-02-D; E2E-08/21 | NOT RUN | Pending case IDs and execution |
-| F-09.3 | QA-02-D; E2E-08/21 | NOT RUN | [Management tranche 2 case IDs](qa-02-c-management-integration.md); partial coverage; runtime NOT RUN |
-| F-09.4 | QA-02-D; E2E-08/21 | NOT RUN | Pending case IDs and execution |
+| F-09.1 | QA-02-D; E2E-08/21 | NOT RUN | [Auth tranche 1 case IDs](qa-02-c-auth-integration.md); partial coverage; runtime NOT RUN; [Management tranche 2 case IDs](qa-02-c-management-integration.md); [D/E/F draft](qa-02-def-batch.md) |
+| F-09.2 | QA-02-D; E2E-08/21 | NOT RUN | Pending case IDs and execution; [D/E/F draft](qa-02-def-batch.md) |
+| F-09.3 | QA-02-D; E2E-08/21 | NOT RUN | [Management tranche 2 case IDs](qa-02-c-management-integration.md); partial coverage; runtime NOT RUN; [D/E/F draft](qa-02-def-batch.md) |
+| F-09.4 | QA-02-D; E2E-08/21 | NOT RUN | Pending case IDs and execution; [D/E/F draft](qa-02-def-batch.md) |
 | F-10.1 | QA-02-C/D; E2E-08 | NOT RUN | [Management tranche 2 case IDs](qa-02-c-management-integration.md); partial coverage; runtime NOT RUN |
 | F-10.2 | QA-02-C/D; E2E-08 | NOT RUN | [Management tranche 2 case IDs](qa-02-c-management-integration.md); partial coverage; runtime NOT RUN |
 | F-10.3 | QA-02-C/D; E2E-08 | NOT RUN | [Management tranche 2 case IDs](qa-02-c-management-integration.md); partial coverage; runtime NOT RUN |
@@ -61,18 +61,18 @@ Snapshot: dev `07950cb`; no v2 runtime execution performed. `NOT RUN` is not a p
 | F-11.2 | QA-02-C; E2E-06/07/20 | NOT RUN | [Management tranche 2 case IDs](qa-02-c-management-integration.md); partial coverage; runtime NOT RUN |
 | F-11.3 | QA-02-C; E2E-06/07/20 | NOT RUN | Pending case IDs and execution |
 | F-11.4 | QA-02-C; E2E-06/07/20 | NOT RUN | Pending case IDs and execution |
-| F-12.1 | QA-02-C/D; E2E-06 | NOT RUN | [Auth tranche 1 case IDs](qa-02-c-auth-integration.md); partial coverage; runtime NOT RUN |
-| F-12.2 | QA-02-C/D; E2E-06 | NOT RUN | [Auth tranche 1 case IDs](qa-02-c-auth-integration.md); partial coverage; runtime NOT RUN |
-| F-12.3 | QA-02-C/D; E2E-06 | NOT RUN | Pending case IDs and execution |
-| F-12.4 | QA-02-C/D; E2E-06 | NOT RUN | [Auth tranche 1 case IDs](qa-02-c-auth-integration.md); partial coverage; runtime NOT RUN |
-| F-12.5 | QA-02-C/D; E2E-06 | NOT RUN | Pending case IDs and execution |
-| F-13.1 | QA-02-C/D; E2E-07/22 | NOT RUN | [Auth tranche 1 case IDs](qa-02-c-auth-integration.md); partial coverage; runtime NOT RUN |
-| F-13.2 | QA-02-C/D; E2E-07/22 | NOT RUN | [Auth tranche 1 case IDs](qa-02-c-auth-integration.md); partial coverage; runtime NOT RUN |
-| F-13.3 | QA-02-C/D; E2E-07/22 | NOT RUN | [Auth tranche 1 case IDs](qa-02-c-auth-integration.md); partial coverage; runtime NOT RUN |
-| F-13.4 | QA-02-C/D; E2E-07/22 | NOT RUN | [Auth tranche 1 case IDs](qa-02-c-auth-integration.md); partial coverage; runtime NOT RUN |
-| F-13.5 | QA-02-C/D; E2E-07/22 | NOT RUN | [Auth tranche 1 case IDs](qa-02-c-auth-integration.md); partial coverage; runtime NOT RUN; [Management tranche 2 case IDs](qa-02-c-management-integration.md) |
-| F-13.6 | QA-02-C/D; E2E-07/22 | NOT RUN | Pending case IDs and execution |
-| F-13.7 | QA-02-C/D; E2E-07/22 | NOT RUN | Pending case IDs and execution |
+| F-12.1 | QA-02-C/D; E2E-06 | NOT RUN | [Auth tranche 1 case IDs](qa-02-c-auth-integration.md); partial coverage; runtime NOT RUN; [D/E/F draft](qa-02-def-batch.md) |
+| F-12.2 | QA-02-C/D; E2E-06 | NOT RUN | [Auth tranche 1 case IDs](qa-02-c-auth-integration.md); partial coverage; runtime NOT RUN; [D/E/F draft](qa-02-def-batch.md) |
+| F-12.3 | QA-02-C/D; E2E-06 | NOT RUN | Pending case IDs and execution; [D/E/F draft](qa-02-def-batch.md) |
+| F-12.4 | QA-02-C/D; E2E-06 | NOT RUN | [Auth tranche 1 case IDs](qa-02-c-auth-integration.md); partial coverage; runtime NOT RUN; [D/E/F draft](qa-02-def-batch.md) |
+| F-12.5 | QA-02-C/D; E2E-06 | NOT RUN | Pending case IDs and execution; [D/E/F draft](qa-02-def-batch.md) |
+| F-13.1 | QA-02-C/D; E2E-07/22 | NOT RUN | [Auth tranche 1 case IDs](qa-02-c-auth-integration.md); partial coverage; runtime NOT RUN; [D/E/F draft](qa-02-def-batch.md) |
+| F-13.2 | QA-02-C/D; E2E-07/22 | NOT RUN | [Auth tranche 1 case IDs](qa-02-c-auth-integration.md); partial coverage; runtime NOT RUN; [D/E/F draft](qa-02-def-batch.md) |
+| F-13.3 | QA-02-C/D; E2E-07/22 | NOT RUN | [Auth tranche 1 case IDs](qa-02-c-auth-integration.md); partial coverage; runtime NOT RUN; [D/E/F draft](qa-02-def-batch.md) |
+| F-13.4 | QA-02-C/D; E2E-07/22 | NOT RUN | [Auth tranche 1 case IDs](qa-02-c-auth-integration.md); partial coverage; runtime NOT RUN; [D/E/F draft](qa-02-def-batch.md) |
+| F-13.5 | QA-02-C/D; E2E-07/22 | NOT RUN | [Auth tranche 1 case IDs](qa-02-c-auth-integration.md); partial coverage; runtime NOT RUN; [Management tranche 2 case IDs](qa-02-c-management-integration.md); [D/E/F draft](qa-02-def-batch.md) |
+| F-13.6 | QA-02-C/D; E2E-07/22 | NOT RUN | Pending case IDs and execution; [D/E/F draft](qa-02-def-batch.md) |
+| F-13.7 | QA-02-C/D; E2E-07/22 | NOT RUN | Pending case IDs and execution; [D/E/F draft](qa-02-def-batch.md) |
 | F-14.1 | QA-02-C/D; E2E-18 | NOT RUN | AUD-EVT-01/02/03/04/05/06; partial mandatory action coverage; [audit tranche 10](qa-02-c-audit-integration.md) |
 | F-14.2 | QA-02-C/D; E2E-18 | NOT RUN | AUD-DB-01/02/03/04; append-only, concurrency and tamper draft; [audit tranche 10](qa-02-c-audit-integration.md) |
 | F-14.3 | QA-02-C/D; E2E-18 | NOT RUN | AUD-SEC-01; credential checks drafted; OCR/file/recovery checks pending; [audit tranche 10](qa-02-c-audit-integration.md) |
@@ -83,11 +83,11 @@ Snapshot: dev `07950cb`; no v2 runtime execution performed. `NOT RUN` is not a p
 | F-15.4 | QA-02-C/D; E2E-09/10/13 | NOT RUN | [Approval tranche 3 case IDs](qa-02-c-approval-integration.md); runtime NOT RUN; pending v2 integration |
 | F-15.5 | QA-02-C/D; E2E-09/10/13 | NOT RUN | [Approval tranche 3 case IDs](qa-02-c-approval-integration.md); runtime NOT RUN; pending v2 integration |
 | F-15.6 | QA-02-C/D; E2E-09/10/13 | NOT RUN | [Approval tranche 3 case IDs](qa-02-c-approval-integration.md); runtime NOT RUN; pending v2 integration; partial coverage |
-| F-16.1 | QA-02-D; E2E-21 | NOT RUN | Pending case IDs and execution |
-| F-16.2 | QA-02-D; E2E-21 | NOT RUN | Pending case IDs and execution |
-| F-16.3 | QA-02-D; E2E-21 | NOT RUN | Pending case IDs and execution |
-| F-16.4 | QA-02-D; E2E-21 | NOT RUN | Pending case IDs and execution |
-| F-16.5 | QA-02-D; E2E-21 | NOT RUN | Pending case IDs and execution |
+| F-16.1 | QA-02-D; E2E-21 | NOT RUN | Pending case IDs and execution; [D/E/F draft](qa-02-def-batch.md) |
+| F-16.2 | QA-02-D; E2E-21 | NOT RUN | Pending case IDs and execution; [D/E/F draft](qa-02-def-batch.md) |
+| F-16.3 | QA-02-D; E2E-21 | NOT RUN | Pending case IDs and execution; [D/E/F draft](qa-02-def-batch.md) |
+| F-16.4 | QA-02-D; E2E-21 | NOT RUN | Pending case IDs and execution; [D/E/F draft](qa-02-def-batch.md) |
+| F-16.5 | QA-02-D; E2E-21 | NOT RUN | Pending case IDs and execution; [D/E/F draft](qa-02-def-batch.md) |
 | F-17.1 | QA-02-G; E2E-20 | NOT RUN | Pending case IDs and execution |
 | F-17.2 | QA-02-G; E2E-20 | NOT RUN | Pending case IDs and execution |
 | F-17.3 | QA-02-G; E2E-20 | NOT RUN | Pending case IDs and execution |
@@ -127,17 +127,17 @@ Snapshot: dev `07950cb`; no v2 runtime execution performed. `NOT RUN` is not a p
 | F-25.2 | QA-02-F/L; OPS restore evidence | NOT RUN | Pending case IDs and execution |
 | F-25.3 | QA-02-F/L; OPS restore evidence | NOT RUN | Pending case IDs and execution |
 | F-25.4 | QA-02-F/L; OPS restore evidence | NOT RUN | Pending case IDs and execution |
-| F-26.1 | QA-02-D/E | NOT RUN | Pending case IDs and execution |
-| F-26.2 | QA-02-D/E | NOT RUN | Pending case IDs and execution |
-| F-26.3 | QA-02-D/E | NOT RUN | Pending case IDs and execution |
-| F-26.4 | QA-02-D/E | NOT RUN | Pending case IDs and execution |
-| F-26.5 | QA-02-D/E | NOT RUN | Pending case IDs and execution |
-| F-27.1 | QA-02-F/G | NOT RUN | Pending case IDs and execution |
-| F-27.2 | QA-02-F/G | NOT RUN | Pending case IDs and execution |
-| F-27.3 | QA-02-F/G | NOT RUN | Pending case IDs and execution |
-| F-27.4 | QA-02-F/G | NOT RUN | Pending case IDs and execution |
-| F-27.5 | QA-02-F/G | NOT RUN | Pending case IDs and execution |
-| F-27.6 | QA-02-F/G | NOT RUN | Pending case IDs and execution |
+| F-26.1 | QA-02-D/E | NOT RUN | Pending case IDs and execution; [D/E/F draft](qa-02-def-batch.md) |
+| F-26.2 | QA-02-D/E | NOT RUN | Pending case IDs and execution; [D/E/F draft](qa-02-def-batch.md) |
+| F-26.3 | QA-02-D/E | NOT RUN | Pending case IDs and execution; [D/E/F draft](qa-02-def-batch.md) |
+| F-26.4 | QA-02-D/E | NOT RUN | Pending case IDs and execution; [D/E/F draft](qa-02-def-batch.md) |
+| F-26.5 | QA-02-D/E | NOT RUN | Pending case IDs and execution; [D/E/F draft](qa-02-def-batch.md) |
+| F-27.1 | QA-02-F/G | NOT RUN | Pending case IDs and execution; [D/E/F draft](qa-02-def-batch.md) |
+| F-27.2 | QA-02-F/G | NOT RUN | Pending case IDs and execution; [D/E/F draft](qa-02-def-batch.md) |
+| F-27.3 | QA-02-F/G | NOT RUN | Pending case IDs and execution; [D/E/F draft](qa-02-def-batch.md) |
+| F-27.4 | QA-02-F/G | NOT RUN | Pending case IDs and execution; [D/E/F draft](qa-02-def-batch.md) |
+| F-27.5 | QA-02-F/G | NOT RUN | Pending case IDs and execution; [D/E/F draft](qa-02-def-batch.md) |
+| F-27.6 | QA-02-F/G | NOT RUN | Pending case IDs and execution; [D/E/F draft](qa-02-def-batch.md) |
 | F-28.1 | QA-02-B/C/D/G/L | NOT RUN | Pending case IDs and execution |
 | F-28.2 | QA-02-B/C/D/G/L | NOT RUN | Pending case IDs and execution |
 | F-28.3 | QA-02-B/C/D/G/L | NOT RUN | Pending case IDs and execution |
