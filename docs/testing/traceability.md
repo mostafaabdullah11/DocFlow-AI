@@ -139,17 +139,17 @@ Snapshot: dev `07950cb`; no v2 runtime execution performed. `NOT RUN` is not a p
 | F-27.5 | QA-02-F/G | NOT RUN | Pending case IDs and execution; [D/E/F draft](qa-02-def-batch.md) |
 | F-27.6 | QA-02-F/G | NOT RUN | Pending case IDs and execution; [D/E/F draft](qa-02-def-batch.md) |
 | F-28.1 | QA-02-B/C/D/G/L | NOT RUN | Pending case IDs and execution |
-| F-28.2 | QA-02-B/C/D/G/L | NOT RUN | Pending case IDs and execution |
-| F-28.3 | QA-02-B/C/D/G/L | NOT RUN | Pending case IDs and execution |
+| F-28.2 | QA-02-B/C/D/G/L | NOT RUN | Existing E2E + v2 scenario catalogue (G); automation pending |
+| F-28.3 | QA-02-B/C/D/G/L | NOT RUN | Cross-browser baseline config + 8 light axe scans (G); NOT RUN |
 | F-28.4 | QA-02-B/C/D/G/L | NOT RUN | Pending case IDs and execution |
 | F-28.5 | QA-02-B/C/D/G/L | NOT RUN | Pending case IDs and execution |
-| F-28.6 | QA-02-B/C/D/G/L | NOT RUN | Pending case IDs and execution |
-| F-29.1 | QA-02-H | NOT RUN | Pending case IDs and execution |
-| F-29.2 | QA-02-H | NOT RUN | Pending case IDs and execution |
-| F-29.3 | QA-02-H | NOT RUN | Pending case IDs and execution |
-| F-29.4 | QA-02-H | NOT RUN | Pending case IDs and execution |
-| F-30.1 | QA-02-I/J/K/L | NOT RUN | Pending case IDs and execution |
-| F-30.2 | QA-02-I/J/K/L | NOT RUN | Pending case IDs and execution |
+| F-28.6 | QA-02-B/C/D/G/L | NOT RUN | Three zero-retry full runs pending (G) |
+| F-29.1 | QA-02-H | NOT RUN | Consent and role packet (H); NOT RUN |
+| F-29.2 | QA-02-H | NOT RUN | ABBA/BAAB forms (H); NOT RUN |
+| F-29.3 | QA-02-H | NOT RUN | SUS scoring tool (H); no real results |
+| F-29.4 | QA-02-H | NOT RUN | Numerical gates prepared (H); NOT RUN |
+| F-30.1 | QA-02-I/J/K/L | NOT RUN | Manifest check (I); 78 raw hash mismatches on Linux, CRLF diagnostic |
+| F-30.2 | QA-02-I/J/K/L | NOT RUN | Reproduction and sample tool (I); independent evaluation NOT RUN |
 | F-30.3 | QA-02-I/J/K/L | NOT RUN | Pending case IDs and execution |
 | F-30.4 | QA-02-I/J/K/L | NOT RUN | Pending case IDs and execution |
 | F-30.5 | QA-02-I/J/K/L | NOT RUN | Pending case IDs and execution |

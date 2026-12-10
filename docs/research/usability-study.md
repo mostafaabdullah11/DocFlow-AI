@@ -1,0 +1,3 @@
+# Usability and explainability study — RQ3 / RQ9
+
+Status: NOT RUN. Protocol: `../testing/uat-plan-v2.md` and `../testing/uat-forms/README.md`. Target ≥6 non-team participants, all four roles, two managers and three employees; seven if role-exclusive. Consent first. ABBA/BAAB within-subjects design, four comparable documents per person. Report recruitment, role counts, task denominator, SUS mean and sample SD, paired time/error differences, counterbalance allocation, limitations, anonymized observations and defect IDs. No results or claims until real sessions. Exit ≥85% success and SUS ≥70, plus zero open Critical/High UAT defects. The AI protocol's older five-person suggestion does not supersede the final assignment.
