@@ -185,7 +185,6 @@ def create_employee(
     admin_token: str,
     full_name: str = "Sara Employee",
     email: str = "sara@abc.com",
-    password: str = DEFAULT_EMPLOYEE_PASSWORD,
 ) -> Response:
     """
     Send an authenticated employee creation request.
@@ -199,9 +198,28 @@ def create_employee(
         json={
             "full_name": full_name,
             "email": email,
-            "password": password,
         },
     )
+
+
+def complete_employee_password(client: TestClient, creation: Response) -> None:
+    """Activate a newly created employee using its one-time credential."""
+    assert creation.status_code == 201, creation.text
+    data = creation.json()
+    assert data["must_change_password"] is True
+    temporary = data["temporary_password"]
+    assert len(temporary) >= 12
+    blocked = login_user(client, data["email"], temporary)
+    assert blocked.status_code == 403, blocked.text
+    completed = client.post(
+        "/auth/complete-temporary-password",
+        json={
+            "email": data["email"],
+            "temporary_password": temporary,
+            "new_password": DEFAULT_EMPLOYEE_PASSWORD,
+        },
+    )
+    assert completed.status_code == 204, completed.text
 
 
 @pytest.fixture
@@ -536,6 +554,10 @@ def test_get_current_user_success(
 
     assert data["role"] == "ADMIN"
 
+    assert isinstance(data["permissions"], list)
+    assert "profile:self" in data["permissions"]
+    assert "users:manage" in data["permissions"]
+
     assert "password_hash" not in data
     assert "password" not in data
 
@@ -610,6 +632,9 @@ def test_admin_can_create_employee(
 
     assert "password" not in data
     assert "password_hash" not in data
+    assert data["must_change_password"] is True
+    assert len(data["temporary_password"]) >= 12
+    assert response.headers.get("Cache-Control") == "no-store"
 
 
 def test_create_employee_without_token(
@@ -624,7 +649,6 @@ def test_create_employee_without_token(
         json={
             "full_name": "Sara Employee",
             "email": "sara@abc.com",
-            "password": DEFAULT_EMPLOYEE_PASSWORD,
         },
     )
 
@@ -682,10 +706,9 @@ def test_admin_cannot_assign_role_from_request(
     registered_admin: dict[str, str],
 ) -> None:
     """
-    The client must not be allowed to select
-    an employee's role during creation.
+    An ADMIN must not be able to create another ADMIN.
 
-    EmployeeCreateRequest forbids extra fields.
+    Sprint 2 permits role selection subject to authorization.
     """
 
     response = client.post(
@@ -696,12 +719,11 @@ def test_admin_cannot_assign_role_from_request(
         json={
             "full_name": "Hacker User",
             "email": "hacker@abc.com",
-            "password": DEFAULT_EMPLOYEE_PASSWORD,
             "role": "ADMIN",
         },
     )
 
-    assert response.status_code == 422
+    assert response.status_code == 403
 
 
 def test_admin_cannot_assign_company_id_from_request(
@@ -723,7 +745,6 @@ def test_admin_cannot_assign_company_id_from_request(
         json={
             "full_name": "Another Employee",
             "email": "another@abc.com",
-            "password": DEFAULT_EMPLOYEE_PASSWORD,
             "company_id": (
                 "00000000-0000-0000-0000-000000000001"
             ),
@@ -754,6 +775,7 @@ def test_employee_can_login(
     )
 
     assert creation.status_code == 201
+    complete_employee_password(client, creation)
 
     response = login_user(
         client=client,
@@ -792,6 +814,7 @@ def test_employee_cannot_create_another_employee(
     )
 
     assert creation.status_code == 201
+    complete_employee_password(client, creation)
 
     employee_token = get_access_token(
         client=client,
@@ -807,7 +830,6 @@ def test_employee_cannot_create_another_employee(
         json={
             "full_name": "New Employee",
             "email": "newemployee@abc.com",
-            "password": DEFAULT_EMPLOYEE_PASSWORD,
         },
     )
 
@@ -833,6 +855,7 @@ def test_employee_cannot_list_company_users(
     )
 
     assert creation.status_code == 201
+    complete_employee_password(client, creation)
 
     employee_token = get_access_token(
         client=client,
@@ -867,6 +890,7 @@ def test_employee_can_access_own_profile(
     )
 
     assert creation.status_code == 201
+    complete_employee_password(client, creation)
 
     employee_id = creation.json()["id"]
 
@@ -890,6 +914,9 @@ def test_employee_can_access_own_profile(
     assert data["id"] == employee_id
     assert data["email"] == "sara@abc.com"
     assert data["role"] == "EMPLOYEE"
+    assert isinstance(data["permissions"], list)
+    assert "profile:self" in data["permissions"]
+    assert "users:manage" not in data["permissions"]
 
 
 # ============================================================
@@ -1092,6 +1119,7 @@ def test_user_list_does_not_expose_passwords(
     for user in response.json()["items"]:
         assert "password" not in user
         assert "password_hash" not in user
+        assert "temporary_password" not in user
 
 
 # ============================================================
@@ -1307,6 +1335,45 @@ def test_unknown_endpoint_returns_standard_error(
     assert "error" in data
     assert "code" in data["error"]
     assert "message" in data["error"]
+
+
+
+
+def test_employee_creation_rejects_client_supplied_password(
+    client: TestClient,
+    registered_admin: dict[str, str],
+) -> None:
+    for field in ("password", "temporary_password"):
+        response = client.post(
+            "/users",
+            headers=authorization_header(registered_admin["admin_token"]),
+            json={
+                "full_name": "Injected Credential",
+                "email": "injected@abc.com",
+                field: DEFAULT_EMPLOYEE_PASSWORD,
+            },
+        )
+        assert response.status_code == 422, response.text
+
+
+def test_manager_creation_requires_approval_limit(
+    client: TestClient,
+    registered_admin: dict[str, str],
+) -> None:
+    headers = authorization_header(registered_admin["admin_token"])
+    body = {
+        "full_name": "Manager Example",
+        "email": "manager@abc.com",
+        "role": "MANAGER",
+    }
+    rejected = client.post("/users", headers=headers, json=body)
+    assert rejected.status_code == 422, rejected.text
+    created = client.post(
+        "/users", headers=headers, json={**body, "approval_limit": "5000.00"}
+    )
+    assert created.status_code == 201, created.text
+    assert created.json()["role"] == "MANAGER"
+    assert float(created.json()["approval_limit"]) == 5000
 
 
 # ============================================================

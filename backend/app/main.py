@@ -1,8 +1,10 @@
 import logging
 from contextlib import asynccontextmanager
+from hmac import compare_digest
 
 from fastapi import APIRouter, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.openapi.utils import get_openapi
 from fastapi.routing import APIRoute
 
 from sqlalchemy.exc import (
@@ -14,16 +16,18 @@ from sqlalchemy.exc import (
 )
 
 from app.api import (
+    accounts,
     auth,
-    users,
-    workspace,
-    financial_operations,
-    order_intelligence,
     business_completion,
     business_extensions,
+    financial_operations,
+    order_intelligence,
+    users,
+    workspace,
 )
 
 from app.core.config import get_settings
+from app.core.observability import ObservabilityMiddleware, configure_logging, metrics
 
 from app.core.exceptions import (
     create_error_response,
@@ -37,24 +41,25 @@ from app.db.session import (
 )
 
 
+# ==========================================
+# APPLICATION SETTINGS
+# ==========================================
+
 settings = get_settings()
 
-logging.basicConfig(
-    level=getattr(
-        logging,
-        settings.LOG_LEVEL,
-        logging.INFO,
-    ),
-    format=(
-        "%(asctime)s | "
-        "%(levelname)s | "
-        "%(name)s | "
-        "%(message)s"
-    ),
-)
+
+# ==========================================
+# LOGGING CONFIGURATION
+# ==========================================
+
+configure_logging(settings.LOG_LEVEL)
 
 logger = logging.getLogger("docflow")
 
+
+# ==========================================
+# APPLICATION LIFESPAN
+# ==========================================
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -93,6 +98,10 @@ async def lifespan(app: FastAPI):
         )
 
 
+# ==========================================
+# FASTAPI APPLICATION
+# ==========================================
+
 app = FastAPI(
     title=settings.APP_NAME,
     version=settings.APP_VERSION,
@@ -114,6 +123,10 @@ app = FastAPI(
 app.state.settings = settings
 
 
+# ==========================================
+# CORS MIDDLEWARE
+# ==========================================
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
@@ -130,6 +143,7 @@ app.add_middleware(
         "Authorization",
         "Content-Type",
         "Accept",
+        "X-CSRF-Token",
     ],
     expose_headers=[
         "Content-Disposition",
@@ -137,8 +151,18 @@ app.add_middleware(
 )
 
 
+# ==========================================
+# GLOBAL EXCEPTION HANDLERS
+# ==========================================
+
+app.add_middleware(ObservabilityMiddleware, max_body_bytes=min(settings.MAX_UPLOAD_SIZE, 10 * 1024 * 1024) + 1024 * 1024)
+
 register_exception_handlers(app)
 
+
+# ==========================================
+# DATABASE EXCEPTION HANDLER
+# ==========================================
 
 @app.exception_handler(SQLAlchemyError)
 async def database_error_handler(
@@ -184,9 +208,14 @@ async def database_error_handler(
     )
 
 
-# Existing application routers.
+# ==========================================
+# REGISTER API ROUTERS
+# ==========================================
 
 app.include_router(auth.router)
+
+app.include_router(accounts.router)
+
 app.include_router(users.router)
 
 local_business = (
@@ -196,12 +225,12 @@ local_business = (
 
 
 def local_workspace_router() -> APIRouter:
-    """Register direct workspace and workflow endpoints exactly once.
+    """Register direct workspace, workflow and email endpoints exactly once.
 
     FastAPI versions may represent included routers as nested entries
     instead of flattening them into APIRoute objects. The existing
-    workspace includes workflow_router with no prefix or dependencies.
-    Enumerate both known routers explicitly, never inspect private wrappers.
+    workspace includes workflow_router and email_router without extra prefixes or dependencies.
+    Enumerate all three known routers explicitly, never inspect private wrappers.
     """
     registered = {
         (route.path, frozenset(route.methods or ()))
@@ -214,6 +243,7 @@ def local_workspace_router() -> APIRouter:
     for source in (
         workspace.router,
         workspace.workflow_router,
+        workspace.email_router,
     ):
         for route in source.routes:
 
@@ -261,6 +291,10 @@ else:
     )
 
 
+# ==========================================
+# ROOT ENDPOINT
+# ==========================================
+
 @app.get(
     "/",
     tags=["General"],
@@ -276,6 +310,10 @@ def root():
     }
 
 
+# ==========================================
+# HEALTH CHECK
+# ==========================================
+
 @app.get(
     "/health",
     tags=["System"],
@@ -285,6 +323,10 @@ def health_check():
         "status": "ok"
     }
 
+
+# ==========================================
+# READINESS CHECK
+# ==========================================
 
 @app.get(
     "/ready",
@@ -317,3 +359,114 @@ def readiness_check():
         "database": "connected",
         "schema": "ready",
     }
+
+
+@app.get("/internal/metrics", include_in_schema=False)
+def internal_metrics(request: Request):
+    token = settings.INTERNAL_METRICS_TOKEN
+    if token is None or not token.get_secret_value().strip():
+        raise HTTPException(404, "Not found.")
+    provided = request.headers.get("Authorization", "")
+    expected = "Bearer " + token.get_secret_value()
+    if not compare_digest(provided.encode(), expected.encode()):
+        raise HTTPException(403, "Forbidden.")
+    return {"scope": "api_process", "metrics": metrics.snapshot()}
+
+
+# ==========================================
+# STANDARD OPENAPI ERROR CONTRACT
+# ==========================================
+
+def custom_openapi():
+
+    """
+    Generate the OpenAPI contract using
+    the standard DocFlow AI error schema.
+
+    Preserve endpoint-specific responses
+    while replacing FastAPI's default
+    validation error documentation.
+    """
+
+    if app.openapi_schema is not None:
+        return app.openapi_schema
+
+    schema = get_openapi(
+        title=app.title,
+        version=app.version,
+        description=app.description,
+        routes=app.routes,
+        openapi_version=app.openapi_version,
+    )
+
+    error_schema = {
+        "$ref": "#/components/schemas/APIError"
+    }
+
+    # Apply the shared error documentation
+    # to every registered API operation.
+
+    for path_item in schema["paths"].values():
+
+        for method in (
+            "get",
+            "post",
+            "put",
+            "patch",
+            "delete",
+            "options",
+            "head",
+            "trace",
+        ):
+
+            operation = path_item.get(method)
+
+            if operation is None:
+                continue
+
+            responses = operation.setdefault(
+                "responses",
+                {},
+            )
+
+            # Replace the default FastAPI
+            # 422 error schema with APIError.
+
+            if "422" in responses:
+
+                responses["422"]["content"] = {
+                    "application/json": {
+                        "schema": error_schema
+                    }
+                }
+
+            # Add the standard error response
+            # without overwriting existing
+            # endpoint-specific status codes.
+
+            responses.setdefault(
+                "default",
+                {
+                    "description": (
+                        "Standard API error response."
+                    ),
+                    "content": {
+                        "application/json": {
+                            "schema": error_schema
+                        }
+                    },
+                },
+            )
+
+    # Cache the generated specification.
+
+    app.openapi_schema = schema
+
+    return schema
+
+
+# ==========================================
+# REGISTER CUSTOM OPENAPI GENERATOR
+# ==========================================
+
+app.openapi = custom_openapi

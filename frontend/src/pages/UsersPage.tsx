@@ -9,30 +9,74 @@ import { Navigate } from "react-router-dom";
 
 import { useAuth } from "../context/AuthContext";
 import authService from "../services/authService";
-import type { User } from "../types/auth";
+
+import {
+  canManageUsers,
+  canManageAdmins,
+} from "../types/auth";
+
+import type {
+  EmployeeDetails,
+  AssignableUserRole,
+  UserRole,
+  EmployeeStatus,
+  CreateEmployeeRequest,
+} from "../types/auth";
 
 import AriesWorkspace from "../components/layout/AriesWorkspace";
 import AriesIcon from "../components/common/AriesIcon";
-
 import "../styles/team-v25.css";
+
+
+// ==========================================
+// TYPES
+// ==========================================
 
 type FormFields = {
   full_name: string;
   email: string;
-  password: string;
-  confirmPassword: string;
+  role: AssignableUserRole;
+  approval_limit: string;
 };
 
 type FormErrors = Partial<
   Record<keyof FormFields, string>
 >;
 
+type EditFields = {
+  full_name: string;
+  role: AssignableUserRole;
+  approval_limit: string;
+};
+
+type TemporaryCredential = {
+  email: string;
+  password: string;
+};
+
+
+// ==========================================
+// DEFAULT VALUES
+// ==========================================
+
 const initial: FormFields = {
   full_name: "",
   email: "",
-  password: "",
-  confirmPassword: "",
+  role: "EMPLOYEE",
+  approval_limit: "",
 };
+
+const ROLE_LABELS: Record<UserRole, string> = {
+  OWNER: "Company Owner",
+  ADMIN: "Company Administrator",
+  MANAGER: "Manager",
+  EMPLOYEE: "Employee",
+};
+
+
+// ==========================================
+// HELPERS
+// ==========================================
 
 function initials(name: string): string {
   return name
@@ -49,6 +93,7 @@ function initials(name: string): string {
 function date(
   value: string | null | undefined,
 ): string {
+
   if (!value) return "—";
 
   const parsed = new Date(value);
@@ -56,10 +101,10 @@ function date(
   return Number.isNaN(parsed.getTime())
     ? "—"
     : parsed.toLocaleDateString("en-US", {
-        year: "numeric",
-        month: "short",
-        day: "numeric",
-      });
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+    });
 }
 
 function message(error: unknown): string {
@@ -68,6 +113,25 @@ function message(error: unknown): string {
     ? error.message
     : "Something went wrong. Please try again.";
 }
+
+function validApprovalLimit(value: string): boolean {
+
+  return /^\d{1,12}(\.\d{1,2})?$/.test(
+    value.trim()
+  );
+}
+
+function validName(value: string): boolean {
+
+  const length = value.trim().length;
+
+  return length >= 2 && length <= 150;
+}
+
+
+// ==========================================
+// USERS PAGE
+// ==========================================
 
 function TeamModal({
   title,
@@ -157,15 +221,24 @@ function TeamMetric({
 }
 
 export default function UsersPage() {
+
   const {
     user,
     isAuthenticated,
     isInitializing,
-    isAdmin,
   } = useAuth();
 
+  const allowed = canManageUsers(user);
+
+  const manageAdmins = canManageAdmins(user);
+
+
+  // ========================================
+  // DIRECTORY STATE
+  // ========================================
+
   const [users, setUsers] =
-    useState<User[]>([]);
+    useState<EmployeeDetails[]>([]);
 
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -181,11 +254,26 @@ export default function UsersPage() {
   const [selectedId, setSelectedId] =
     useState<string | null>(null);
 
-  const [filter, setFilter] = useState<
-    "ALL" | "ACTIVE" | "INACTIVE"
-  >("ALL");
+
+  // ========================================
+  // FILTER STATE
+  // ========================================
+
+  const [filter, setFilter] =
+    useState<"ALL" | EmployeeStatus>("ALL");
+
+  const [roleFilter, setRoleFilter] =
+    useState<"ALL" | UserRole>("ALL");
 
   const [search, setSearch] = useState("");
+
+  const [debouncedSearch, setDebouncedSearch] =
+    useState("");
+
+
+  // ========================================
+  // CREATE EMPLOYEE STATE
+  // ========================================
 
   const [showForm, setShowForm] =
     useState(false);
@@ -202,13 +290,98 @@ export default function UsersPage() {
   const [createError, setCreateError] =
     useState<string | null>(null);
 
+
+  // ========================================
+  // EMPLOYEE MANAGEMENT STATE
+  // ========================================
+
+  const [editing, setEditing] =
+    useState(false);
+
+  const [editForm, setEditForm] =
+    useState<EditFields>({
+      full_name: "",
+      role: "EMPLOYEE",
+      approval_limit: "",
+    });
+
+  const [actionBusy, setActionBusy] =
+    useState(false);
+
+  const [actionError, setActionError] =
+    useState<string | null>(null);
+
   const [success, setSuccess] =
     useState<string | null>(null);
 
-  const companyId = user?.company_id;
+
+  // ========================================
+  // TEMPORARY CREDENTIAL STATE
+  // Memory only. Never persist credentials.
+  // ========================================
+
+  const [credential, setCredential] =
+    useState<TemporaryCredential | null>(null);
+
+  const [copied, setCopied] =
+    useState(false);
+
+  const [copyError, setCopyError] =
+    useState<string | null>(null);
+
+
+  // ========================================
+  // DEBOUNCE SERVER-SIDE SEARCH
+  // ========================================
 
   useEffect(() => {
-    if (!isAdmin || !companyId) {
+
+    const timer = setTimeout(() => {
+
+      setDebouncedSearch(search.trim());
+      setPage(1);
+
+    }, 350);
+
+    return () => clearTimeout(timer);
+
+  }, [search]);
+
+
+  // ========================================
+  // CLEAR SENSITIVE UI STATE
+  // ========================================
+
+  useEffect(() => {
+
+    setCredential(null);
+    setCopied(false);
+    setCopyError(null);
+
+    setUsers([]);
+    setTotal(0);
+    setSelectedId(null);
+
+    setShowForm(false);
+    setForm(initial);
+    setFieldErrors({});
+
+    setEditing(false);
+    setActionError(null);
+    setSuccess(null);
+
+    setPage(1);
+
+  }, [user?.id, user?.company_id, allowed]);
+
+
+  // ========================================
+  // LOAD COMPANY EMPLOYEES
+  // ========================================
+
+  useEffect(() => {
+
+    if (!allowed || !user?.company_id) {
       return;
     }
 
@@ -219,78 +392,177 @@ export default function UsersPage() {
 
     authService
       .getCompanyUsers({
+
         page,
+
         page_size: pageSize,
+
+        search:
+          debouncedSearch || undefined,
+
+        role:
+          roleFilter === "ALL"
+            ? undefined
+            : roleFilter,
+
+        status:
+          filter === "ALL"
+            ? undefined
+            : filter,
+
       })
       .then((response) => {
+
         if (cancelled) return;
+
+        const maxPage = Math.max(
+          1,
+          Math.ceil(response.total / pageSize)
+        );
+
+        if (page > maxPage) {
+
+          setPage(maxPage);
+
+          return;
+        }
 
         setUsers(response.items);
         setTotal(response.total);
 
         setSelectedId((previous) =>
+
           response.items.some(
             (item) => item.id === previous,
           )
             ? previous
-            : null,
+            : null
+
         );
+
       })
       .catch((requestError) => {
-        if (!cancelled) {
-          setError(message(requestError));
-          setUsers([]);
-          setSelectedId(null);
-        }
+
+        if (cancelled) return;
+
+        setError(message(requestError));
+        setUsers([]);
+        setTotal(0);
+        setSelectedId(null);
+
       })
       .finally(() => {
+
         if (!cancelled) {
           setLoading(false);
         }
+
       });
 
     return () => {
       cancelled = true;
     };
+
   }, [
-    isAdmin,
-    companyId,
+    allowed,
+    user?.id,
+    user?.company_id,
     page,
     pageSize,
+    debouncedSearch,
+    roleFilter,
+    filter,
     refresh,
   ]);
 
-  function update(
-    key: keyof FormFields,
-    value: string,
+
+  // ========================================
+  // SELECTED EMPLOYEE
+  // ========================================
+
+  const selected =
+    users.find(
+      (item) => item.id === selectedId
+    ) ?? null;
+
+  const canManageSelected = Boolean(
+
+    allowed &&
+    user &&
+    selected &&
+
+    selected.id !== user.id &&
+
+    selected.role !== "OWNER" &&
+
+    (
+      selected.role !== "ADMIN" ||
+      manageAdmins
+    )
+
+  );
+
+
+  // ========================================
+  // RESET EDIT STATE WHEN SELECTION CHANGES
+  // ========================================
+
+  useEffect(() => {
+
+    setEditing(false);
+    setActionError(null);
+
+  }, [selectedId]);
+
+
+  // ========================================
+  // CREATE FORM UPDATE
+  // ========================================
+
+  function update<K extends keyof FormFields>(
+    key: K,
+    value: FormFields[K]
   ) {
+
     setForm((previous) => ({
+
       ...previous,
+
       [key]: value,
+
+      ...(key === "role" &&
+        value !== "MANAGER"
+        ? { approval_limit: "" }
+        : {}),
+
     }));
 
     setFieldErrors((previous) => ({
+
       ...previous,
+
       [key]: undefined,
 
-      ...(key === "password"
-        ? {
-            confirmPassword: undefined,
-          }
+      ...(key === "role"
+        ? { approval_limit: undefined }
         : {}),
+
     }));
 
     setCreateError(null);
   }
 
-  function validate(): boolean {
-    const next: FormErrors = {};
-    const fullName = form.full_name.trim();
 
-    if (
-      fullName.length < 2 ||
-      fullName.length > 150
-    ) {
+  // ========================================
+  // CREATE FORM VALIDATION
+  // ========================================
+
+  function validate(): boolean {
+
+    const next: FormErrors = {};
+
+    if (!validName(form.full_name)) {
+
       next.full_name =
         "Name must contain 2–150 characters.";
     }
@@ -300,24 +572,27 @@ export default function UsersPage() {
         form.email.trim(),
       )
     ) {
+
       next.email =
         "Enter a valid email address.";
     }
 
     if (
-      form.password.length < 8 ||
-      form.password.length > 128
+      form.role === "ADMIN" &&
+      !manageAdmins
     ) {
-      next.password =
-        "Password must contain 8–128 characters.";
+
+      next.role =
+        "Only the company owner can create administrators.";
     }
 
     if (
-      !form.confirmPassword ||
-      form.confirmPassword !== form.password
+      form.role === "MANAGER" &&
+      !validApprovalLimit(form.approval_limit)
     ) {
-      next.confirmPassword =
-        "Passwords do not match.";
+
+      next.approval_limit =
+        "Enter a non-negative amount with up to two decimal places.";
     }
 
     setFieldErrors(next);
@@ -325,21 +600,53 @@ export default function UsersPage() {
     return Object.keys(next).length === 0;
   }
 
-  function closeForm() {
-    if (creating) return;
 
-    setShowForm(false);
-    setForm(initial);
-    setFieldErrors({});
-    setCreateError(null);
+  // ========================================
+  // REFRESH EMPLOYEE DIRECTORY
+  // ========================================
+
+  function reloadUsers() {
+
+    setRefresh((value) => value + 1);
   }
+
+
+  // ========================================
+  // DISPLAY GENERATED CREDENTIAL
+  // ========================================
+
+  function showCredential(
+    email: string,
+    password: string
+  ) {
+
+    setCopied(false);
+    setCopyError(null);
+
+    setCredential({
+      email,
+      password,
+    });
+  }
+
+
+  // ========================================
+  // CREATE EMPLOYEE
+  // ========================================
 
   async function createEmployee(
     event: FormEvent<HTMLFormElement>,
   ) {
+
     event.preventDefault();
 
-    if (creating || !validate()) {
+    if (
+      !allowed ||
+      creating ||
+      actionBusy ||
+      credential ||
+      !validate()
+    ) {
       return;
     }
 
@@ -348,16 +655,52 @@ export default function UsersPage() {
     setSuccess(null);
 
     try {
+
+      const identity = {
+        full_name: form.full_name.trim(),
+        email: form.email.trim().toLowerCase(),
+      };
+
+      const payload: CreateEmployeeRequest =
+
+        form.role === "MANAGER"
+
+          ? {
+            ...identity,
+            role: "MANAGER",
+            approval_limit:
+              form.approval_limit.trim(),
+          }
+
+          : {
+            ...identity,
+            role: form.role,
+          };
+
       const created =
-        await authService.createEmployee({
-          full_name: form.full_name.trim(),
+        await authService.createEmployee(payload);
 
-          email: form.email
-            .trim()
-            .toLowerCase(),
+      if (
+        typeof created.temporary_password !== "string" ||
+        !created.temporary_password
+      ) {
 
-          password: form.password,
-        });
+        setShowForm(false);
+        setForm(initial);
+
+        reloadUsers();
+
+        setSuccess(
+          "The account was created, but the temporary password was not returned. Select the account and reset its password."
+        );
+
+        return;
+      }
+
+      showCredential(
+        created.email,
+        created.temporary_password
+      );
 
       setSuccess(
         `${created.full_name} was created successfully.`,
@@ -366,73 +709,446 @@ export default function UsersPage() {
       setForm(initial);
       setFieldErrors({});
       setShowForm(false);
+
       setSearch("");
+      setDebouncedSearch("");
       setFilter("ALL");
+      setRoleFilter("ALL");
       setPage(1);
 
-      setRefresh((value) => value + 1);
+      reloadUsers();
+
     } catch (requestError) {
+
       setCreateError(
-        message(requestError),
+        message(requestError)
       );
+
     } finally {
+
       setCreating(false);
+
     }
   }
 
+
+  // ========================================
+  // EDIT EMPLOYEE
+  // ========================================
+
+  function beginEditing() {
+
+    if (
+      !selected ||
+      !canManageSelected ||
+      selected.role === "OWNER" ||
+      actionBusy ||
+      credential
+    ) {
+      return;
+    }
+
+    setActionError(null);
+
+    setEditForm({
+
+      full_name: selected.full_name,
+
+      role: selected.role,
+
+      approval_limit:
+        selected.approval_limit ?? "",
+
+    });
+
+    setEditing(true);
+  }
+
+
+  async function saveEmployee(
+    event: FormEvent<HTMLFormElement>
+  ) {
+
+    event.preventDefault();
+
+    if (
+      !selected ||
+      !canManageSelected ||
+      actionBusy ||
+      credential
+    ) {
+      return;
+    }
+
+    setActionError(null);
+
+    if (!validName(editForm.full_name)) {
+
+      setActionError(
+        "Name must contain 2–150 characters."
+      );
+
+      return;
+    }
+
+    if (
+      editForm.role === "ADMIN" &&
+      !manageAdmins
+    ) {
+
+      setActionError(
+        "Only the owner can assign the administrator role."
+      );
+
+      return;
+    }
+
+    if (
+      editForm.role === "MANAGER" &&
+      !validApprovalLimit(
+        editForm.approval_limit
+      )
+    ) {
+
+      setActionError(
+        "Managers require a valid approval limit."
+      );
+
+      return;
+    }
+
+    const changes: {
+      full_name?: string;
+      role?: AssignableUserRole;
+      approval_limit?: string | null;
+    } = {};
+
+    if (
+      editForm.full_name.trim() !==
+      selected.full_name
+    ) {
+
+      changes.full_name =
+        editForm.full_name.trim();
+    }
+
+    if (editForm.role !== selected.role) {
+
+      changes.role = editForm.role;
+    }
+
+    if (editForm.role === "MANAGER") {
+
+      if (
+        selected.approval_limit === null ||
+        selected.approval_limit === undefined ||
+        Number(editForm.approval_limit) !==
+        Number(selected.approval_limit)
+      ) {
+
+        changes.approval_limit =
+          editForm.approval_limit.trim();
+      }
+
+    } else if (
+      selected.role === "MANAGER" ||
+      selected.approval_limit != null
+    ) {
+
+      changes.approval_limit = null;
+
+    }
+
+    if (Object.keys(changes).length === 0) {
+
+      setEditing(false);
+
+      return;
+    }
+
+    setActionBusy(true);
+    setSuccess(null);
+
+    try {
+
+      const updated =
+        await authService.updateEmployee(
+          selected.id,
+          changes
+        );
+
+      setSuccess(
+        `${updated.full_name} was updated successfully.`
+      );
+
+      setEditing(false);
+
+      reloadUsers();
+
+    } catch (requestError) {
+
+      setActionError(
+        message(requestError)
+      );
+
+    } finally {
+
+      setActionBusy(false);
+
+    }
+  }
+
+
+  // ========================================
+  // ACTIVATE / DEACTIVATE EMPLOYEE
+  // ========================================
+
+  async function toggleEmployeeStatus() {
+
+    if (
+      !selected ||
+      !canManageSelected ||
+      actionBusy ||
+      credential
+    ) {
+      return;
+    }
+
+    const nextStatus =
+      !selected.is_active;
+
+    const confirmed = window.confirm(
+
+      nextStatus
+
+        ? `Activate ${selected.full_name}'s account?`
+
+        : `Deactivate ${selected.full_name}'s account? Existing sessions will be revoked.`
+
+    );
+
+    if (!confirmed) return;
+
+    setActionBusy(true);
+    setActionError(null);
+    setSuccess(null);
+
+    try {
+
+      await authService.updateEmployeeStatus(
+        selected.id,
+        {
+          is_active: nextStatus,
+        }
+      );
+
+      setSuccess(
+
+        nextStatus
+
+          ? "Account activated successfully."
+
+          : "Account deactivated successfully."
+
+      );
+
+      reloadUsers();
+
+    } catch (requestError) {
+
+      setActionError(
+        message(requestError)
+      );
+
+    } finally {
+
+      setActionBusy(false);
+
+    }
+  }
+
+
+  // ========================================
+  // RESET EMPLOYEE PASSWORD
+  // ========================================
+
+  async function resetPassword() {
+
+    if (
+      !selected ||
+      !canManageSelected ||
+      actionBusy ||
+      credential
+    ) {
+      return;
+    }
+
+    const confirmed = window.confirm(
+
+      `Reset the password for ${selected.full_name}? Existing sessions will be revoked and a new temporary password will be generated.`
+
+    );
+
+    if (!confirmed) return;
+
+    setActionBusy(true);
+    setActionError(null);
+    setSuccess(null);
+
+    try {
+
+      const result =
+        await authService.resetEmployeePassword(
+          selected.id
+        );
+
+      showCredential(
+        selected.email,
+        result.temporary_password
+      );
+
+      setSuccess(
+        "Password reset successfully."
+      );
+
+      reloadUsers();
+
+    } catch (requestError) {
+
+      setActionError(
+        message(requestError)
+      );
+
+    } finally {
+
+      setActionBusy(false);
+
+    }
+  }
+
+
+  // ========================================
+  // REVOKE EMPLOYEE SESSIONS
+  // ========================================
+
+  async function revokeSessions() {
+
+    if (
+      !selected ||
+      !canManageSelected ||
+      actionBusy ||
+      credential
+    ) {
+      return;
+    }
+
+    const confirmed = window.confirm(
+
+      `Revoke all sessions for ${selected.full_name}? They will need to sign in again.`
+
+    );
+
+    if (!confirmed) return;
+
+    setActionBusy(true);
+    setActionError(null);
+    setSuccess(null);
+
+    try {
+
+      await authService.revokeEmployeeSessions(
+        selected.id
+      );
+
+      setSuccess(
+        "Employee sessions revoked successfully."
+      );
+
+    } catch (requestError) {
+
+      setActionError(
+        message(requestError)
+      );
+
+    } finally {
+
+      setActionBusy(false);
+
+    }
+  }
+
+
+  // ========================================
+  // COPY TEMPORARY PASSWORD
+  // ========================================
+
+  async function copyPassword() {
+
+    if (!credential) return;
+
+    setCopyError(null);
+
+    try {
+
+      await navigator.clipboard.writeText(
+        credential.password
+      );
+
+      setCopied(true);
+
+    } catch {
+
+      setCopyError(
+        "Clipboard access failed. Select and copy the password manually."
+      );
+
+    }
+  }
+
+
+  function dismissCredential() {
+
+    setCredential(null);
+    setCopied(false);
+    setCopyError(null);
+  }
+
+
+  // ========================================
+  // AUTHORIZATION GUARDS
+  // ========================================
+
   if (isInitializing) {
+
     return (
+
       <div
         className="aries-full-loading"
         role="status"
       >
+
         <span className="aries-spinner" />
+
         Checking your account...
+
       </div>
     );
   }
 
   if (!isAuthenticated || !user) {
-    return (
-      <Navigate
-        to="/login"
-        replace
-      />
-    );
+
+    return <Navigate to="/login" replace />;
   }
 
-  if (!isAdmin) {
-    return (
-      <Navigate
-        to="/dashboard"
-        replace
-      />
-    );
+  if (!allowed) {
+
+    return <Navigate to="/dashboard" replace />;
   }
 
-  const visible = users.filter((item) => {
-    const matchesStatus =
-      filter === "ALL" ||
-      (
-        filter === "ACTIVE"
-          ? item.is_active
-          : !item.is_active
-      );
 
-    const matchesSearch =
-      `${item.full_name} ${item.email}`
-        .toLowerCase()
-        .includes(
-          search.trim().toLowerCase(),
-        );
-
-    return matchesStatus && matchesSearch;
-  });
-
-  const selected =
-    users.find(
-      (item) => item.id === selectedId,
-    ) ?? null;
+  // ========================================
+  // PAGINATION AND STATISTICS
+  // ========================================
 
   const totalPages = Math.max(
     1,
@@ -461,17 +1177,33 @@ export default function UsersPage() {
     (item) => item.role === "ADMIN",
   ).length;
 
-  function metricValue(value: number) {
-    return loading
-      ? "…"
-      : error
-        ? "—"
-        : value;
+  const busy =
+    creating ||
+    actionBusy ||
+    credential !== null;
+
+  const managementDisabled =
+    busy || loading || error !== null;
+
+  function closeForm() {
+    if (creating) return;
+    setShowForm(false);
+    setForm(initial);
+    setFieldErrors({});
+    setCreateError(null);
   }
 
+  function metricValue(value: number) {
+    return loading || error ? "—" : value;
+  }
+
+
   return (
+
     <AriesWorkspace
+
       active="users"
+
       title="Team Management"
       description="Manage your company team directory."
     >
@@ -544,12 +1276,13 @@ export default function UsersPage() {
                 Manage employees and view
                 role-based account permissions.
               </p>
+
             </div>
 
             <button
               type="button"
               className="df-team-btn df-team-btn-primary"
-              disabled={creating}
+              disabled={managementDisabled}
               onClick={() => {
                 setShowForm(true);
                 setCreateError(null);
@@ -579,26 +1312,29 @@ export default function UsersPage() {
                 aria-label="Search company users"
                 placeholder="Search name or email"
                 value={search}
+
+                disabled={busy}
+
                 onChange={(event) =>
                   setSearch(
                     event.target.value,
                   )
                 }
+
               />
+
             </label>
 
             <select
               id="team-status-filter"
               aria-label="Account status"
               value={filter}
-              onChange={(event) =>
-                setFilter(
-                  event.target.value as
-                    | "ALL"
-                    | "ACTIVE"
-                    | "INACTIVE",
-                )
-              }
+              disabled={busy}
+              onChange={(event) => {
+                setFilter(event.target.value as "ALL" | EmployeeStatus);
+                setPage(1);
+                setSelectedId(null);
+              }}
             >
               <option value="ALL">
                 All account states
@@ -612,9 +1348,24 @@ export default function UsersPage() {
                 Inactive
               </option>
             </select>
+            <select aria-label="Account role" value={roleFilter} disabled={busy}
+              onChange={(event) => {
+                setRoleFilter(event.target.value as "ALL" | UserRole);
+                setPage(1);
+                setSelectedId(null);
+              }}>
+              <option value="ALL">All roles</option>
+              {Object.entries(ROLE_LABELS).map(([role, label]) => (
+                <option key={role} value={role}>{label}</option>
+              ))}
+            </select>
           </div>
 
+
+          {/* DIRECTORY ERROR */}
+
           {error && (
+
             <div
               className="df-team-error"
               role="alert"
@@ -637,9 +1388,13 @@ export default function UsersPage() {
                   )
                 }
               >
+
                 Retry
+
               </button>
+
             </div>
+
           )}
 
           {/* Directory table */}
@@ -678,17 +1433,17 @@ export default function UsersPage() {
                       Unable to load company users.
                     </td>
                   </tr>
-                ) : visible.length === 0 ? (
+                ) : users.length === 0 ? (
                   <tr>
                     <td
                       colSpan={5}
                       className="df-team-empty"
                     >
-                      No users match this page filter.
+                      No users match these filters.
                     </td>
                   </tr>
                 ) : (
-                  visible.map((member) => (
+                  users.map((member) => (
                     <tr key={member.id}>
                       <td>
                         <div className="df-team-person">
@@ -719,10 +1474,7 @@ export default function UsersPage() {
 
                       <td>
                         <span className="df-team-role">
-                          {member.role ===
-                          "ADMIN"
-                            ? "Company Admin"
-                            : "Employee"}
+                          {ROLE_LABELS[member.role]}
                         </span>
                       </td>
 
@@ -757,6 +1509,7 @@ export default function UsersPage() {
                         <button
                           type="button"
                           className="df-team-btn df-team-btn-small"
+                          disabled={busy}
                           onClick={() =>
                             setSelectedId(
                               member.id,
@@ -787,9 +1540,13 @@ export default function UsersPage() {
 
             <div className="df-team-pagination-actions">
               <select
+
                 aria-label="Users per page"
+
                 value={pageSize}
-                disabled={loading}
+
+                disabled={loading || busy}
+
                 onChange={(event) => {
                   setSelectedId(null);
 
@@ -800,7 +1557,9 @@ export default function UsersPage() {
                   );
 
                   setPage(1);
+
                 }}
+
               >
                 <option value="5">
                   5 / page
@@ -816,10 +1575,11 @@ export default function UsersPage() {
               </select>
 
               <button
+
                 type="button"
                 aria-label="Previous page"
                 disabled={
-                  loading || page <= 1
+                  loading || busy || page <= 1
                 }
                 onClick={() => {
                   setSelectedId(null);
@@ -829,18 +1589,24 @@ export default function UsersPage() {
                   );
                 }}
               >
+
                 ‹
+
               </button>
 
               <span>
+
                 {page}/{totalPages}
+
               </span>
 
               <button
+
                 type="button"
                 aria-label="Next page"
                 disabled={
                   loading ||
+                  busy ||
                   page >= totalPages
                 }
                 onClick={() => {
@@ -851,8 +1617,11 @@ export default function UsersPage() {
                   );
                 }}
               >
+
                 ›
+
               </button>
+
             </div>
           </footer>
 
@@ -863,8 +1632,7 @@ export default function UsersPage() {
             />
 
             Account permissions are enforced by
-            the backend. Search and filters
-            apply to the current page.
+            the backend. Search and filters apply to the company directory.
           </div>
         </section>
 
@@ -961,66 +1729,28 @@ export default function UsersPage() {
               </div>
 
               <div className="df-team-field">
-                <label htmlFor="emp-password">
-                  Temporary Password
-                </label>
-
-                <input
-                  id="emp-password"
-                  type="password"
-                  autoComplete="new-password"
-                  maxLength={128}
-                  placeholder="8–128 characters"
-                  value={form.password}
-                  disabled={creating}
-                  aria-invalid={
-                    !!fieldErrors.password
-                  }
-                  onChange={(event) =>
-                    update(
-                      "password",
-                      event.target.value,
-                    )
-                  }
-                />
-
-                {fieldErrors.password && (
-                  <small>
-                    {fieldErrors.password}
-                  </small>
-                )}
+                <label htmlFor="emp-role">Role</label>
+                <select id="emp-role" className="df-team-btn" value={form.role} disabled={creating}
+                  aria-invalid={!!fieldErrors.role}
+                  onChange={(event) => update("role", event.target.value as AssignableUserRole)}>
+                  <option value="EMPLOYEE">Employee</option>
+                  <option value="MANAGER">Manager</option>
+                  {manageAdmins && <option value="ADMIN">Company Administrator</option>}
+                </select>
+                {fieldErrors.role && <small>{fieldErrors.role}</small>}
               </div>
-
-              <div className="df-team-field">
-                <label htmlFor="emp-confirm">
-                  Confirm Password
-                </label>
-
-                <input
-                  id="emp-confirm"
-                  type="password"
-                  autoComplete="new-password"
-                  maxLength={128}
-                  placeholder="Repeat password"
-                  value={form.confirmPassword}
-                  disabled={creating}
-                  aria-invalid={
-                    !!fieldErrors.confirmPassword
-                  }
-                  onChange={(event) =>
-                    update(
-                      "confirmPassword",
-                      event.target.value,
-                    )
-                  }
-                />
-
-                {fieldErrors.confirmPassword && (
-                  <small>
-                    {fieldErrors.confirmPassword}
-                  </small>
-                )}
-              </div>
+              {form.role === "MANAGER" && (
+                <div className="df-team-field">
+                  <label htmlFor="emp-limit">Approval limit</label>
+                  <input id="emp-limit" inputMode="decimal" value={form.approval_limit}
+                    disabled={creating} aria-invalid={!!fieldErrors.approval_limit}
+                    onChange={(event) => update("approval_limit", event.target.value)} />
+                  {fieldErrors.approval_limit && <small>{fieldErrors.approval_limit}</small>}
+                </div>
+              )}
+              <p className="df-team-modal-description">
+                A temporary password is generated by the server and shown once after creation.
+              </p>
 
               <div className="df-team-modal-actions">
                 <button
@@ -1048,12 +1778,11 @@ export default function UsersPage() {
 
         {/* View user modal */}
 
-        {selected && (
+        {selected && !credential && !showForm && (
           <TeamModal
             title="Account Information"
-            onClose={() =>
-              setSelectedId(null)
-            }
+            onClose={() => setSelectedId(null)}
+            busy={actionBusy}
           >
             <div className="df-team-detail-profile">
               <span className="df-team-avatar df-team-avatar-large">
@@ -1085,9 +1814,7 @@ export default function UsersPage() {
               <div>
                 <dt>Role</dt>
                 <dd>
-                  {selected.role === "ADMIN"
-                    ? "Company Administrator"
-                    : "Employee"}
+                  {ROLE_LABELS[selected.role]}
                 </dd>
               </div>
 
@@ -1122,6 +1849,53 @@ export default function UsersPage() {
               </div>
             </dl>
 
+            {selected.role === "MANAGER" && (
+              <dl className="df-team-details"><div><dt>Approval limit</dt><dd>{selected.approval_limit ?? "Not set"}</dd></div></dl>
+            )}
+            {actionError && <div className="aries-alert aries-alert--error" role="alert">{actionError}</div>}
+            {success && <div className="aries-alert aries-alert--success" role="status">{success}</div>}
+            {canManageSelected && editing ? (
+              <form className="df-team-form" onSubmit={saveEmployee} noValidate>
+                <div className="df-team-field">
+                  <label htmlFor="edit-name">Full name</label>
+                  <input id="edit-name" value={editForm.full_name} maxLength={150} disabled={actionBusy}
+                    onChange={(event) => setEditForm(previous => ({ ...previous, full_name: event.target.value }))} />
+                </div>
+                <div className="df-team-field">
+                  <label htmlFor="edit-role">Role</label>
+                  <select id="edit-role" className="df-team-btn" value={editForm.role} disabled={actionBusy}
+                    onChange={(event) => {
+                      const role = event.target.value as AssignableUserRole;
+                      setEditForm(previous => ({ ...previous, role, approval_limit: role === "MANAGER" ? previous.approval_limit : "" }));
+                    }}>
+                    <option value="EMPLOYEE">Employee</option>
+                    <option value="MANAGER">Manager</option>
+                    {manageAdmins && <option value="ADMIN">Company Administrator</option>}
+                  </select>
+                </div>
+                {editForm.role === "MANAGER" && (
+                  <div className="df-team-field">
+                    <label htmlFor="edit-limit">Approval limit</label>
+                    <input id="edit-limit" inputMode="decimal" value={editForm.approval_limit} disabled={actionBusy}
+                      onChange={(event) => setEditForm(previous => ({ ...previous, approval_limit: event.target.value }))} />
+                  </div>
+                )}
+                <div className="df-team-modal-actions">
+                  <button type="button" className="df-team-btn" disabled={actionBusy} onClick={() => setEditing(false)}>Cancel edit</button>
+                  <button type="submit" className="df-team-btn df-team-btn-primary" disabled={actionBusy}>{actionBusy ? "Saving..." : "Save changes"}</button>
+                </div>
+              </form>
+            ) : canManageSelected ? (
+              <div className="df-team-form">
+                <button type="button" className="df-team-btn" disabled={managementDisabled} onClick={beginEditing}>Edit account</button>
+                <button type="button" className="df-team-btn" disabled={managementDisabled} onClick={() => void toggleEmployeeStatus()}>{selected.is_active ? "Deactivate account" : "Activate account"}</button>
+                <button type="button" className="df-team-btn" disabled={managementDisabled} onClick={() => void resetPassword()}>Reset password</button>
+                <button type="button" className="df-team-btn" disabled={managementDisabled} onClick={() => void revokeSessions()}>Revoke all sessions</button>
+              </div>
+            ) : (
+              <p className="df-team-modal-description">You do not have permission to manage this account.</p>
+            )}
+
             <div className="df-team-detail-note">
               <AriesIcon
                 name="shield"
@@ -1136,6 +1910,7 @@ export default function UsersPage() {
               <button
                 type="button"
                 className="df-team-btn"
+                disabled={actionBusy}
                 onClick={() =>
                   setSelectedId(null)
                 }
@@ -1145,7 +1920,22 @@ export default function UsersPage() {
             </div>
           </TeamModal>
         )}
+        {credential && (
+          <TeamModal title="Temporary password" onClose={dismissCredential}>
+            <p className="df-team-modal-description">Share this password securely with the employee. It will not be shown again after closing.</p>
+            <div className="df-team-form">
+              <div className="df-team-field"><label htmlFor="credential-email">Email</label><input id="credential-email" readOnly value={credential.email} /></div>
+              <div className="df-team-field"><label htmlFor="credential-password">Temporary password</label><input id="credential-password" autoComplete="off" readOnly value={credential.password} /></div>
+              {copyError && <p role="alert">{copyError}</p>}
+              <div className="df-team-modal-actions">
+                <button type="button" className="df-team-btn" onClick={() => void copyPassword()}>{copied ? "Copied" : "Copy password"}</button>
+                <button type="button" className="df-team-btn df-team-btn-primary" onClick={dismissCredential}>Done</button>
+              </div>
+            </div>
+          </TeamModal>
+        )}
       </div>
     </AriesWorkspace>
+
   );
 }

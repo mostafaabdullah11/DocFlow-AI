@@ -11,6 +11,7 @@ from pydantic import ValidationError
 from sqlalchemy import text
 
 from app.db.session import get_session_factory
+from app.repositories.processing_jobs_repository import enqueue, tenant
 
 from app.schemas.documents import (
     ExtractionMethod,
@@ -251,6 +252,7 @@ def load_extraction(session, row):
             text("""
                 SELECT id,
                        invoice_number,
+                       to_jsonb(invoices)->>'po_reference' AS po_reference,
                        supplier_name,
                        invoice_date,
                        currency,
@@ -358,6 +360,7 @@ def load_extraction(session, row):
 
         extraction.invoice = StoredInvoice(
             invoice_number=header["invoice_number"],
+            po_reference=header["po_reference"],
             supplier_name=header["supplier_name"],
             invoice_date=header["invoice_date"],
             currency=header["currency"],
@@ -973,12 +976,14 @@ class PostgresWorkspace:
         content,
         *,
         page_count=1,
+        durable=False,
     ):
 
         document_id = uuid4()
 
         with self.sessions().begin() as session:
 
+            tenant(session, company)
             lock_company(session, company)
 
             session.execute(
@@ -1034,6 +1039,13 @@ class PostgresWorkspace:
                 document_id,
                 new_upload=True,
             )
+
+            if durable:
+                session.execute(text("""
+                    UPDATE documents SET status='PROCESSING', updated_at=clock_timestamp()
+                    WHERE company_id=:company AND id=:document
+                """), {"company": company, "document": document_id})
+                enqueue(session, company, document_id, "EXTRACT")
 
             return document_metadata(
                 document_row(
@@ -1188,10 +1200,7 @@ class PostgresWorkspace:
         if start:
 
             conditions.append("""
-                CAST(
-                    d.created_at AT TIME ZONE 'UTC'
-                    AS date
-                ) >= :start
+                d.created_at >= (CAST(CAST(:start AS date) AS timestamp) AT TIME ZONE 'UTC')
             """)
 
             params["start"] = start
@@ -1199,10 +1208,7 @@ class PostgresWorkspace:
         if end:
 
             conditions.append("""
-                CAST(
-                    d.created_at AT TIME ZONE 'UTC'
-                    AS date
-                ) <= :end
+                d.created_at < ((CAST(:end AS date) + INTERVAL '1 day') AT TIME ZONE 'UTC')
             """)
 
             params["end"] = end
@@ -1211,14 +1217,16 @@ class PostgresWorkspace:
             conditions.append(BUCKET_CONDITIONS[bucket])
 
         where = " AND ".join(conditions)
+        joins = BUSINESS_JOINS if search.strip() else ""
 
         with self.sessions()() as session:
 
+            tenant(session, company)
             total = session.execute(
                 text(f"""
                     SELECT COUNT(*)
                     FROM documents d
-                    {BUSINESS_JOINS}
+                    {joins}
                     WHERE {where}
                 """),
                 params,
@@ -1228,7 +1236,7 @@ class PostgresWorkspace:
                 text(f"""
                     SELECT {DOCUMENT_COLUMNS}
                     FROM documents d
-                    {BUSINESS_JOINS}
+                    {joins}
                     WHERE {where}
                     ORDER BY d.created_at DESC, d.id DESC
                     LIMIT :limit OFFSET :offset

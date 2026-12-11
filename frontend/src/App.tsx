@@ -30,6 +30,7 @@ import LocalDocumentsPage from "./pages/LocalDocumentsPage";
 import LocalDocumentDetailsPage from "./pages/LocalDocumentDetailsPage";
 import LocalExportPage from "./pages/LocalExportPage";
 import DocumentReviewPage from "./pages/DocumentReviewPage";
+import EmailInboxPage from "./pages/EmailInboxPage";
 
 import FinancialOperationsPage from "./pages/FinancialOperationsPage";
 import OrderIntelligencePage from "./pages/OrderIntelligencePage";
@@ -332,6 +333,12 @@ function AppRoutes() {
         )}
 
         {isLiveWorkspace && (
+          <Route element={<ProtectedRoute allowedRoles={["OWNER", "ADMIN"]} />}>
+            <Route path="/email" element={<EmailInboxPage />} />
+          </Route>
+        )}
+
+        {isLiveWorkspace && (
           <Route
             path="/documents/:id/review"
             element={
@@ -351,16 +358,13 @@ function AppRoutes() {
         {workspaceMode === "local" && (
           <Route
             path="/operations/intelligence"
-            element={
-              <OrderIntelligencePage />
-            }
+            element={<OrderIntelligencePage />}
           />
         )}
+      </Route>
 
-        <Route
-          path="/admin/users"
-          element={<UsersPage />}
-        />
+      <Route element={<ProtectedRoute allowedRoles={["OWNER", "ADMIN"]} />}>
+        <Route path="/admin/users" element={<UsersPage />} />
       </Route>
 
       <Route

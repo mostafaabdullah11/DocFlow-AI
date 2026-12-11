@@ -575,8 +575,8 @@ def test_user_list_rejects_invalid_pagination():
 # TEST 21 - STANDARD API ERROR
 # ==========================================
 
-def test_standard_api_error_schema():
 
+def test_standard_api_error_schema():
     """
     Verify the standard error
     response structure.
@@ -585,18 +585,20 @@ def test_standard_api_error_schema():
     error = APIError(
         error={
             "code": "AUTHENTICATION_FAILED",
-            "message": "Invalid email or password."
+            "message": "Invalid email or password.",
         }
     )
 
     expected = {
         "error": {
             "code": "AUTHENTICATION_FAILED",
-            "message": "Invalid email or password."
+            "message": "Invalid email or password.",
+            "details": None,
         }
     }
 
     assert error.model_dump() == expected
+
 
 
 # ==========================================

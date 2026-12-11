@@ -1,0 +1,98 @@
+.email-inbox {
+    display: grid;
+    gap: 16px;
+    min-width: 0;
+}
+
+.email-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+    gap: 16px;
+    align-items: start;
+}
+
+.email-card {
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid #dce5df;
+    border-radius: 12px;
+    background: #fff;
+    color: #24392e;
+    overflow-wrap: anywhere;
+}
+
+.email-card h2 {
+    font-size: 18px;
+    margin: 0 0 12px;
+}
+
+.email-card p {
+    margin: 10px 0;
+}
+
+.email-card small {
+    display: block;
+    margin-block: 8px;
+}
+
+.email-toolbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-block: 12px;
+}
+
+.email-inbox button,
+.email-inbox select {
+    font: inherit;
+    padding: 8px 12px;
+    border: 1px solid #c6d7cc;
+    background: #fff;
+    color: #24392e;
+    border-radius: 8px;
+}
+
+.email-inbox button:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.email-inbox button:focus-visible,
+.email-inbox select:focus-visible,
+.email-inbox summary:focus-visible {
+    outline: 2px solid #087b49;
+    outline-offset: 3px;
+}
+
+.email-message {
+    display: grid;
+    gap: 5px;
+    width: 100%;
+    text-align: start;
+    margin-block: 6px;
+    overflow-wrap: anywhere;
+}
+
+.email-message[aria-pressed=true] {
+    border-color: #087b49;
+    background: #e8f7ed;
+}
+
+.email-card form {
+    display: grid;
+    gap: 10px;
+}
+
+.email-inbox label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+@media (max-width: 850px) {
+    .email-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

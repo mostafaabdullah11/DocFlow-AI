@@ -233,47 +233,49 @@ permissions independently of the Frontend.
 
 ---
 
-# 6. Standard Error Response
+# 6. Standard Error Response — Contract v2
 
-All API errors must follow
-this structure:
+All API errors use the same JSON envelope:
 
 ```json
 {
   "error": {
     "code": "ERROR_CODE",
-    "message": "Human-readable error message."
+    "message": "Human-readable error message.",
+    "details": null
   }
 }
 ```
 
+## Error Fields
+
+| Field | Type | Description |
+|---|---|---|
+| `error.code` | string | Stable, machine-readable error identifier |
+| `error.message` | string | Human-readable message safe for clients |
+| `error.details` | object or null | Optional structured, safe details; the field is always present in error responses |
+
+When no additional information is available, `details` is `null`.
+Frontend clients should branch on `error.code`, not on the human-readable message.
+
 ## HTTP Error Codes
 
-| Status | Meaning | Error Code |
+| Status | Meaning | Error Codes |
 |---|---|---|
-| 400 | Bad Request | BAD_REQUEST |
-| 401 | Unauthorized | AUTHENTICATION_FAILED |
-| 403 | Forbidden | PERMISSION_DENIED |
-| 404 | Not Found | RESOURCE_NOT_FOUND |
-| 405 | Method Not Allowed | METHOD_NOT_ALLOWED |
-| 409 | Conflict | RESOURCE_CONFLICT |
-| 413 | File Too Large | FILE_TOO_LARGE |
-| 415 | Unsupported Media Type | INVALID_FILE_TYPE |
-| 422 | Validation Error | VALIDATION_ERROR |
-| 500 | Internal Server Error | INTERNAL_SERVER_ERROR |
-| 503 | Service Unavailable | SERVICE_UNAVAILABLE |
+| 400 | Bad Request | `BAD_REQUEST` |
+| 401 | Unauthorized | `AUTHENTICATION_FAILED`, `UNAUTHORIZED` |
+| 403 | Forbidden | `PERMISSION_DENIED`, `FORBIDDEN` |
+| 404 | Not Found | `RESOURCE_NOT_FOUND`, `NOT_FOUND` |
+| 405 | Method Not Allowed | `METHOD_NOT_ALLOWED` |
+| 409 | Conflict | `RESOURCE_CONFLICT`, `CONFLICT`, `DATABASE_CONFLICT` |
+| 413 | File Too Large | `FILE_TOO_LARGE` |
+| 415 | Unsupported Media Type | `INVALID_FILE_TYPE`, `UNSUPPORTED_FILE_TYPE` |
+| 422 | Validation Error | `VALIDATION_ERROR`, `INVALID_DOCUMENT_TYPE`, `TOO_MANY_PAGES` |
+| 429 | Too Many Requests | `TOO_MANY_REQUESTS` |
+| 500 | Internal Server Error | `INTERNAL_SERVER_ERROR`, `DATABASE_ERROR`, `DOCUMENT_PROCESSING_FAILED` |
+| 503 | Service Unavailable | `SERVICE_UNAVAILABLE`, `DATABASE_UNAVAILABLE`, `DATABASE_SCHEMA_ERROR`, `AI_SERVICE_ERROR` |
 
-Some application errors may use
-more specific error codes.
-
-For example:
-
-```text
-INVALID_DOCUMENT_TYPE
-TOO_MANY_PAGES
-DOCUMENT_PROCESSING_FAILED
-AI_SERVICE_ERROR
-```
+The exact error code depends on the exception raised.
 
 ## Example: Invalid Credentials
 
@@ -283,7 +285,8 @@ HTTP 401
 {
   "error": {
     "code": "AUTHENTICATION_FAILED",
-    "message": "Invalid email or password."
+    "message": "Invalid email or password.",
+    "details": null
   }
 }
 ```
@@ -296,7 +299,8 @@ HTTP 403
 {
   "error": {
     "code": "PERMISSION_DENIED",
-    "message": "Administrator privileges are required."
+    "message": "Administrator privileges are required.",
+    "details": null
   }
 }
 ```
@@ -309,7 +313,8 @@ HTTP 409
 {
   "error": {
     "code": "RESOURCE_CONFLICT",
-    "message": "Email address is already registered."
+    "message": "Email address is already registered.",
+    "details": null
   }
 }
 ```
@@ -322,16 +327,44 @@ HTTP 422
 {
   "error": {
     "code": "VALIDATION_ERROR",
-    "message": "The request contains invalid or missing data."
+    "message": "The request contains invalid or missing data.",
+    "details": {
+      "issues": [
+        {
+          "field": "body.quantity",
+          "type": "int_parsing"
+        }
+      ]
+    }
   }
 }
 ```
 
+For request validation errors, `details.issues` is an array of entries with:
+
+- `field`: dot-separated location of the invalid body, query, path, or other parameter.
+- `type`: machine-readable Pydantic validation error type.
+
+Client-supplied invalid values and raw exception context are not included in these details.
+
+## OpenAPI Error Contract
+
+The shared response schema is `APIError`, containing an `APIErrorDetail` object.
+OpenAPI documents standard `422` validation errors and default error responses where applicable.
+
+```text
+GET /openapi.json
+GET /docs
+GET /redoc
+```
+
 ## Security Rule
 
-Internal stack traces, database errors,
-password hashes, and secret configuration
-must never appear in public API responses.
+Public API errors must never expose passwords, tokens, secret configuration,
+private document contents, raw invalid input values, internal stack traces,
+database queries, or connection credentials.
+Unexpected server failures return generic client-facing messages; diagnostics
+belong in protected server logs.
 
 ---
 

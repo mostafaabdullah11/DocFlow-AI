@@ -1,3 +1,4 @@
+import type { Evidence } from "../services/extractionEvidence";
 import {
   useCallback,
   useEffect,
@@ -94,6 +95,7 @@ function initialData(document: LocalDocument): EditableData {
 
   return {
     number: invoice?.invoice_number ?? po?.po_number ?? null,
+    ...(invoice ? { po_reference: invoice.po_reference ?? null } : {}),
     supplier_name: data?.supplier_name ?? null,
     business_date: invoice?.invoice_date ?? po?.order_date ?? null,
     currency: data?.currency ?? null,
@@ -288,6 +290,7 @@ function ReviewWorkspace({
   } = value;
 
   const { isAdmin } = useAuth();
+  const [selectedEvidence, setSelectedEvidence] = useState<Evidence | null>(null);
 
   const [draft, setDraft] =
     useState(() => initialData(document));
@@ -634,54 +637,59 @@ function ReviewWorkspace({
     confidenceKey?: string;
   }[] = [
 
-    {
-      key: "number",
-      label: isInvoice ? "Invoice number" : "PO number",
-      confidenceKey: isInvoice ? "invoice_number" : "po_number",
-    },
-
-    {
-      key: "supplier_name",
-      label: "Supplier",
-    },
-
-    {
-      key: "business_date",
-      label: "Document date",
-      type: "date",
-      confidenceKey: isInvoice ? "invoice_date" : "order_date",
-    },
-
-    {
-      key: "currency",
-      label: "Currency",
-    },
-
-    ...(isInvoice ? [
-
       {
-        key: "subtotal" as const,
-        label: "Subtotal",
+        key: "number",
+        label: isInvoice ? "Invoice number" : "PO number",
+        confidenceKey: isInvoice ? "invoice_number" : "po_number",
       },
 
       {
-        key: "tax_amount" as const,
-        label: "Tax amount",
+        key: "supplier_name",
+        label: "Supplier",
       },
 
       {
-        key: "discount_amount" as const,
-        label: "Discount amount",
+        key: "business_date",
+        label: "Document date",
+        type: "date",
+        confidenceKey: isInvoice ? "invoice_date" : "order_date",
       },
 
-    ] : []),
+      {
+        key: "currency",
+        label: "Currency",
+      },
 
-    {
-      key: "total_amount",
-      label: "Total amount",
-    },
+      ...(isInvoice ? [
 
-  ];
+        {
+          key: "po_reference" as const,
+          label: "PO reference",
+        },
+
+        {
+          key: "subtotal" as const,
+          label: "Subtotal",
+        },
+
+        {
+          key: "tax_amount" as const,
+          label: "Tax amount",
+        },
+
+        {
+          key: "discount_amount" as const,
+          label: "Discount amount",
+        },
+
+      ] : []),
+
+      {
+        key: "total_amount",
+        label: "Total amount",
+      },
+
+    ];
 
 
   const blockActions =
@@ -871,7 +879,7 @@ function ReviewWorkspace({
 
         <div className="local-details-column">
 
-          <DocumentViewer document={document} />
+          <DocumentViewer document={document} showEvidence onEvidenceSelect={setSelectedEvidence} />
 
           <OcrTextPanel
             id={id}
@@ -928,7 +936,7 @@ function ReviewWorkspace({
 
                   <label
                     key={field.key}
-                    className="local-field"
+                    className={`local-field${selectedEvidence?.currentRun && selectedEvidence.target === "FIELD" && [key, field.key].includes(selectedEvidence.field_name) ? " evidence-field-selected" : ""}`}
                   >
 
                     <span className="wf-label">
@@ -946,6 +954,7 @@ function ReviewWorkspace({
                     </span>
 
                     <input
+                      dir="auto"
                       aria-label={field.label}
                       aria-invalid={
                         issues.some(i => i.severity === "ERROR")
@@ -1019,7 +1028,7 @@ function ReviewWorkspace({
 
                 <div
                   key={index}
-                  className="wf-item"
+                  className={`wf-item${!itemsStructureChanged && selectedEvidence?.currentRun && selectedEvidence.reviewRow === index ? " evidence-field-selected" : ""}`}
                 >
 
                   <div className="wf-item-header">
@@ -1070,7 +1079,7 @@ function ReviewWorkspace({
                       const score =
                         dirty ? undefined
 
-                        : scores.get(`items[${index}].${field}`)
+                          : scores.get(`items[${index}].${field}`)
                           ?? scores.get(`items.${index}.${field}`)
                           ?? scores.get(`line_items[${index}].${field}`)
                           ?? scores.get(`line_items.${index}.${field}`);
@@ -1091,6 +1100,7 @@ function ReviewWorkspace({
                           </span>
 
                           <input
+                            dir="auto"
                             aria-label={`${ITEM_LABELS[field]} item ${index + 1}`}
                             aria-invalid={
                               issues.some(i => i.severity === "ERROR")
@@ -1741,7 +1751,7 @@ export default function DocumentReviewPage() {
         matches,
       ] = document.document_type === "INVOICE"
 
-        ? await Promise.all([
+          ? await Promise.all([
 
             workflowApi.candidates(id, signal),
 
@@ -1749,7 +1759,7 @@ export default function DocumentReviewPage() {
 
           ])
 
-        : [[], []];
+          : [[], []];
 
       return {
         document,

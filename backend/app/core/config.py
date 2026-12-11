@@ -5,6 +5,7 @@
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
+from urllib.parse import urlsplit
 
 from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -120,6 +121,8 @@ class Settings(BaseSettings):
     # LOGGING CONFIGURATION
     # --------------------------------------
 
+    INTERNAL_METRICS_TOKEN: SecretStr | None = None
+
     LOG_LEVEL: Literal[
         "DEBUG",
         "INFO",
@@ -183,6 +186,13 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_production_settings(self):
+
+        for origin in self.cors_origins:
+            parsed = urlsplit(origin)
+            if (parsed.scheme not in {"http", "https"} or not parsed.hostname
+                    or parsed.username or parsed.password or parsed.path
+                    or parsed.query or parsed.fragment or "*" in origin):
+                raise ValueError("CORS origins must be explicit HTTP(S) origins.")
 
         if self.APP_ENV == "production":
 

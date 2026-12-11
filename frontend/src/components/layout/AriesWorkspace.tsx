@@ -33,7 +33,11 @@ import NotificationBell from "../workspace/NotificationBell";
 
 import {
   workspaceMode,
+  isLiveWorkspace,
 } from "../../services/workspaceService";
+
+import { canManageEmail } from "../../services/emailService";
+import { canManageUsers } from "../../types/auth";
 
 import {
   confirmSignOut,
@@ -47,7 +51,8 @@ type Props = {
     | "documents"
     | "operations"
     | "intelligence"
-    | "business";
+    | "business"
+    | "email";
 
   title: string;
 
@@ -166,6 +171,9 @@ function NavigationIcon({
 
 function buildNavigation(
   isAdmin: boolean,
+  emailAllowed: boolean,
+  teamAllowed: boolean,
+  financialAdmin: boolean,
 ): NavigationItem[] {
   const integrated =
     workspaceMode !== "demo";
@@ -243,7 +251,7 @@ function buildNavigation(
     );
   }
 
-  if (local && isAdmin) {
+  if (local && financialAdmin) {
     items.push(
       {
         id: "po-matching",
@@ -303,7 +311,16 @@ function buildNavigation(
     });
   }
 
-  if (isAdmin) {
+  if (emailAllowed) {
+    items.push({
+      id: "email",
+      label: "Email Inbox",
+      to: "/email",
+      fallbackIcon: "mail",
+    });
+  }
+
+  if (teamAllowed) {
     items.push({
       id: "team",
 
@@ -513,7 +530,12 @@ export default function AriesWorkspace({
     user?.id ?? "guest";
 
   const items =
-    buildNavigation(isAdmin);
+    buildNavigation(
+      isAdmin,
+      isLiveWorkspace && canManageEmail(user?.role),
+      canManageUsers(user),
+      user?.role === "ADMIN",
+    );
 
   const local =
     workspaceMode === "local";

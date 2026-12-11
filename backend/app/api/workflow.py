@@ -4,24 +4,27 @@ from uuid import UUID
 
 from fastapi import (
     APIRouter,
-    BackgroundTasks,
     Depends,
     HTTPException,
+    Query,
     Response,
 )
 
 from fastapi.encoders import jsonable_encoder
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 
 from app.api.auth import AuthServiceDep
 from app.core.config import get_settings
 from app.core.dependencies import BearerTokenDep
+from app.core.permissions import check_permission
 from app.db.models import Document
 
 from app.repositories.postgres_workflow_repository import (
     PostgresWorkflow,
 )
+
+from app.repositories.processing_jobs_repository import ProcessingJobs
 
 from app.schemas.workflow import (
     MatchRequest,
@@ -34,7 +37,6 @@ from app.schemas.workspace import WorkspaceDocument
 from app.services.auth_service import UserRecord
 
 from app.services.processing_service import (
-    run_processing,
     verify_processing_configuration,
 )
 
@@ -81,6 +83,7 @@ def document_status(
     user: CurrentUser,
     workflow: WorkflowDep,
 ):
+    check_permission(user.role, "documents:view")
 
     return workflow.status(
         user.company_id,
@@ -95,6 +98,7 @@ def document_ocr_text(
     workflow: WorkflowDep,
     response: Response,
 ):
+    check_permission(user.role, "documents:view")
 
     response.headers["Cache-Control"] = "private, no-store"
 
@@ -122,7 +126,6 @@ def document_ocr_text(
 
 def schedule_processing(
     document_id,
-    background,
     user,
     workflow,
     retry=False,
@@ -135,14 +138,7 @@ def schedule_processing(
         user.id,
         document_id,
         retry=retry,
-    )
-
-    background.add_task(
-        run_processing,
-        user.company_id,
-        document_id,
-        revision,
-        session_factory=workflow.sessions(),
+        durable=True,
     )
 
     return {
@@ -158,14 +154,13 @@ def schedule_processing(
 )
 def start_processing(
     document_id: UUID,
-    background: BackgroundTasks,
     user: CurrentUser,
     workflow: WorkflowDep,
 ):
+    check_permission(user.role, "documents:edit")
 
     return schedule_processing(
         document_id,
-        background,
         user,
         workflow,
     )
@@ -177,14 +172,13 @@ def start_processing(
 )
 def reprocess_document(
     document_id: UUID,
-    background: BackgroundTasks,
     user: CurrentUser,
     workflow: WorkflowDep,
 ):
+    check_permission(user.role, "documents:edit")
 
     return schedule_processing(
         document_id,
-        background,
         user,
         workflow,
         retry=True,
@@ -201,6 +195,7 @@ def save_document_data(
     user: CurrentUser,
     workflow: WorkflowDep,
 ):
+    check_permission(user.role, "documents:edit")
 
     return workflow.save(
         user.company_id,
@@ -220,6 +215,7 @@ def review_document(
     user: CurrentUser,
     workflow: WorkflowDep,
 ):
+    check_permission(user.role, "documents:review")
 
     return workflow.review(
         user.company_id,
@@ -239,6 +235,7 @@ def approve_document(
     user: CurrentUser,
     workflow: WorkflowDep,
 ):
+    check_permission(user.role, "documents:approve")
 
     return workflow.approve(
         user.company_id,
@@ -254,6 +251,7 @@ def po_candidates(
     user: CurrentUser,
     workflow: WorkflowDep,
 ):
+    check_permission(user.role, "documents:view")
 
     return jsonable_encoder(
         workflow.candidates(
@@ -272,6 +270,7 @@ def create_match(
     user: CurrentUser,
     workflow: WorkflowDep,
 ):
+    check_permission(user.role, "matches:manage")
 
     return workflow.match(
         user.company_id,
@@ -286,6 +285,7 @@ def get_matches(
     user: CurrentUser,
     workflow: WorkflowDep,
 ):
+    check_permission(user.role, "documents:view")
 
     return workflow.matches(
         user.company_id,
@@ -301,6 +301,7 @@ def remove_match(
     user: CurrentUser,
     workflow: WorkflowDep,
 ):
+    check_permission(user.role, "matches:manage")
 
     return workflow.remove_match(
         user.company_id,
@@ -309,3 +310,109 @@ def remove_match(
         match_id,
         request.revision,
     )
+
+
+
+def extraction_document(session, company_id, document_id):
+    session.execute(
+        text("SELECT set_config('app.company_id', :company, true)"),
+        {"company": str(company_id)},
+    )
+    row = session.execute(
+        text("""
+            SELECT ai_raw, language
+            FROM documents
+            WHERE company_id = :company AND id = :document
+        """),
+        {"company": company_id, "document": document_id},
+    ).mappings().one_or_none()
+    if row is None:
+        raise HTTPException(404, "Document not found.")
+    return row
+
+
+@router.get("/documents/{document_id}/extraction/evidence")
+def extraction_evidence(
+    document_id: UUID,
+    user: CurrentUser,
+    workflow: WorkflowDep,
+    response: Response,
+    extraction_run: Annotated[int | None, Query(ge=1)] = None,
+):
+    check_permission(user.role, "documents:view")
+    response.headers["Cache-Control"] = "private, no-store"
+    with workflow.sessions()() as session:
+        document = extraction_document(session, user.company_id, document_id)
+        raw = document["ai_raw"] or {}
+        run = extraction_run if extraction_run is not None else raw.get("attempt", 1)
+        rows = session.execute(
+            text("""
+                SELECT id, target, field_name, line_item_id, page,
+                       bbox_x0, bbox_y0, bbox_x1, bbox_y1, source_text,
+                       method, confidence, raw_confidence, reasons, extraction_run,
+                       created_at
+                FROM extraction_evidence
+                WHERE company_id = :company AND document_id = :document
+                  AND extraction_run = :run
+                ORDER BY page, field_name, id
+            """),
+            {"company": user.company_id, "document": document_id, "run": run},
+        ).mappings().all()
+    items = []
+    for row in rows:
+        item = dict(row)
+        item["bbox"] = [float(item.pop(key)) for key in (
+            "bbox_x0", "bbox_y0", "bbox_x1", "bbox_y1"
+        )]
+        items.append(item)
+    return {"document_id": document_id, "extraction_run": run, "items": items}
+
+
+@router.get("/documents/{document_id}/extraction/history")
+def extraction_history(
+    document_id: UUID,
+    user: CurrentUser,
+    workflow: WorkflowDep,
+    response: Response,
+):
+    check_permission(user.role, "documents:view")
+    response.headers["Cache-Control"] = "private, no-store"
+    with workflow.sessions()() as session:
+        document = extraction_document(session, user.company_id, document_id)
+        raw = document["ai_raw"] or {}
+    return {
+        "document_id": document_id,
+        "language": document["language"],
+        "latest_attempt": raw.get("attempt", 0),
+        "items": raw.get("extraction_history") or [],
+    }
+
+
+@router.get("/documents/{document_id}/extraction/corrections")
+def extraction_corrections(
+    document_id: UUID,
+    user: CurrentUser,
+    workflow: WorkflowDep,
+    response: Response,
+):
+    check_permission(user.role, "documents:view")
+    response.headers["Cache-Control"] = "private, no-store"
+    with workflow.sessions()() as session:
+        extraction_document(session, user.company_id, document_id)
+        rows = session.execute(
+            text("""
+                SELECT id, field_name, ai_value, ai_confidence, human_value,
+                       corrected_by, corrected_at
+                FROM field_corrections
+                WHERE company_id = :company AND document_id = :document
+                ORDER BY corrected_at DESC, id
+            """),
+            {"company": user.company_id, "document": document_id},
+        ).mappings().all()
+    return {"document_id": document_id, "items": [dict(row) for row in rows]}
+
+
+@router.get("/processing/metrics")
+def processing_metrics(user: CurrentUser, workflow: WorkflowDep):
+    check_permission(user.role, "users:manage")
+    return ProcessingJobs(workflow.sessions()).metrics(user.company_id)

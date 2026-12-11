@@ -344,7 +344,13 @@ describe("Integrated workspace pages", () => {
 
         "getCurrentUser",
 
-      ).mockResolvedValue(user);
+      ).mockResolvedValue({
+        ...user,
+        permissions: [
+          "users:manage",
+          "company:settings",
+        ],
+      });
 
       vi.stubGlobal(
 

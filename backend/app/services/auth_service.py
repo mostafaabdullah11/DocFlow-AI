@@ -1,25 +1,24 @@
-# ==========================================
-# DOCFLOW AI - AUTHENTICATION SERVICE
-# ==========================================
+
+"""DOCFLOW AI - Authentication Service."""
 
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Protocol
 from uuid import UUID
 
+from app.core.permissions import check_permission
 from app.core.dependencies import PaginationParams
 
 from app.core.exceptions import (
     AuthenticationError,
-    PermissionDeniedError,
-    ResourceConflictError
+    ResourceConflictError,
 )
 
 from app.core.security import (
     create_access_token,
     decode_access_token,
     hash_password,
-    verify_password
+    verify_password,
 )
 
 from app.schemas.auth import (
@@ -31,7 +30,7 @@ from app.schemas.auth import (
     TokenResponse,
     UserListResponse,
     UserResponse,
-    UserRole
+    UserRole,
 )
 
 
@@ -41,13 +40,6 @@ from app.schemas.auth import (
 
 @dataclass(frozen=True)
 class CompanyRecord:
-
-    """
-    Internal representation of a company.
-
-    The repository is responsible
-    for providing these values.
-    """
 
     id: UUID
 
@@ -62,14 +54,6 @@ class CompanyRecord:
 
 @dataclass(frozen=True)
 class UserRecord:
-
-    """
-    Internal representation of a user.
-
-    This object contains the password hash
-    and must never be returned directly
-    to the Frontend.
-    """
 
     id: UUID
 
@@ -87,6 +71,10 @@ class UserRecord:
 
     created_at: datetime | None = None
 
+    must_change_password: bool = False
+
+    password_changed_at: datetime | None = None
+
 
 # ==========================================
 # AUTH REPOSITORY CONTRACT
@@ -94,45 +82,17 @@ class UserRecord:
 
 class AuthRepository(Protocol):
 
-    """
-    Interface between AuthService
-    and the data storage layer.
-
-    Sprint 1:
-        Fake in-memory repository.
-
-    Sprint 2:
-        PostgreSQL repository.
-
-    Both implementations must follow
-    the same methods and return types.
-    """
-
-    # --------------------------------------
-    # FIND USER BY EMAIL
-    # --------------------------------------
-
     def find_user_by_email(
         self,
         email: str
     ) -> UserRecord | None:
         ...
 
-
-    # --------------------------------------
-    # FIND USER BY ID
-    # --------------------------------------
-
     def find_user_by_id(
         self,
         user_id: UUID
     ) -> UserRecord | None:
         ...
-
-
-    # --------------------------------------
-    # CREATE COMPANY AND ADMIN
-    # --------------------------------------
 
     def create_company_and_admin(
         self,
@@ -141,23 +101,7 @@ class AuthRepository(Protocol):
         email: str,
         password_hash: str
     ) -> tuple[CompanyRecord, UserRecord]:
-
-        """
-        Create a company and its first Admin.
-
-        The real repository must perform
-        both operations in one database
-        transaction.
-
-        Either both records are created,
-        or neither is created.
-        """
         ...
-
-
-    # --------------------------------------
-    # CREATE EMPLOYEE
-    # --------------------------------------
 
     def create_employee(
         self,
@@ -168,24 +112,12 @@ class AuthRepository(Protocol):
     ) -> UserRecord:
         ...
 
-
-    # --------------------------------------
-    # LIST COMPANY USERS
-    # --------------------------------------
-
     def list_users_by_company(
         self,
         company_id: UUID,
         offset: int,
         limit: int
     ) -> tuple[list[UserRecord], int]:
-
-        """
-        Return:
-
-        1. Users belonging to the company.
-        2. Total number of company users.
-        """
         ...
 
 
@@ -195,32 +127,12 @@ class AuthRepository(Protocol):
 
 class AuthService:
 
-    """
-    Business logic for:
-
-    - Company registration.
-    - Administrator creation.
-    - User login.
-    - JWT authentication.
-    - Current user retrieval.
-    - Employee creation.
-    - Company user listing.
-
-    Database access is handled
-    exclusively through AuthRepository.
-    """
-
-    # --------------------------------------
-    # INITIALIZATION
-    # --------------------------------------
-
     def __init__(
         self,
         repository: AuthRepository
     ):
 
         self.repository = repository
-
 
     # ======================================
     # PRIVATE RESPONSE HELPERS
@@ -231,13 +143,6 @@ class AuthService:
         user: UserRecord
     ) -> UserResponse:
 
-        """
-        Convert an internal user record
-        into a safe public API response.
-
-        Password hashes are excluded.
-        """
-
         return UserResponse(
             id=user.id,
             company_id=user.company_id,
@@ -245,9 +150,8 @@ class AuthService:
             email=user.email,
             role=user.role,
             is_active=user.is_active,
-            created_at=user.created_at
+            created_at=user.created_at,
         )
-
 
     @staticmethod
     def _to_company_response(
@@ -257,9 +161,8 @@ class AuthService:
         return CompanyResponse(
             id=company.id,
             name=company.name,
-            created_at=company.created_at
+            created_at=company.created_at,
         )
-
 
     # ======================================
     # REGISTER COMPANY
@@ -270,21 +173,10 @@ class AuthService:
         request: CompanyRegisterRequest
     ) -> CompanyRegistrationResponse:
 
-        """
-        Register a new company and
-        create its first administrator.
-        """
-
         email = str(request.email).lower()
 
-        # ----------------------------------
-        # CHECK EMAIL UNIQUENESS
-        # ----------------------------------
-
-        existing_user = (
-            self.repository.find_user_by_email(
-                email=email
-            )
+        existing_user = self.repository.find_user_by_email(
+            email=email
         )
 
         if existing_user is not None:
@@ -293,68 +185,43 @@ class AuthService:
                 message="Email address is already registered."
             )
 
-        # ----------------------------------
-        # HASH ADMIN PASSWORD
-        # ----------------------------------
+        password = request.password.get_secret_value()
 
-        password = (
-            request.password.get_secret_value()
-        )
-
-        password_hash = hash_password(
-            password
-        )
-
-        # ----------------------------------
-        # CREATE COMPANY AND ADMIN
-        # ----------------------------------
+        password_hash = hash_password(password)
 
         company, admin_user = (
             self.repository.create_company_and_admin(
                 company_name=request.company_name,
                 admin_full_name=request.admin_full_name,
                 email=email,
-                password_hash=password_hash
+                password_hash=password_hash,
             )
         )
-
-        # ----------------------------------
-        # RETURN SAFE RESPONSE
-        # ----------------------------------
 
         return CompanyRegistrationResponse(
-            company=self._to_company_response(
-                company
-            ),
-            admin_user=self._to_user_response(
-                admin_user
-            )
+            company=self._to_company_response(company),
+            admin_user=self._to_user_response(admin_user),
         )
 
-
     # ======================================
-    # USER LOGIN
+    # AUTHENTICATE CREDENTIALS
     # ======================================
 
-    def login(
+    def authenticate_credentials(
         self,
         request: LoginRequest
-    ) -> TokenResponse:
+    ) -> UserRecord:
 
         """
-        Authenticate a user and
-        generate a JWT access token.
+        Verify credentials without issuing a token.
+
+        The API may require MFA or a temporary password
+        change before authentication is completed.
         """
 
         email = str(request.email).lower()
 
-        password = (
-            request.password.get_secret_value()
-        )
-
-        # ----------------------------------
-        # FIND USER
-        # ----------------------------------
+        password = request.password.get_secret_value()
 
         user = self.repository.find_user_by_email(
             email=email
@@ -366,13 +233,9 @@ class AuthService:
                 message="Invalid email or password."
             )
 
-        # ----------------------------------
-        # VERIFY PASSWORD
-        # ----------------------------------
-
         password_is_valid = verify_password(
             plain_password=password,
-            hashed_password=user.password_hash
+            hashed_password=user.password_hash,
         )
 
         if not password_is_valid:
@@ -381,38 +244,59 @@ class AuthService:
                 message="Invalid email or password."
             )
 
-        # ----------------------------------
-        # CHECK ACCOUNT STATUS
-        # ----------------------------------
-
         if not user.is_active:
 
             raise AuthenticationError(
                 message="Invalid email or password."
             )
 
-        # ----------------------------------
-        # GENERATE ACCESS TOKEN
-        # ----------------------------------
+        return user
+
+    # ======================================
+    # ISSUE ACCESS TOKEN
+    # ======================================
+
+    def token_for_user(
+        self,
+        user: UserRecord
+    ) -> TokenResponse:
+
+        if user.must_change_password:
+
+            raise AuthenticationError(
+                message="Password change required before login."
+            )
+
+        if not user.is_active:
+
+            raise AuthenticationError(
+                message="Authentication credentials are no longer valid."
+            )
 
         access_token = create_access_token(
             user_id=user.id,
             company_id=user.company_id,
-            role=user.role.value
+            role=user.role.value,
         )
-
-        # ----------------------------------
-        # RETURN AUTHENTICATION RESPONSE
-        # ----------------------------------
 
         return TokenResponse(
             access_token=access_token,
             token_type="bearer",
-            user=self._to_user_response(
-                user
-            )
+            user=self._to_user_response(user),
         )
 
+    # ======================================
+    # USER LOGIN
+    # ======================================
+
+    def login(
+        self,
+        request: LoginRequest
+    ) -> TokenResponse:
+
+        user = self.authenticate_credentials(request)
+
+        return self.token_for_user(user)
 
     # ======================================
     # GET AUTHENTICATED USER RECORD
@@ -423,30 +307,31 @@ class AuthService:
         token: str
     ) -> UserRecord:
 
-        """
-        Validate the access token,
-        retrieve the user from storage,
-        and verify current account data.
+        claims = decode_access_token(token)
 
-        This prevents relying only on
-        potentially outdated JWT claims.
-        """
+        # Use a tenant-scoped lookup when supported
+        # by the PostgreSQL repository.
 
-        # ----------------------------------
-        # VERIFY JWT
-        # ----------------------------------
-
-        claims = decode_access_token(
-            token
+        scoped_lookup = getattr(
+            self.repository,
+            "find_user_by_id_scoped",
+            None,
         )
 
-        # ----------------------------------
-        # RETRIEVE USER
-        # ----------------------------------
+        if scoped_lookup is not None:
 
-        user = self.repository.find_user_by_id(
-            user_id=claims.user_id
-        )
+            user = scoped_lookup(
+                claims.company_id,
+                claims.user_id,
+            )
+
+        else:
+
+            user = self.repository.find_user_by_id(
+                user_id=claims.user_id
+            )
+
+        # Verify that the account still exists.
 
         if user is None:
 
@@ -454,9 +339,7 @@ class AuthService:
                 message="Authentication credentials are no longer valid."
             )
 
-        # ----------------------------------
-        # VERIFY USER STATUS
-        # ----------------------------------
+        # Reject disabled accounts.
 
         if not user.is_active:
 
@@ -464,9 +347,7 @@ class AuthService:
                 message="Authentication credentials are no longer valid."
             )
 
-        # ----------------------------------
-        # VERIFY COMPANY
-        # ----------------------------------
+        # Prevent cross-company access.
 
         if user.company_id != claims.company_id:
 
@@ -474,9 +355,7 @@ class AuthService:
                 message="Authentication credentials are no longer valid."
             )
 
-        # ----------------------------------
-        # VERIFY CURRENT ROLE
-        # ----------------------------------
+        # Reject tokens containing outdated roles.
 
         if user.role.value != claims.role:
 
@@ -484,8 +363,26 @@ class AuthService:
                 message="Authentication credentials are no longer valid."
             )
 
-        return user
+        # Enforce temporary-password changes.
 
+        if user.must_change_password:
+
+            raise AuthenticationError(
+                message="Password change required before access."
+            )
+
+        # Reject tokens issued before the last password change.
+
+        if (
+            user.password_changed_at is not None
+            and claims.issued_at <= user.password_changed_at
+        ):
+
+            raise AuthenticationError(
+                message="Authentication credentials have been revoked."
+            )
+
+        return user
 
     # ======================================
     # GET CURRENT USER
@@ -496,19 +393,11 @@ class AuthService:
         token: str
     ) -> UserResponse:
 
-        """
-        Return the currently authenticated
-        user's public profile.
-        """
-
         user = self.get_current_user_record(
             token=token
         )
 
-        return self._to_user_response(
-            user
-        )
-
+        return self._to_user_response(user)
 
     # ======================================
     # ADMIN AUTHORIZATION
@@ -519,23 +408,16 @@ class AuthService:
         current_user: UserRecord
     ) -> None:
 
-        """
-        Allow only active administrators
-        to perform administrative actions.
-        """
-
         if not current_user.is_active:
 
             raise AuthenticationError(
                 message="Authentication credentials are no longer valid."
             )
 
-        if current_user.role != UserRole.ADMIN:
-
-            raise PermissionDeniedError(
-                message="Administrator privileges are required."
-            )
-
+        check_permission(
+            current_user.role,
+            "users:manage",
+        )
 
     # ======================================
     # CREATE EMPLOYEE
@@ -547,36 +429,12 @@ class AuthService:
         request: EmployeeCreateRequest
     ) -> UserResponse:
 
-        """
-        Create a new employee inside
-        the authenticated Admin's company.
-
-        The company ID is obtained from
-        the authenticated user record.
-        """
-
-        # ----------------------------------
-        # CHECK ADMIN PERMISSION
-        # ----------------------------------
-
-        self.require_admin(
-            current_user
-        )
-
-        # ----------------------------------
-        # NORMALIZE EMAIL
-        # ----------------------------------
+        self.require_admin(current_user)
 
         email = str(request.email).lower()
 
-        # ----------------------------------
-        # CHECK EMAIL UNIQUENESS
-        # ----------------------------------
-
-        existing_user = (
-            self.repository.find_user_by_email(
-                email=email
-            )
+        existing_user = self.repository.find_user_by_email(
+            email=email
         )
 
         if existing_user is not None:
@@ -585,37 +443,18 @@ class AuthService:
                 message="Email address is already registered."
             )
 
-        # ----------------------------------
-        # HASH EMPLOYEE PASSWORD
-        # ----------------------------------
+        password = request.password.get_secret_value()
 
-        password = (
-            request.password.get_secret_value()
-        )
-
-        password_hash = hash_password(
-            password
-        )
-
-        # ----------------------------------
-        # CREATE EMPLOYEE RECORD
-        # ----------------------------------
+        password_hash = hash_password(password)
 
         employee = self.repository.create_employee(
             company_id=current_user.company_id,
             full_name=request.full_name,
             email=email,
-            password_hash=password_hash
+            password_hash=password_hash,
         )
 
-        # ----------------------------------
-        # RETURN SAFE RESPONSE
-        # ----------------------------------
-
-        return self._to_user_response(
-            employee
-        )
-
+        return self._to_user_response(employee)
 
     # ======================================
     # LIST COMPANY USERS
@@ -627,47 +466,22 @@ class AuthService:
         pagination: PaginationParams
     ) -> UserListResponse:
 
-        """
-        Return users belonging only
-        to the authenticated Admin's company.
-        """
+        self.require_admin(current_user)
 
-        # ----------------------------------
-        # CHECK ADMIN PERMISSION
-        # ----------------------------------
-
-        self.require_admin(
-            current_user
+        users, total = self.repository.list_users_by_company(
+            company_id=current_user.company_id,
+            offset=pagination.offset,
+            limit=pagination.limit,
         )
-
-        # ----------------------------------
-        # FETCH COMPANY USERS
-        # ----------------------------------
-
-        users, total = (
-            self.repository.list_users_by_company(
-                company_id=current_user.company_id,
-                offset=pagination.offset,
-                limit=pagination.limit
-            )
-        )
-
-        # ----------------------------------
-        # CONVERT TO PUBLIC RESPONSES
-        # ----------------------------------
 
         user_responses = [
             self._to_user_response(user)
             for user in users
         ]
 
-        # ----------------------------------
-        # RETURN PAGINATED RESPONSE
-        # ----------------------------------
-
         return UserListResponse(
             items=user_responses,
             total=total,
             page=pagination.page,
-            page_size=pagination.page_size
+            page_size=pagination.page_size,
         )
