@@ -141,6 +141,7 @@ def test_stress_run_scores_a_degraded_copy_against_the_original_truth(stress, tm
 
     assert report["summary"]["documents"] == 1
     assert report["documents"][0]["name"] == "po_01__skew_+2"
-    assert report["documents"][0]["text_source"] == "OCR"
+    assert report["documents"][0]["text_source"] == "OCR", (
+    f"OCR diagnostic: {json.dumps(report['documents'][0], ensure_ascii=True, indent=2)}")
     assert "high_confidence_errors" in report["by_variant"]["skew_+2"]
     assert (tmp_path / "stress_rules_only.md").is_file()
