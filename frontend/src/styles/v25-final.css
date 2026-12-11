@@ -1,0 +1,176 @@
+/* DOCFLOW AI — V25 FINAL COMPATIBILITY */
+
+@import "./enterprise.css";
+
+#app-shell {
+  --df-shadow: 0 1px 2px rgba(16, 24, 40, .04);
+  min-width: 0;
+}
+
+/* DASHBOARD */
+
+#app-shell .df-kpi-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 128px;
+  padding: 20px;
+  gap: 12px;
+  overflow: hidden;
+  color: #101828;
+  transition:
+    border-color .18s,
+    box-shadow .18s,
+    transform .18s;
+}
+
+/* BUTTONS */
+
+#app-shell .df-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 8px 13px;
+  border: 1px solid #EAECF0;
+  border-radius: 10px;
+  background: #fff;
+  color: #344054;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+#app-shell .df-button:hover:not(:disabled) {
+  background: #F8FAFC;
+  border-color: #D0D5DD;
+}
+
+#app-shell .df-button-primary {
+  background: #1D63ED;
+  border-color: #1D63ED;
+  color: #fff;
+}
+
+#app-shell .df-button-primary:hover:not(:disabled) {
+  background: #1D4ED8;
+  border-color: #1D4ED8;
+  color: #fff;
+}
+
+#app-shell .df-text-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 0;
+  color: #1D63ED;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+/* CARDS AND TABLES */
+
+#app-shell .df-card {
+  min-width: 0;
+}
+
+#app-shell .df-table-scroll {
+  max-width: 100%;
+}
+
+/* FINANCIAL OPERATIONS */
+
+#app-shell .financial-operations input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  padding: 0;
+  accent-color: #2563EB;
+}
+
+#app-shell .financial-operations label:has(input[type="checkbox"]) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#app-shell .operations-tabs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 37px;
+  padding: 8px 13px;
+  border: 1px solid #EAECF0;
+  border-radius: 10px;
+  background: #fff;
+  color: #475467;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+#app-shell .operations-tabs a:hover {
+  background: #F8FAFC;
+}
+
+/* LOADING AND ERROR STATES */
+
+.df-state-loading {
+  align-content: center;
+  gap: 14px;
+  color: #667085;
+}
+
+.df-state-spinner {
+  width: 30px;
+  height: 30px;
+  border: 2px solid #E2E8F0;
+  border-top-color: #1D63ED;
+  border-radius: 50%;
+  animation: df-compat-spin .8s linear infinite;
+}
+
+.df-state-icon {
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  margin: 0 auto 20px;
+  background: #EFF6FF;
+  color: #1D63ED;
+  border-radius: 14px;
+}
+
+.df-state-card h1 {
+  margin: 0 0 12px;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.df-state-card p {
+  margin-bottom: 16px;
+  line-height: 1.6;
+}
+
+.df-state-card > a:has(.df-brand-logo) {
+  justify-content: center;
+}
+
+@keyframes df-compat-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 650px) {
+  #app-shell .df-kpi-card {
+    min-height: 120px;
+    padding: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .df-state-spinner {
+    animation: none;
+  }
+}

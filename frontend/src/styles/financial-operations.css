@@ -1,0 +1,31 @@
+
+/* Feature-scoped styling. The shared application theme remains unchanged. */
+
+.financial-operations{display:grid;gap:14px;min-width:0;}
+.financial-operations .operations-tabs,.financial-operations .operations-controls{display:flex;flex-wrap:wrap;align-items:end;gap:10px;}
+.financial-operations .operations-tabs button[aria-pressed="true"]{background:#2456a6;color:#fff;border-color:#2456a6;}
+.financial-operations .operations-panel{padding:20px;min-width:0;}
+.financial-operations .operations-panel h2{margin:0 0 10px;font-size:21px;}
+.financial-operations .operations-panel p{line-height:1.6;overflow-wrap:anywhere;}
+.financial-operations .operations-detail{border:1px solid #d8e1ed;border-radius:10px;padding:16px;margin:14px 0;}
+.financial-operations label{display:grid;gap:6px;margin:9px 0;font-weight:600;min-width:0;}
+.financial-operations input,.financial-operations textarea,.financial-operations select,.financial-operations button{font:inherit;padding:8px 12px;border:1px solid #b7c5d8;border-radius:7px;max-width:100%;}
+.financial-operations input,.financial-operations textarea,.financial-operations select{background:#fff;color:#172d4e;}
+.financial-operations textarea{min-height:80px;resize:vertical;}
+.financial-operations button{cursor:pointer;background:#fff;color:#172d4e;}
+.financial-operations button:disabled{opacity:0.5;cursor:not-allowed;}
+.financial-operations :focus-visible{outline:3px solid #4589e8;outline-offset:2px;}
+.financial-operations .operations-link{border:0;padding:0;color:#2456a6;text-align:left;text-decoration:underline;}
+.financial-operations .operations-scroll{overflow-x:auto;max-width:100%;margin:14px 0;}
+.financial-operations table{border-collapse:collapse;width:100%;font-size:13px;}
+.financial-operations th,.financial-operations td{text-align:left;padding:11px;border-bottom:1px solid #d8e1ed;white-space:nowrap;}
+.financial-operations .operations-warning{border:1px solid #dfc28b;background:#fff5df;color:#794a00;padding:10px;border-radius:7px;}
+.financial-operations .operations-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;}
+.financial-operations progress{width:100%;accent-color:#19825e;}
+
+@media (max-width:600px){
+  .financial-operations .operations-panel{padding:12px;}
+  .financial-operations .operations-controls label{flex:1 1 140px;}
+}
+
+.financial-operations .operations-fieldset{border:0;padding:0;margin:0;min-width:0;}

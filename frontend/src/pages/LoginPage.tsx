@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import type { FormEvent } from "react";
 
@@ -91,13 +90,16 @@ export default function LoginPage() {
         password,
       });
     } catch {
-      // Authentication errors are displayed by AuthContext.
+      // Authentication errors are handled by AuthContext.
     }
   }
 
   if (isInitializing) {
     return (
-      <div className="aries-full-loading" role="status">
+      <div
+        className="aries-full-loading"
+        role="status"
+      >
         <span className="aries-spinner" />
         Checking your session...
       </div>
@@ -115,21 +117,12 @@ export default function LoginPage() {
 
   return (
     <AriesAuth kind="login">
-      <div className="aries-form-icon">
-        <AriesIcon name="lock" size={21} />
-      </div>
-
-      <div className="aries-eyebrow">
-        WELCOME BACK
-      </div>
-
-      <h2 className="aries-auth-title">
-        Sign in to your workspace.
-      </h2>
+      <h1 className="aries-auth-title">
+        Sign in to DocFlow AI
+      </h1>
 
       <p className="aries-auth-description">
-        Everything you need to manage your company
-        is right here.
+        Access your company financial automation workspace.
       </p>
 
       {error && (
@@ -138,7 +131,8 @@ export default function LoginPage() {
           role="alert"
         >
           <AriesIcon name="info" size={17} />
-          {error}
+
+          <span>{error}</span>
         </div>
       )}
 
@@ -149,18 +143,23 @@ export default function LoginPage() {
       >
         <div className="aries-field">
           <label htmlFor="login-email">
-            Email address
+            Work email address
           </label>
 
           <div className="aries-input-icon">
-            <AriesIcon name="mail" size={18} />
+            <AriesIcon
+              name="mail"
+              size={18}
+            />
 
             <input
               id="login-email"
               type="email"
-              placeholder="you@company.com"
+              aria-label="Email address"
+              placeholder="name@company.com"
               autoComplete="username"
               value={email}
+              aria-invalid={!!errors.email}
               onChange={(event) => {
                 setEmail(event.target.value);
 
@@ -171,7 +170,6 @@ export default function LoginPage() {
 
                 clearError();
               }}
-              aria-invalid={!!errors.email}
             />
           </div>
 
@@ -188,7 +186,10 @@ export default function LoginPage() {
           </label>
 
           <div className="aries-input-icon">
-            <AriesIcon name="lock" size={18} />
+            <AriesIcon
+              name="lock"
+              size={18}
+            />
 
             <input
               id="login-password"
@@ -196,6 +197,7 @@ export default function LoginPage() {
               placeholder="Enter your password"
               autoComplete="current-password"
               value={password}
+              aria-invalid={!!errors.password}
               onChange={(event) => {
                 setPassword(event.target.value);
 
@@ -206,7 +208,6 @@ export default function LoginPage() {
 
                 clearError();
               }}
-              aria-invalid={!!errors.password}
             />
 
             <button
@@ -217,7 +218,9 @@ export default function LoginPage() {
                   : "Show password"
               }
               className="aries-eye-button"
-              onClick={() => setVisible((value) => !value)}
+              onClick={() => {
+                setVisible((value) => !value);
+              }}
             >
               <AriesIcon
                 name={visible ? "eye-off" : "eye"}
@@ -237,15 +240,17 @@ export default function LoginPage() {
           className="aries-btn aries-btn--primary aries-btn--full"
           disabled={isLoading}
         >
-          {isLoading ? "Signing in..." : "Sign in"}
-          <AriesIcon name="arrow" size={17} />
+          {isLoading
+            ? "Signing in..."
+            : "Sign In"}
         </button>
       </form>
 
       <p className="aries-auth-alt">
-        Don't have a company yet?{" "}
+        New to DocFlow AI?{" "}
+
         <Link to="/register">
-          Create a company
+          Create company account
         </Link>
       </p>
     </AriesAuth>

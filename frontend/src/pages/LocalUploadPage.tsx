@@ -1,4 +1,6 @@
+
 import {
+  useCallback,
   useRef,
   useState,
 } from "react";
@@ -10,11 +12,20 @@ import type {
 
 import { Link } from "react-router-dom";
 
-import AriesWorkspace from "../components/layout/AriesWorkspace";
+import AriesWorkspace, {
+  EnterpriseIcon,
+} from "../components/layout/AriesWorkspace";
+
+import Icon from "../components/common/Icon";
+
+import DocumentTable from
+  "../components/workspace/DocumentTable";
 
 import {
   WorkspaceNotice,
   StatusPill,
+  ResourceMessage,
+  useWorkspaceResource,
 } from "../components/workspace/WorkspaceUI";
 
 import {
@@ -32,10 +43,7 @@ import type {
   DocumentType,
 } from "../types/documents";
 
-
-const MAX_SIZE =
-  10 * 1024 * 1024;
-
+const MAX_SIZE = 10 * 1024 * 1024;
 
 const MIME_TYPES: Record<string, string> = {
   ".pdf": "application/pdf",
@@ -44,11 +52,34 @@ const MIME_TYPES: Record<string, string> = {
   ".png": "image/png",
 };
 
+function DocumentTypeIcon({
+  type,
+}: {
+  type: DocumentType;
+}) {
+  return (
+    <svg
+      width="17"
+      height="17"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {type === "INVOICE" ? (
+        <path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h5" />
+      ) : (
+        <path d="M9 5H5v16h14V5h-4M9 3h6v4H9zM9 13l2 2 4-4M9 18h6" />
+      )}
+    </svg>
+  );
+}
 
 export default function LocalUploadPage() {
-
-  const input =
-    useRef<HTMLInputElement>(null);
+  const input = useRef<HTMLInputElement>(null);
 
   const [type, setType] =
     useState<DocumentType>("INVOICE");
@@ -56,23 +87,34 @@ export default function LocalUploadPage() {
   const [file, setFile] =
     useState<File | null>(null);
 
-  const [busy, setBusy] =
-    useState(false);
+  const [busy, setBusy] = useState(false);
 
-  const [dragging, setDragging] =
-    useState(false);
+  const [dragging, setDragging] = useState(false);
 
-  const [error, setError] =
-    useState("");
+  const [error, setError] = useState("");
 
   const [result, setResult] =
     useState<LocalDocument | null>(null);
 
+  const loadHistory = useCallback(
+    (signal: AbortSignal) =>
+      workspaceApi.list({
+        page: 1,
+        page_size: 10,
+      }, signal),
+    [],
+  );
 
-  function choose(
-    selected?: File,
-  ) {
+  const history = useWorkspaceResource(loadHistory);
 
+  function changeType(value: DocumentType) {
+    if (busy) return;
+
+    setType(value);
+    setResult(null);
+  }
+
+  function choose(selected?: File) {
     if (busy || !selected) return;
 
     setError("");
@@ -80,45 +122,31 @@ export default function LocalUploadPage() {
     setFile(null);
 
     const extension = selected.name
-      .slice(
-        selected.name.lastIndexOf("."),
-      )
+      .slice(selected.name.lastIndexOf("."))
       .toLowerCase();
 
-    const expectedMime =
-      MIME_TYPES[extension];
+    const expectedMime = MIME_TYPES[extension];
 
     if (
-      !expectedMime
-      || (
-        selected.type
-        && selected.type !== expectedMime
-      )
+      !expectedMime ||
+      (selected.type && selected.type !== expectedMime)
     ) {
-
-      setError(
-        "Choose a PDF, JPG, JPEG or PNG file.",
-      );
-
+      setError("Choose a PDF, JPG, JPEG or PNG file.");
       return;
-
     }
 
     if (
-      selected.size === 0
-      || selected.size > MAX_SIZE
+      selected.size === 0 ||
+      selected.size > MAX_SIZE
     ) {
-
       setError(
-        "File size must be between 1 byte and 10 MB.",
+        "File size must be between 1 byte and 10 MB."
       );
 
       return;
-
     }
 
     setFile(
-
       selected.type
         ? selected
         : new File(
@@ -129,348 +157,333 @@ export default function LocalUploadPage() {
               lastModified: selected.lastModified,
             },
           ),
-
     );
-
   }
 
-
-  function onDrop(
-    event: DragEvent<HTMLDivElement>,
-  ) {
-
+  function onDrop(event: DragEvent<HTMLDivElement>) {
     event.preventDefault();
-
     setDragging(false);
 
     if (!busy) {
-
-      choose(
-        event.dataTransfer.files[0],
-      );
-
+      choose(event.dataTransfer.files[0]);
     }
-
   }
 
-
   function remove() {
-
     setFile(null);
     setError("");
 
     if (input.current) {
-
       input.current.value = "";
-
     }
-
   }
 
-
-  async function submit(
-    event: FormEvent<HTMLFormElement>,
-  ) {
-
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (
-      !file
-      || busy
-    ) return;
+    if (!file || busy) return;
 
     setBusy(true);
     setError("");
     setResult(null);
 
     try {
-
       const uploaded =
-        await workspaceApi.upload(
-          file,
-          type,
-        );
+        await workspaceApi.upload(file, type);
 
       setResult(uploaded);
 
       remove();
 
-    } catch (reason) {
+      history.refresh();
 
-      setError(
-        errorMessage(reason),
-      );
+    } catch (reason) {
+      setError(errorMessage(reason));
 
     } finally {
-
       setBusy(false);
-
     }
-
   }
-
 
   return (
     <AriesWorkspace
       active="upload"
-      title="Upload Document"
-      description="Add invoices and purchase orders to your workspace."
+      title="Upload Documents"
+      description="Upload financial documents."
     >
 
-      <WorkspaceNotice />
+      <div className="df-upload-container">
 
-      <section className="aries-panel">
+        <WorkspaceNotice />
 
-        <div className="aries-panel-header">
+        <section className="df-card df-upload-card">
 
-          <div>
+          <form onSubmit={submit}>
 
-            <span className="aries-eyebrow">
-              DOCUMENT UPLOAD
-            </span>
-
-            <h3>Select a document</h3>
-
-            <p>
-
-              {isLiveWorkspace
-
-                ? "Files are stored in PostgreSQL and scheduled for background extraction."
-
-                : "Files are stored temporarily for development."}
-
-            </p>
-
-          </div>
-
-        </div>
-
-        <form
-          className="local-form"
-          onSubmit={submit}
-        >
-
-          <label className="local-field">
-
-            <span>
-              Document type
-            </span>
-
-            <select
-              value={type}
-              disabled={busy}
-              onChange={event => {
-
-                setType(
-                  event.target.value as DocumentType,
-                );
-
-                setResult(null);
-
-              }}
-            >
-
-              <option value="INVOICE">
-                Invoice
-              </option>
-
-              <option value="PO">
-                Purchase Order
-              </option>
-
-            </select>
-
-          </label>
-
-          <div
-            className={
-              `local-dropzone ${
-                dragging
-                  ? "local-dropzone--active"
-                  : ""
-              }`
-            }
-            onDragOver={event => {
-
-              event.preventDefault();
-
-              if (!busy) {
-                setDragging(true);
-              }
-
-            }}
-            onDragLeave={() =>
-              setDragging(false)
-            }
-            onDrop={onDrop}
-          >
-
-            <div className="local-upload-icon">
-              ↑
-            </div>
-
-            <h3>
-
-              Drag and drop your document here
-
-            </h3>
-
-            <p>
-
-              Or select a file from your computer.
-
-            </p>
-
-            <input
-              ref={input}
-              type="file"
-              accept=".pdf,.jpg,.jpeg,.png"
-              aria-label="Choose document"
-              disabled={busy}
-              className="local-file-input"
-              onChange={event => {
-
-                choose(
-                  event.target.files?.[0],
-                );
-
-                event.target.value = "";
-
-              }}
-            />
-
-            <button
-              type="button"
-              className="aries-btn aries-btn--primary"
-              disabled={busy}
-              onClick={() =>
-                input.current?.click()
-              }
-            >
-              Browse files
-            </button>
-
-            <small>
-
-              PDF, JPG, JPEG, PNG · 10 MB maximum
-              · 10 PDF pages maximum
-
-            </small>
-
-          </div>
-
-          {file && (
-
-            <div className="local-selected-file">
+            <div className="df-upload-heading">
 
               <div>
+                <h2>Upload Financial Document</h2>
 
-                <strong>
-                  {file.name}
-                </strong>
-
-                <small>
-                  {sizeLabel(file.size)}
-                </small>
-
+                <p>
+                  Supported: PDF, JPG, JPEG, PNG
+                  · Max 10 MB · Max 10 PDF pages
+                </p>
               </div>
 
-              <button
-                type="button"
-                className="aries-btn aries-btn--outline"
-                disabled={busy}
-                onClick={remove}
+              <div
+                className="df-upload-switch"
+                role="group"
+                aria-label="Document type"
               >
-                Remove file
+
+                <button
+                  type="button"
+                  className="df-upload-option"
+                  aria-pressed={type === "INVOICE"}
+                  disabled={busy}
+                  onClick={() => changeType("INVOICE")}
+                >
+                  <DocumentTypeIcon type="INVOICE" />
+                  Invoice
+                </button>
+
+                <button
+                  type="button"
+                  className="df-upload-option"
+                  aria-pressed={type === "PO"}
+                  disabled={busy}
+                  onClick={() => changeType("PO")}
+                >
+                  <DocumentTypeIcon type="PO" />
+                  Purchase Order
+                </button>
+
+              </div>
+            </div>
+
+            <div
+              className={`df-dropzone ${
+                dragging ? "df-dropzone-active" : ""
+              }`}
+              onDragOver={event => {
+                event.preventDefault();
+
+                if (!busy) setDragging(true);
+              }}
+              onDragLeave={() => setDragging(false)}
+              onDrop={onDrop}
+            >
+
+              <div className="df-upload-symbol">
+                <EnterpriseIcon
+                  name="arrow-up"
+                  size={25}
+                />
+              </div>
+
+              <h3>
+                Drop your invoice or purchase order here,
+                or{" "}
+                <button
+                  type="button"
+                  className="df-browse-link"
+                  disabled={busy}
+                  onClick={() => input.current?.click()}
+                >
+                  browse files
+                </button>
+              </h3>
+
+              <p>
+                Upload documents for OCR,
+                field extraction and financial validation.
+              </p>
+
+              <input
+                ref={input}
+                type="file"
+                accept=".pdf,.jpg,.jpeg,.png"
+                aria-label="Choose document"
+                disabled={busy}
+                className="local-file-input"
+                onChange={event => {
+                  choose(event.target.files?.[0]);
+
+                  event.target.value = "";
+                }}
+              />
+
+              <div className="df-file-formats">
+                <span>PDF</span>
+                <span>JPG</span>
+                <span>JPEG</span>
+                <span>PNG</span>
+              </div>
+
+            </div>
+
+            {file && (
+              <div className="df-selected-document">
+
+                <div className="df-file-icon">
+                  <Icon name="file" size={23} />
+                </div>
+
+                <div className="df-selected-copy">
+
+                  <strong>{file.name}</strong>
+
+                  <small>
+                    {sizeLabel(file.size)}
+                    {" · "}
+                    {type === "INVOICE"
+                      ? "Invoice"
+                      : "Purchase Order"}
+                  </small>
+
+                </div>
+
+                <span className="df-ready-badge">
+                  Ready to upload
+                </span>
+
+                <button
+                  type="button"
+                  className="df-icon-button"
+                  disabled={busy}
+                  onClick={remove}
+                  aria-label="Remove file"
+                  title="Remove file"
+                >
+                  <Icon name="x" size={19} />
+                </button>
+
+              </div>
+            )}
+
+            {error && (
+              <div className="df-feedback df-feedback-error" role="alert">
+                <Icon name="info" size={20} />
+
+                <div>
+                  <strong>Upload failed</strong>
+                  <p>{error}</p>
+                </div>
+              </div>
+            )}
+
+            {busy && (
+              <div className="df-feedback df-feedback-blue">
+
+                <span className="local-spinner" />
+
+                <div>
+                  <strong>Uploading document...</strong>
+
+                  <p>
+                    Please keep this page open.
+                  </p>
+                </div>
+
+              </div>
+            )}
+
+            <div className="df-upload-footer">
+
+              <span>
+                {file
+                  ? "Your document is ready."
+                  : "Select a document to continue."}
+              </span>
+
+              <button
+                className="df-button df-button-primary"
+                type="submit"
+                disabled={!file || busy}
+              >
+                <EnterpriseIcon name="arrow-up" size={17} />
+
+                {busy
+                  ? "Uploading document..."
+                  : "Upload document"}
               </button>
 
             </div>
 
-          )}
+          </form>
 
-          {error && (
-
+          {result && (
             <div
-              className="local-message local-message--error"
-              role="alert"
+              className="df-feedback df-feedback-success"
+              role="status"
             >
-              {error}
-            </div>
 
+              <Icon name="check-circle" size={24} />
+
+              <div className="df-upload-result">
+
+                <strong>
+                  Document uploaded successfully.
+                </strong>
+
+                <p>{result.file_name}</p>
+
+                <StatusPill status={result.status} />
+
+                <div className="df-actions">
+
+                  <Link
+                    className="df-button"
+                    to={`/documents/${result.document_id}`}
+                  >
+                    Open document
+                  </Link>
+
+                  {isLiveWorkspace && (
+                    <Link
+                      className="df-button df-button-primary"
+                      to={`/documents/${result.document_id}/review`}
+                    >
+                      Track extraction & review
+                    </Link>
+                  )}
+
+                </div>
+              </div>
+            </div>
           )}
 
-          <button
-            type="submit"
-            className="aries-btn aries-btn--primary aries-btn--full"
-            disabled={!file || busy}
-          >
+        </section>
 
-            {busy
-              ? "Uploading document..."
-              : "Upload document"}
+        <section className="df-card df-flush-card">
 
-          </button>
+          <div className="df-section-heading df-padded-heading">
 
-        </form>
-
-        {result && (
-
-          <div
-            className="local-message local-message--success"
-            role="status"
-          >
-
-            <strong>
-              Document uploaded successfully.
-            </strong>
-
-            <p>
-              {result.file_name}
-            </p>
-
-            <StatusPill
-              status={result.status}
-            />
-
-            <p>
-
-              {isLiveWorkspace
-
-                ? "Your file is stored in PostgreSQL. Open the review workspace to track extraction or start it manually if needed."
-
-                : "The original file is stored temporarily in memory."}
-
-            </p>
-
-            <div className="local-actions">
-
-              <Link
-                to={`/documents/${result.document_id}`}
-                className="aries-btn aries-btn--outline"
-              >
-                Open document
-              </Link>
-
-              {isLiveWorkspace && (
-
-                <Link
-                  to={`/documents/${result.document_id}/review`}
-                  className="aries-btn aries-btn--primary"
-                >
-                  Track extraction & review
-                </Link>
-
-              )}
-
+            <div>
+              <h2>Recent Upload History</h2>
+              <p>Latest 10 visible documents</p>
             </div>
+
+            <Link className="df-text-link" to="/documents">
+              View all
+            </Link>
 
           </div>
 
-        )}
+          <ResourceMessage
+            loading={history.loading}
+            error={history.error}
+          >
+            <DocumentTable
+              documents={history.data?.items ?? []}
+              compact
+            />
+          </ResourceMessage>
 
-      </section>
+        </section>
 
+      </div>
     </AriesWorkspace>
   );
-
 }
