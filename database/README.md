@@ -1,48 +1,52 @@
-# DocFlow AI — M1 database bulk DB-02 (draft)
+# DocFlow AI: M1 database (DB-02, schema v2)
 
-This directory is a **full drop-in replacement for the `database/` folder only**
-of the user's 2026-12-09 upload. It preserves all baseline migrations
-001–102 and tests, and adds migrations 103–136 plus security, audit, workers,
-AI evidence, email/ETA source tracking, versioned PO allocation, financial
-ledger, views, synthetic data generators, tests, and local verification scripts.
+dbmate migrations `001`–`138` (numbering gaps are intentional), DB tests,
+synthetic demo and performance seeds, and verification scripts.
 
-**IMPORTANT:** The added SQL has **not** been applied to PostgreSQL in the
-artifact environment; do not merge until the Windows PostgreSQL local and PG16 CI
-verification passes. See `database/docs/known-gaps-and-gates.md`.
+Status (2026-12-11): every migration was applied and rolled back on a disposable
+PostgreSQL 18.6 database; 131 DB tests and the DB-02 acceptance review pass.
+PostgreSQL 16 CI is still pending. See `docs/known-gaps-and-gates.md`.
 
-## Run on Windows without Docker
+## Run the tests
 
-Replace only `DocFlow-AI-team/database` after backing it up. From the repository
-root, on Git branch `feature/db-02-core-schema`:
+Use an isolated, already-migrated database whose name ends in `_test`:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File database/scripts/run_db02_windows.ps1
+$env:DOCFLOW_TEST_DATABASE_URL = "postgresql://<user>@localhost:5432/docflow_ai_test"
+python -m pytest database/tests -q
 ```
 
-It reads your existing private `DOCFLOW_TEST_DATABASE_URL` (or the saved DB-01
-`.env` locally) and creates a **new random disposable** `_test` database; it
-does NOT drop your original `docflow_ai_test`. It then applies all migrations,
-runs all Python DB tests, rolls down, reapplies and tests again. PostgreSQL
-16 or 18, dbmate 2.37.0, Python 3.11+ and psycopg are required. A privileged
-PostgreSQL test/migration account is required for the 110 role migration.
+The AI↔DB integration tests (`test_ai_db_integration.py`) also need the AI
+requirements (`ai/requirements.txt`, Tesseract). They never call a network service.
 
-## Synthetic data
+## Demo data
 
 ```powershell
-python database/seeds/demo/build_demo.py --seed 2026
+python database/seeds/demo/build_demo.py --seed 2026           # regenerate the SQL
+make demo-reset DEMO_DATABASE_URL=postgresql://<user>@localhost:5432/docflow_demo
 ```
 
-Produces SQL in `database/seeds/demo/generated_seed_2026.sql` by default;
-synthetic only: two companies, four demo roles/company, 400 invoices, 120 POs,
-18 months, A1–A8 mock flags and a sample 500k PO with two partial invoices and
-an approved credit. A separate generated file ships in this package for ease.
-Apply only to an **isolated demo DB after all schema migrations pass**.
+`demo-reset` drops, migrates (dbmate), loads and verifies the demo in under two
+minutes (3.8 s measured). It refuses any database whose name does not end in `_demo`
+or `_test`. The demo is synthetic: 2 companies, 4 roles each, Arabic and English
+suppliers, 400 invoices, 120 POs, 18 months with Q4 seasonality, anomaly scenarios
+A1–A8, a duplicate pair, unmatched invoices, and the D9–D12 fixtures (email and
+ETA provenance, competing POs, and a 500k PO with partial invoices and a credit).
+Accounts: `docs/demo-accounts.md`.
 
-For load tests, see `database/seeds/perf/build_perf.sql` (10×1000 documents).
+For load tests, see `database/seeds/perf/build_perf.sql` (10 × 1,000 documents).
 
-## Team integration
+## Documents
 
-This bundle is database code only. It does not modify backend, frontend, AI
-or DevOps components, connect real Gmail/ETA accounts, or establish verified
-PostgreSQL 16 performance results. Coordinate schema handoffs with M2/M3/M5/M6.
-Never commit production secrets, raw access tokens, or real mailbox contents.
+| Topic | File |
+|---|---|
+| Data dictionary (v2 + migration 138) | `docs/data-dictionary-v2.md` |
+| ERD source / image | `docs/erd-source-v2.mmd`, `../docs/database/erd-v2.png` |
+| Row-level security | `docs/rls-design.md` |
+| Audit chain | `docs/audit-design.md` |
+| Reconciliation ledger | `docs/reconciliation-design.md` |
+| Measured performance | `docs/performance.md` |
+| Migration guide | `docs/migration-guide-v2.md` |
+| Open gates | `docs/known-gaps-and-gates.md` |
+
+Never commit production secrets, raw access tokens or real mailbox contents.

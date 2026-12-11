@@ -122,11 +122,11 @@ class TokenClaims:
     company_id: UUID
 
     role: Literal[
-    "OWNER",
-    "ADMIN",
-    "MANAGER",
-    "EMPLOYEE"
-]
+        "OWNER",
+        "ADMIN",
+        "MANAGER",
+        "EMPLOYEE"
+    ]
 
     token_id: UUID
 

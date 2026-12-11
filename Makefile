@@ -13,7 +13,7 @@ COMPOSE = docker compose -p $(PROJECT_NAME)
         logs logs-backend logs-frontend logs-db \
         db-start db-stop db-up db-status db-rollback \
         db-test-up db-test-status db-test-rollback \
-        db-seed ai-test ai-gate eval-final backend-test frontend-test \
+        db-seed demo-reset ai-test ai-gate eval-final backend-test frontend-test \
         health config
 
 # ==========================================
@@ -48,6 +48,7 @@ help:
 	@echo "  make db-test-status   Show test migration status"
 	@echo "  make db-test-rollback Roll back one test migration"
 	@echo "  make db-seed          Seed disposable test database"
+	@echo "  make demo-reset       Drop, migrate and load the demo (DEMO_DATABASE_URL=..._demo)"
 	@echo ""
 	@echo "Testing:"
 	@echo "  make ai-test          Run isolated AI tests"
@@ -145,6 +146,11 @@ db-seed:
 		test "$$1" != "$$POSTGRES_DB"; \
 		psql -v ON_ERROR_STOP=1 -U "$$POSTGRES_USER" -d "$$1"' \
 		sh "$(TEST_DATABASE)" < database/seeds/scenarios.sql
+
+# Synthetic demo: drop, migrate (dbmate), load and verify in < 2 minutes.
+# DEMO_DATABASE_URL must name a database ending in _demo or _test.
+demo-reset:
+	$(PYTHON) database/scripts/demo_reset.py --url "$(DEMO_DATABASE_URL)"
 
 # ==========================================
 # Automated tests

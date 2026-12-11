@@ -1,0 +1,187 @@
+{
+ "scope": "fields of D0 + D1/D2 test-template documents (calibration fitted on the dev pool, templates 5-6)",
+ "n": 299,
+ "ece_raw": 0.1787,
+ "ece_calibrated": 0.0319,
+ "accuracy": 0.99,
+ "by_family": {
+  "currency": {
+   "n": 40,
+   "accuracy": 1.0,
+   "ece_raw": 0.2725,
+   "ece_calibrated": 0.0
+  },
+  "date": {
+   "n": 40,
+   "accuracy": 1.0,
+   "ece_raw": 0.21,
+   "ece_calibrated": 0.0
+  },
+  "identifier": {
+   "n": 49,
+   "accuracy": 0.9796,
+   "ece_raw": 0.1748,
+   "ece_calibrated": 0.0
+  },
+  "money": {
+   "n": 129,
+   "accuracy": 0.9845,
+   "ece_raw": 0.15,
+   "ece_calibrated": 0.036
+  },
+  "text": {
+   "n": 41,
+   "accuracy": 1.0,
+   "ece_raw": 0.2073,
+   "ece_calibrated": 0.1197
+  }
+ },
+ "calibrated_ge_0.80": {
+  "n": 274,
+  "accuracy": 0.9964
+ },
+ "reliability_raw": [
+  {
+   "lo": 0.0,
+   "hi": 0.1,
+   "count": 0,
+   "mean_score": null,
+   "accuracy": null
+  },
+  {
+   "lo": 0.1,
+   "hi": 0.2,
+   "count": 0,
+   "mean_score": null,
+   "accuracy": null
+  },
+  {
+   "lo": 0.2,
+   "hi": 0.3,
+   "count": 0,
+   "mean_score": null,
+   "accuracy": null
+  },
+  {
+   "lo": 0.3,
+   "hi": 0.4,
+   "count": 0,
+   "mean_score": null,
+   "accuracy": null
+  },
+  {
+   "lo": 0.4,
+   "hi": 0.5,
+   "count": 7,
+   "mean_score": 0.39999999999999997,
+   "accuracy": 0.7142857142857143
+  },
+  {
+   "lo": 0.5,
+   "hi": 0.6,
+   "count": 13,
+   "mean_score": 0.5499999999999999,
+   "accuracy": 1.0
+  },
+  {
+   "lo": 0.6,
+   "hi": 0.7,
+   "count": 6,
+   "mean_score": 0.6889166666666666,
+   "accuracy": 1.0
+  },
+  {
+   "lo": 0.7,
+   "hi": 0.8,
+   "count": 51,
+   "mean_score": 0.7497196078431373,
+   "accuracy": 0.9803921568627451
+  },
+  {
+   "lo": 0.8,
+   "hi": 0.9,
+   "count": 167,
+   "mean_score": 0.8386227544910176,
+   "accuracy": 1.0
+  },
+  {
+   "lo": 0.9,
+   "hi": 1.0,
+   "count": 55,
+   "mean_score": 0.9129872727272728,
+   "accuracy": 1.0
+  }
+ ],
+ "reliability_calibrated": [
+  {
+   "lo": 0.0,
+   "hi": 0.1,
+   "count": 1,
+   "mean_score": 0.0,
+   "accuracy": 0.0
+  },
+  {
+   "lo": 0.1,
+   "hi": 0.2,
+   "count": 0,
+   "mean_score": null,
+   "accuracy": null
+  },
+  {
+   "lo": 0.2,
+   "hi": 0.3,
+   "count": 0,
+   "mean_score": null,
+   "accuracy": null
+  },
+  {
+   "lo": 0.3,
+   "hi": 0.4,
+   "count": 0,
+   "mean_score": null,
+   "accuracy": null
+  },
+  {
+   "lo": 0.4,
+   "hi": 0.5,
+   "count": 6,
+   "mean_score": 0.39999999999999997,
+   "accuracy": 0.8333333333333334
+  },
+  {
+   "lo": 0.5,
+   "hi": 0.6,
+   "count": 0,
+   "mean_score": null,
+   "accuracy": null
+  },
+  {
+   "lo": 0.6,
+   "hi": 0.7,
+   "count": 0,
+   "mean_score": null,
+   "accuracy": null
+  },
+  {
+   "lo": 0.7,
+   "hi": 0.8,
+   "count": 18,
+   "mean_score": 0.7273,
+   "accuracy": 1.0
+  },
+  {
+   "lo": 0.8,
+   "hi": 0.9,
+   "count": 7,
+   "mean_score": 0.8499999999999999,
+   "accuracy": 1.0
+  },
+  {
+   "lo": 0.9,
+   "hi": 1.0,
+   "count": 267,
+   "mean_score": 0.9999580524344568,
+   "accuracy": 0.9962546816479401
+  }
+ ]
+}

@@ -40,14 +40,15 @@ def equivalent(key, left, right):
 
 def correction_rows(raw, new_data, kind):
     history = raw.get("extraction_history") or []
-    if not history or "data" not in history[-1]:
+    if not history or not isinstance(history[-1].get("data"), dict):
         return []
     run = history[-1]
     baseline_data = dict(run.get("data") or {})
-    if kind == "INVOICE" and "po_reference" not in baseline_data:
+    if kind == "INVOICE" and baseline_data.get("po_reference") is None:
         metadata = run.get("extraction_v2") or {}
         detail = (metadata.get("fields") or {}).get("po_reference") or {}
-        baseline_data["po_reference"] = detail.get("value")
+        if detail.get("value") is not None:
+            baseline_data["po_reference"] = detail["value"]
     baseline = flatten_data(baseline_data, kind)
     previous_data = {**baseline_data, **(raw.get("last_human_data") or {})}
     previous = flatten_data(previous_data, kind)
@@ -66,22 +67,61 @@ def correction_rows(raw, new_data, kind):
 def record_field_corrections(session, company, document_id, user, raw, data, kind):
     new_data = data.model_dump(mode="json")
     rows = correction_rows(raw, new_data, kind)
+    run_id = raw.get("db_extraction_run_id")
+    fields = {}
+    if run_id:
+        fields = {
+            row["field_name"]: row
+            for row in session.execute(text("""
+                SELECT field_name, value, confidence, method, evidence_count
+                FROM extraction_field_results
+                WHERE company_id = :company AND document_id = :document
+                  AND run_id = :run
+            """), {"company": company, "document": document_id,
+                   "run": run_id}).mappings()
+        }
+    aliases = {"invoice_number": "number", "po_number": "number",
+               "invoice_date": "date", "order_date": "date"}
+    recorded = 0
     for row in rows:
-        session.execute(text("""
-            INSERT INTO field_corrections (
-                company_id, document_id, field_name, ai_value,
-                ai_confidence, human_value, corrected_by
-            ) VALUES (
-                :company, :document, :field_name, CAST(:ai_value AS JSONB),
-                :ai_confidence, CAST(:human_value AS JSONB), :user
-            )
-        """), {
-            **row,
-            "company": company,
-            "document": document_id,
-            "user": user,
-            "ai_value": json.dumps(row["ai_value"], ensure_ascii=False, allow_nan=False),
-            "human_value": json.dumps(row["human_value"], ensure_ascii=False, allow_nan=False),
-        })
+        key = row["field_name"]
+        canonical = key if key in fields else aliases.get(key, key)
+        if canonical in fields:
+            value = row["human_value"]
+            recorded += session.execute(text("""
+                SELECT ai_record_correction(:document, :field, :value, :user)
+                       IS NOT NULL
+            """), {"document": document_id, "field": canonical,
+                   "value": None if value is None else str(value),
+                   "user": user}).scalar_one()
+            continue
+        # Migration 138 does not store individual line-item fields in
+        # extraction_field_results. Preserve snapshot-based corrections.
+        params = {**row, "company": company, "document": document_id,
+                  "user": user,
+                  "ai_value": json.dumps(row["ai_value"], ensure_ascii=False, allow_nan=False),
+                  "human_value": json.dumps(row["human_value"], ensure_ascii=False, allow_nan=False)}
+        if run_id:
+            session.execute(text("""
+                INSERT INTO field_corrections (
+                    company_id, document_id, field_name, ai_value,
+                    ai_confidence, human_value, corrected_by, run_id,
+                    document_revision
+                ) SELECT :company, :document, :field_name, CAST(:ai_value AS JSONB),
+                    :ai_confidence, CAST(:human_value AS JSONB), :user, :run,
+                    d.revision
+                FROM documents d WHERE d.company_id = :company AND d.id = :document
+            """), {**params, "run": run_id})
+        else:
+            session.execute(text("""
+                INSERT INTO field_corrections (
+                    company_id, document_id, field_name, ai_value,
+                    ai_confidence, human_value, corrected_by
+                ) VALUES (
+                    :company, :document, :field_name, CAST(:ai_value AS JSONB),
+                    :ai_confidence, CAST(:human_value AS JSONB), :user
+                )
+            """), params)
+        recorded += 1
     raw["last_human_data"] = new_data
-    return len(rows)
+    return recorded

@@ -39,3 +39,40 @@ v_item_price_history, v_approval_turnaround, v_extraction_quality,
 v_anomaly_summary, v_po_line_balance, v_po_balance, v_invoice_outstanding,
 v_order_workspace, v_business_exception_summary, v_canonical_source_timeline.
 Every new tenant-scoped view is created with `security_invoker=true`.
+
+## Migration 138: final audit corrections and AI persistence
+
+| Object | Purpose | Key rules |
+|---|---|---|
+| `extraction_runs` | One row per AI extraction of a document: contract version (1/2), outcome, language, text source, OCR engine, OCR languages and **missing** OCR languages, profile, model versions, review flags and reasons, warnings, field sources, the complete payload (minus `ocr_text`) and its SHA-256, and the count of evidence boxes that could not be drawn | `run_no` increases per document; append-only (the app role has no UPDATE/DELETE; a trigger blocks UPDATE for everyone) |
+| `extraction_field_results` | Per field: value, calibrated `confidence`, `raw_confidence`, `method` (PDF_TEXT_*/OCR_*/LLM/MISSING), reasons, evidence count | A missing value has no confidence and no evidence; a value without evidence carries `NO_EVIDENCE` |
+| `extraction_evidence.run_id`, `.line_no` | Links each box to its run and line | Boxes are normalised and checked (`0 ≤ x0 < x1 ≤ 1`) |
+| `field_corrections.run_id`, `ai_method`, `ai_had_evidence`, `document_revision` | AI value vs human value with the AI context (input of anomaly A8) | Append-only |
+| `ai_classifications` | Mail, thread, attachment or document classification: label, predicted label, confidence, probabilities, decision, flags, evidence, model version, human review | `REVIEW_REQUIRED` ⇒ label `UNKNOWN`; AI columns immutable; only the review may be added |
+| `matching_candidates.raw_score`, `reasons`, `anchors`, `proposed_line_links`, `candidate_rank`, `ai_recommendation` | Full `MatchingCandidate` contract | Immutable; never creates a decision, allocation or ledger row |
+| `invoices.due_date` | Payment due date (OVERDUE) | `due_date ≥ invoice_date` |
+| `documents.doc_type = 'UNKNOWN'` | Unclassified documents | Never reaches the ledger |
+
+Functions (SECURITY INVOKER, so RLS applies, unless noted):
+
+| Function | Behaviour |
+|---|---|
+| `ai_store_extraction(document, payload, actor)` | Stores a nested or flat v2 result, or a v1 result, without loss. Rejects a `document_type` that differs from the document. Fills `documents.language`, and fills `invoices.po_reference` unless a human has corrected it |
+| `ai_record_correction(document, field, human_value, actor)` | Records a change against the latest AI run. Returns NULL when there is no AI run, or when the value is unchanged (`1500` = `1500.00`) |
+| `ai_store_classification`, `ai_store_anomalies`, `ai_store_duplicates`, `ai_store_match_candidates` | Persist the `ai.intelligence` outputs idempotently |
+| `docflow_doc_type_for_label(label)` | Maps classifier labels to `doc_type` (`PURCHASE_ORDER` → `PO`; unknown → `UNKNOWN`) |
+| `jobs_claim_next` / `jobs_requeue_stuck` (SECURITY DEFINER) | Work across tenants when no tenant context is set (worker); stay tenant-scoped when it is set |
+| `jobs_complete`, `jobs_fail` | Success; retry with backoff `2^attempts` minutes, then `DEAD` |
+| `connection_purge_content(connection, actor, reason)` | Redacts mailbox content and cursors after a disconnect. Keeps identities and hashes. Audited |
+
+Guards added or replaced:
+- **Allocation guard:** the sum of POSTED allocations never exceeds the source line amount (the line is row-locked).
+- **Ledger:** at most one INVOICE/CREDIT posting and one REVERSAL per allocation. A REVERSAL must exactly negate the posting. A CORRECTION keeps the running total within the authorised amount.
+- **Payments:** only on APPROVED invoices, and never above gross − credits.
+- **Anomaly resolution:** a RESOLVED or DISMISSED anomaly needs a note.
+- **Revisions:** any business edit raises `documents.revision` once per transaction.
+
+Views: `v_document_ai_fields`, `v_ai_correction_feed`, `v_current_approval_steps`,
+`v_invoice_payment_status` (UNPAID / PARTIALLY_PAID / PAID / OVERDUE),
+`v_po_lifecycle_status` (execution, invoicing, payment and document status, independently)
+and `v_extraction_quality` (rebuilt on field results).

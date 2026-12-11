@@ -155,6 +155,11 @@ def persist_extraction_v2(
                 SET po_reference = :po_reference
                 WHERE company_id = :company
                   AND document_id = :document
+                  AND NOT EXISTS (
+                      SELECT 1 FROM field_corrections c
+                      WHERE c.company_id = :company AND c.document_id = :document
+                        AND c.field_name = 'po_reference'
+                  )
             """),
             {
                 "company": company,
