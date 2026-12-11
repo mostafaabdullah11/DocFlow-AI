@@ -1,643 +1,399 @@
-
 import api, {
-  setAccessToken,
-  clearAccessToken,
+    setAccessToken,
+    clearAccessToken,
+    logoutBrowserSession,
 } from "./api";
 
-import {
-  isMFAChallenge,
-} from "../types/auth";
+import { isMFAChallenge } from "../types/auth";
 
 import type {
-  RegisterCompanyRequest,
-  RegisterCompanyResponse,
-  LoginRequest,
-  LoginResponse,
-  LoginResult,
-  CurrentUserResponse,
-  CreateEmployeeRequest,
-  CreateEmployeeResponse,
-  EmployeeDetails,
-  EmployeeListParams,
-  UserListResponse,
-  UpdateEmployeeRequest,
-  UpdateEmployeeRoleRequest,
-  UpdateEmployeeStatusRequest,
-  EmployeePasswordResetResponse,
-  CompleteTemporaryPasswordRequest,
-  ChangePasswordRequest,
-  AccountProfile,
-  UpdateAccountProfileRequest,
-  TransferOwnershipRequest,
-  MFAFinishLoginRequest,
-  MFACodeRequest,
-  MFASetupResponse,
-  MFAStatusResponse,
-  UUID,
+    RegisterCompanyRequest,
+    RegisterCompanyResponse,
+    LoginRequest,
+    LoginResponse,
+    LoginResult,
+    CurrentUserResponse,
+    CreateEmployeeRequest,
+    CreateEmployeeResponse,
+    EmployeeDetails,
+    EmployeeListParams,
+    UserListResponse,
+    UpdateEmployeeRequest,
+    UpdateEmployeeRoleRequest,
+    UpdateEmployeeStatusRequest,
+    EmployeePasswordResetResponse,
+    CompleteTemporaryPasswordRequest,
+    ChangePasswordRequest,
+    AccountProfile,
+    UpdateAccountProfileRequest,
+    TransferOwnershipRequest,
+    MFAFinishLoginRequest,
+    MFACodeRequest,
+    MFASetupResponse,
+    MFAStatusResponse,
+    UUID,
 } from "../types/auth";
 
+const protectedRequest = {
+    requiresAuth: true,
+};
 
-// ==========================================
-// API ENDPOINTS
-// ==========================================
-
-const AUTH_ENDPOINTS = {
-  REGISTER_COMPANY: "/auth/register-company",
-
-  LOGIN: "/auth/login",
-
-  CURRENT_USER: "/auth/me",
-
-  USERS: "/users",
-
-  INVITE_EMPLOYEE: "/users/invite",
-
-  COMPLETE_TEMPORARY_PASSWORD:
-    "/auth/complete-temporary-password",
-
-  PROFILE: "/account/profile",
-
-  CHANGE_PASSWORD: "/account/change-password",
-
-  TRANSFER_OWNERSHIP:
-    "/company/transfer-ownership",
-
-  MFA_STATUS: "/auth/mfa/status",
-
-  MFA_SETUP: "/auth/mfa/setup",
-
-  MFA_ENABLE: "/auth/mfa/enable",
-
-  MFA_DISABLE: "/auth/mfa/disable",
-
-  MFA_VERIFY_LOGIN: "/auth/mfa/verify-login",
-} as const;
-
-
-// ==========================================
-// VALIDATE AUTHENTICATION RESPONSE
-// ==========================================
+const employeePath = (id: UUID) =>
+    `/users/${encodeURIComponent(id)}`;
 
 function validateLoginResponse(
-  response: LoginResponse
+    response: LoginResponse,
 ): LoginResponse {
-
-  if (
-    !response.access_token ||
-    response.token_type?.toLowerCase() !== "bearer" ||
-    !response.user
-  ) {
-    throw new Error(
-      "Invalid authentication response received from the server."
-    );
-  }
-
-  return response;
-}
-
-
-// ==========================================
-// REGISTER COMPANY
-// Public endpoint
-// ==========================================
-
-export async function registerCompany(
-  data: RegisterCompanyRequest
-): Promise<RegisterCompanyResponse> {
-
-  return api.post<RegisterCompanyResponse>(
-    AUTH_ENDPOINTS.REGISTER_COMPANY,
-    data
-  );
-}
-
-
-// ==========================================
-// LOGIN
-// Public endpoint
-// ==========================================
-
-export async function login(
-  credentials: LoginRequest
-): Promise<LoginResult> {
-
-  const response = await api.post<LoginResult>(
-    AUTH_ENDPOINTS.LOGIN,
-    credentials
-  );
-
-  // MFA authentication is not complete yet.
-  // Do not store an access token.
-
-  if (isMFAChallenge(response)) {
-
-    if (!response.challenge_token) {
-      throw new Error(
-        "Invalid MFA challenge received from the server."
-      );
+    if (
+        !response.access_token
+        || response.token_type?.toLowerCase() !== "bearer"
+        || !response.user
+    ) {
+        throw new Error(
+            "Invalid authentication response received from the server.",
+        );
     }
-
-    clearAccessToken();
 
     return response;
-  }
-
-  const authenticated =
-    validateLoginResponse(response);
-
-  setAccessToken(authenticated.access_token);
-
-  return authenticated;
 }
 
+export async function registerCompany(
+    data: RegisterCompanyRequest,
+): Promise<RegisterCompanyResponse> {
+    return api.post(
+        "/auth/register-company",
+        data,
+    );
+}
 
-// ==========================================
-// COMPLETE MFA LOGIN
-// Public endpoint
-// ==========================================
+export async function login(
+    credentials: LoginRequest,
+): Promise<LoginResult> {
+    const response = await api.post<LoginResult>(
+        "/auth/login",
+        credentials,
+        {
+            credentials: "include",
+            cache: "no-store",
+        },
+    );
+
+    if (isMFAChallenge(response)) {
+        if (!response.challenge_token) {
+            throw new Error(
+                "Invalid MFA challenge received from the server.",
+            );
+        }
+
+        clearAccessToken();
+
+        return response;
+    }
+
+    const authenticated =
+        validateLoginResponse(response);
+
+    setAccessToken(
+        authenticated.access_token,
+    );
+
+    return authenticated;
+}
 
 export async function verifyMFALogin(
-  data: MFAFinishLoginRequest
+    data: MFAFinishLoginRequest,
 ): Promise<LoginResponse> {
+    const response = await api.post<LoginResponse>(
+        "/auth/mfa/verify-login",
+        data,
+        {
+            credentials: "include",
+            cache: "no-store",
+        },
+    );
 
-  const response = await api.post<LoginResponse>(
-    AUTH_ENDPOINTS.MFA_VERIFY_LOGIN,
-    data
-  );
+    const authenticated =
+        validateLoginResponse(response);
 
-  const authenticated =
-    validateLoginResponse(response);
+    setAccessToken(
+        authenticated.access_token,
+    );
 
-  setAccessToken(authenticated.access_token);
-
-  return authenticated;
+    return authenticated;
 }
-
-
-// ==========================================
-// CURRENT USER
-// Protected endpoint
-// ==========================================
 
 export async function getCurrentUser():
-  Promise<CurrentUserResponse> {
-
-  return api.get<CurrentUserResponse>(
-    AUTH_ENDPOINTS.CURRENT_USER,
-    {
-      requiresAuth: true,
-    }
-  );
+    Promise<CurrentUserResponse> {
+    return api.get(
+        "/auth/me",
+        protectedRequest,
+    );
 }
-
-
-// ==========================================
-// CREATE EMPLOYEE
-// OWNER / ADMIN
-// ==========================================
 
 export async function createEmployee(
-  data: CreateEmployeeRequest
+    data: CreateEmployeeRequest,
 ): Promise<CreateEmployeeResponse> {
-
-  return api.post<CreateEmployeeResponse>(
-    AUTH_ENDPOINTS.USERS,
-    data,
-    {
-      requiresAuth: true,
-    }
-  );
+    return api.post(
+        "/users",
+        data,
+        protectedRequest,
+    );
 }
-
-
-// ==========================================
-// INVITE EMPLOYEE
-// OWNER / ADMIN
-// ==========================================
 
 export async function inviteEmployee(
-  data: CreateEmployeeRequest
+    data: CreateEmployeeRequest,
 ): Promise<CreateEmployeeResponse> {
-
-  return api.post<CreateEmployeeResponse>(
-    AUTH_ENDPOINTS.INVITE_EMPLOYEE,
-    data,
-    {
-      requiresAuth: true,
-    }
-  );
+    return api.post(
+        "/users/invite",
+        data,
+        protectedRequest,
+    );
 }
-
-
-// ==========================================
-// GET COMPANY USERS
-// Search, filtering and pagination
-// ==========================================
 
 export async function getCompanyUsers(
-  filters: EmployeeListParams = {}
+    filters: EmployeeListParams = {},
 ): Promise<UserListResponse> {
+    const page = filters.page ?? 1;
+    const pageSize = filters.page_size ?? 20;
 
-  const page = filters.page ?? 1;
-
-  const pageSize = filters.page_size ?? 20;
-
-  if (
-    !Number.isInteger(page) ||
-    page < 1
-  ) {
-    throw new Error(
-      "Page must be a positive integer."
-    );
-  }
-
-  if (
-    !Number.isInteger(pageSize) ||
-    pageSize < 1 ||
-    pageSize > 100
-  ) {
-    throw new Error(
-      "Page size must be between 1 and 100."
-    );
-  }
-
-  const params = new URLSearchParams({
-    page: String(page),
-    page_size: String(pageSize),
-  });
-
-  const search = filters.search?.trim();
-
-  if (search) {
-
-    if (search.length > 150) {
-      throw new Error(
-        "Search must not exceed 150 characters."
-      );
+    if (
+        !Number.isInteger(page)
+        || page < 1
+    ) {
+        throw new Error(
+            "Page must be a positive integer.",
+        );
     }
 
-    params.set("search", search);
-  }
-
-  if (filters.role) {
-    params.set("role", filters.role);
-  }
-
-  if (filters.status) {
-    params.set("status", filters.status);
-  }
-
-  return api.get<UserListResponse>(
-    `${AUTH_ENDPOINTS.USERS}?${params.toString()}`,
-    {
-      requiresAuth: true,
+    if (
+        !Number.isInteger(pageSize)
+        || pageSize < 1
+        || pageSize > 100
+    ) {
+        throw new Error(
+            "Page size must be between 1 and 100.",
+        );
     }
-  );
+
+    const search = filters.search?.trim();
+
+    if (search && search.length > 150) {
+        throw new Error(
+            "Search must not exceed 150 characters.",
+        );
+    }
+
+    return api.get(
+        "/users",
+        {
+            ...protectedRequest,
+            query: {
+                page,
+                page_size: pageSize,
+                search,
+                role: filters.role,
+                status: filters.status,
+            },
+        },
+    );
 }
-
-
-// ==========================================
-// GET EMPLOYEE DETAILS
-// ==========================================
 
 export async function getEmployee(
-  userId: UUID
+    userId: UUID,
 ): Promise<EmployeeDetails> {
-
-  return api.get<EmployeeDetails>(
-    `${AUTH_ENDPOINTS.USERS}/${encodeURIComponent(userId)}`,
-    {
-      requiresAuth: true,
-    }
-  );
+    return api.get(
+        employeePath(userId),
+        protectedRequest,
+    );
 }
-
-
-// ==========================================
-// UPDATE EMPLOYEE
-// ==========================================
 
 export async function updateEmployee(
-  userId: UUID,
-  data: UpdateEmployeeRequest
+    userId: UUID,
+    data: UpdateEmployeeRequest,
 ): Promise<EmployeeDetails> {
-
-  return api.patch<EmployeeDetails>(
-    `${AUTH_ENDPOINTS.USERS}/${encodeURIComponent(userId)}`,
-    data,
-    {
-      requiresAuth: true,
-    }
-  );
+    return api.patch(
+        employeePath(userId),
+        data,
+        protectedRequest,
+    );
 }
-
-
-// ==========================================
-// UPDATE EMPLOYEE ROLE
-// ==========================================
 
 export async function updateEmployeeRole(
-  userId: UUID,
-  data: UpdateEmployeeRoleRequest
+    userId: UUID,
+    data: UpdateEmployeeRoleRequest,
 ): Promise<EmployeeDetails> {
-
-  return api.patch<EmployeeDetails>(
-    `${AUTH_ENDPOINTS.USERS}/${encodeURIComponent(userId)}/role`,
-    data,
-    {
-      requiresAuth: true,
-    }
-  );
+    return api.patch(
+        `${employeePath(userId)}/role`,
+        data,
+        protectedRequest,
+    );
 }
-
-
-// ==========================================
-// ACTIVATE / DEACTIVATE EMPLOYEE
-// ==========================================
 
 export async function updateEmployeeStatus(
-  userId: UUID,
-  data: UpdateEmployeeStatusRequest
+    userId: UUID,
+    data: UpdateEmployeeStatusRequest,
 ): Promise<EmployeeDetails> {
-
-  return api.patch<EmployeeDetails>(
-    `${AUTH_ENDPOINTS.USERS}/${encodeURIComponent(userId)}/status`,
-    data,
-    {
-      requiresAuth: true,
-    }
-  );
+    return api.patch(
+        `${employeePath(userId)}/status`,
+        data,
+        protectedRequest,
+    );
 }
-
-
-// ==========================================
-// RESET EMPLOYEE PASSWORD
-// ==========================================
 
 export async function resetEmployeePassword(
-  userId: UUID
+    userId: UUID,
 ): Promise<EmployeePasswordResetResponse> {
-
-  return api.post<EmployeePasswordResetResponse>(
-    `${AUTH_ENDPOINTS.USERS}/${encodeURIComponent(userId)}/reset-password`,
-    undefined,
-    {
-      requiresAuth: true,
-    }
-  );
+    return api.post(
+        `${employeePath(userId)}/reset-password`,
+        undefined,
+        protectedRequest,
+    );
 }
-
-
-// ==========================================
-// REVOKE EMPLOYEE SESSIONS
-// ==========================================
 
 export async function revokeEmployeeSessions(
-  userId: UUID
+    userId: UUID,
 ): Promise<void> {
-
-  await api.post<void>(
-    `${AUTH_ENDPOINTS.USERS}/${encodeURIComponent(userId)}/revoke-sessions`,
-    undefined,
-    {
-      requiresAuth: true,
-    }
-  );
+    await api.post(
+        `${employeePath(userId)}/revoke-sessions`,
+        undefined,
+        protectedRequest,
+    );
 }
-
-
-// ==========================================
-// COMPLETE TEMPORARY PASSWORD
-// Public endpoint
-// ==========================================
 
 export async function completeTemporaryPassword(
-  data: CompleteTemporaryPasswordRequest
+    data: CompleteTemporaryPasswordRequest,
 ): Promise<void> {
+    await api.post(
+        "/auth/complete-temporary-password",
+        data,
+    );
 
-  await api.post<void>(
-    AUTH_ENDPOINTS.COMPLETE_TEMPORARY_PASSWORD,
-    data
-  );
-
-  // Password completion does not create
-  // an authenticated session.
-  // The user must log in again.
-
-  clearAccessToken();
+    clearAccessToken();
 }
-
-
-// ==========================================
-// GET ACCOUNT PROFILE
-// ==========================================
 
 export async function getAccountProfile():
-  Promise<AccountProfile> {
-
-  return api.get<AccountProfile>(
-    AUTH_ENDPOINTS.PROFILE,
-    {
-      requiresAuth: true,
-    }
-  );
+    Promise<AccountProfile> {
+    return api.get(
+        "/account/profile",
+        protectedRequest,
+    );
 }
-
-
-// ==========================================
-// UPDATE ACCOUNT PROFILE
-// ==========================================
 
 export async function updateAccountProfile(
-  data: UpdateAccountProfileRequest
+    data: UpdateAccountProfileRequest,
 ): Promise<AccountProfile> {
-
-  return api.patch<AccountProfile>(
-    AUTH_ENDPOINTS.PROFILE,
-    data,
-    {
-      requiresAuth: true,
-    }
-  );
+    return api.patch(
+        "/account/profile",
+        data,
+        protectedRequest,
+    );
 }
-
-
-// ==========================================
-// CHANGE ACCOUNT PASSWORD
-// ==========================================
 
 export async function changePassword(
-  data: ChangePasswordRequest
+    data: ChangePasswordRequest,
 ): Promise<void> {
+    await api.post(
+        "/account/change-password",
+        data,
+        protectedRequest,
+    );
 
-  await api.post<void>(
-    AUTH_ENDPOINTS.CHANGE_PASSWORD,
-    data,
-    {
-      requiresAuth: true,
-    }
-  );
-
-  // Existing access and refresh sessions
-  // are invalidated by the backend.
-
-  clearAccessToken();
+    clearAccessToken();
 }
-
-
-// ==========================================
-// TRANSFER COMPANY OWNERSHIP
-// OWNER only, password and MFA required
-// ==========================================
 
 export async function transferOwnership(
-  data: TransferOwnershipRequest
+    data: TransferOwnershipRequest,
 ): Promise<void> {
+    await api.post(
+        "/company/transfer-ownership",
+        data,
+        protectedRequest,
+    );
 
-  await api.post<void>(
-    AUTH_ENDPOINTS.TRANSFER_OWNERSHIP,
-    data,
-    {
-      requiresAuth: true,
-    }
-  );
-
-  // The previous owner's session
-  // becomes invalid after the transfer.
-
-  clearAccessToken();
+    clearAccessToken();
 }
-
-
-// ==========================================
-// GET MFA STATUS
-// ==========================================
 
 export async function getMFAStatus():
-  Promise<MFAStatusResponse> {
-
-  return api.get<MFAStatusResponse>(
-    AUTH_ENDPOINTS.MFA_STATUS,
-    {
-      requiresAuth: true,
-    }
-  );
+    Promise<MFAStatusResponse> {
+    return api.get(
+        "/auth/mfa/status",
+        {
+            ...protectedRequest,
+            cache: "no-store",
+        },
+    );
 }
-
-
-// ==========================================
-// BEGIN MFA SETUP
-// ==========================================
 
 export async function setupMFA():
-  Promise<MFASetupResponse> {
-
-  return api.post<MFASetupResponse>(
-    AUTH_ENDPOINTS.MFA_SETUP,
-    undefined,
-    {
-      requiresAuth: true,
-    }
-  );
+    Promise<MFASetupResponse> {
+    return api.post(
+        "/auth/mfa/setup",
+        undefined,
+        {
+            ...protectedRequest,
+            cache: "no-store",
+        },
+    );
 }
-
-
-// ==========================================
-// ENABLE MFA
-// ==========================================
 
 export async function enableMFA(
-  data: MFACodeRequest
+    data: MFACodeRequest,
 ): Promise<void> {
-
-  await api.post<void>(
-    AUTH_ENDPOINTS.MFA_ENABLE,
-    data,
-    {
-      requiresAuth: true,
-    }
-  );
+    await api.post(
+        "/auth/mfa/enable",
+        data,
+        {
+            ...protectedRequest,
+            credentials: "include",
+            cache: "no-store",
+        },
+    );
 }
-
-
-// ==========================================
-// DISABLE MFA
-// ==========================================
 
 export async function disableMFA(
-  data: MFACodeRequest
+    data: MFACodeRequest & {
+        password?: string;
+    },
 ): Promise<void> {
-
-  await api.post<void>(
-    AUTH_ENDPOINTS.MFA_DISABLE,
-    data,
-    {
-      requiresAuth: true,
-    }
-  );
+    await api.post(
+        "/auth/mfa/disable",
+        data,
+        {
+            ...protectedRequest,
+            credentials: "include",
+            cache: "no-store",
+        },
+    );
 }
 
-
-// ==========================================
-// LOCAL LOGOUT
-// ==========================================
-
-export function logout(): void {
-
-  clearAccessToken();
+export async function logout(): Promise<void> {
+    await logoutBrowserSession();
 }
-
-
-// ==========================================
-// AUTH SERVICE
-// ==========================================
 
 export const authService = {
-  registerCompany,
-
-  login,
-
-  verifyMFALogin,
-
-  getCurrentUser,
-
-  createEmployee,
-
-  inviteEmployee,
-
-  getCompanyUsers,
-
-  getEmployee,
-
-  updateEmployee,
-
-  updateEmployeeRole,
-
-  updateEmployeeStatus,
-
-  resetEmployeePassword,
-
-  revokeEmployeeSessions,
-
-  completeTemporaryPassword,
-
-  getAccountProfile,
-
-  updateAccountProfile,
-
-  changePassword,
-
-  transferOwnership,
-
-  getMFAStatus,
-
-  setupMFA,
-
-  enableMFA,
-
-  disableMFA,
-
-  logout,
+    registerCompany,
+    login,
+    verifyMFALogin,
+    getCurrentUser,
+    createEmployee,
+    inviteEmployee,
+    getCompanyUsers,
+    getEmployee,
+    updateEmployee,
+    updateEmployeeRole,
+    updateEmployeeStatus,
+    resetEmployeePassword,
+    revokeEmployeeSessions,
+    completeTemporaryPassword,
+    getAccountProfile,
+    updateAccountProfile,
+    changePassword,
+    transferOwnership,
+    getMFAStatus,
+    setupMFA,
+    enableMFA,
+    disableMFA,
+    logout,
 };
 
 export default authService;

@@ -1,0 +1,769 @@
+.df-copilot-launcher,
+.df-copilot-panel {
+    font-family: Inter, system-ui, sans-serif;
+}
+
+.df-copilot-launcher {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 65;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+
+    padding: 13px 18px;
+
+    border: 1px solid #2563eb;
+    border-radius: 12px;
+
+    background: #2563eb;
+    color: #ffffff;
+
+    font-size: 13px;
+    font-weight: 600;
+
+    box-shadow: 0 6px 20px rgb(37 99 235 / 22%);
+
+    cursor: pointer;
+
+    transition:
+        background 150ms ease,
+        transform 150ms ease;
+}
+
+.df-copilot-launcher:hover {
+    background: #1d4ed8;
+    transform: translateY(-2px);
+}
+
+.df-copilot-panel {
+    --cp-background: #ffffff;
+    --cp-surface: #f8fafc;
+    --cp-border: #eaecf0;
+    --cp-text: #101828;
+    --cp-muted: #667085;
+    --cp-blue: #2563eb;
+    --cp-blue-light: #eff6ff;
+
+    position: fixed;
+    right: 24px;
+    bottom: 82px;
+    z-index: 70;
+
+    display: flex;
+    flex-direction: column;
+
+    width: min(440px, calc(100vw - 48px));
+    height: min(720px, calc(100dvh - 110px));
+
+    overflow: hidden;
+
+    color: var(--cp-text);
+    background: var(--cp-background);
+
+    border: 1px solid var(--cp-border);
+    border-radius: 16px;
+
+    box-shadow:
+        0 20px 60px rgb(15 23 42 / 15%),
+        0 4px 12px rgb(15 23 42 / 6%);
+
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.df-copilot-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    padding: 18px 20px;
+
+    border-bottom: 1px solid var(--cp-border);
+}
+
+.df-copilot-brand-icon {
+    display: grid;
+    place-items: center;
+
+    flex-shrink: 0;
+
+    width: 42px;
+    height: 42px;
+
+    background: var(--cp-blue-light);
+    color: var(--cp-blue);
+
+    border-radius: 12px;
+}
+
+.df-copilot-heading {
+    flex: 1;
+    min-width: 0;
+}
+
+.df-copilot-heading h2 {
+    margin: 0;
+    color: var(--cp-text);
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+.df-copilot-heading p {
+    margin: 2px 0 0;
+    color: var(--cp-muted);
+    font-size: 11px;
+}
+
+.df-copilot-icon-button {
+    display: grid;
+    place-items: center;
+
+    width: 32px;
+    height: 32px;
+
+    border: 0;
+    border-radius: 8px;
+
+    background: transparent;
+    color: var(--cp-muted);
+
+    font-size: 25px;
+    line-height: 1;
+
+    cursor: pointer;
+}
+
+.df-copilot-icon-button:hover {
+    background: var(--cp-surface);
+    color: var(--cp-text);
+}
+
+.df-copilot-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+
+    padding: 12px 20px;
+
+    border-bottom: 1px solid var(--cp-border);
+}
+
+.df-copilot-readonly {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+
+    color: #047857;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.df-copilot-readonly > span {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #10b981;
+}
+
+.df-copilot-text-button {
+    padding: 3px 4px;
+
+    border: 0;
+    background: transparent;
+
+    color: var(--cp-blue);
+
+    font-size: 11px;
+    font-weight: 600;
+
+    cursor: pointer;
+}
+
+.df-copilot-text-button:hover {
+    text-decoration: underline;
+}
+
+.df-copilot-messages {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 16px;
+
+    min-height: 0;
+
+    overflow-y: auto;
+    overscroll-behavior: contain;
+
+    padding: 20px;
+
+    scrollbar-width: thin;
+}
+
+.df-copilot-welcome {
+    padding: 16px 5px;
+    text-align: center;
+}
+
+.df-copilot-welcome-icon {
+    display: grid;
+    place-items: center;
+
+    width: 52px;
+    height: 52px;
+
+    margin: 0 auto 14px;
+
+    border-radius: 15px;
+
+    background: var(--cp-blue-light);
+    color: var(--cp-blue);
+}
+
+.df-copilot-welcome h3 {
+    margin: 0 0 8px;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.df-copilot-welcome p {
+    margin: 0 0 8px;
+
+    font-size: 12px;
+
+    color: var(--cp-muted);
+}
+
+.df-copilot-message {
+    min-width: 0;
+
+    overflow-wrap: anywhere;
+}
+
+.df-copilot-message-label {
+    display: block;
+
+    margin-bottom: 6px;
+
+    font-size: 10px;
+    font-weight: 600;
+
+    color: var(--cp-muted);
+}
+
+.df-copilot-message--user {
+    align-self: flex-end;
+
+    max-width: 92%;
+
+    padding: 10px 14px;
+
+    border: 1px solid #dbeafe;
+    border-radius: 12px 12px 3px 12px;
+
+    background: var(--cp-blue-light);
+    color: var(--cp-blue);
+}
+
+.df-copilot-message--user > p {
+    white-space: pre-wrap;
+}
+
+.df-copilot-message--assistant {
+    align-self: flex-start;
+
+    width: 100%;
+
+    padding: 12px 14px;
+
+    border: 1px solid var(--cp-border);
+    border-radius: 12px 12px 12px 3px;
+
+    background: var(--cp-background);
+}
+
+.df-copilot-answer {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.df-copilot-answer-text {
+    margin: 0;
+    white-space: pre-wrap;
+    line-height: 1.75;
+}
+
+.df-copilot-details {
+    padding: 10px;
+
+    border: 1px solid var(--cp-border);
+    border-radius: 8px;
+
+    background: var(--cp-surface);
+
+    font-size: 11px;
+}
+
+.df-copilot-details summary,
+.df-copilot-chart summary {
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.df-copilot-details[open] summary {
+    margin-bottom: 10px;
+}
+
+.df-copilot-muted {
+    color: var(--cp-muted);
+    font-size: 11px;
+}
+
+.df-copilot-method {
+    display: grid;
+
+    grid-template-columns: 105px minmax(0, 1fr);
+
+    gap: 7px;
+
+    margin: 8px 0;
+
+    font-size: 11px;
+}
+
+.df-copilot-method dt {
+    color: var(--cp-muted);
+}
+
+.df-copilot-method dd {
+    min-width: 0;
+
+    margin: 0;
+
+    overflow-wrap: anywhere;
+}
+
+.df-copilot-method pre {
+    max-width: 100%;
+
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+
+    font-size: 10px;
+}
+
+.df-copilot-table-scroll {
+    max-width: 100%;
+    max-height: 280px;
+
+    margin-top: 8px;
+
+    overflow: auto;
+}
+
+.df-copilot-table {
+    width: 100%;
+
+    border-collapse: collapse;
+
+    font-size: 11px;
+
+    text-align: left;
+}
+
+.df-copilot-table th,
+.df-copilot-table td {
+    padding: 8px;
+
+    border-bottom: 1px solid var(--cp-border);
+
+    white-space: nowrap;
+}
+
+.df-copilot-table th {
+    color: var(--cp-muted);
+
+    font-weight: 600;
+
+    background: var(--cp-surface);
+}
+
+.df-copilot-citations {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+    max-height: 180px;
+
+    overflow-y: auto;
+}
+
+.df-copilot-citations a {
+    padding: 7px 9px;
+
+    border: 1px solid var(--cp-border);
+    border-radius: 6px;
+
+    background: var(--cp-background);
+    color: var(--cp-blue);
+
+    font-size: 11px;
+    text-decoration: none;
+}
+
+.df-copilot-citations a:hover {
+    text-decoration: underline;
+}
+
+.df-copilot-chart {
+    padding: 12px;
+
+    border: 1px solid var(--cp-border);
+    border-radius: 10px;
+
+    background: var(--cp-surface);
+
+    font-size: 11px;
+}
+
+.df-copilot-chart svg {
+    display: block;
+
+    width: 100%;
+    height: auto;
+
+    margin: 8px 0;
+}
+
+.df-copilot-chart-title {
+    color: var(--cp-text);
+
+    font-weight: 600;
+}
+
+.df-copilot-thinking {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    padding: 12px;
+
+    border-radius: 8px;
+
+    background: var(--cp-surface);
+    color: var(--cp-muted);
+
+    font-size: 12px;
+}
+
+.df-copilot-spinner {
+    width: 16px;
+    height: 16px;
+
+    border: 2px solid #dbeafe;
+    border-top-color: #2563eb;
+
+    border-radius: 50%;
+
+    animation: df-copilot-spin 700ms linear infinite;
+}
+
+@keyframes df-copilot-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.df-copilot-error {
+    padding: 10px;
+
+    border: 1px solid #fecaca;
+    border-radius: 8px;
+
+    background: #fef2f2;
+    color: #b91c1c;
+
+    font-size: 12px;
+}
+
+.df-copilot-suggestions {
+    padding: 12px 20px;
+
+    border-top: 1px solid var(--cp-border);
+}
+
+.df-copilot-suggestions-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    gap: 8px;
+
+    margin-bottom: 9px;
+
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.df-copilot-language {
+    display: inline-flex;
+
+    padding: 2px;
+
+    border: 1px solid var(--cp-border);
+    border-radius: 7px;
+
+    background: var(--cp-surface);
+}
+
+.df-copilot-language button {
+    padding: 3px 8px;
+
+    border: 0;
+    border-radius: 5px;
+
+    background: transparent;
+    color: var(--cp-muted);
+
+    font-size: 10px;
+    font-weight: 600;
+
+    cursor: pointer;
+}
+
+.df-copilot-language button[aria-pressed="true"] {
+    background: var(--cp-background);
+    color: var(--cp-blue);
+
+    box-shadow: 0 1px 3px rgb(0 0 0 / 8%);
+}
+
+.df-copilot-suggestion-list {
+    display: flex;
+    flex-wrap: wrap;
+
+    gap: 6px;
+
+    max-height: 108px;
+
+    overflow-y: auto;
+}
+
+.df-copilot-suggestion-list button {
+    max-width: 100%;
+
+    padding: 6px 9px;
+
+    border: 1px solid var(--cp-border);
+    border-radius: 7px;
+
+    background: var(--cp-background);
+    color: var(--cp-muted);
+
+    font-size: 11px;
+    text-align: start;
+
+    cursor: pointer;
+}
+
+.df-copilot-suggestion-list button:hover {
+    border-color: var(--cp-blue);
+
+    color: var(--cp-blue);
+}
+
+.df-copilot-composer {
+    padding: 12px 20px 16px;
+
+    border-top: 1px solid var(--cp-border);
+}
+
+.df-copilot-input-box {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+
+    padding: 8px;
+
+    border: 1px solid var(--cp-border);
+    border-radius: 10px;
+
+    background: var(--cp-background);
+}
+
+.df-copilot-input-box:focus-within {
+    border-color: var(--cp-blue);
+}
+
+.df-copilot-input-box textarea {
+    flex: 1;
+
+    width: 100%;
+    min-width: 0;
+
+    min-height: 40px;
+    max-height: 100px;
+
+    padding: 5px;
+
+    resize: vertical;
+
+    outline: none;
+    border: 0;
+
+    color: var(--cp-text);
+    background: transparent;
+
+    font: inherit;
+    line-height: 1.5;
+}
+
+.df-copilot-input-box textarea::placeholder {
+    color: var(--cp-muted);
+}
+
+.df-copilot-send {
+    display: grid;
+    place-items: center;
+
+    flex-shrink: 0;
+
+    width: 34px;
+    height: 34px;
+
+    border: 0;
+    border-radius: 8px;
+
+    background: #2563eb;
+    color: #ffffff;
+
+    cursor: pointer;
+}
+
+.df-copilot-send:hover {
+    background: #1d4ed8;
+}
+
+.df-copilot-panel button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.df-copilot-composer-footer {
+    display: flex;
+    justify-content: space-between;
+
+    gap: 6px;
+
+    margin-top: 8px;
+
+    color: var(--cp-muted);
+
+    font-size: 10px;
+}
+
+.df-copilot-panel button:focus-visible,
+.df-copilot-panel a:focus-visible,
+.df-copilot-panel summary:focus-visible,
+.df-copilot-launcher:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 3px;
+}
+
+.df-copilot-sr-only {
+    position: absolute;
+
+    width: 1px;
+    height: 1px;
+
+    padding: 0;
+    margin: -1px;
+
+    overflow: hidden;
+
+    clip-path: inset(50%);
+
+    white-space: nowrap;
+
+    border: 0;
+}
+
+html[data-theme="dark"] .df-copilot-panel {
+    --cp-background: #111827;
+    --cp-surface: #1e293b;
+    --cp-border: #334155;
+    --cp-text: #f1f5f9;
+    --cp-muted: #94a3b8;
+    --cp-blue: #93c5fd;
+    --cp-blue-light: #172554;
+
+    box-shadow: 0 20px 60px rgb(0 0 0 / 35%);
+}
+
+html[data-theme="dark"] .df-copilot-readonly {
+    color: #6ee7b7;
+}
+
+html[data-theme="dark"] .df-copilot-message--user {
+    border-color: #1e40af;
+}
+
+html[data-theme="dark"] .df-copilot-error {
+    color: #fecaca;
+    background: #450a0a;
+    border-color: #991b1b;
+}
+
+@media (max-width: 600px) {
+
+    .df-copilot-launcher {
+        right: 14px;
+        bottom: 14px;
+    }
+
+    .df-copilot-panel {
+        right: 8px;
+        bottom: 70px;
+
+        width: calc(100vw - 16px);
+
+        height: calc(100dvh - 88px);
+
+        border-radius: 12px;
+    }
+
+    .df-copilot-header,
+    .df-copilot-messages,
+    .df-copilot-suggestions,
+    .df-copilot-composer {
+        padding-inline: 14px;
+    }
+
+    .df-copilot-suggestion-list {
+        max-height: 80px;
+    }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .df-copilot-launcher {
+        transition: none;
+    }
+
+    .df-copilot-launcher:hover {
+        transform: none;
+    }
+
+    .df-copilot-spinner {
+        animation: none;
+    }
+
+}

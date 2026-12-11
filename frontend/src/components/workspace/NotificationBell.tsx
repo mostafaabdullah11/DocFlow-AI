@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { apiRequest, getSessionVersion } from "../../services/api";
-import { errorMessage } from "../../services/workspaceService";
+import { errorMessage, isLiveWorkspace } from "../../services/workspaceService";
 
 type Note = {
   id: string;
@@ -694,16 +694,22 @@ export default function NotificationBell() {
                 Notifications
               </button>
 
-              <button
-                className={button}
-                onClick={() => setPanel("copilot")}
-              >
-                Copilot
-              </button>
+              {!isLiveWorkspace && (
+
+                <button
+                  className={button}
+                  onClick={() => setPanel("copilot")}
+                >
+
+                  Copilot
+
+                </button>
+
+              )}
 
               <Link
                 className={button}
-                to="/operations/business/extended"
+                to={isLiveWorkspace ? "/operations/business?tab=notifications" : "/operations/business/extended"}
                 onClick={() => setPanel(null)}
               >
                 Business tools

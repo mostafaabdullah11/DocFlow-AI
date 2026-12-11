@@ -1,0 +1,666 @@
+/*
+ * DocFlow AI V22 Integration Tokens
+ * The original V22 reference remains authoritative.
+ */
+
+:root {
+
+  --df-ui-canvas: #F8FAFC;
+
+  --df-ui-surface: #FFFFFF;
+
+  --df-ui-border: #EAECF0;
+
+  --df-ui-text: #101828;
+
+  --df-ui-muted: #667085;
+
+  --df-ui-primary: #1D63ED;
+
+  --df-ui-link: #1D4ED8;
+
+  --df-ui-raised: #F9FAFB;
+
+  --df-ui-radius: 12px;
+
+  --df-ui-gap: 16px;
+
+  --df-ui-shadow:
+    0 1px 2px rgba(16,24,40,.04);
+
+  --df-ui-font:
+    Inter, system-ui, sans-serif;
+
+}
+
+
+html[data-theme="dark"] {
+
+  --df-ui-canvas: #101113;
+
+  --df-ui-surface: #191A1D;
+
+  --df-ui-border: #3B3E45;
+
+  --df-ui-text: #E7E8EB;
+
+  --df-ui-muted: #A7ABB4;
+
+  --df-ui-primary: #2563EB;
+
+  --df-ui-link: #8DBAFF;
+
+  --df-ui-raised: #202226;
+
+  --df-ui-shadow: 0 1px 2px #0003;
+
+}
+
+
+body {
+
+  font-family: var(--df-ui-font);
+
+  background: var(--df-ui-canvas);
+
+  color: var(--df-ui-text);
+
+}
+
+
+/* ORIGINAL AUTHENTICATION GEOMETRY */
+
+.df-v22-auth.v25-auth-page {
+
+  display: flex;
+
+  flex-direction: column;
+
+  background: var(--df-ui-canvas);
+
+}
+
+
+.df-v22-auth.v25-auth-page .aries-auth-main {
+
+  background: var(--df-ui-surface);
+
+}
+
+
+.df-v22-auth .v25-auth-header {
+
+  padding: 24px 20px 16px;
+
+}
+
+
+.df-v22-auth .v25-auth-center {
+
+  padding: 32px 20px;
+
+}
+
+
+.df-v22-auth .v25-auth-footer {
+
+  padding: 16px 20px;
+
+  font-size: 12px;
+
+}
+
+
+.df-v22-auth .v25-auth-switch {
+
+  display: flex;
+
+  flex-wrap: wrap;
+
+  gap: 4px;
+
+  padding: 4px;
+
+  border: 1px solid var(--df-ui-border);
+
+  border-radius: 12px;
+
+  background: var(--df-ui-raised);
+
+}
+
+
+.df-v22-auth .v25-auth-switch a {
+
+  color: var(--df-ui-muted);
+
+  padding: 6px 10px;
+
+  border-radius: 8px;
+
+}
+
+
+.df-v22-auth .v25-auth-switch a.active {
+
+  color: var(--df-ui-link);
+
+  background: var(--df-ui-surface);
+
+  box-shadow: var(--df-ui-shadow);
+
+}
+
+
+@media (min-width: 640px) {
+
+  .df-v22-auth .v25-auth-header,
+
+  .df-v22-auth .v25-auth-footer,
+
+  .df-v22-auth .v25-auth-center {
+
+    padding-left: 32px;
+
+    padding-right: 32px;
+
+  }
+
+}
+
+
+@media (min-width: 1024px) {
+
+  .df-v22-auth.v25-auth-page {
+
+    flex-direction: row;
+
+  }
+
+  .df-v22-auth .aries-auth-main {
+
+    width: 52%;
+
+    flex-shrink: 0;
+
+  }
+
+}
+
+
+/* THEME SELECTOR */
+
+.df-theme-control {
+
+  position: relative;
+
+  flex-shrink: 0;
+
+}
+
+
+.df-theme-label {
+
+  display: flex;
+
+  align-items: center;
+
+  gap: 6px;
+
+  font-size: 12px;
+
+  color: var(--df-ui-muted);
+
+}
+
+
+.df-theme-label select {
+
+  max-width: 90px;
+
+  min-height: 36px;
+
+  padding: 4px 8px;
+
+  border: 1px solid var(--df-ui-border);
+
+  border-radius: 10px;
+
+  background: var(--df-ui-surface);
+
+  color: var(--df-ui-text);
+
+}
+
+
+.df-theme-error {
+
+  position: absolute;
+
+  z-index: 90;
+
+  top: 100%;
+
+  right: 0;
+
+  width: 200px;
+
+  padding: 10px;
+
+  background: var(--df-ui-surface);
+
+  color: var(--df-ui-text);
+
+  border: 1px solid var(--df-ui-border);
+
+  border-radius: var(--df-ui-radius);
+
+}
+
+
+/* SECURITY AND MFA */
+
+.df-sec-section {
+
+  display: grid;
+
+  gap: var(--df-ui-gap);
+
+  margin-bottom: 20px;
+
+  overflow-wrap: anywhere;
+
+}
+
+
+.df-sec-section h2 {
+
+  font-weight: 700;
+
+  font-size: 17px;
+
+}
+
+
+.df-sec-section h3 {
+
+  font-weight: 600;
+
+  font-size: 15px;
+
+}
+
+
+.df-session-list {
+
+  display: grid;
+
+  gap: 12px;
+
+  grid-template-columns:
+    repeat(auto-fit, minmax(min(260px,100%),1fr));
+
+}
+
+
+.df-session-list article,
+
+.df-recovery-grid code {
+
+  padding: 12px;
+
+  border: 1px solid var(--df-ui-border);
+
+  border-radius: var(--df-ui-radius);
+
+  background: var(--df-ui-raised);
+
+}
+
+
+.df-recovery-grid {
+
+  display: grid;
+
+  grid-template-columns:
+    repeat(auto-fit,minmax(min(250px,100%),1fr));
+
+  gap: 8px;
+
+}
+
+
+.df-mfa-qr {
+
+  width: 180px;
+
+  height: 180px;
+
+  object-fit: contain;
+
+  background: #fff;
+
+  padding: 10px;
+
+  border-radius: 8px;
+
+}
+
+
+/* REACT COMPONENT DARK COMPATIBILITY */
+
+html[data-theme="dark"] :is(
+
+  .df-card,
+  .df-state-card,
+  .aries-panel,
+  .aries-stat,
+  .aries-people-panel,
+  .local-welcome,
+  .local-kpi-card,
+  .local-check,
+  .local-format-card,
+  .local-viewer-toolbar,
+  .aries-auth-card,
+  .aries-input-icon,
+  .aries-summary,
+  .df-ledger-card
+
+) {
+
+  background: var(--df-ui-surface) !important;
+
+  border-color: var(--df-ui-border) !important;
+
+  color: var(--df-ui-text) !important;
+
+  box-shadow: var(--df-ui-shadow);
+
+}
+
+
+html[data-theme="dark"] :is(
+
+  .df-kpi-value,
+  .df-large-metric,
+  .df-section-heading h2,
+  .df-card-heading-row,
+  .aries-auth-title,
+  .aries-field label,
+  .local-field>span,
+  .local-metadata dd,
+  .local-check-heading,
+  .aries-panel-header h3
+
+) {
+
+  color: var(--df-ui-text) !important;
+
+}
+
+
+html[data-theme="dark"] :is(
+
+  .df-kpi-label,
+  .df-kpi-link,
+  .df-chart-foot,
+  .df-small-empty,
+  .local-muted,
+  .local-empty,
+  .aries-auth-description,
+  .aries-auth-alt,
+  .v25-auth-footer,
+  .df-legend-label,
+  .df-supplier-name
+
+) {
+
+  color: var(--df-ui-muted) !important;
+
+}
+
+
+/* TABLES */
+
+html[data-theme="dark"] :is(
+
+  .local-table,
+  .df-table
+
+) {
+
+  color: var(--df-ui-text) !important;
+
+  background: var(--df-ui-surface) !important;
+
+}
+
+
+html[data-theme="dark"] :is(
+
+  .local-table,
+  .df-table
+
+) :is(th,td) {
+
+  border-color: var(--df-ui-border) !important;
+
+}
+
+
+html[data-theme="dark"] :is(
+
+  .local-table,
+  .df-table
+
+) th {
+
+  color: var(--df-ui-muted) !important;
+
+  background: var(--df-ui-raised) !important;
+
+}
+
+
+/* BUTTONS */
+
+html[data-theme="dark"] :is(
+
+  .df-btn--secondary,
+  .aries-btn--outline,
+  .df-ledger-btn,
+  .local-icon-button,
+  #app-shell .df-button:not(.df-button-primary)
+
+) {
+
+  color: var(--df-ui-text) !important;
+
+  background: var(--df-ui-raised) !important;
+
+  border-color: var(--df-ui-border) !important;
+
+}
+
+
+html[data-theme="dark"] :is(
+
+  .df-text-link,
+  .local-document-link,
+  .aries-auth-alt a
+
+) {
+
+  color: var(--df-ui-link) !important;
+
+}
+
+
+/* ERROR AND SUCCESS STATES */
+
+html[data-theme="dark"] .local-message--error {
+
+  background: #3D2525 !important;
+
+  border-color: #694047 !important;
+
+  color: #FDA4AF !important;
+
+}
+
+
+html[data-theme="dark"] .local-message--success {
+
+  background: #16332A !important;
+
+  border-color: #345D4A !important;
+
+  color: #6EE7B7 !important;
+
+}
+
+
+/* ACCESSIBILITY */
+
+:is(a,button,input,select,textarea):focus-visible {
+
+  outline: 2px solid var(--df-ui-link);
+
+  outline-offset: 3px;
+
+}
+
+
+#app-shell #main-view {
+
+  min-width: 0;
+
+}
+
+
+:is(
+
+  .local-table-scroll,
+
+  .df-table-scroll,
+
+  .df-ledger-table-wrap
+
+) {
+
+  max-width: 100%;
+
+  overflow-x: auto;
+
+}
+
+
+/* MOBILE RESPONSIVENESS */
+
+@media (max-width: 639px) {
+
+  #app-shell header {
+
+    height: auto;
+
+    min-height: 68px;
+
+    flex-wrap: wrap;
+
+    padding-block: 10px;
+
+  }
+
+  #app-shell header > div:last-child {
+
+    flex-wrap: wrap;
+
+  }
+
+  .df-theme-label {
+
+    font-size: 0;
+
+  }
+
+  .df-theme-label select {
+
+    font-size: 12px;
+
+  }
+
+}
+
+
+/* REDUCED MOTION */
+
+@media (prefers-reduced-motion: reduce) {
+
+  *,
+  *::before,
+  *::after {
+
+    animation-duration: .01ms !important;
+
+    transition-duration: .01ms !important;
+
+    scroll-behavior: auto !important;
+
+  }
+
+}
+
+
+/* PRINT REPORTS */
+
+@media print {
+
+  #sidebar,
+
+  #app-shell header,
+
+  .df-theme-control,
+
+  .df-copilot-panel,
+
+  .df-copilot-launcher,
+
+  .local-actions,
+
+  .df-ledger-actions {
+
+    display: none !important;
+
+  }
+
+  html[data-theme] {
+
+    color-scheme: light;
+
+  }
+
+  body,
+
+  #app-shell,
+
+  #main-view,
+
+  .df-card,
+
+  .local-table {
+
+    background: #fff !important;
+
+    color: #000 !important;
+
+  }
+
+  #main-view {
+
+    max-width: none;
+
+    padding: 0;
+
+  }
+
+}

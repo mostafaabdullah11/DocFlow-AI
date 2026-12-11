@@ -1,0 +1,571 @@
+
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { Link } from "react-router-dom";
+
+import {
+  apiRequest,
+  getSessionVersion,
+} from "../../services/api";
+
+import {
+  errorMessage,
+} from "../../services/workspaceService";
+
+interface Note {
+  id: string;
+  code: string;
+  title: string;
+  body: string | null;
+  document_id: string | null;
+  read: boolean;
+  at: string;
+}
+
+interface NotificationList {
+  items: Note[];
+  unread: number;
+}
+
+const CENTER =
+  "/operations/business?tab=notifications";
+
+const HIGH_PRIORITY = new Set([
+  "N4",
+  "N8",
+  "N9",
+  "ORDER_EXCEPTION",
+]);
+
+const textButton =
+  "text-[12px] font-semibold text-[#1D63ED] hover:underline";
+
+export default function LiveNotificationBell() {
+  const [notes, setNotes] = useState<Note[]>([]);
+  const [count, setCount] = useState<number | null>(null);
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [mutationError, setMutationError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [refresh, setRefresh] = useState(0);
+
+  const pollRequest = useRef<AbortController | null>(null);
+  const mutation = useRef<AbortController | null>(null);
+
+  const seen = useRef(new Set<string>());
+  const initialized = useRef(false);
+
+  const trigger = useRef<HTMLButtonElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const drawer = useRef<HTMLElement>(null);
+
+  useEffect(() => () => {
+    mutation.current?.abort();
+    mutation.current = null;
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    pollRequest.current = controller;
+
+    const version = getSessionVersion();
+
+    let running = false;
+
+    const current = () =>
+      !controller.signal.aborted &&
+      version === getSessionVersion();
+
+    async function poll() {
+      if (
+        document.hidden ||
+        running ||
+        !current() ||
+        mutation.current
+      ) {
+        return;
+      }
+
+      running = true;
+
+      try {
+        const options = {
+          requiresAuth: true,
+          signal: controller.signal,
+          cache: "no-store" as const,
+        };
+
+        const [list, unread] = await Promise.all([
+          apiRequest<NotificationList>(
+            "/notifications",
+            {
+              ...options,
+              query: {
+                page: 1,
+                size: 10,
+              },
+            },
+          ),
+
+          apiRequest<{ unread: number }>(
+            "/notifications/unread-count",
+            options,
+          ),
+        ]);
+
+        if (!current() || mutation.current) {
+          return;
+        }
+
+        const fresh = list.items.find(
+          note =>
+            !note.read &&
+            HIGH_PRIORITY.has(note.code) &&
+            !seen.current.has(note.id),
+        );
+
+        if (initialized.current && fresh) {
+          setNotice(fresh.title);
+        }
+
+        for (const note of list.items) {
+          seen.current.add(note.id);
+        }
+
+        while (seen.current.size > 500) {
+          const oldest =
+            seen.current.values().next();
+
+          if (oldest.done) {
+            break;
+          }
+
+          seen.current.delete(oldest.value);
+        }
+
+        initialized.current = true;
+
+        setNotes(list.items);
+        setCount(unread.unread);
+        setError("");
+
+      } catch (reason) {
+        if (current()) {
+          setCount(null);
+          setError(errorMessage(reason));
+        }
+
+      } finally {
+        running = false;
+      }
+    }
+
+    void poll();
+
+    const timer = window.setInterval(
+      poll,
+      30000,
+    );
+
+    document.addEventListener(
+      "visibilitychange",
+      poll,
+    );
+
+    return () => {
+      controller.abort();
+
+      window.clearInterval(timer);
+
+      document.removeEventListener(
+        "visibilitychange",
+        poll,
+      );
+    };
+  }, [refresh]);
+
+  useEffect(() => {
+    if (!notice) {
+      return;
+    }
+
+    const timer = window.setTimeout(
+      () => setNotice(""),
+      8000,
+    );
+
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+
+    const previous = trigger.current;
+
+    closeButton.current?.focus();
+
+    function keyboard(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+
+        setOpen(false);
+
+        return;
+      }
+
+      if (event.key !== "Tab") {
+        return;
+      }
+
+      const items = Array.from(
+        drawer.current?.querySelectorAll<HTMLElement>(
+          "button:not(:disabled), a[href]",
+        ) ?? [],
+      );
+
+      const first = items[0];
+      const last = items.at(-1);
+
+      if (!first || !last) {
+        return;
+      }
+
+      const outside =
+        !drawer.current?.contains(
+          document.activeElement,
+        );
+
+      if (
+        outside ||
+        (
+          event.shiftKey &&
+          document.activeElement === first
+        ) ||
+        (
+          !event.shiftKey &&
+          document.activeElement === last
+        )
+      ) {
+        event.preventDefault();
+
+        (event.shiftKey ? last : first).focus();
+      }
+    }
+
+    document.addEventListener(
+      "keydown",
+      keyboard,
+    );
+
+    return () => {
+      document.removeEventListener(
+        "keydown",
+        keyboard,
+      );
+
+      previous?.focus();
+    };
+  }, [open]);
+
+  async function mark(id?: string) {
+    if (mutation.current) {
+      return;
+    }
+
+    const controller = new AbortController();
+
+    mutation.current = controller;
+
+    pollRequest.current?.abort();
+
+    const version = getSessionVersion();
+
+    const current = () =>
+      !controller.signal.aborted &&
+      version === getSessionVersion();
+
+    setBusy(true);
+    setMutationError("");
+
+    try {
+      await apiRequest(
+        id
+          ? `/notifications/${encodeURIComponent(id)}/read`
+          : "/notifications/read-all",
+        {
+          method: "POST",
+          requiresAuth: true,
+          body: {},
+          signal: controller.signal,
+        },
+      );
+
+    } catch (reason) {
+      if (current()) {
+        setMutationError(errorMessage(reason));
+      }
+
+    } finally {
+      if (mutation.current === controller) {
+        mutation.current = null;
+      }
+
+      if (current()) {
+        setBusy(false);
+
+        setRefresh(value => value + 1);
+      }
+    }
+  }
+
+  function show() {
+    setOpen(true);
+    setNotice("");
+    setRefresh(value => value + 1);
+  }
+
+  return (
+    <>
+      <button
+        ref={trigger}
+        type="button"
+        title="Notifications"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-controls={
+          open ? "notif-drawer" : undefined
+        }
+        aria-label={
+          count === null
+            ? "Notifications, count unavailable"
+            : `Notifications, ${count} unread`
+        }
+        className="relative w-9 h-9 rounded-xl border border-[#EAECF0] bg-white hover:bg-[#F8FAFC] flex items-center justify-center text-[#475467] transition"
+        onClick={show}
+      >
+        <svg
+          className="w-[18px] h-[18px]"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+        >
+          <path
+            d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+
+        {count !== null && count > 0 && (
+          <span
+            id="notif-badge"
+            className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#F04438] text-white text-[10px] font-bold flex items-center justify-center"
+          >
+            {count > 99 ? "99+" : count}
+          </span>
+        )}
+      </button>
+
+      {open && createPortal(
+        <>
+          <div
+            id="notif-backdrop"
+            className="fixed inset-0 bg-slate-900/25 backdrop-blur-[1px] z-50"
+            onClick={() => setOpen(false)}
+            aria-hidden="true"
+          />
+
+          <aside
+            ref={drawer}
+            id="notif-drawer"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="live-notif-title"
+            className="fixed top-0 right-0 h-screen w-full max-w-[400px] bg-white border-l border-[#EAECF0] shadow-2xl z-50 flex flex-col"
+          >
+            <header className="p-5 border-b border-[#EAECF0] flex items-center justify-between gap-2">
+              <div>
+                <h2
+                  id="live-notif-title"
+                  className="text-[16px] font-bold text-[#101828]"
+                >
+                  Notifications
+                </h2>
+
+                <p className="text-[12px] text-[#667085]">
+                  AI &amp; financial alerts
+                </p>
+              </div>
+
+              <button
+                type="button"
+                className={textButton}
+                disabled={
+                  busy ||
+                  count === null ||
+                  count === 0
+                }
+                onClick={() => void mark()}
+              >
+                Mark all read
+              </button>
+
+              <button
+                ref={closeButton}
+                type="button"
+                className={textButton}
+                aria-label="Close panel"
+                onClick={() => setOpen(false)}
+              >
+                Close
+              </button>
+            </header>
+
+            <div
+              id="notif-list"
+              className="flex-1 overflow-y-auto divide-y divide-[#EAECF0]"
+            >
+              {error && (
+                <p
+                  className="p-4"
+                  role="alert"
+                >
+                  {error}
+                </p>
+              )}
+
+              {mutationError && (
+                <p
+                  className="p-4"
+                  role="alert"
+                >
+                  {mutationError}
+                </p>
+              )}
+
+              {count === null && !error && (
+                <p
+                  className="p-4"
+                  role="status"
+                >
+                  Loading notifications...
+                </p>
+              )}
+
+              {count !== null &&
+                !notes.length &&
+                !error && (
+                  <p className="p-4">
+                    No notifications.
+                  </p>
+                )
+              }
+
+              {notes.map(note => (
+                <article
+                  key={note.id}
+                  className="p-4"
+                >
+                  <p
+                    className="font-semibold text-sm"
+                    dir="auto"
+                  >
+                    {note.title}
+                  </p>
+
+                  {note.body && (
+                    <p
+                      className="text-sm mt-1"
+                      dir="auto"
+                    >
+                      {note.body}
+                    </p>
+                  )}
+
+                  <p className="text-xs text-[#667085] mt-1">
+                    {note.code}
+                    {" · "}
+                    {note.at}
+                    {" · "}
+                    {note.read ? "Read" : "Unread"}
+                  </p>
+
+                  <div className="flex gap-2 mt-2">
+                    <Link
+                      className={textButton}
+                      to={
+                        note.document_id
+                          ? `/documents/${encodeURIComponent(
+                              note.document_id,
+                            )}`
+                          : CENTER
+                      }
+                      onClick={() => setOpen(false)}
+                    >
+                      Open
+                    </Link>
+
+                    <button
+                      type="button"
+                      className={textButton}
+                      disabled={busy || note.read}
+                      onClick={() => void mark(note.id)}
+                    >
+                      Mark read
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
+
+            <Link
+              className="block p-4 text-sm font-semibold text-[#1D63ED]"
+              to={CENTER}
+              onClick={() => setOpen(false)}
+            >
+              View all notifications
+            </Link>
+          </aside>
+        </>,
+        document.body,
+      )}
+
+      {notice && (
+        <div
+          className="fixed bottom-5 right-5 z-[80] max-w-sm w-full card-crisp p-4 shadow-lg"
+          role="alert"
+        >
+          <p className="font-semibold">
+            New notification
+          </p>
+
+          <p dir="auto">
+            {notice}
+          </p>
+
+          <button
+            type="button"
+            className={textButton}
+            onClick={show}
+          >
+            View notifications
+          </button>
+
+          <button
+            type="button"
+            className={textButton}
+            onClick={() => setNotice("")}
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+    </>
+  );
+}

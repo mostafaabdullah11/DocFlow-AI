@@ -1,3 +1,30 @@
+# Final release runtime notes
+
+The backend supports persistent authentication,
+tenant isolation and durable processing workers.
+
+Automatic worker discovery requires approval
+of the database interface documented in:
+
+    docs/backend/worker-discovery-handoff.sql
+
+Start a worker with automatic discovery after
+the required database configuration:
+
+    python -m app.worker
+
+Explicit company selection remains supported:
+
+    python -m app.worker --company COMPANY_UUID
+
+Generate the live OpenAPI contract:
+
+    python export_openapi.py --mode postgres
+
+Testing and deployment verification remain pending.
+
+---
+
 # DocFlow AI — Backend
 
 > FastAPI Backend | Integrated MVP (PostgreSQL + AI/OCR) | Status verified 2026-12-04

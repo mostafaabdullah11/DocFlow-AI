@@ -360,7 +360,7 @@ function ReviewWorkspace({
 
     const poll = async () => {
 
-      if (polling || !active) return;
+      if (polling || !active || window.document.hidden) return;
 
       polling = true;
 

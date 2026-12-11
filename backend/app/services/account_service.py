@@ -101,6 +101,7 @@ class AccountService:
         self.store.update_user(
             actor.company_id,
             actor.id,
+            actor_id=actor.id,
             **changes,
         )
 
@@ -130,6 +131,7 @@ class AccountService:
         self.store.update_user(
             actor.company_id,
             actor.id,
+            actor_id=actor.id,
             password_hash=hash_password(new),
             must_change_password=False,
             password_changed_at=datetime.now(
@@ -162,6 +164,7 @@ class AccountService:
         self.store.rename_company(
             actor.company_id,
             body.name,
+            actor_id=actor.id,
         )
 
         return self.company(actor)
@@ -269,6 +272,7 @@ class AccountService:
         self.store.update_user(
             actor.company_id,
             target.id,
+            actor_id=actor.id,
             is_active=active,
             revoke_reason=(
                 "account_deactivated"
@@ -336,6 +340,7 @@ class AccountService:
         self.store.update_user(
             actor.company_id,
             target.id,
+            actor_id=actor.id,
             role=role,
             approval_limit=(
                 approval_limit
@@ -522,6 +527,7 @@ class AccountService:
         self.store.update_user(
             actor.company_id,
             target.id,
+            actor_id=actor.id,
             password_hash=hash_password(password),
             must_change_password=True,
             password_changed_at=datetime.now(
@@ -572,6 +578,7 @@ class AccountService:
         self.store.update_user(
             actor.company_id,
             target.id,
+            actor_id=actor.id,
             password_changed_at=datetime.now(
                 timezone.utc
             ),
@@ -639,6 +646,7 @@ class AccountService:
         self.store.update_user(
             user.company_id,
             user.id,
+            actor_id=user.id,
             password_hash=hash_password(new),
             must_change_password=False,
             password_changed_at=datetime.now(

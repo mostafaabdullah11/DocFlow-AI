@@ -1,0 +1,208 @@
+.df-actions-workspace {
+    min-width: 0;
+}
+
+.df-actions-workspace .df-ledger-tabs {
+    margin-bottom: 18px;
+}
+
+.df-action-order-select {
+    display: grid;
+    gap: 6px;
+
+    min-width: 0;
+
+    color: var(--ledger-text);
+
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.df-action-order-select select {
+    width: 100%;
+    min-height: 40px;
+
+    padding: 10px 12px;
+
+    border: 1px solid var(--ledger-border);
+    border-radius: 8px;
+
+    color: var(--ledger-text);
+    background: var(--ledger-bg);
+
+    font: inherit;
+    font-weight: 400;
+}
+
+.df-action-order-select select:focus-visible {
+    outline: 2px solid var(--ledger-blue);
+    outline-offset: 2px;
+}
+
+.df-action-order-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    flex-wrap: wrap;
+
+    gap: 14px;
+
+    padding: 16px 20px;
+}
+
+.df-action-order-summary h3 {
+    margin: 4px 0 2px;
+}
+
+.df-action-order-summary p {
+    color: var(--ledger-muted);
+
+    font-size: 12px;
+}
+
+.df-action-form-card {
+    display: grid;
+    gap: 12px;
+}
+
+.df-action-form-card > h3 {
+    margin-bottom: 0;
+}
+
+.df-action-form-card .df-ledger-form {
+    display: grid;
+    gap: 14px;
+}
+
+.df-action-form-card fieldset {
+    display: grid;
+    gap: 16px;
+}
+
+.df-action-form-card fieldset:disabled {
+    opacity: 0.65;
+}
+
+.df-action-form-card .df-ledger-info {
+    margin: 0;
+}
+
+.df-action-search {
+    display: flex;
+    align-items: flex-end;
+
+    flex-wrap: wrap;
+
+    gap: 10px;
+}
+
+.df-action-search > label {
+    flex: 1;
+
+    min-width: 160px;
+}
+
+.df-action-search > button {
+    flex-shrink: 0;
+}
+
+.df-action-form-card textarea {
+    min-height: 96px;
+}
+
+.df-action-form-card .df-ledger-check {
+    padding: 12px;
+
+    background: var(--ledger-surface);
+
+    border: 1px solid var(--ledger-border);
+    border-radius: 8px;
+}
+
+.df-action-confirm-actions {
+    padding-top: 8px;
+}
+
+.df-action-confirm-actions > button {
+    min-height: 38px;
+}
+
+.df-action-form-card .df-ledger-confirm {
+    margin-top: 0;
+}
+
+.df-action-form-card .df-ledger-error {
+    margin: 0;
+}
+
+.df-action-form-card .df-ledger-info > button {
+    display: inline-flex;
+
+    margin-top: 10px;
+    margin-inline-start: 8px;
+}
+
+.df-action-form-card .df-ledger-json {
+    line-height: 1.7;
+}
+
+.df-action-form-card .df-ledger-warning {
+    line-height: 1.7;
+}
+
+.df-actions-workspace select option {
+    color: var(--ledger-text);
+    background: var(--ledger-bg);
+}
+
+@media (max-width: 600px) {
+
+    .df-action-order-summary {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .df-action-order-summary > a {
+        width: 100%;
+    }
+
+    .df-action-search {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .df-action-search > label {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .df-action-search > button {
+        width: 100%;
+    }
+
+    .df-action-confirm-actions {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .df-action-confirm-actions > button {
+        width: 100%;
+    }
+
+    .df-actions-workspace .df-ledger-tabs button {
+        flex: 1 0 40%;
+        text-align: center;
+    }
+
+    .df-action-form-card {
+        padding: 14px;
+    }
+
+    .df-action-form-card input,
+    .df-action-form-card select,
+    .df-action-form-card textarea {
+        font-size: 16px;
+    }
+
+}

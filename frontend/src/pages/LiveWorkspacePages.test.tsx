@@ -1,3 +1,4 @@
+
 import type { ReactNode } from "react";
 
 import {
@@ -23,23 +24,25 @@ import {
 } from "react-router-dom";
 
 import LocalDocumentsPage from "./LocalDocumentsPage";
-
 import LocalExportPage from "./LocalExportPage";
 
 import {
   workspaceApi,
 } from "../services/workspaceService";
 
-import * as workspaceService from "../services/workspaceService";
+import * as workspaceService
+  from "../services/workspaceService";
 
 import {
   AuthProvider,
   useAuth,
 } from "../context/AuthContext";
 
-import ProtectedRoute from "../components/auth/ProtectedRoute";
+import ProtectedRoute
+  from "../components/auth/ProtectedRoute";
 
-import authService from "../services/authService";
+import authService
+  from "../services/authService";
 
 import {
   apiRequest,
@@ -52,27 +55,30 @@ import type {
 } from "../services/workspaceService";
 
 
-vi.mock("../components/layout/AriesWorkspace", () => ({
+vi.mock(
+  "../components/layout/AriesWorkspace",
+  () => ({
 
-  default: ({
-    children,
-    action,
-  }: {
-    children: ReactNode;
-    action?: ReactNode;
-  }) => (
+    default: ({
+      children,
+      action,
+    }: {
+      children: ReactNode;
+      action?: ReactNode;
+    }) => (
 
-    <main>
+      <main>
 
-      {action}
+        {action}
 
-      {children}
+        {children}
 
-    </main>
+      </main>
 
-  ),
+    ),
 
-}));
+  }),
+);
 
 
 vi.mock(
@@ -86,6 +92,8 @@ vi.mock(
     return {
 
       ...actual,
+
+      isLiveWorkspace: false,
 
       downloadBlob: vi.fn(),
 
@@ -106,6 +114,60 @@ afterEach(() => {
   vi.unstubAllGlobals();
 
 });
+
+
+const user = {
+
+  id: "user-100",
+
+  company_id: "company-100",
+
+  full_name: "Test Admin",
+
+  email: "admin@example.org",
+
+  role: "ADMIN" as const,
+
+  is_active: true,
+
+  created_at: null,
+
+  permissions: [
+
+    "documents:view",
+
+    "documents:upload",
+
+    "documents:review",
+
+    "documents:approve",
+
+    "exports:create",
+
+    "users:manage",
+
+    "company:settings",
+
+    "profile:self",
+
+  ],
+
+};
+
+
+function initializeSession() {
+
+  setAccessToken("test-token");
+
+  vi.spyOn(
+
+    authService,
+
+    "getCurrentUser",
+
+  ).mockResolvedValue(user);
+
+}
 
 
 const document: LocalDocument = {
@@ -145,6 +207,8 @@ describe("Integrated workspace pages", () => {
     "renders server documents and passes filters to the backend service",
     async () => {
 
+      initializeSession();
+
       const list = vi.spyOn(
 
         workspaceApi,
@@ -163,15 +227,25 @@ describe("Integrated workspace pages", () => {
 
       });
 
+
       render(
 
         <MemoryRouter>
 
-          <LocalDocumentsPage />
+          <AuthProvider>
+
+            <ProtectedRoute>
+
+              <LocalDocumentsPage />
+
+            </ProtectedRoute>
+
+          </AuthProvider>
 
         </MemoryRouter>,
 
       );
+
 
       expect(
 
@@ -180,6 +254,7 @@ describe("Integrated workspace pages", () => {
         ),
 
       ).toBeTruthy();
+
 
       fireEvent.change(
 
@@ -192,6 +267,7 @@ describe("Integrated workspace pages", () => {
         },
 
       );
+
 
       await waitFor(() =>
 
@@ -219,10 +295,16 @@ describe("Integrated workspace pages", () => {
     "requests the selected export format and filters",
     async () => {
 
+      initializeSession();
+
       const blob = new Blob(
+
         ["invoice,total"],
+
         { type: "text/csv" },
+
       );
+
 
       const exported = vi.spyOn(
 
@@ -232,19 +314,29 @@ describe("Integrated workspace pages", () => {
 
       ).mockResolvedValue(blob);
 
+
       render(
 
         <MemoryRouter>
 
-          <LocalExportPage />
+          <AuthProvider>
+
+            <ProtectedRoute>
+
+              <LocalExportPage />
+
+            </ProtectedRoute>
+
+          </AuthProvider>
 
         </MemoryRouter>,
 
       );
 
+
       fireEvent.click(
 
-        screen.getByRole(
+        await screen.findByRole(
           "button",
           {
             name: /CSV/,
@@ -252,6 +344,7 @@ describe("Integrated workspace pages", () => {
         ),
 
       );
+
 
       fireEvent.change(
 
@@ -269,6 +362,7 @@ describe("Integrated workspace pages", () => {
 
       );
 
+
       fireEvent.click(
 
         screen.getByRole(
@@ -280,6 +374,7 @@ describe("Integrated workspace pages", () => {
 
       );
 
+
       expect(
 
         await screen.findByText(
@@ -287,6 +382,7 @@ describe("Integrated workspace pages", () => {
         ),
 
       ).toBeTruthy();
+
 
       expect(exported).toHaveBeenCalledWith(
 
@@ -300,8 +396,11 @@ describe("Integrated workspace pages", () => {
 
       );
 
+
       expect(
+
         workspaceService.downloadBlob,
+
       ).toHaveBeenCalledWith(
 
         blob,
@@ -318,39 +417,8 @@ describe("Integrated workspace pages", () => {
     "returns to login with an expiration message when a protected API responds 401",
     async () => {
 
-      const user = {
+      initializeSession();
 
-        id: "user-100",
-
-        company_id: "company-100",
-
-        full_name: "Test Admin",
-
-        email: "admin@example.org",
-
-        role: "ADMIN" as const,
-
-        is_active: true,
-
-        created_at: null,
-
-      };
-
-      setAccessToken("test-token");
-
-      vi.spyOn(
-
-        authService,
-
-        "getCurrentUser",
-
-      ).mockResolvedValue({
-        ...user,
-        permissions: [
-          "users:manage",
-          "company:settings",
-        ],
-      });
 
       vi.stubGlobal(
 
@@ -360,12 +428,15 @@ describe("Integrated workspace pages", () => {
 
           new Response(
             "{}",
-            { status: 401 },
+            {
+              status: 401,
+            },
           ),
 
         ),
 
       );
+
 
       function LoginDestination() {
 
@@ -374,6 +445,7 @@ describe("Integrated workspace pages", () => {
         return <p>{error}</p>;
 
       }
+
 
       render(
 
@@ -390,7 +462,9 @@ describe("Integrated workspace pages", () => {
                 element={<LoginDestination />}
               />
 
-              <Route element={<ProtectedRoute />}>
+              <Route
+                element={<ProtectedRoute />}
+              >
 
                 <Route
                   path="/dashboard"
@@ -429,16 +503,21 @@ describe("Integrated workspace pages", () => {
 
       );
 
+
       fireEvent.click(
 
         await screen.findByRole(
+
           "button",
+
           {
             name: "Call protected API",
           },
+
         ),
 
       );
+
 
       expect(
 

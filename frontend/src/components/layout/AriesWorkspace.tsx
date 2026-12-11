@@ -1,3 +1,4 @@
+
 import {
   isValidElement,
   useEffect,
@@ -6,10 +7,7 @@ import {
   useState,
 } from "react";
 
-import type {
-  FormEvent,
-  ReactNode,
-} from "react";
+import type { FormEvent, ReactNode } from "react";
 
 import {
   Link,
@@ -17,19 +15,16 @@ import {
   useNavigate,
 } from "react-router-dom";
 
-import {
-  navigationIcons,
-} from "virtual:docflow-gui";
+import { navigationIcons } from "virtual:docflow-gui";
 
 import { useAuth } from "../../context/AuthContext";
-
 import { BrandImage } from "../common/Brand";
 
 import Icon from "../common/Icon";
-
 import type { IconName } from "../common/Icon";
 
 import NotificationBell from "../workspace/NotificationBell";
+import LiveNotificationBell from "../workspace/LiveNotificationBell";
 
 import {
   workspaceMode,
@@ -38,10 +33,7 @@ import {
 
 import { canManageEmail } from "../../services/emailService";
 import { canManageUsers } from "../../types/auth";
-
-import {
-  confirmSignOut,
-} from "../../hooks/useUnsavedChanges";
+import { confirmSignOut } from "../../hooks/useUnsavedChanges";
 
 type Props = {
   active:
@@ -55,35 +47,25 @@ type Props = {
     | "email";
 
   title: string;
-
   description?: string;
-
   action?: ReactNode;
-
   children: ReactNode;
 };
 
 interface NavigationItem {
   id: string;
-
   label: string;
-
   to: string;
-
   fallbackIcon: IconName;
 }
 
-const sidebarPositions = new Map<
-  string,
-  number
->();
+const sidebarPositions = new Map<string, number>();
 
 export function EnterpriseIcon({
   name,
   size = 18,
 }: {
   name: IconName;
-
   size?: number;
 }) {
   if (
@@ -113,12 +95,7 @@ export function EnterpriseIcon({
     );
   }
 
-  return (
-    <Icon
-      name={name}
-      size={size}
-    />
-  );
+  return <Icon name={name} size={size} />;
 }
 
 function NavigationIcon({
@@ -126,11 +103,9 @@ function NavigationIcon({
   selected,
 }: {
   item: NavigationItem;
-
   selected: boolean;
 }) {
-  const markup =
-    navigationIcons[item.id];
+  const markup = navigationIcons[item.id];
 
   if (!markup) {
     return (
@@ -152,7 +127,6 @@ function NavigationIcon({
         "w-[18px]",
         "h-[18px]",
         "shrink-0",
-
         selected
           ? "text-white"
           : "text-[#667085]",
@@ -184,35 +158,22 @@ function buildNavigation(
   const items: NavigationItem[] = [
     {
       id: "dashboard",
-
-      label: isAdmin
-        ? "Dashboard"
-        : "My Dashboard",
-
+      label: isAdmin ? "Dashboard" : "My Dashboard",
       to: "/dashboard",
-
       fallbackIcon: "dashboard",
     },
-
     {
       id: "upload",
-
       label: "Upload Documents",
-
       to: "/upload",
-
       fallbackIcon: "arrow-up",
     },
-
     {
       id: "library",
-
       label: isAdmin
         ? "Document Library"
         : "My Documents",
-
       to: "/documents",
-
       fallbackIcon: "file",
     },
   ];
@@ -221,31 +182,20 @@ function buildNavigation(
     items.push(
       {
         id: "review",
-
         label: "AI Review Workspace",
-
         to: "/documents?bucket=review",
-
         fallbackIcon: "bolt",
       },
-
       {
         id: "validation",
-
         label: "Validation Center",
-
         to: "/documents?bucket=warnings",
-
         fallbackIcon: "check-circle",
       },
-
       {
         id: "duplicates",
-
         label: "Duplicate Detection",
-
         to: "/documents?bucket=duplicates",
-
         fallbackIcon: "files",
       },
     );
@@ -255,21 +205,14 @@ function buildNavigation(
     items.push(
       {
         id: "po-matching",
-
         label: "PO Matching",
-
         to: "/operations/intelligence",
-
         fallbackIcon: "layers",
       },
-
       {
         id: "analytics",
-
         label: "Analytics & Reports",
-
         to: "/operations/business?tab=reports",
-
         fallbackIcon: "activity",
       },
     );
@@ -279,21 +222,14 @@ function buildNavigation(
     items.push(
       {
         id: "financial-operations",
-
         label: "Financial Operations",
-
         to: "/operations",
-
         fallbackIcon: "layers",
       },
-
       {
         id: "business-workspace",
-
         label: "Business Workspace",
-
         to: "/operations/business",
-
         fallbackIcon: "building",
       },
     );
@@ -302,12 +238,18 @@ function buildNavigation(
   if (integrated) {
     items.push({
       id: "export",
-
       label: "Export Center",
-
       to: "/export",
-
       fallbackIcon: "arrow-down",
+    });
+  }
+
+  if (isLiveWorkspace) {
+    items.push({
+      id: "business-workspace",
+      label: "Business Workspace",
+      to: "/operations/business",
+      fallbackIcon: "building",
     });
   }
 
@@ -323,11 +265,8 @@ function buildNavigation(
   if (teamAllowed) {
     items.push({
       id: "team",
-
       label: "Team Management",
-
       to: "/admin/users",
-
       fallbackIcon: "users",
     });
   }
@@ -337,13 +276,11 @@ function buildNavigation(
 
 function GlobalSearch() {
   const location = useLocation();
-
   const navigate = useNavigate();
 
   const currentSearch =
-    new URLSearchParams(
-      location.search,
-    ).get("search") ?? "";
+    new URLSearchParams(location.search)
+      .get("search") ?? "";
 
   const [search, setSearch] =
     useState(currentSearch);
@@ -360,16 +297,12 @@ function GlobalSearch() {
     };
   }, []);
 
-  function executeSearch(
-    value: string,
-  ) {
+  function executeSearch(value: string) {
     const query = value.trim();
 
     const nextParams =
       location.pathname === "/documents"
-        ? new URLSearchParams(
-            location.search,
-          )
+        ? new URLSearchParams(location.search)
         : new URLSearchParams();
 
     if (query) {
@@ -380,27 +313,18 @@ function GlobalSearch() {
 
     nextParams.delete("page");
 
-    const queryString =
-      nextParams.toString();
+    const queryString = nextParams.toString();
 
     const destination =
       "/documents" +
-      (
-        queryString
-          ? `?${queryString}`
-          : ""
-      );
+      (queryString ? `?${queryString}` : "");
 
     navigate(destination, {
-      replace:
-        location.pathname ===
-        "/documents",
+      replace: location.pathname === "/documents",
     });
   }
 
-  function changeSearch(
-    value: string,
-  ) {
+  function changeSearch(value: string) {
     setSearch(value);
 
     if (timeout.current !== null) {
@@ -418,9 +342,7 @@ function GlobalSearch() {
     }
   }
 
-  function submit(
-    event: FormEvent<HTMLFormElement>,
-  ) {
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     if (timeout.current !== null) {
@@ -461,7 +383,7 @@ function GlobalSearch() {
           aria-label="Search documents"
           placeholder="Search documents, invoices, suppliers..."
           value={search}
-          onChange={(event) =>
+          onChange={event =>
             changeSearch(event.target.value)
           }
         />
@@ -517,7 +439,6 @@ export default function AriesWorkspace({
   } = useAuth();
 
   const location = useLocation();
-
   const navigate = useNavigate();
 
   const [mobileOpen, setMobileOpen] =
@@ -529,13 +450,12 @@ export default function AriesWorkspace({
   const accountKey =
     user?.id ?? "guest";
 
-  const items =
-    buildNavigation(
-      isAdmin,
-      isLiveWorkspace && canManageEmail(user?.role),
-      canManageUsers(user),
-      user?.role === "ADMIN",
-    );
+  const items = buildNavigation(
+    isAdmin,
+    isLiveWorkspace && canManageEmail(user?.role),
+    canManageUsers(user),
+    user?.role === "ADMIN",
+  );
 
   const local =
     workspaceMode === "local";
@@ -543,30 +463,25 @@ export default function AriesWorkspace({
   const integrated =
     workspaceMode !== "demo";
 
-  const initials = (
-    user?.full_name || "User"
-  )
+  const initials = (user?.full_name || "User")
     .trim()
     .split(/\s+/)
     .slice(0, 2)
-    .map(
-      (word) =>
-        word.charAt(0).toUpperCase(),
+    .map(word =>
+      word.charAt(0).toUpperCase()
     )
     .join("");
 
   useLayoutEffect(() => {
-    const navigation =
-      navigationRef.current;
+    const navigation = navigationRef.current;
 
     if (!navigation) {
       return;
     }
 
     navigation.scrollTop =
-      sidebarPositions.get(
-        accountKey,
-      ) ?? 0;
+      sidebarPositions.get(accountKey) ?? 0;
+
   }, [accountKey]);
 
   useEffect(() => {
@@ -574,9 +489,7 @@ export default function AriesWorkspace({
       return;
     }
 
-    function closeOnEscape(
-      event: KeyboardEvent,
-    ) {
+    function closeOnEscape(event: KeyboardEvent) {
       if (event.key === "Escape") {
         setMobileOpen(false);
       }
@@ -593,6 +506,7 @@ export default function AriesWorkspace({
         closeOnEscape,
       );
     };
+
   }, [mobileOpen]);
 
   function saveSidebarPosition() {
@@ -606,37 +520,26 @@ export default function AriesWorkspace({
     );
   }
 
-  function isSelected(
-    item: NavigationItem,
-  ) {
-    const [path, query] =
-      item.to.split("?");
+  function isSelected(item: NavigationItem) {
+    const [path, query] = item.to.split("?");
 
     const params =
-      new URLSearchParams(
-        location.search,
-      );
+      new URLSearchParams(location.search);
 
     if (path === "/documents") {
       const insideDocuments =
-        location.pathname ===
-          "/documents" ||
-        location.pathname.startsWith(
-          "/documents/",
-        );
+        location.pathname === "/documents" ||
+        location.pathname.startsWith("/documents/");
 
       if (!insideDocuments) {
         return false;
       }
 
-      const bucket =
-        params.get("bucket");
+      const bucket = params.get("bucket");
 
       if (query) {
         const selectedBucket =
-          new URLSearchParams(
-            query,
-          ).get("bucket");
+          new URLSearchParams(query).get("bucket");
 
         return (
           location.pathname === path &&
@@ -654,13 +557,13 @@ export default function AriesWorkspace({
       );
     }
 
-    if (
-      path === "/operations/business"
-    ) {
-      if (
-        location.pathname !== path
-      ) {
+    if (path === "/operations/business") {
+      if (location.pathname !== path) {
         return false;
+      }
+
+      if (isLiveWorkspace) {
+        return true;
       }
 
       return query
@@ -671,9 +574,7 @@ export default function AriesWorkspace({
     return location.pathname === path;
   }
 
-  function navigateTo(
-    destination: string,
-  ) {
+  function navigateTo(destination: string) {
     saveSidebarPosition();
 
     setMobileOpen(false);
@@ -686,9 +587,7 @@ export default function AriesWorkspace({
       return;
     }
 
-    sidebarPositions.delete(
-      accountKey,
-    );
+    sidebarPositions.delete(accountKey);
 
     logout();
 
@@ -698,9 +597,7 @@ export default function AriesWorkspace({
   }
 
   const actionIsUpload =
-    isValidElement<{
-      to?: string;
-    }>(action) &&
+    isValidElement<{ to?: string }>(action) &&
     action.props.to === "/upload";
 
   return (
@@ -714,9 +611,7 @@ export default function AriesWorkspace({
           type="button"
           className="fixed inset-0 z-40 bg-slate-900/40 lg:hidden"
           aria-label="Close navigation"
-          onClick={() =>
-            setMobileOpen(false)
-          }
+          onClick={() => setMobileOpen(false)}
         />
       )}
 
@@ -740,10 +635,7 @@ export default function AriesWorkspace({
           "transition-transform",
           "duration-200",
           "lg:translate-x-0",
-
-          mobileOpen
-            ? ""
-            : "-translate-x-full",
+          mobileOpen ? "" : "-translate-x-full",
         ].join(" ")}
       >
         <div className="p-4">
@@ -755,7 +647,6 @@ export default function AriesWorkspace({
               aria-label="DocFlow AI home"
               onClick={() => {
                 saveSidebarPosition();
-
                 setMobileOpen(false);
               }}
             >
@@ -770,22 +661,18 @@ export default function AriesWorkspace({
             ref={navigationRef}
             className="mt-4 space-y-1 overflow-y-auto max-h-[calc(100vh-210px)] pr-1"
             aria-label="Main navigation"
-            onScroll={
-              saveSidebarPosition
-            }
+            onScroll={saveSidebarPosition}
             style={{
               scrollBehavior: "auto",
               overflowAnchor: "none",
             }}
           >
-            {items.map((item) => {
-              const selected =
-                isSelected(item);
+            {items.map(item => {
+              const selected = isSelected(item);
 
-              const activeClass =
-                selected
-                  ? "nav-pill-active"
-                  : "text-[#475467] hover:bg-[#F8FAFC] hover:text-[#101828]";
+              const activeClass = selected
+                ? "nav-pill-active"
+                : "text-[#475467] hover:bg-[#F8FAFC] hover:text-[#101828]";
 
               return (
                 <button
@@ -793,9 +680,7 @@ export default function AriesWorkspace({
                   type="button"
                   title={item.label}
                   aria-current={
-                    selected
-                      ? "page"
-                      : undefined
+                    selected ? "page" : undefined
                   }
                   className={[
                     "w-full",
@@ -809,20 +694,15 @@ export default function AriesWorkspace({
                     "font-medium",
                     "transition",
                     "cursor-pointer",
-
                     activeClass,
                   ].join(" ")}
                   onClick={() =>
-                    navigateTo(
-                      item.to,
-                    )
+                    navigateTo(item.to)
                   }
                 >
                   <NavigationIcon
                     item={item}
-                    selected={
-                      selected
-                    }
+                    selected={selected}
                   />
 
                   <span className="truncate">
@@ -851,7 +731,6 @@ export default function AriesWorkspace({
                   "justify-center",
                   "shrink-0",
                   "overflow-hidden",
-
                   isAdmin
                     ? "bg-[#1D63ED]"
                     : "bg-emerald-600",
@@ -864,9 +743,7 @@ export default function AriesWorkspace({
                 <div
                   id="user-name"
                   className="text-[13px] font-semibold text-[#101828] truncate"
-                  title={
-                    user?.full_name
-                  }
+                  title={user?.full_name}
                 >
                   {user?.full_name}
                 </div>
@@ -874,9 +751,7 @@ export default function AriesWorkspace({
                 <div
                   id="user-email"
                   className="text-[11px] text-[#667085] truncate"
-                  title={
-                    user?.email
-                  }
+                  title={user?.email}
                 >
                   {user?.email}
                 </div>
@@ -916,13 +791,9 @@ export default function AriesWorkspace({
               type="button"
               className="lg:hidden p-2 rounded-lg border border-[#EAECF0] text-[#475467] hover:bg-[#F8FAFC]"
               aria-label="Open navigation"
-              aria-expanded={
-                mobileOpen
-              }
+              aria-expanded={mobileOpen}
               aria-controls="sidebar"
-              onClick={() =>
-                setMobileOpen(true)
-              }
+              onClick={() => setMobileOpen(true)}
             >
               <svg
                 className="w-5 h-5"
@@ -952,22 +823,24 @@ export default function AriesWorkspace({
 
           {integrated && (
             <GlobalSearch
-              key={
-                location.pathname
-              }
+              key={location.pathname}
             />
           )}
 
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             {local && user && (
               <NotificationBell
-                key={user.id}
+                key={`${user.company_id}:${user.id}:${user.role}`}
               />
             )}
 
-            {action &&
-              !actionIsUpload &&
-              action}
+            {isLiveWorkspace && user && (
+              <LiveNotificationBell
+                key={`${user.company_id}:${user.id}:${user.role}`}
+              />
+            )}
+
+            {action && !actionIsUpload && action}
 
             <UploadAction />
           </div>
@@ -976,9 +849,7 @@ export default function AriesWorkspace({
         <main
           id="main-view"
           className="flex-1 p-4 lg:p-7 max-w-[1600px] w-full mx-auto"
-          aria-label={
-            description || title
-          }
+          aria-label={description || title}
         >
           {children}
         </main>

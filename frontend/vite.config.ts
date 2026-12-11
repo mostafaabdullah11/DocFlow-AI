@@ -6,7 +6,7 @@ import type { Plugin } from "vite";
 
 import react from "@vitejs/plugin-react";
 
-const GUI_FILENAME = "DocFlow_AI_v25_Final(3).html";
+const GUI_FILENAME = "DocFlow_AI_v22.html";
 
 const VIRTUAL_MODULE_ID = "virtual:docflow-gui";
 
@@ -21,6 +21,7 @@ interface GuiDesign {
   logoDark: string;
 
   navigationIcons: Record<string, string>;
+  showcaseMarkup: string;
 }
 
 function readGuiDesign(
@@ -52,9 +53,9 @@ function readGuiDesign(
     (match) => match[1],
   );
 
-  if (styles.length !== 21) {
+  if (styles.length !== 19) {
     throw new Error(
-      `DocFlow AI: Expected 21 GUI stylesheets, found ${styles.length}.`,
+      `DocFlow AI: Expected 19 GUI stylesheets, found ${styles.length}.`,
     );
   }
 
@@ -152,7 +153,18 @@ function readGuiDesign(
     }
   }
 
+  const showcaseMarkup = markup.match(
+    /<aside\b[^>]*class="hidden lg:flex lg:w-\[48%\][^>]*>[\s\S]*?<\/aside>/,
+  )?.[0];
+
+  if (!showcaseMarkup) {
+    throw new Error(
+      "Original v22 showcase is missing.",
+    );
+  }
+
   return {
+    showcaseMarkup,
     styles,
 
     logoLight: getLogo("light"),
@@ -207,6 +219,7 @@ function docflowGuiPlugin(): Plugin {
       const design = getDesign();
 
       return [
+        `export const showcaseMarkup = ${JSON.stringify(design.showcaseMarkup)};`,
         `export const logoLight = ${JSON.stringify(
           design.logoLight,
         )};`,

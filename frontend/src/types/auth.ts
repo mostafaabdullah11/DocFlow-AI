@@ -94,6 +94,7 @@ export interface User {
   is_active: boolean;
 
   created_at: ISODateTimeString | null;
+  permissions?: string[];
 }
 
 
@@ -579,12 +580,12 @@ export function canManageAdmins(
 }
 
 export function hasPermission(
-  user: CurrentUserResponse | null | undefined,
+  user: User | null | undefined,
   permission: string
 ): boolean {
   return (
     user?.is_active === true &&
-    user.permissions.includes(permission)
+    user.permissions?.includes(permission) === true
   );
 }
 

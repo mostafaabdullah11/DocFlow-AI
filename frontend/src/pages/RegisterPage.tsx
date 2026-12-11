@@ -99,11 +99,11 @@ export default function RegisterPage() {
     }
 
     if (
-      form.password.length < 8 ||
+      form.password.length < 12 ||
       form.password.length > 128
     ) {
       next.password =
-        "Password must contain 8–128 characters.";
+        "Password must contain 12–128 characters.";
     }
 
     if (

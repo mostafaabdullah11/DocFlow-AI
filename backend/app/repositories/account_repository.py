@@ -20,6 +20,11 @@ from app.core.exceptions import (
     ResourceNotFoundError,
 )
 from app.db.session import get_session_factory
+from app.core.release_support import (
+    notify_user,
+    record_audit,
+    record_user_update,
+)
 from app.repositories.auth_repository import FakeAuthRepository
 from app.schemas.auth import UserRole
 from app.services.auth_service import UserRecord
@@ -75,6 +80,10 @@ class AccountRepository:
 
     @staticmethod
     def _tenant(session, company_id: UUID):
+
+        session.execute(
+            text("SET LOCAL ROLE docflow_app")
+        )
 
         session.execute(
             text(
@@ -206,6 +215,7 @@ class AccountRepository:
         user_id: UUID,
         *,
         revoke_reason=None,
+        actor_id=None,
         **updates,
     ):
 
@@ -265,6 +275,23 @@ class AccountRepository:
 
             self._tenant(session, company_id)
 
+            before = session.execute(
+                text("""
+                    SELECT role, approval_limit, is_active
+                    FROM users
+                    WHERE company_id=:cid
+                      AND id=:uid
+                    FOR UPDATE
+                """),
+                {
+                    "cid": company_id,
+                    "uid": user_id,
+                },
+            ).mappings().first()
+
+            if before is None:
+                raise ResourceNotFoundError("User")
+
             result = session.execute(
                 text(query),
                 {
@@ -285,6 +312,16 @@ class AccountRepository:
                     user_id,
                     revoke_reason,
                 )
+
+            record_user_update(
+                session,
+                company_id,
+                actor_id,
+                user_id,
+                dict(before),
+                updates,
+                revoke_reason,
+            )
 
     # ======================================
     # COMPANY INFORMATION
@@ -326,7 +363,12 @@ class AccountRepository:
     # RENAME COMPANY
     # ======================================
 
-    def rename_company(self, company_id: UUID, name: str):
+    def rename_company(
+        self,
+        company_id: UUID,
+        name: str,
+        actor_id=None,
+    ):
 
         if self.memory:
 
@@ -362,6 +404,18 @@ class AccountRepository:
 
             if result.rowcount != 1:
                 raise ResourceNotFoundError("Company")
+
+            if actor_id is not None:
+
+                record_audit(
+                    session,
+                    company_id,
+                    actor_id,
+                    "company.rename",
+                    "company",
+                    company_id,
+                    {"changed_fields": ["name"]},
+                )
 
     # ======================================
     # COMPANY SETTINGS
@@ -460,6 +514,16 @@ class AccountRepository:
 
             if result.rowcount != 1:
                 raise ResourceNotFoundError("Company settings")
+
+            record_audit(
+                session,
+                company_id,
+                actor_id,
+                "company.settings_changed",
+                "company",
+                company_id,
+                {"changed_fields": sorted(changes)},
+            )
 
     # ======================================
     # NOTIFICATION PREFERENCES
@@ -770,6 +834,29 @@ class AccountRepository:
                 new_id,
                 "ownership_transfer",
             )
+
+            record_audit(
+                session=session,
+                company=company_id,
+                actor=old_id,
+                actor_role="OWNER",
+                action="company.ownership_transferred",
+                entity="company",
+                entity_id=company_id,
+                details={
+                    "changed_fields": ["role"],
+                },
+            )
+
+            for user_id in (old_id, new_id):
+
+                notify_user(
+                    session,
+                    company_id,
+                    user_id,
+                    "N10",
+                    "role_changed",
+                )
 
     # ======================================
     # CREATE TEMPORARY EMPLOYEE
@@ -1242,6 +1329,22 @@ class AccountRepository:
                     },
                 ).mappings().one()
 
+                record_audit(
+                    session=session,
+                    company=company_id,
+                    actor=actor.id,
+                    actor_role=actor.role,
+                    action="user.create",
+                    entity="user",
+                    entity_id=row["id"],
+                    details={
+                        "changed_fields": [
+                            "role",
+                            "approval_limit",
+                        ],
+                    },
+                )
+
                 return dict(row)
 
         except IntegrityError as exc:
@@ -1557,6 +1660,16 @@ class AccountRepository:
                     user_id,
                     "employee_security_changed",
                 )
+
+            record_user_update(
+                session,
+                company_id,
+                actor.id,
+                user_id,
+                dict(row),
+                updates,
+                "employee_security_changed" if revoke else None,
+            )
 
             return dict(updated)
 

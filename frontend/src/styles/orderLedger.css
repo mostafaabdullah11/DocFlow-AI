@@ -1,0 +1,752 @@
+.df-ledger {
+    --ledger-bg: #ffffff;
+    --ledger-surface: #f8fafc;
+    --ledger-text: #101828;
+    --ledger-muted: #667085;
+    --ledger-border: #eaecf0;
+    --ledger-blue: #2563eb;
+    --ledger-blue-light: #eff6ff;
+    --ledger-success: #047857;
+    --ledger-success-bg: #ecfdf5;
+    --ledger-warning: #92400e;
+    --ledger-warning-bg: #fffbeb;
+    --ledger-danger: #b91c1c;
+    --ledger-danger-bg: #fef2f2;
+}
+
+.df-ledger {
+    display: grid;
+    gap: 16px;
+
+    min-width: 0;
+
+    font-family: Inter, system-ui, sans-serif;
+    font-size: 13px;
+    line-height: 1.6;
+
+    color: var(--ledger-text);
+}
+
+.df-ledger-card {
+    min-width: 0;
+
+    padding: 20px;
+
+    background: var(--ledger-bg);
+
+    border: 1px solid var(--ledger-border);
+    border-radius: 16px;
+
+    overflow-wrap: anywhere;
+}
+
+.df-ledger-card h2 {
+    margin: 4px 0;
+
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+}
+
+.df-ledger-card h3 {
+    margin: 0 0 14px;
+
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.df-ledger-card h4 {
+    margin: 0 0 10px;
+
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.df-ledger-card p {
+    margin: 6px 0;
+}
+
+.df-ledger-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+
+    flex-wrap: wrap;
+
+    gap: 14px;
+
+    margin-bottom: 18px;
+}
+
+.df-ledger-header p {
+    color: var(--ledger-muted);
+    font-size: 12px;
+}
+
+.df-ledger-eyebrow {
+    color: var(--ledger-blue);
+
+    font-size: 10px;
+    font-weight: 700;
+
+    letter-spacing: 0.06em;
+}
+
+.df-ledger-muted {
+    color: var(--ledger-muted);
+
+    font-size: 12px;
+}
+
+.df-ledger-blue {
+    color: var(--ledger-blue);
+}
+
+.df-ledger-negative {
+    color: var(--ledger-danger);
+
+    font-weight: 600;
+}
+
+.df-ledger-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    min-height: 36px;
+
+    padding: 8px 14px;
+
+    border: 1px solid var(--ledger-border);
+    border-radius: 8px;
+
+    background: var(--ledger-bg);
+    color: var(--ledger-text);
+
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+
+    text-decoration: none;
+
+    cursor: pointer;
+
+    transition:
+        background 150ms ease,
+        border-color 150ms ease;
+}
+
+.df-ledger-btn:hover {
+    background: var(--ledger-surface);
+    border-color: var(--ledger-blue);
+}
+
+.df-ledger-btn--primary {
+    color: #ffffff;
+    background: #2563eb;
+
+    border-color: #2563eb;
+}
+
+.df-ledger-btn--primary:hover {
+    background: #1d4ed8;
+    border-color: #1d4ed8;
+}
+
+.df-ledger-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.df-ledger-actions {
+    display: flex;
+    align-items: flex-end;
+
+    flex-wrap: wrap;
+
+    gap: 10px;
+}
+
+.df-ledger-link {
+    color: var(--ledger-blue);
+
+    font-size: 12px;
+    font-weight: 600;
+
+    text-decoration: none;
+}
+
+.df-ledger-link:hover {
+    text-decoration: underline;
+}
+
+.df-ledger-status {
+    display: inline-flex;
+    align-items: center;
+
+    max-width: 100%;
+
+    padding: 4px 9px;
+
+    border-radius: 20px;
+
+    font-size: 10px;
+    font-weight: 600;
+
+    text-transform: capitalize;
+
+    white-space: nowrap;
+}
+
+.df-ledger-status--neutral {
+    color: var(--ledger-muted);
+    background: var(--ledger-surface);
+
+    border: 1px solid var(--ledger-border);
+}
+
+.df-ledger-status--success {
+    color: var(--ledger-success);
+    background: var(--ledger-success-bg);
+}
+
+.df-ledger-status--warning {
+    color: var(--ledger-warning);
+    background: var(--ledger-warning-bg);
+}
+
+.df-ledger-status--danger {
+    color: var(--ledger-danger);
+    background: var(--ledger-danger-bg);
+}
+
+.df-ledger-filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+
+    gap: 12px;
+
+    margin: 16px 0;
+}
+
+.df-ledger-filter label,
+.df-ledger-form label,
+.df-ledger-actions label {
+    display: grid;
+    gap: 5px;
+
+    min-width: 0;
+
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.df-ledger-filter label.df-ledger-search {
+    flex: 1;
+    min-width: 180px;
+}
+
+.df-ledger-filter input,
+.df-ledger-form input:not([type="checkbox"]),
+.df-ledger-form select,
+.df-ledger-form textarea,
+.df-ledger-actions select {
+    width: 100%;
+    min-height: 38px;
+
+    padding: 9px 11px;
+
+    color: var(--ledger-text);
+    background: var(--ledger-bg);
+
+    border: 1px solid var(--ledger-border);
+    border-radius: 8px;
+
+    font: inherit;
+    font-weight: 400;
+}
+
+.df-ledger-form textarea {
+    resize: vertical;
+}
+
+.df-ledger-form input::placeholder,
+.df-ledger-filter input::placeholder {
+    color: var(--ledger-muted);
+}
+
+.df-ledger-form fieldset {
+    display: grid;
+    gap: 14px;
+
+    min-width: 0;
+
+    padding: 0;
+
+    border: 0;
+}
+
+.df-ledger-form fieldset:disabled {
+    opacity: 0.7;
+}
+
+.df-ledger-form .df-ledger-check {
+    display: flex;
+    align-items: flex-start;
+
+    gap: 8px;
+
+    font-weight: 400;
+}
+
+.df-ledger-check input {
+    margin-top: 4px;
+
+    flex-shrink: 0;
+
+    accent-color: #2563eb;
+}
+
+.df-ledger-properties {
+    display: grid;
+
+    grid-template-columns: repeat(
+        4,
+        minmax(0, 1fr)
+    );
+
+    gap: 12px;
+
+    margin: 16px 0;
+}
+
+.df-ledger-properties > div {
+    display: grid;
+    gap: 4px;
+
+    min-width: 0;
+
+    padding: 12px;
+
+    background: var(--ledger-surface);
+
+    border-radius: 10px;
+}
+
+.df-ledger-properties span,
+.df-ledger-kpis span,
+.df-ledger-lifecycles span:first-child {
+    color: var(--ledger-muted);
+
+    font-size: 11px;
+}
+
+.df-ledger-properties strong {
+    font-size: 12px;
+    font-weight: 600;
+
+    overflow-wrap: anywhere;
+}
+
+.df-ledger-kpis {
+    display: grid;
+
+    grid-template-columns: repeat(
+        auto-fit,
+        minmax(165px, 1fr)
+    );
+
+    gap: 12px;
+}
+
+.df-ledger-kpis > div {
+    display: flex;
+    flex-direction: column;
+
+    gap: 8px;
+
+    min-width: 0;
+
+    padding: 16px;
+
+    background: var(--ledger-bg);
+
+    border: 1px solid var(--ledger-border);
+    border-radius: 12px;
+}
+
+.df-ledger-kpis strong {
+    font-size: 20px;
+    font-weight: 700;
+
+    line-height: 1.4;
+    letter-spacing: -0.025em;
+
+    font-variant-numeric: tabular-nums;
+
+    overflow-wrap: anywhere;
+}
+
+.df-ledger-progress {
+    width: 100%;
+    height: 8px;
+
+    margin: 16px 0;
+
+    overflow: hidden;
+
+    border-radius: 20px;
+
+    background: var(--ledger-border);
+}
+
+.df-ledger-progress > span {
+    display: block;
+
+    height: 100%;
+
+    background: #2563eb;
+
+    border-radius: inherit;
+
+    transition: width 200ms ease;
+}
+
+.df-ledger-lifecycles {
+    display: grid;
+
+    grid-template-columns: repeat(
+        4,
+        minmax(0, 1fr)
+    );
+
+    gap: 10px;
+
+    margin: 14px 0;
+}
+
+.df-ledger-lifecycles > div {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+
+    gap: 8px;
+
+    min-width: 0;
+
+    padding: 12px;
+
+    background: var(--ledger-surface);
+
+    border: 1px solid var(--ledger-border);
+    border-radius: 10px;
+}
+
+.df-ledger-lifecycles .df-ledger-status {
+    white-space: normal;
+}
+
+.df-ledger-tabs {
+    display: flex;
+    flex-wrap: wrap;
+
+    gap: 5px;
+
+    padding: 5px;
+
+    border: 1px solid var(--ledger-border);
+    border-radius: 10px;
+
+    background: var(--ledger-surface);
+}
+
+.df-ledger-tabs button {
+    padding: 9px 12px;
+
+    border: 1px solid transparent;
+    border-radius: 7px;
+
+    color: var(--ledger-muted);
+    background: transparent;
+
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+
+    cursor: pointer;
+}
+
+.df-ledger-tabs button[aria-pressed="true"] {
+    color: var(--ledger-blue);
+    background: var(--ledger-bg);
+
+    border-color: var(--ledger-border);
+
+    box-shadow: 0 1px 3px rgb(16 24 40 / 6%);
+}
+
+.df-ledger-table-scroll {
+    width: 100%;
+    max-width: 100%;
+
+    overflow: auto;
+
+    border: 1px solid var(--ledger-border);
+    border-radius: 10px;
+}
+
+.df-ledger-table {
+    width: 100%;
+
+    border-collapse: collapse;
+
+    color: var(--ledger-text);
+
+    font-size: 12px;
+    text-align: start;
+}
+
+.df-ledger-table th,
+.df-ledger-table td {
+    padding: 12px 13px;
+
+    border-bottom: 1px solid var(--ledger-border);
+
+    text-align: start;
+    vertical-align: middle;
+
+    white-space: nowrap;
+}
+
+.df-ledger-table th {
+    color: var(--ledger-muted);
+    background: var(--ledger-surface);
+
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.df-ledger-table td {
+    font-variant-numeric: tabular-nums;
+}
+
+.df-ledger-table td strong {
+    font-weight: 600;
+}
+
+.df-ledger-table td small {
+    display: block;
+
+    margin-top: 3px;
+
+    color: var(--ledger-muted);
+
+    font-size: 10px;
+}
+
+.df-ledger-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.df-ledger-table tbody tr:hover {
+    background: var(--ledger-surface);
+}
+
+.df-ledger-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    flex-wrap: wrap;
+
+    gap: 10px;
+
+    margin-top: 16px;
+
+    color: var(--ledger-muted);
+
+    font-size: 12px;
+}
+
+.df-ledger-empty {
+    padding: 24px 14px;
+
+    color: var(--ledger-muted);
+    background: var(--ledger-surface);
+
+    border: 1px dashed var(--ledger-border);
+    border-radius: 10px;
+
+    text-align: center;
+
+    font-size: 12px;
+}
+
+.df-ledger-info,
+.df-ledger-warning,
+.df-ledger-error {
+    padding: 12px 14px;
+
+    margin: 10px 0;
+
+    border-radius: 9px;
+
+    font-size: 12px;
+}
+
+.df-ledger-info {
+    background: var(--ledger-blue-light);
+    color: var(--ledger-text);
+}
+
+.df-ledger-warning {
+    background: var(--ledger-warning-bg);
+    color: var(--ledger-warning);
+}
+
+.df-ledger-error {
+    background: var(--ledger-danger-bg);
+    color: var(--ledger-danger);
+}
+
+.df-ledger-error > button {
+    margin-inline-start: 8px;
+}
+
+.df-ledger-confirm {
+    display: grid;
+    gap: 12px;
+
+    padding: 16px;
+
+    margin-top: 16px;
+
+    background: var(--ledger-surface);
+
+    border: 1px solid var(--ledger-blue);
+    border-radius: 12px;
+}
+
+.df-ledger-json {
+    max-height: 320px;
+
+    padding: 12px;
+
+    overflow: auto;
+
+    background: var(--ledger-bg);
+
+    border: 1px solid var(--ledger-border);
+    border-radius: 8px;
+
+    font-size: 11px;
+
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.df-ledger summary {
+    cursor: pointer;
+
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.df-ledger button:focus-visible,
+.df-ledger input:focus-visible,
+.df-ledger select:focus-visible,
+.df-ledger textarea:focus-visible,
+.df-ledger a:focus-visible,
+.df-ledger summary:focus-visible {
+    outline: 2px solid var(--ledger-blue);
+    outline-offset: 2px;
+}
+
+html[data-theme="dark"] .df-ledger {
+    --ledger-bg: #111827;
+    --ledger-surface: #1e293b;
+    --ledger-text: #f1f5f9;
+    --ledger-muted: #94a3b8;
+    --ledger-border: #334155;
+    --ledger-blue: #93c5fd;
+    --ledger-blue-light: #172554;
+    --ledger-success: #86efac;
+    --ledger-success-bg: #052e16;
+    --ledger-warning: #fde68a;
+    --ledger-warning-bg: #422006;
+    --ledger-danger: #fecaca;
+    --ledger-danger-bg: #450a0a;
+}
+
+@media (max-width: 900px) {
+    .df-ledger-properties,
+    .df-ledger-lifecycles {
+        grid-template-columns: repeat(
+            2,
+            minmax(0, 1fr)
+        );
+    }
+}
+
+@media (max-width: 600px) {
+    .df-ledger-card {
+        padding: 14px;
+    }
+
+    .df-ledger-filter {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .df-ledger-filter label.df-ledger-search {
+        min-width: 0;
+    }
+
+    .df-ledger-card h2 {
+        font-size: 18px;
+    }
+
+    .df-ledger-kpis {
+        grid-template-columns: repeat(
+            2,
+            minmax(0, 1fr)
+        );
+    }
+
+    .df-ledger-kpis > div {
+        padding: 12px;
+    }
+
+    .df-ledger-kpis strong {
+        font-size: 16px;
+    }
+
+    .df-ledger-table th,
+    .df-ledger-table td {
+        padding: 10px;
+    }
+
+    .df-ledger-tabs button {
+        font-size: 11px;
+        padding: 7px 9px;
+    }
+
+    .df-ledger-confirm {
+        padding: 12px;
+    }
+}
+
+@media (max-width: 360px) {
+    .df-ledger-kpis,
+    .df-ledger-properties {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .df-ledger-btn,
+    .df-ledger-progress > span {
+        transition: none;
+    }
+}

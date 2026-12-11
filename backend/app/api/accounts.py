@@ -1,13 +1,25 @@
-
-"""BE-02-E account-management routes."""
+"""Account and employee management API."""
 
 from uuid import UUID
 
-from fastapi import APIRouter, Response, status
+from fastapi import (
+    APIRouter,
+    HTTPException,
+    Response,
+    status,
+)
 
-from app.api.auth import AuthRepositoryDep, AuthServiceDep
+from app.api.auth import (
+    AuthRepositoryDep,
+    AuthServiceDep,
+)
+
 from app.core.dependencies import BearerTokenDep
-from app.repositories.account_repository import AccountRepository
+
+from app.repositories.account_repository import (
+    AccountRepository,
+)
+
 from app.schemas.accounts import (
     CompleteTemporaryPassword,
     CompanyInfo,
@@ -22,6 +34,11 @@ from app.schemas.accounts import (
     UserRoleUpdate,
     UserStatusUpdate,
 )
+
+from app.schemas.auth import (
+    validate_password_value,
+)
+
 from app.schemas.employee_management import (
     EmployeeCreate,
     EmployeeCreated,
@@ -29,20 +46,26 @@ from app.schemas.employee_management import (
     EmployeePasswordReset,
     EmployeeUpdate,
 )
-from app.services.account_service import AccountService
+
+from app.services.account_service import (
+    AccountService,
+)
+
 from app.services.employee_management_service import (
     EmployeeManagementService,
 )
 
+from app.services.persistent_auth import (
+    clear_cookies,
+)
 
-router = APIRouter(tags=["Account Management"])
+
+router = APIRouter(
+    tags=["Account Management"]
+)
 
 
-# ==========================================
-# AUTHENTICATION CONTEXT
-# ==========================================
-
-def _context(token: str, auth, repo):
+def _context(token, auth, repo):
 
     actor = auth.get_current_user_record(token)
 
@@ -52,7 +75,7 @@ def _context(token: str, auth, repo):
     )
 
 
-def _employee_context(token: str, auth, repo):
+def _employee_context(token, auth, repo):
 
     actor = auth.get_current_user_record(token)
 
@@ -71,6 +94,10 @@ def _employee_context(token: str, auth, repo):
     "/account/profile",
     response_model=ProfileResponse,
 )
+@router.get(
+    "/me/profile",
+    response_model=ProfileResponse,
+)
 def get_profile(
     token: BearerTokenDep,
     auth: AuthServiceDep,
@@ -84,6 +111,10 @@ def get_profile(
 
 @router.patch(
     "/account/profile",
+    response_model=ProfileResponse,
+)
+@router.patch(
+    "/me/profile",
     response_model=ProfileResponse,
 )
 def update_profile(
@@ -107,7 +138,11 @@ def update_profile(
 
 @router.post(
     "/account/change-password",
-    status_code=status.HTTP_204_NO_CONTENT,
+    status_code=204,
+)
+@router.post(
+    "/auth/password",
+    status_code=204,
 )
 def change_password(
     body: PasswordChange,
@@ -118,17 +153,37 @@ def change_password(
 
     actor, svc = _context(token, auth, repo)
 
+    try:
+
+        validate_password_value(
+            body.new_password,
+            email=actor.email,
+        )
+
+    except ValueError as exc:
+
+        raise HTTPException(
+            status_code=422,
+            detail=str(exc),
+        ) from exc
+
     svc.change_password(
         actor,
         body.current_password.get_secret_value(),
         body.new_password.get_secret_value(),
     )
 
-    return Response(status_code=204)
+    response = Response(status_code=204)
+
+    clear_cookies(response)
+
+    response.headers["Cache-Control"] = "no-store"
+
+    return response
 
 
 # ==========================================
-# COMPANY INFORMATION
+# COMPANY MANAGEMENT
 # ==========================================
 
 @router.get(
@@ -188,6 +243,10 @@ def company_settings(
     "/company/settings",
     response_model=CompanySettingsInfo,
 )
+@router.patch(
+    "/company/settings",
+    response_model=CompanySettingsInfo,
+)
 def save_settings(
     body: CompanySettingsUpdate,
     token: BearerTokenDep,
@@ -211,6 +270,10 @@ def save_settings(
     "/account/notification-preferences",
     response_model=list[NotificationPreference],
 )
+@router.get(
+    "/me/notification-preferences",
+    response_model=list[NotificationPreference],
+)
 def get_preferences(
     token: BearerTokenDep,
     auth: AuthServiceDep,
@@ -224,6 +287,10 @@ def get_preferences(
 
 @router.put(
     "/account/notification-preferences",
+    response_model=NotificationPreference,
+)
+@router.put(
+    "/me/notification-preferences",
     response_model=NotificationPreference,
 )
 def update_preferences(
@@ -279,7 +346,7 @@ def invite_employee(
 @router.post(
     "/users/{user_id}/reset-password",
     response_model=EmployeePasswordReset,
-    status_code=status.HTTP_200_OK,
+    status_code=200,
 )
 def reset_employee_password(
     user_id: UUID,
@@ -304,7 +371,7 @@ def reset_employee_password(
 
 
 # ==========================================
-# EMPLOYEE ACTIVATION / DEACTIVATION
+# EMPLOYEE ACTIVATION
 # ==========================================
 
 @router.patch(
@@ -329,6 +396,54 @@ def update_status(
         actor,
         user_id,
         body.is_active,
+    )
+
+
+@router.post(
+    "/users/{user_id}/deactivate",
+    response_model=EmployeeDetails,
+)
+def deactivate_employee(
+    user_id: UUID,
+    token: BearerTokenDep,
+    auth: AuthServiceDep,
+    repo: AuthRepositoryDep,
+):
+
+    actor, svc = _employee_context(
+        token,
+        auth,
+        repo,
+    )
+
+    return svc.change_status(
+        actor,
+        user_id,
+        False,
+    )
+
+
+@router.post(
+    "/users/{user_id}/reactivate",
+    response_model=EmployeeDetails,
+)
+def reactivate_employee(
+    user_id: UUID,
+    token: BearerTokenDep,
+    auth: AuthServiceDep,
+    repo: AuthRepositoryDep,
+):
+
+    actor, svc = _employee_context(
+        token,
+        auth,
+        repo,
+    )
+
+    return svc.change_status(
+        actor,
+        user_id,
+        True,
     )
 
 
@@ -372,7 +487,7 @@ def update_role(
 
 @router.post(
     "/company/transfer-ownership",
-    status_code=status.HTTP_204_NO_CONTENT,
+    status_code=204,
 )
 def transfer_ownership(
     body: TransferOwnership,
@@ -403,7 +518,7 @@ def transfer_ownership(
 
 @router.post(
     "/users/{user_id}/revoke-sessions",
-    status_code=status.HTTP_204_NO_CONTENT,
+    status_code=204,
 )
 def revoke_sessions(
     user_id: UUID,
@@ -428,7 +543,7 @@ def revoke_sessions(
 
 @router.post(
     "/auth/complete-temporary-password",
-    status_code=status.HTTP_204_NO_CONTENT,
+    status_code=204,
 )
 def complete_temporary_password(
     body: CompleteTemporaryPassword,
@@ -441,4 +556,8 @@ def complete_temporary_password(
         repo,
     ).complete_temporary_password(body)
 
-    return Response(status_code=204)
+    response = Response(status_code=204)
+
+    response.headers["Cache-Control"] = "no-store"
+
+    return response

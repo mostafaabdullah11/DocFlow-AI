@@ -14,6 +14,7 @@ interface ImportMeta {
 }
 
 declare module "virtual:docflow-gui" {
+  export const showcaseMarkup: string;
   export const logoLight: string;
 
   export const logoDark: string;

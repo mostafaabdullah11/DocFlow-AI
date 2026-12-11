@@ -1,4 +1,10 @@
-import { useCallback } from "react";
+
+import {
+  lazy,
+  Suspense,
+  useCallback,
+} from "react";
+
 import type { ReactNode } from "react";
 
 import {
@@ -19,23 +25,6 @@ import ProtectedRoute from "./components/auth/ProtectedRoute";
 
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
-import DashboardPage from "./pages/DashboardPage";
-import UsersPage from "./pages/UsersPage";
-import UploadPage from "./pages/UploadPage";
-import DocumentsPage from "./pages/DocumentsPage";
-
-import LocalDashboardPage from "./pages/LocalDashboardPage";
-import LocalUploadPage from "./pages/LocalUploadPage";
-import LocalDocumentsPage from "./pages/LocalDocumentsPage";
-import LocalDocumentDetailsPage from "./pages/LocalDocumentDetailsPage";
-import LocalExportPage from "./pages/LocalExportPage";
-import DocumentReviewPage from "./pages/DocumentReviewPage";
-import EmailInboxPage from "./pages/EmailInboxPage";
-
-import FinancialOperationsPage from "./pages/FinancialOperationsPage";
-import OrderIntelligencePage from "./pages/OrderIntelligencePage";
-import BusinessWorkspacePage from "./pages/BusinessWorkspacePage";
-import BusinessExtendedPage from "./pages/BusinessExtendedPage";
 
 import Icon from "./components/common/Icon";
 import Brand from "./components/common/Brand";
@@ -44,29 +33,96 @@ import {
   useWorkspaceResource,
 } from "./components/workspace/WorkspaceUI";
 
-import {
-  apiRequest,
-} from "./services/api";
+import { apiRequest } from "./services/api";
 
 import {
   isLiveWorkspace,
   workspaceMode,
 } from "./services/workspaceService";
 
+const DashboardPage = lazy(
+  () => import("./pages/DashboardPage"),
+);
+
+const UsersPage = lazy(
+  () => import("./pages/UsersPage"),
+);
+
+const UploadPage = lazy(
+  () => import("./pages/UploadPage"),
+);
+
+const DocumentsPage = lazy(
+  () => import("./pages/DocumentsPage"),
+);
+
+const LocalDashboardPage = lazy(
+  () => import("./pages/LocalDashboardPage"),
+);
+
+const LocalUploadPage = lazy(
+  () => import("./pages/LocalUploadPage"),
+);
+
+const LocalDocumentsPage = lazy(
+  () => import("./pages/LocalDocumentsPage"),
+);
+
+const LocalDocumentDetailsPage = lazy(
+  () => import("./pages/LocalDocumentDetailsPage"),
+);
+
+const LocalExportPage = lazy(
+  () => import("./pages/LocalExportPage"),
+);
+
+const DocumentReviewPage = lazy(
+  () => import("./pages/DocumentReviewPage"),
+);
+
+const EmailInboxPage = lazy(
+  () => import("./pages/EmailInboxPage"),
+);
+
+const FinancialOperationsPage = lazy(
+  () => import("./pages/FinancialOperationsPage"),
+);
+
+const OrderIntelligencePage = lazy(
+  () => import("./pages/OrderIntelligencePage"),
+);
+
+const BusinessWorkspacePage = lazy(
+  () => import("./pages/BusinessWorkspacePage"),
+);
+
+const BusinessExtendedPage = lazy(
+  () => import("./pages/BusinessExtendedPage"),
+);
+
+const LiveBusinessPage = lazy(
+  () => import("./pages/LiveBusinessPage"),
+);
+
+const FinancialCopilot = lazy(
+  () => import("./components/workspace/FinancialCopilot"),
+);
 
 const integratedWorkspace =
-  workspaceMode === "local"
-  || workspaceMode === "live";
-
+  workspaceMode === "local" ||
+  workspaceMode === "live";
 
 interface ReadinessResponse {
   status: string;
+
   storage: "memory" | "postgres";
+
   persistent: boolean;
+
   database?: string;
+
   schema?: string;
 }
-
 
 function WorkspaceConnectionGate({
   children,
@@ -90,13 +146,11 @@ function WorkspaceConnectionGate({
           : "memory";
 
       if (
-        response.status !== "ready"
-
-        || response.storage !== expectedStorage
-
-        || (
-          workspaceMode === "live"
-          && !response.persistent
+        response.status !== "ready" ||
+        response.storage !== expectedStorage ||
+        (
+          workspaceMode === "live" &&
+          !response.persistent
         )
       ) {
         throw new Error(
@@ -111,7 +165,8 @@ function WorkspaceConnectionGate({
     [],
   );
 
-  const resource = useWorkspaceResource(load);
+  const resource =
+    useWorkspaceResource(load);
 
   if (resource.loading) {
     return (
@@ -120,6 +175,7 @@ function WorkspaceConnectionGate({
         role="status"
       >
         <div className="df-state-spinner" />
+
         Checking workspace connection...
       </div>
     );
@@ -130,7 +186,10 @@ function WorkspaceConnectionGate({
       <main className="df-state-screen">
         <div className="df-state-card">
           <div className="df-state-icon">
-            <Icon name="file" size={32} />
+            <Icon
+              name="file"
+              size={32}
+            />
           </div>
 
           <Brand to="/" />
@@ -140,7 +199,8 @@ function WorkspaceConnectionGate({
           </h1>
 
           <p role="alert">
-            {resource.error || "The backend is not ready."}
+            {resource.error ||
+              "The backend is not ready."}
           </p>
 
           <p>
@@ -164,7 +224,6 @@ function WorkspaceConnectionGate({
   return <>{children}</>;
 }
 
-
 function Home() {
   const {
     isAuthenticated,
@@ -178,6 +237,7 @@ function Home() {
         role="status"
       >
         <div className="df-state-spinner" />
+
         Preparing DocFlow AI...
       </div>
     );
@@ -195,11 +255,8 @@ function Home() {
   );
 }
 
-
 function NotFound() {
-  const {
-    isAuthenticated,
-  } = useAuth();
+  const { isAuthenticated } = useAuth();
 
   const destination =
     isAuthenticated
@@ -210,7 +267,10 @@ function NotFound() {
     <main className="df-state-screen">
       <div className="df-state-card">
         <div className="df-state-icon">
-          <Icon name="file" size={32} />
+          <Icon
+            name="file"
+            size={32}
+          />
         </div>
 
         <Brand to={destination} />
@@ -244,7 +304,6 @@ function NotFound() {
   );
 }
 
-
 function AppRoutes() {
   return (
     <Routes>
@@ -262,6 +321,8 @@ function AppRoutes() {
         path="/register"
         element={<RegisterPage />}
       />
+
+      {/* AUTHENTICATED WORKSPACE */}
 
       <Route element={<ProtectedRoute />}>
         <Route
@@ -291,32 +352,32 @@ function AppRoutes() {
           }
         />
 
+        {/* DOCUMENT DETAILS AND EXPORTS */}
+
         {integratedWorkspace && (
           <>
             <Route
               path="/documents/:id"
-              element={
-                <LocalDocumentDetailsPage />
-              }
+              element={<LocalDocumentDetailsPage />}
             />
 
             <Route
               path="/export"
-              element={
-                <LocalExportPage />
-              }
+              element={<LocalExportPage />}
             />
           </>
         )}
 
+        {/* LOCAL FINANCIAL OPERATIONS */}
+
         {workspaceMode === "local" && (
           <Route
             path="/operations"
-            element={
-              <FinancialOperationsPage />
-            }
+            element={<FinancialOperationsPage />}
           />
         )}
+
+        {/* LOCAL BUSINESS WORKSPACE */}
 
         {workspaceMode === "local" && (
           <>
@@ -332,21 +393,46 @@ function AppRoutes() {
           </>
         )}
 
+        {/* POSTGRESQL BUSINESS WORKSPACE */}
+
         {isLiveWorkspace && (
-          <Route element={<ProtectedRoute allowedRoles={["OWNER", "ADMIN"]} />}>
-            <Route path="/email" element={<EmailInboxPage />} />
+          <Route
+            path="/operations/business"
+            element={<LiveBusinessPage />}
+          />
+        )}
+
+        {/* EMAIL AND ETA INTEGRATIONS */}
+
+        {isLiveWorkspace && (
+          <Route
+            element={
+              <ProtectedRoute
+                allowedRoles={[
+                  "OWNER",
+                  "ADMIN",
+                ]}
+              />
+            }
+          >
+            <Route
+              path="/email"
+              element={<EmailInboxPage />}
+            />
           </Route>
         )}
+
+        {/* LIVE DOCUMENT REVIEW */}
 
         {isLiveWorkspace && (
           <Route
             path="/documents/:id/review"
-            element={
-              <DocumentReviewPage />
-            }
+            element={<DocumentReviewPage />}
           />
         )}
       </Route>
+
+      {/* LOCAL INTELLIGENCE ADMINISTRATION */}
 
       <Route
         element={
@@ -363,9 +449,25 @@ function AppRoutes() {
         )}
       </Route>
 
-      <Route element={<ProtectedRoute allowedRoles={["OWNER", "ADMIN"]} />}>
-        <Route path="/admin/users" element={<UsersPage />} />
+      {/* TEAM ADMINISTRATION */}
+
+      <Route
+        element={
+          <ProtectedRoute
+            allowedRoles={[
+              "OWNER",
+              "ADMIN",
+            ]}
+          />
+        }
+      >
+        <Route
+          path="/admin/users"
+          element={<UsersPage />}
+        />
       </Route>
+
+      {/* FALLBACK ROUTE */}
 
       <Route
         path="*"
@@ -375,15 +477,59 @@ function AppRoutes() {
   );
 }
 
+/* GLOBAL AUTHENTICATED COMPONENTS */
+
+function GlobalWorkspaceFeatures() {
+  const {
+    user,
+    isAuthenticated,
+    isInitializing,
+  } = useAuth();
+
+  if (
+    !isLiveWorkspace ||
+    isInitializing ||
+    !isAuthenticated ||
+    !user
+  ) {
+    return null;
+  }
+
+  return (
+    <FinancialCopilot
+      key={
+        `${user.company_id}:${user.id}:${user.role}`
+      }
+    />
+  );
+}
+
+/* APPLICATION PROVIDERS */
 
 function AuthenticatedApplication() {
   return (
     <AuthProvider>
-      <AppRoutes />
+      <Suspense
+        fallback={
+          <div
+            className="df-state-loading"
+            role="status"
+          >
+            <div className="df-state-spinner" />
+
+            Loading workspace...
+          </div>
+        }
+      >
+        <AppRoutes />
+      </Suspense>
+
+      <Suspense fallback={null}>
+        <GlobalWorkspaceFeatures />
+      </Suspense>
     </AuthProvider>
   );
 }
-
 
 function ApplicationRoot() {
   return integratedWorkspace ? (
@@ -395,14 +541,12 @@ function ApplicationRoot() {
   );
 }
 
-
 const router = createBrowserRouter([
   {
     path: "*",
     element: <ApplicationRoot />,
   },
 ]);
-
 
 export default function App() {
   return (

@@ -1,3 +1,4 @@
+
 from functools import lru_cache
 from typing import Annotated, Generator
 
@@ -11,10 +12,53 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.core.config import get_settings
 
 
+REQUIRED_MIGRATIONS = frozenset({
+    "001", "002", "010", "020", "021",
+    "030", "031", "040", "041", "042",
+    "050", "060", "070", "080", "090",
+    "091", "092", "100", "101", "102",
+    "103", "104", "105", "106", "107",
+    "110", "120", "121", "122", "123",
+    "124", "125", "126", "127", "128",
+    "129", "130", "131", "132", "133",
+    "134", "135", "136", "137", "138",
+    "139", "140",
+})
+
+
+REQUIRED_RELEASE_TABLES = (
+    "external_connections",
+    "sync_cursors",
+    "email_threads",
+    "email_messages",
+    "email_attachments",
+    "source_links",
+    "projects",
+    "counterparties",
+    "po_versions",
+    "po_version_lines",
+    "external_invoice_records",
+    "external_invoice_status_events",
+    "matching_candidates",
+    "matching_decisions",
+    "credit_notes",
+    "credit_note_lines",
+    "invoice_po_line_allocations",
+    "reconciliation_events",
+    "fulfilment_events",
+    "payment_events",
+    "po_status_events",
+    "document_requirements",
+    "due_date_rules",
+    "exception_cases",
+    "business_notification_events",
+)
+
+
 @lru_cache(maxsize=1)
 def get_engine() -> Engine:
-
-    database_url = get_settings().DATABASE_URL
+    settings = get_settings()
+    database_url = settings.DATABASE_URL
 
     if not database_url:
         raise RuntimeError(
@@ -31,12 +75,12 @@ def get_engine() -> Engine:
     return create_engine(
         database_url,
         pool_pre_ping=True,
-        pool_size=5,
-        max_overflow=10,
-        pool_timeout=5,
-        pool_recycle=1800,
+        pool_size=settings.DB_POOL_SIZE,
+        max_overflow=settings.DB_MAX_OVERFLOW,
+        pool_timeout=settings.DB_POOL_TIMEOUT,
+        pool_recycle=settings.DB_POOL_RECYCLE,
         connect_args={
-            "connect_timeout": 5,
+            "connect_timeout": settings.DB_CONNECT_TIMEOUT,
         },
         echo=False,
         hide_parameters=True,
@@ -45,7 +89,6 @@ def get_engine() -> Engine:
 
 @lru_cache(maxsize=1)
 def get_session_factory() -> sessionmaker:
-
     return sessionmaker(
         bind=get_engine(),
         autoflush=False,
@@ -54,21 +97,16 @@ def get_session_factory() -> sessionmaker:
 
 
 def get_db_session() -> Generator[Session, None, None]:
-
     session = get_session_factory()()
 
     try:
-
         yield session
 
     except Exception:
-
         session.rollback()
-
         raise
 
     finally:
-
         session.close()
 
 
@@ -79,95 +117,129 @@ DatabaseSessionDep = Annotated[
 
 
 def is_database_available() -> bool:
-
     try:
-
         with get_engine().connect() as connection:
-
-            connection.execute(
-                text("SELECT 1")
-            )
+            connection.execute(text("SELECT 1"))
 
         return True
 
     except (SQLAlchemyError, RuntimeError):
-
         return False
 
 
 def is_database_schema_ready() -> bool:
 
-    try:
+    statements = (
+        """
+        SELECT id, created_at
+        FROM companies LIMIT 0
+        """,
+        """
+        SELECT id, company_id, created_at
+        FROM users LIMIT 0
+        """,
+        """
+        SELECT id, file_data, page_count,
+               extraction_outcome, created_at, updated_at
+        FROM documents LIMIT 0
+        """,
+        """
+        SELECT id, document_id, field_confidence
+        FROM invoices LIMIT 0
+        """,
+        """
+        SELECT id, invoice_id, line_total
+        FROM invoice_items LIMIT 0
+        """,
+        """
+        SELECT id, document_id, field_confidence
+        FROM purchase_orders LIMIT 0
+        """,
+        """
+        SELECT id, purchase_order_id, line_total
+        FROM po_items LIMIT 0
+        """,
+        """
+        SELECT id, invoice_id, purchase_order_id
+        FROM po_matches LIMIT 0
+        """,
+        """
+        SELECT id, workspace_managed
+        FROM validation_issues LIMIT 0
+        """,
+        """
+        SELECT id, resolution_note, workspace_managed
+        FROM duplicate_flags LIMIT 0
+        """,
+        """
+        SELECT company_id, total_uploaded_documents
+        FROM v_dashboard_counts LIMIT 0
+        """,
+        """
+        SELECT id, company_id, user_id
+        FROM user_sessions LIMIT 0
+        """,
+        """
+        SELECT id, company_id, document_id
+        FROM processing_jobs LIMIT 0
+        """,
+        """
+        SELECT id, company_id, action
+        FROM audit_logs LIMIT 0
+        """,
+        """
+        SELECT company_id
+        FROM company_settings LIMIT 0
+        """,
+        """
+        SELECT company_id, document_id
+        FROM extraction_evidence LIMIT 0
+        """,
+        """
+        SELECT company_id, user_id, event_code
+        FROM notifications LIMIT 0
+        """,
+        """
+        SELECT company_id
+        FROM user_recovery_codes LIMIT 0
+        """,
+        """
+        SELECT company_id
+        FROM auth_mfa_challenges LIMIT 0
+        """,
+    )
 
+    try:
         with get_engine().connect() as connection:
 
-            statements = [
-                """
-                SELECT id, created_at
-                FROM companies LIMIT 0
-                """,
-                """
-                SELECT id, company_id, created_at
-                FROM users LIMIT 0
-                """,
-                """
-                SELECT id, file_data, page_count,
-                       extraction_outcome, created_at, updated_at
-                FROM documents LIMIT 0
-                """,
-                """
-                SELECT id, document_id, field_confidence
-                FROM invoices LIMIT 0
-                """,
-                """
-                SELECT id, invoice_id, line_total
-                FROM invoice_items LIMIT 0
-                """,
-                """
-                SELECT id, document_id, field_confidence
-                FROM purchase_orders LIMIT 0
-                """,
-                """
-                SELECT id, purchase_order_id, line_total
-                FROM po_items LIMIT 0
-                """,
-                """
-                SELECT id, invoice_id, purchase_order_id
-                FROM po_matches LIMIT 0
-                """,
-                """
-                SELECT id, workspace_managed
-                FROM validation_issues LIMIT 0
-                """,
-                """
-                SELECT id, resolution_note, workspace_managed
-                FROM duplicate_flags LIMIT 0
-                """,
-                """
-                SELECT company_id, total_uploaded_documents
-                FROM v_dashboard_counts LIMIT 0
-                """,
-            ]
+            applied = frozenset(
+                connection.execute(
+                    text("SELECT version FROM schema_migrations")
+                ).scalars()
+            )
+
+            if not REQUIRED_MIGRATIONS.issubset(applied):
+                return False
+
+            # The table names are internal constants.
+            # No user-controlled SQL is accepted.
+            for table in REQUIRED_RELEASE_TABLES:
+                connection.execute(
+                    text(f"SELECT 1 FROM {table} LIMIT 0")
+                )
 
             for statement in statements:
-
-                connection.execute(
-                    text(statement)
-                )
+                connection.execute(text(statement))
 
         return True
 
     except (SQLAlchemyError, RuntimeError):
-
         return False
 
 
 def dispose_database_engine() -> None:
-
     if get_engine.cache_info().currsize > 0:
-
         get_engine().dispose()
 
     get_session_factory.cache_clear()
-
     get_engine.cache_clear()

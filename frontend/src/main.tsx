@@ -9,6 +9,7 @@ import "./styles/workflow.css";
 import "./styles/financial-operations.css";
 import "./styles/v25.css";
 import "./styles/v25-final.css";
+import "./styles/tokens.css";
 
 const rootElement = document.getElementById("root");
 
