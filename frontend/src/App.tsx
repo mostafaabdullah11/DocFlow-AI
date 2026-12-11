@@ -1,5 +1,4 @@
 import { useCallback } from "react";
-
 import type { ReactNode } from "react";
 
 import {
@@ -32,6 +31,11 @@ import LocalDocumentDetailsPage from "./pages/LocalDocumentDetailsPage";
 import LocalExportPage from "./pages/LocalExportPage";
 import DocumentReviewPage from "./pages/DocumentReviewPage";
 
+import FinancialOperationsPage from "./pages/FinancialOperationsPage";
+import OrderIntelligencePage from "./pages/OrderIntelligencePage";
+import BusinessWorkspacePage from "./pages/BusinessWorkspacePage";
+import BusinessExtendedPage from "./pages/BusinessExtendedPage";
+
 import Icon from "./components/common/Icon";
 import Brand from "./components/common/Brand";
 
@@ -39,7 +43,9 @@ import {
   useWorkspaceResource,
 } from "./components/workspace/WorkspaceUI";
 
-import { apiRequest } from "./services/api";
+import {
+  apiRequest,
+} from "./services/api";
 
 import {
   isLiveWorkspace,
@@ -53,17 +59,11 @@ const integratedWorkspace =
 
 
 interface ReadinessResponse {
-
   status: string;
-
   storage: "memory" | "postgres";
-
   persistent: boolean;
-
   database?: string;
-
   schema?: string;
-
 }
 
 
@@ -72,10 +72,8 @@ function WorkspaceConnectionGate({
 }: {
   children: ReactNode;
 }) {
-
   const load = useCallback(
     async (signal: AbortSignal) => {
-
       const response =
         await apiRequest<ReadinessResponse>(
           "/ready",
@@ -100,59 +98,38 @@ function WorkspaceConnectionGate({
           && !response.persistent
         )
       ) {
-
         throw new Error(
           `Storage configuration mismatch. ` +
           `Expected ${expectedStorage}, ` +
           `received ${response.storage}.`,
         );
-
       }
 
       return response;
-
     },
     [],
   );
 
   const resource = useWorkspaceResource(load);
 
-
   if (resource.loading) {
-
     return (
-
       <div
         className="df-state-loading"
         role="status"
       >
-
         <div className="df-state-spinner" />
-
         Checking workspace connection...
-
       </div>
-
     );
-
   }
 
-
   if (resource.error || !resource.data) {
-
     return (
-
       <main className="df-state-screen">
-
         <div className="df-state-card">
-
           <div className="df-state-icon">
-
-            <Icon
-              name="file"
-              size={32}
-            />
-
+            <Icon name="file" size={32} />
           </div>
 
           <Brand to="/" />
@@ -178,48 +155,34 @@ function WorkspaceConnectionGate({
           >
             Retry connection
           </button>
-
         </div>
-
       </main>
-
     );
-
   }
 
   return <>{children}</>;
-
 }
 
 
 function Home() {
-
   const {
     isAuthenticated,
     isInitializing,
   } = useAuth();
 
   if (isInitializing) {
-
     return (
-
       <div
         className="df-state-loading"
         role="status"
       >
-
         <div className="df-state-spinner" />
-
         Preparing DocFlow AI...
-
       </div>
-
     );
-
   }
 
   return (
-
     <Navigate
       to={
         isAuthenticated
@@ -228,15 +191,14 @@ function Home() {
       }
       replace
     />
-
   );
-
 }
 
 
 function NotFound() {
-
-  const { isAuthenticated } = useAuth();
+  const {
+    isAuthenticated,
+  } = useAuth();
 
   const destination =
     isAuthenticated
@@ -244,18 +206,10 @@ function NotFound() {
       : "/login";
 
   return (
-
     <main className="df-state-screen">
-
       <div className="df-state-card">
-
         <div className="df-state-icon">
-
-          <Icon
-            name="file"
-            size={32}
-          />
-
+          <Icon name="file" size={32} />
         </div>
 
         <Brand to={destination} />
@@ -273,7 +227,6 @@ function NotFound() {
           className="df-btn df-btn--primary"
           to={destination}
         >
-
           Back to {
             isAuthenticated
               ? "dashboard"
@@ -284,24 +237,16 @@ function NotFound() {
             name="arrow-right"
             size={17}
           />
-
         </Link>
-
       </div>
-
     </main>
-
   );
-
 }
 
 
 function AppRoutes() {
-
   return (
-
     <Routes>
-
       <Route
         path="/"
         element={<Home />}
@@ -318,7 +263,6 @@ function AppRoutes() {
       />
 
       <Route element={<ProtectedRoute />}>
-
         <Route
           path="/dashboard"
           element={
@@ -347,9 +291,7 @@ function AppRoutes() {
         />
 
         {integratedWorkspace && (
-
           <>
-
             <Route
               path="/documents/:id"
               element={
@@ -363,22 +305,40 @@ function AppRoutes() {
                 <LocalExportPage />
               }
             />
-
           </>
+        )}
 
+        {workspaceMode === "local" && (
+          <Route
+            path="/operations"
+            element={
+              <FinancialOperationsPage />
+            }
+          />
+        )}
+
+        {workspaceMode === "local" && (
+          <>
+            <Route
+              path="/operations/business"
+              element={<BusinessWorkspacePage />}
+            />
+
+            <Route
+              path="/operations/business/extended"
+              element={<BusinessExtendedPage />}
+            />
+          </>
         )}
 
         {isLiveWorkspace && (
-
           <Route
             path="/documents/:id/review"
             element={
               <DocumentReviewPage />
             }
           />
-
         )}
-
       </Route>
 
       <Route
@@ -388,72 +348,60 @@ function AppRoutes() {
           />
         }
       >
+        {workspaceMode === "local" && (
+          <Route
+            path="/operations/intelligence"
+            element={
+              <OrderIntelligencePage />
+            }
+          />
+        )}
 
         <Route
           path="/admin/users"
           element={<UsersPage />}
         />
-
       </Route>
 
       <Route
         path="*"
         element={<NotFound />}
       />
-
     </Routes>
-
   );
-
 }
 
 
 function AuthenticatedApplication() {
-
   return (
-
     <AuthProvider>
-
       <AppRoutes />
-
     </AuthProvider>
-
   );
-
 }
 
 
 function ApplicationRoot() {
-
   return integratedWorkspace ? (
-
     <WorkspaceConnectionGate>
-
       <AuthenticatedApplication />
-
     </WorkspaceConnectionGate>
-
   ) : (
-
     <AuthenticatedApplication />
-
   );
-
 }
 
 
 const router = createBrowserRouter([
-
   {
     path: "*",
     element: <ApplicationRoot />,
   },
-
 ]);
 
 
 export default function App() {
-
-  return <RouterProvider router={router} />;
-
+  return (
+    <RouterProvider router={router} />
+  );
 }

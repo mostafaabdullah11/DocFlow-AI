@@ -1,14 +1,20 @@
+import { useEffect, useRef, useState } from "react";
 
-import { useEffect, useState } from "react";
-import type { FormEvent } from "react";
+import type {
+  FormEvent,
+  ReactNode,
+} from "react";
 
 import { Navigate } from "react-router-dom";
+
 import { useAuth } from "../context/AuthContext";
 import authService from "../services/authService";
 import type { User } from "../types/auth";
 
 import AriesWorkspace from "../components/layout/AriesWorkspace";
 import AriesIcon from "../components/common/AriesIcon";
+
+import "../styles/team-v25.css";
 
 type FormFields = {
   full_name: string;
@@ -33,12 +39,15 @@ function initials(name: string): string {
     .trim()
     .split(/\s+/)
     .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
+    .map(
+      (part) =>
+        part[0]?.toUpperCase() ?? "",
+    )
     .join("");
 }
 
 function date(
-  value: string | null | undefined
+  value: string | null | undefined,
 ): string {
   if (!value) return "—";
 
@@ -54,9 +63,97 @@ function date(
 }
 
 function message(error: unknown): string {
-  return error instanceof Error && error.message.trim()
+  return error instanceof Error &&
+    error.message.trim()
     ? error.message
     : "Something went wrong. Please try again.";
+}
+
+function TeamModal({
+  title,
+  children,
+  onClose,
+  busy = false,
+}: {
+  title: string;
+  children: ReactNode;
+  onClose: () => void;
+  busy?: boolean;
+}) {
+  const dialogRef =
+    useRef<HTMLDialogElement | null>(null);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+
+    if (dialog && !dialog.open) {
+      dialog.showModal();
+    }
+
+    return () => {
+      if (dialog?.open) {
+        dialog.close();
+      }
+    };
+  }, []);
+
+  return (
+    <dialog
+      ref={dialogRef}
+      className="df-team-modal"
+      aria-label={title}
+      onCancel={(event) => {
+        event.preventDefault();
+
+        if (!busy) {
+          onClose();
+        }
+      }}
+    >
+      <div className="df-team-modal-inner">
+        <div className="df-team-modal-heading">
+          <h3>{title}</h3>
+
+          <button
+            type="button"
+            className="df-team-close"
+            aria-label="Close dialog"
+            disabled={busy}
+            onClick={onClose}
+          >
+            <AriesIcon
+              name="close"
+              size={19}
+            />
+          </button>
+        </div>
+
+        {children}
+      </div>
+    </dialog>
+  );
+}
+
+function TeamMetric({
+  label,
+  value,
+  description,
+}: {
+  label: string;
+  value: number | string;
+  description: string;
+}) {
+  return (
+    <article className="df-team-metric">
+      <div className="df-team-metric-label">
+        {label}
+      </div>
+
+      <strong>{value}</strong>
+
+      <p>{description}</p>
+    </article>
+  );
 }
 
 export default function UsersPage() {
@@ -70,32 +167,25 @@ export default function UsersPage() {
   const [users, setUsers] =
     useState<User[]>([]);
 
-  const [total, setTotal] =
-    useState(0);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
-  const [page, setPage] =
-    useState(1);
-
-  const [pageSize, setPageSize] =
-    useState(10);
-
-  const [loading, setLoading] =
-    useState(true);
+  const [loading, setLoading] = useState(true);
 
   const [error, setError] =
     useState<string | null>(null);
 
-  const [refresh, setRefresh] =
-    useState(0);
+  const [refresh, setRefresh] = useState(0);
 
   const [selectedId, setSelectedId] =
     useState<string | null>(null);
 
-  const [filter, setFilter] =
-    useState<"ALL" | "ACTIVE" | "INACTIVE">("ALL");
+  const [filter, setFilter] = useState<
+    "ALL" | "ACTIVE" | "INACTIVE"
+  >("ALL");
 
-  const [search, setSearch] =
-    useState("");
+  const [search, setSearch] = useState("");
 
   const [showForm, setShowForm] =
     useState(false);
@@ -115,8 +205,10 @@ export default function UsersPage() {
   const [success, setSuccess] =
     useState<string | null>(null);
 
+  const companyId = user?.company_id;
+
   useEffect(() => {
-    if (!isAdmin || !user) {
+    if (!isAdmin || !companyId) {
       return;
     }
 
@@ -138,10 +230,10 @@ export default function UsersPage() {
 
         setSelectedId((previous) =>
           response.items.some(
-            (item) => item.id === previous
+            (item) => item.id === previous,
           )
             ? previous
-            : response.items[0]?.id ?? null
+            : null,
         );
       })
       .catch((requestError) => {
@@ -162,7 +254,7 @@ export default function UsersPage() {
     };
   }, [
     isAdmin,
-    user?.company_id,
+    companyId,
     page,
     pageSize,
     refresh,
@@ -170,7 +262,7 @@ export default function UsersPage() {
 
   function update(
     key: keyof FormFields,
-    value: string
+    value: string,
   ) {
     setForm((previous) => ({
       ...previous,
@@ -180,8 +272,11 @@ export default function UsersPage() {
     setFieldErrors((previous) => ({
       ...previous,
       [key]: undefined,
+
       ...(key === "password"
-        ? { confirmPassword: undefined }
+        ? {
+            confirmPassword: undefined,
+          }
         : {}),
     }));
 
@@ -202,7 +297,7 @@ export default function UsersPage() {
 
     if (
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(
-        form.email.trim()
+        form.email.trim(),
       )
     ) {
       next.email =
@@ -230,8 +325,17 @@ export default function UsersPage() {
     return Object.keys(next).length === 0;
   }
 
+  function closeForm() {
+    if (creating) return;
+
+    setShowForm(false);
+    setForm(initial);
+    setFieldErrors({});
+    setCreateError(null);
+  }
+
   async function createEmployee(
-    event: FormEvent<HTMLFormElement>
+    event: FormEvent<HTMLFormElement>,
   ) {
     event.preventDefault();
 
@@ -247,12 +351,16 @@ export default function UsersPage() {
       const created =
         await authService.createEmployee({
           full_name: form.full_name.trim(),
-          email: form.email.trim().toLowerCase(),
+
+          email: form.email
+            .trim()
+            .toLowerCase(),
+
           password: form.password,
         });
 
       setSuccess(
-        `${created.full_name} was created successfully.`
+        `${created.full_name} was created successfully.`,
       );
 
       setForm(initial);
@@ -261,9 +369,12 @@ export default function UsersPage() {
       setSearch("");
       setFilter("ALL");
       setPage(1);
+
       setRefresh((value) => value + 1);
     } catch (requestError) {
-      setCreateError(message(requestError));
+      setCreateError(
+        message(requestError),
+      );
     } finally {
       setCreating(false);
     }
@@ -282,36 +393,50 @@ export default function UsersPage() {
   }
 
   if (!isAuthenticated || !user) {
-    return <Navigate to="/login" replace />;
+    return (
+      <Navigate
+        to="/login"
+        replace
+      />
+    );
   }
 
   if (!isAdmin) {
-    return <Navigate to="/dashboard" replace />;
+    return (
+      <Navigate
+        to="/dashboard"
+        replace
+      />
+    );
   }
 
   const visible = users.filter((item) => {
     const matchesStatus =
       filter === "ALL" ||
-      (filter === "ACTIVE"
-        ? item.is_active
-        : !item.is_active);
+      (
+        filter === "ACTIVE"
+          ? item.is_active
+          : !item.is_active
+      );
 
     const matchesSearch =
       `${item.full_name} ${item.email}`
         .toLowerCase()
-        .includes(search.trim().toLowerCase());
+        .includes(
+          search.trim().toLowerCase(),
+        );
 
     return matchesStatus && matchesSearch;
   });
 
   const selected =
-    visible.find((item) => item.id === selectedId) ??
-    visible[0] ??
-    null;
+    users.find(
+      (item) => item.id === selectedId,
+    ) ?? null;
 
   const totalPages = Math.max(
     1,
-    Math.ceil(total / pageSize)
+    Math.ceil(total / pageSize),
   );
 
   const start =
@@ -321,371 +446,195 @@ export default function UsersPage() {
 
   const end = Math.min(
     total,
-    page * pageSize
+    page * pageSize,
   );
 
   const activeOnPage = users.filter(
-    (item) => item.is_active
+    (item) => item.is_active,
+  ).length;
+
+  const inactiveOnPage = users.filter(
+    (item) => !item.is_active,
   ).length;
 
   const countAdmins = users.filter(
-    (item) => item.role === "ADMIN"
+    (item) => item.role === "ADMIN",
   ).length;
+
+  function metricValue(value: number) {
+    return loading
+      ? "…"
+      : error
+        ? "—"
+        : value;
+  }
 
   return (
     <AriesWorkspace
       active="users"
       title="Team Management"
-      description="People in your company, organized in one place."
-      action={
-        <button
-          type="button"
-          className="aries-btn aries-btn--primary"
-          disabled={creating}
-          onClick={() => {
-            setShowForm((value) => !value);
-            setCreateError(null);
-            setSuccess(null);
-          }}
-        >
-          <AriesIcon name="plus" size={17} />
-
-          {showForm
-            ? "Close form"
-            : "Add employee"}
-        </button>
-      }
+      description="Manage your company team directory."
     >
-      {success && (
-        <div
-          className="aries-alert aries-alert--success"
-          role="status"
+      <div className="df-team">
+
+        {success && (
+          <div
+            className="aries-alert aries-alert--success"
+            role="status"
+          >
+            <AriesIcon
+              name="check"
+              size={18}
+            />
+
+            {success}
+
+            <button
+              type="button"
+              onClick={() =>
+                setSuccess(null)
+              }
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+
+        {/* Statistics */}
+
+        <section
+          className="df-team-metrics"
+          aria-label="Company user information"
         >
-          <AriesIcon name="check" size={18} />
-          {success}
-        </div>
-      )}
+          <TeamMetric
+            label="Team members"
+            value={metricValue(total)}
+            description="Company accounts"
+          />
 
-      <section
-        className="aries-stat-grid"
-        aria-label="Company user information"
-      >
-        <article className="aries-stat">
-          <div className="aries-stat-label">
-            Company accounts
+          <TeamMetric
+            label="Administrators"
+            value={metricValue(countAdmins)}
+            description="Admins on this page"
+          />
 
-            <span>
-              <AriesIcon name="users" size={19} />
-            </span>
-          </div>
+          <TeamMetric
+            label="Inactive"
+            value={metricValue(inactiveOnPage)}
+            description="Sign-in disabled · current page"
+          />
 
-          <strong>
-            {loading ? "…" : error ? "—" : total}
-          </strong>
+          <TeamMetric
+            label="Active"
+            value={metricValue(activeOnPage)}
+            description="Active accounts · current page"
+          />
+        </section>
 
-          <p>Total users in your company</p>
-        </article>
+        {/* Company Team Directory */}
 
-        <article className="aries-stat">
-          <div className="aries-stat-label">
-            Active on this page
-
-            <span>
-              <AriesIcon name="check" size={19} />
-            </span>
-          </div>
-
-          <strong>
-            {loading
-              ? "…"
-              : error
-              ? "—"
-              : activeOnPage}
-          </strong>
-
-          <p>Active users in the loaded page</p>
-        </article>
-
-        <article className="aries-stat">
-          <div className="aries-stat-label">
-            Admins on this page
-
-            <span>
-              <AriesIcon name="shield" size={19} />
-            </span>
-          </div>
-
-          <strong>
-            {loading
-              ? "…"
-              : error
-              ? "—"
-              : countAdmins}
-          </strong>
-
-          <p>Administrator accounts in this page</p>
-        </article>
-      </section>
-
-      {showForm && (
-        <section className="aries-panel aries-create-panel">
-          <div className="aries-panel-header">
+        <section className="df-team-directory">
+          <header className="df-team-directory-header">
             <div>
-              <span className="aries-eyebrow">
-                NEW TEAM MEMBER
-              </span>
-
-              <h3>Create employee account</h3>
+              <h2>
+                Company Team Directory
+              </h2>
 
               <p>
-                The account will belong to your
-                company with the Employee role.
+                Manage employees and view
+                role-based account permissions.
               </p>
             </div>
-          </div>
 
-          {createError && (
-            <div
-              className="aries-alert aries-alert--error"
-              role="alert"
+            <button
+              type="button"
+              className="df-team-btn df-team-btn-primary"
+              disabled={creating}
+              onClick={() => {
+                setShowForm(true);
+                setCreateError(null);
+                setSuccess(null);
+              }}
             >
-              <AriesIcon name="info" size={18} />
-              {createError}
-            </div>
-          )}
-
-          <form
-            className="aries-form aries-create-form"
-            onSubmit={createEmployee}
-            noValidate
-          >
-            <div className="aries-field">
-              <label htmlFor="emp-name">
-                Full name
-              </label>
-
-              <input
-                id="emp-name"
-                className="aries-text-input"
-                autoComplete="off"
-                maxLength={150}
-                placeholder="Employee name"
-                value={form.full_name}
-                onChange={(event) =>
-                  update("full_name", event.target.value)
-                }
-                aria-invalid={!!fieldErrors.full_name}
-                disabled={creating}
+              <AriesIcon
+                name="plus"
+                size={16}
               />
 
-              {fieldErrors.full_name && (
-                <small className="aries-field-error">
-                  {fieldErrors.full_name}
-                </small>
-              )}
-            </div>
+              Add Employee
+            </button>
+          </header>
 
-            <div className="aries-field">
-              <label htmlFor="emp-email">
-                Email address
-              </label>
+          {/* Search and filters */}
 
-              <input
-                id="emp-email"
-                className="aries-text-input"
-                type="email"
-                autoComplete="off"
-                placeholder="employee@company.com"
-                value={form.email}
-                onChange={(event) =>
-                  update("email", event.target.value)
-                }
-                aria-invalid={!!fieldErrors.email}
-                disabled={creating}
+          <div className="df-team-filters">
+            <label className="df-team-search">
+              <AriesIcon
+                name="search"
+                size={16}
               />
 
-              {fieldErrors.email && (
-                <small className="aries-field-error">
-                  {fieldErrors.email}
-                </small>
-              )}
-            </div>
-
-            <div className="aries-field">
-              <label htmlFor="emp-password">
-                Password
-              </label>
-
               <input
-                id="emp-password"
-                className="aries-text-input"
-                type="password"
-                autoComplete="new-password"
-                maxLength={128}
-                placeholder="8–128 characters"
-                value={form.password}
-                onChange={(event) =>
-                  update("password", event.target.value)
-                }
-                aria-invalid={!!fieldErrors.password}
-                disabled={creating}
-              />
-
-              {fieldErrors.password && (
-                <small className="aries-field-error">
-                  {fieldErrors.password}
-                </small>
-              )}
-            </div>
-
-            <div className="aries-field">
-              <label htmlFor="emp-confirm">
-                Confirm password
-              </label>
-
-              <input
-                id="emp-confirm"
-                className="aries-text-input"
-                type="password"
-                autoComplete="new-password"
-                maxLength={128}
-                placeholder="Repeat your password"
-                value={form.confirmPassword}
-                onChange={(event) =>
-                  update(
-                    "confirmPassword",
-                    event.target.value
-                  )
-                }
-                aria-invalid={!!fieldErrors.confirmPassword}
-                disabled={creating}
-              />
-
-              {fieldErrors.confirmPassword && (
-                <small className="aries-field-error">
-                  {fieldErrors.confirmPassword}
-                </small>
-              )}
-            </div>
-
-            <div className="aries-form-actions">
-              <button
-                type="submit"
-                className="aries-btn aries-btn--primary"
-                disabled={creating}
-              >
-                {creating
-                  ? "Creating..."
-                  : "Create employee"}
-
-                <AriesIcon name="arrow" size={16} />
-              </button>
-
-              <button
-                type="button"
-                className="aries-btn aries-btn--outline"
-                disabled={creating}
-                onClick={() => {
-                  setShowForm(false);
-                  setForm(initial);
-                  setFieldErrors({});
-                  setCreateError(null);
-                }}
-              >
-                Cancel
-              </button>
-            </div>
-          </form>
-        </section>
-      )}
-
-      <section className="aries-people-panel">
-        <div className="aries-people-list">
-          <div className="aries-people-list-heading">
-            <div>
-              <span className="aries-eyebrow">
-                COMPANY DIRECTORY
-              </span>
-
-              <h3>People</h3>
-            </div>
-
-            <span className="aries-tag">
-              {total} total
-            </span>
-          </div>
-
-          <div className="aries-people-filter">
-            <label
-              className="aries-search"
-              htmlFor="people-search"
-            >
-              <AriesIcon name="search" size={16} />
-
-              <input
-                id="people-search"
-                placeholder="Search this page..."
+                id="team-search"
+                aria-label="Search company users"
+                placeholder="Search name or email"
                 value={search}
                 onChange={(event) =>
-                  setSearch(event.target.value)
+                  setSearch(
+                    event.target.value,
+                  )
                 }
               />
             </label>
 
-            <div
-              className="aries-tabs"
-              role="group"
-              aria-label="Filter current page users"
+            <select
+              id="team-status-filter"
+              aria-label="Account status"
+              value={filter}
+              onChange={(event) =>
+                setFilter(
+                  event.target.value as
+                    | "ALL"
+                    | "ACTIVE"
+                    | "INACTIVE",
+                )
+              }
             >
-              <button
-                type="button"
-                className={
-                  filter === "ALL"
-                    ? "is-active"
-                    : ""
-                }
-                onClick={() => setFilter("ALL")}
-              >
-                All
-              </button>
+              <option value="ALL">
+                All account states
+              </option>
 
-              <button
-                type="button"
-                className={
-                  filter === "ACTIVE"
-                    ? "is-active"
-                    : ""
-                }
-                onClick={() => setFilter("ACTIVE")}
-              >
+              <option value="ACTIVE">
                 Active
-              </button>
+              </option>
 
-              <button
-                type="button"
-                className={
-                  filter === "INACTIVE"
-                    ? "is-active"
-                    : ""
-                }
-                onClick={() => setFilter("INACTIVE")}
-              >
+              <option value="INACTIVE">
                 Inactive
-              </button>
-            </div>
+              </option>
+            </select>
           </div>
 
           {error && (
             <div
-              className="aries-alert aries-alert--error"
+              className="df-team-error"
               role="alert"
             >
-              {error}
+              <div>
+                <AriesIcon
+                  name="info"
+                  size={18}
+                />
+
+                {error}
+              </div>
 
               <button
                 type="button"
+                className="df-team-btn"
                 onClick={() =>
-                  setRefresh((value) => value + 1)
+                  setRefresh(
+                    (value) => value + 1,
+                  )
                 }
               >
                 Retry
@@ -693,96 +642,192 @@ export default function UsersPage() {
             </div>
           )}
 
-          <div
-            className="aries-person-list"
-            aria-live="polite"
-          >
-            {loading ? (
-              <div className="aries-empty">
-                Loading company users...
-              </div>
-            ) : !error && visible.length === 0 ? (
-              <div className="aries-empty">
-                No users match this page filter.
-              </div>
-            ) : (
-              visible.map((listedUser) => (
-                <button
-                  type="button"
-                  key={listedUser.id}
-                  onClick={() =>
-                    setSelectedId(listedUser.id)
-                  }
-                  className={`aries-person ${
-                    selected?.id === listedUser.id
-                      ? "aries-person--selected"
-                      : ""
-                  }`}
-                >
-                  <span className="aries-avatar aries-avatar--person">
-                    {initials(listedUser.full_name)}
-                  </span>
+          {/* Directory table */}
 
-                  <span className="aries-person-main">
-                    <strong>
-                      {listedUser.full_name}
+          <div className="df-team-table-scroll">
+            <table className="df-team-table">
+              <thead>
+                <tr>
+                  <th>User</th>
+                  <th>Role</th>
+                  <th>Account status</th>
+                  <th>Joined</th>
 
-                      {listedUser.id === user.id && (
-                        <small> (You)</small>
-                      )}
-                    </strong>
+                  <th className="df-team-actions-cell">
+                    Actions
+                  </th>
+                </tr>
+              </thead>
 
-                    <small>
-                      {listedUser.email}
-                    </small>
-                  </span>
+              <tbody>
+                {loading ? (
+                  <tr>
+                    <td
+                      colSpan={5}
+                      className="df-team-empty"
+                    >
+                      Loading company users...
+                    </td>
+                  </tr>
+                ) : error ? (
+                  <tr>
+                    <td
+                      colSpan={5}
+                      className="df-team-empty"
+                    >
+                      Unable to load company users.
+                    </td>
+                  </tr>
+                ) : visible.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={5}
+                      className="df-team-empty"
+                    >
+                      No users match this page filter.
+                    </td>
+                  </tr>
+                ) : (
+                  visible.map((member) => (
+                    <tr key={member.id}>
+                      <td>
+                        <div className="df-team-person">
+                          <span className="df-team-avatar">
+                            {initials(
+                              member.full_name,
+                            )}
+                          </span>
 
-                  <span
-                    className={`aries-presence ${
-                      listedUser.is_active
-                        ? "aries-presence--active"
-                        : ""
-                    }`}
-                    title={
-                      listedUser.is_active
-                        ? "Active"
-                        : "Inactive"
-                    }
-                  />
-                </button>
-              ))
-            )}
+                          <div className="df-team-person-info">
+                            <strong>
+                              {member.full_name}
+
+                              {member.id ===
+                                user.id && (
+                                <span className="df-team-you">
+                                  {" "}(You)
+                                </span>
+                              )}
+                            </strong>
+
+                            <p>
+                              {member.email}
+                            </p>
+                          </div>
+                        </div>
+                      </td>
+
+                      <td>
+                        <span className="df-team-role">
+                          {member.role ===
+                          "ADMIN"
+                            ? "Company Admin"
+                            : "Employee"}
+                        </span>
+                      </td>
+
+                      <td>
+                        <span
+                          className={`df-team-status ${
+                            member.is_active
+                              ? "df-team-status-active"
+                              : "df-team-status-inactive"
+                          }`}
+                        >
+                          <AriesIcon
+                            name={
+                              member.is_active
+                                ? "check"
+                                : "info"
+                            }
+                            size={13}
+                          />
+
+                          {member.is_active
+                            ? "Active"
+                            : "Inactive"}
+                        </span>
+                      </td>
+
+                      <td className="df-team-date">
+                        {date(member.created_at)}
+                      </td>
+
+                      <td className="df-team-actions-cell">
+                        <button
+                          type="button"
+                          className="df-team-btn df-team-btn-small"
+                          onClick={() =>
+                            setSelectedId(
+                              member.id,
+                            )
+                          }
+                        >
+                          <AriesIcon
+                            name="eye"
+                            size={15}
+                          />
+
+                          View
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
           </div>
 
-          <div className="aries-paginator">
-            <div>
-              Showing {start}–{end} of {total}
-            </div>
+          {/* Pagination */}
 
-            <div className="aries-paginator-actions">
+          <footer className="df-team-pagination">
+            <span>
+              Showing {start}–{end} of {total}
+            </span>
+
+            <div className="df-team-pagination-actions">
               <select
                 aria-label="Users per page"
                 value={pageSize}
                 disabled={loading}
                 onChange={(event) => {
+                  setSelectedId(null);
+
                   setPageSize(
-                    Number(event.target.value)
+                    Number(
+                      event.target.value,
+                    ),
                   );
+
                   setPage(1);
                 }}
               >
-                <option value="5">5 / page</option>
-                <option value="10">10 / page</option>
-                <option value="20">20 / page</option>
+                <option value="5">
+                  5 / page
+                </option>
+
+                <option value="10">
+                  10 / page
+                </option>
+
+                <option value="20">
+                  20 / page
+                </option>
               </select>
 
               <button
                 type="button"
-                disabled={loading || page <= 1}
-                onClick={() =>
-                  setPage((value) => value - 1)
-                }
                 aria-label="Previous page"
+                disabled={
+                  loading || page <= 1
+                }
+                onClick={() => {
+                  setSelectedId(null);
+
+                  setPage(
+                    (value) => value - 1,
+                  );
+                }}
               >
                 ‹
               </button>
@@ -793,127 +838,314 @@ export default function UsersPage() {
 
               <button
                 type="button"
+                aria-label="Next page"
                 disabled={
                   loading ||
                   page >= totalPages
                 }
-                onClick={() =>
-                  setPage((value) => value + 1)
-                }
-                aria-label="Next page"
+                onClick={() => {
+                  setSelectedId(null);
+
+                  setPage(
+                    (value) => value + 1,
+                  );
+                }}
               >
                 ›
               </button>
             </div>
+          </footer>
+
+          <div className="df-team-directory-note">
+            <AriesIcon
+              name="shield"
+              size={16}
+            />
+
+            Account permissions are enforced by
+            the backend. Search and filters
+            apply to the current page.
           </div>
-        </div>
+        </section>
 
-        <div className="aries-person-detail">
-          {!selected ? (
-            <div className="aries-empty aries-empty--center">
-              <AriesIcon
-                name="users"
-                size={32}
-              />
+        {/* Create employee modal */}
 
-              <h3>No team member selected</h3>
+        {showForm && (
+          <TeamModal
+            title="Create Employee Account"
+            onClose={closeForm}
+            busy={creating}
+          >
+            <p className="df-team-modal-description">
+              Create a new employee account
+              within your company workspace.
+            </p>
 
-              <p>
-                Select someone from the directory
-                to view their account details.
-              </p>
+            {createError && (
+              <div
+                className="aries-alert aries-alert--error"
+                role="alert"
+              >
+                <AriesIcon
+                  name="info"
+                  size={18}
+                />
+
+                {createError}
+              </div>
+            )}
+
+            <form
+              className="df-team-form"
+              onSubmit={createEmployee}
+              noValidate
+            >
+              <div className="df-team-field">
+                <label htmlFor="emp-name">
+                  Full Name
+                </label>
+
+                <input
+                  id="emp-name"
+                  autoComplete="off"
+                  maxLength={150}
+                  placeholder="Employee name"
+                  value={form.full_name}
+                  disabled={creating}
+                  aria-invalid={
+                    !!fieldErrors.full_name
+                  }
+                  onChange={(event) =>
+                    update(
+                      "full_name",
+                      event.target.value,
+                    )
+                  }
+                />
+
+                {fieldErrors.full_name && (
+                  <small>
+                    {fieldErrors.full_name}
+                  </small>
+                )}
+              </div>
+
+              <div className="df-team-field">
+                <label htmlFor="emp-email">
+                  Email Address
+                </label>
+
+                <input
+                  id="emp-email"
+                  type="email"
+                  autoComplete="off"
+                  placeholder="employee@company.com"
+                  value={form.email}
+                  disabled={creating}
+                  aria-invalid={
+                    !!fieldErrors.email
+                  }
+                  onChange={(event) =>
+                    update(
+                      "email",
+                      event.target.value,
+                    )
+                  }
+                />
+
+                {fieldErrors.email && (
+                  <small>
+                    {fieldErrors.email}
+                  </small>
+                )}
+              </div>
+
+              <div className="df-team-field">
+                <label htmlFor="emp-password">
+                  Temporary Password
+                </label>
+
+                <input
+                  id="emp-password"
+                  type="password"
+                  autoComplete="new-password"
+                  maxLength={128}
+                  placeholder="8–128 characters"
+                  value={form.password}
+                  disabled={creating}
+                  aria-invalid={
+                    !!fieldErrors.password
+                  }
+                  onChange={(event) =>
+                    update(
+                      "password",
+                      event.target.value,
+                    )
+                  }
+                />
+
+                {fieldErrors.password && (
+                  <small>
+                    {fieldErrors.password}
+                  </small>
+                )}
+              </div>
+
+              <div className="df-team-field">
+                <label htmlFor="emp-confirm">
+                  Confirm Password
+                </label>
+
+                <input
+                  id="emp-confirm"
+                  type="password"
+                  autoComplete="new-password"
+                  maxLength={128}
+                  placeholder="Repeat password"
+                  value={form.confirmPassword}
+                  disabled={creating}
+                  aria-invalid={
+                    !!fieldErrors.confirmPassword
+                  }
+                  onChange={(event) =>
+                    update(
+                      "confirmPassword",
+                      event.target.value,
+                    )
+                  }
+                />
+
+                {fieldErrors.confirmPassword && (
+                  <small>
+                    {fieldErrors.confirmPassword}
+                  </small>
+                )}
+              </div>
+
+              <div className="df-team-modal-actions">
+                <button
+                  type="button"
+                  className="df-team-btn"
+                  onClick={closeForm}
+                  disabled={creating}
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="submit"
+                  className="df-team-btn df-team-btn-primary"
+                  disabled={creating}
+                >
+                  {creating
+                    ? "Creating..."
+                    : "Create Account"}
+                </button>
+              </div>
+            </form>
+          </TeamModal>
+        )}
+
+        {/* View user modal */}
+
+        {selected && (
+          <TeamModal
+            title="Account Information"
+            onClose={() =>
+              setSelectedId(null)
+            }
+          >
+            <div className="df-team-detail-profile">
+              <span className="df-team-avatar df-team-avatar-large">
+                {initials(
+                  selected.full_name,
+                )}
+              </span>
+
+              <div>
+                <h3>
+                  {selected.full_name}
+                </h3>
+
+                <p>{selected.email}</p>
+              </div>
             </div>
-          ) : (
-            <>
-              <div className="aries-person-detail-top">
-                <span className="aries-avatar aries-avatar--large">
-                  {initials(selected.full_name)}
-                </span>
 
-                <h2>{selected.full_name}</h2>
+            <dl className="df-team-details">
+              <div>
+                <dt>Full name</dt>
+                <dd>{selected.full_name}</dd>
+              </div>
 
-                <span className="aries-person-detail-role">
+              <div>
+                <dt>Email address</dt>
+                <dd>{selected.email}</dd>
+              </div>
+
+              <div>
+                <dt>Role</dt>
+                <dd>
                   {selected.role === "ADMIN"
                     ? "Company Administrator"
                     : "Employee"}
-                </span>
-
-                <span
-                  className={`aries-tag ${
-                    selected.is_active
-                      ? ""
-                      : "aries-tag--muted"
-                  }`}
-                >
-                  <span className="aries-status-dot" />
-
-                  {selected.is_active
-                    ? "Active"
-                    : "Inactive"}
-                </span>
+                </dd>
               </div>
 
-              <div className="aries-person-detail-body">
-                <div className="aries-eyebrow">
-                  ACCOUNT INFORMATION
-                </div>
+              <div>
+                <dt>Account status</dt>
 
-                <dl className="aries-details">
-                  <div>
-                    <dt>Full name</dt>
-                    <dd>{selected.full_name}</dd>
-                  </div>
-
-                  <div>
-                    <dt>Email address</dt>
-                    <dd>{selected.email}</dd>
-                  </div>
-
-                  <div>
-                    <dt>Role</dt>
-                    <dd>{selected.role}</dd>
-                  </div>
-
-                  <div>
-                    <dt>Account status</dt>
-                    <dd>
-                      {selected.is_active
-                        ? "Active"
-                        : "Inactive"}
-                    </dd>
-                  </div>
-
-                  <div>
-                    <dt>Joined</dt>
-                    <dd>
-                      {date(selected.created_at)}
-                    </dd>
-                  </div>
-
-                  <div>
-                    <dt>Company ID</dt>
-                    <dd className="aries-break">
-                      {selected.company_id}
-                    </dd>
-                  </div>
-                </dl>
-
-                <div className="aries-inline-note">
-                  <AriesIcon
-                    name="shield"
-                    size={18}
-                  />
-
-                  <span>
-                    Account permissions are enforced
-                    by the backend.
+                <dd>
+                  <span
+                    className={`df-team-status ${
+                      selected.is_active
+                        ? "df-team-status-active"
+                        : "df-team-status-inactive"
+                    }`}
+                  >
+                    {selected.is_active
+                      ? "Active"
+                      : "Inactive"}
                   </span>
-                </div>
+                </dd>
               </div>
-            </>
-          )}
-        </div>
-      </section>
+
+              <div>
+                <dt>Joined</dt>
+                <dd>
+                  {date(selected.created_at)}
+                </dd>
+              </div>
+
+              <div>
+                <dt>Company ID</dt>
+                <dd>{selected.company_id}</dd>
+              </div>
+            </dl>
+
+            <div className="df-team-detail-note">
+              <AriesIcon
+                name="shield"
+                size={17}
+              />
+
+              Account permissions are enforced
+              by the backend.
+            </div>
+
+            <div className="df-team-modal-actions">
+              <button
+                type="button"
+                className="df-team-btn"
+                onClick={() =>
+                  setSelectedId(null)
+                }
+              >
+                Close
+              </button>
+            </div>
+          </TeamModal>
+        )}
+      </div>
     </AriesWorkspace>
   );
 }

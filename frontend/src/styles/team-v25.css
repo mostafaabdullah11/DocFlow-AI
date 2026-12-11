@@ -1,0 +1,633 @@
+/* DOCFLOW AI — V25 TEAM DIRECTORY */
+
+.df-team,
+.df-team-modal {
+  --team-surface: var(--v-surface, #fff);
+  --team-subtle: var(--v-subtle, #F8FAFC);
+  --team-line: var(--v-line, #EAECF0);
+  --team-text: var(--v-text, #101828);
+  --team-muted: var(--v-muted, #667085);
+  --team-blue: var(--v-blue, #1D63ED);
+
+  color: var(--team-text);
+  font-size: 13px;
+}
+
+.df-team {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+
+/* STATISTICS */
+
+.df-team .df-team-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.df-team .df-team-metric {
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--team-line);
+  border-radius: 14px;
+  background: var(--team-surface);
+  box-shadow: 0 1px 2px #1018280A;
+}
+
+.df-team .df-team-metric-label {
+  color: var(--team-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.df-team .df-team-metric strong {
+  display: block;
+  margin: 10px 0 5px;
+  font-size: 28px;
+  font-weight: 750;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.df-team .df-team-metric p {
+  margin: 0;
+  color: var(--team-muted);
+  font-size: 12px;
+}
+
+/* TEAM DIRECTORY */
+
+.df-team .df-team-directory {
+  min-width: 0;
+  overflow: hidden;
+  background: var(--team-surface);
+  border: 1px solid var(--team-line);
+  border-radius: 14px;
+  box-shadow: 0 1px 2px #1018280A;
+}
+
+.df-team .df-team-directory-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 20px;
+  border-bottom: 1px solid var(--team-line);
+}
+
+.df-team .df-team-directory-header h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -.02em;
+}
+
+.df-team .df-team-directory-header p {
+  margin: 5px 0 0;
+  color: var(--team-muted);
+  font-size: 12px;
+}
+
+/* SEARCH AND FILTERS */
+
+.df-team .df-team-filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 15px 20px;
+  border: 0;
+  border-bottom: 1px solid var(--team-line);
+  border-radius: 0;
+  background: var(--team-surface);
+}
+
+.df-team .df-team-search {
+  display: flex;
+  align-items: center;
+  flex: 1 1 220px;
+  max-width: 360px;
+  min-width: 0;
+  gap: 8px;
+  height: 38px;
+  padding: 0 12px;
+  background: var(--team-subtle);
+  border: 1px solid var(--team-line);
+  border-radius: 10px;
+  color: var(--team-muted);
+}
+
+.df-team .df-team-search input {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--team-text);
+  outline: 0;
+}
+
+.df-team .df-team-search:focus-within {
+  border-color: var(--team-blue);
+  box-shadow: 0 0 0 3px #2563EB1A;
+}
+
+.df-team .df-team-search input:focus-visible {
+  outline: 0;
+}
+
+.df-team select,
+.df-team-modal .df-team-field input {
+  min-height: 38px;
+  max-width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--team-line);
+  border-radius: 10px;
+  background: var(--team-surface);
+  color: var(--team-text);
+  font: inherit;
+}
+
+/* BUTTONS */
+
+.df-team .df-team-btn,
+.df-team-modal .df-team-btn,
+.df-team .df-team-pagination-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 8px 13px;
+  border: 1px solid var(--team-line);
+  border-radius: 10px;
+  background: var(--team-surface);
+  color: var(--team-text);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.df-team .df-team-btn:hover:not(:disabled),
+.df-team-modal .df-team-btn:hover:not(:disabled),
+.df-team .df-team-pagination-actions button:hover:not(:disabled) {
+  background: var(--team-subtle);
+  border-color: #98A2B3;
+}
+
+.df-team .df-team-btn-primary,
+.df-team-modal .df-team-btn-primary {
+  background: #1D63ED;
+  border-color: #1D63ED;
+  color: #fff;
+}
+
+.df-team .df-team-btn-primary:hover:not(:disabled),
+.df-team-modal .df-team-btn-primary:hover:not(:disabled) {
+  background: #1D4ED8;
+  border-color: #1D4ED8;
+  color: #fff;
+}
+
+.df-team .df-team-btn-small {
+  min-height: 32px;
+  padding: 6px 12px;
+  color: var(--team-blue);
+}
+
+/* TEAM TABLE */
+
+.df-team .df-team-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.df-team .df-team-table {
+  width: 100%;
+  min-width: 700px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.df-team .df-team-table th {
+  padding: 12px 15px;
+  background: var(--team-subtle);
+  color: var(--team-muted);
+  font-size: 11px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: .035em;
+  white-space: nowrap;
+}
+
+.df-team .df-team-table td {
+  padding: 14px 15px;
+  border-top: 1px solid var(--team-line);
+  vertical-align: middle;
+  font-size: 12.5px;
+}
+
+.df-team .df-team-table tbody tr:hover {
+  background: var(--team-subtle);
+}
+
+.df-team .df-team-actions-cell {
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* USER INFORMATION */
+
+.df-team .df-team-person,
+.df-team-modal .df-team-detail-profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.df-team .df-team-avatar,
+.df-team-modal .df-team-avatar {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  border-radius: 50%;
+  background: #EFF6FF;
+  color: #2563EB;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.df-team .df-team-person-info {
+  min-width: 0;
+}
+
+.df-team .df-team-person-info strong {
+  display: block;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.df-team .df-team-person-info p,
+.df-team-modal .df-team-detail-profile p {
+  margin: 3px 0 0;
+  color: var(--team-muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.df-team .df-team-you {
+  font-size: 11px;
+  color: var(--team-muted);
+  font-weight: 500;
+}
+
+/* ROLE BADGES */
+
+.df-team .df-team-role {
+  display: inline-flex;
+  padding: 4px 9px;
+  border-radius: 7px;
+  background: #EFF6FF;
+  color: #1D4ED8;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* ACCOUNT STATUS */
+
+.df-team .df-team-status,
+.df-team-modal .df-team-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.df-team .df-team-status-active,
+.df-team-modal .df-team-status-active {
+  color: #087443;
+  background: #E7F7EE;
+}
+
+.df-team .df-team-status-inactive,
+.df-team-modal .df-team-status-inactive {
+  color: #B42318;
+  background: #FFF0ED;
+}
+
+.df-team .df-team-status-active svg {
+  display: none;
+}
+
+.df-team .df-team-status-active::before,
+.df-team-modal .df-team-status-active::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: 0 0 7px;
+}
+
+.df-team .df-team-date {
+  color: var(--team-muted);
+  white-space: nowrap;
+}
+
+/* EMPTY STATE */
+
+.df-team .df-team-empty {
+  padding: 40px 15px;
+  text-align: center;
+  color: var(--team-muted);
+}
+
+/* PAGINATION */
+
+.df-team .df-team-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 16px 20px;
+  border-top: 1px solid var(--team-line);
+  color: var(--team-muted);
+  font-size: 12px;
+}
+
+.df-team .df-team-pagination-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* INFORMATION AND ERRORS */
+
+.df-team .df-team-directory-note,
+.df-team-modal .df-team-detail-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px 20px;
+  background: var(--team-subtle);
+  color: var(--team-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.df-team .df-team-directory-note svg,
+.df-team-modal .df-team-detail-note svg {
+  flex-shrink: 0;
+  color: var(--team-blue);
+}
+
+.df-team .df-team-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 16px 20px;
+  padding: 12px;
+  border: 1px solid #FECACA;
+  border-radius: 10px;
+  background: #FEF2F2;
+  color: #B91C1C;
+}
+
+.df-team .df-team-error > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+
+/* MODALS */
+
+.df-team-modal {
+  position: fixed;
+  inset: 0;
+  width: min(520px, calc(100% - 32px));
+  height: fit-content;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  overflow-y: auto;
+  border: 1px solid var(--team-line);
+  border-radius: 16px;
+  background: var(--team-surface);
+  box-shadow: 0 20px 60px #0F172A33;
+}
+
+.df-team-modal:not([open]) {
+  display: none;
+}
+
+.df-team-modal::backdrop {
+  background: #0F172A66;
+  backdrop-filter: blur(2px);
+}
+
+.df-team-modal .df-team-modal-inner {
+  padding: 24px;
+}
+
+.df-team-modal .df-team-modal-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.df-team-modal .df-team-modal-heading h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.df-team-modal .df-team-close {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  border: 1px solid var(--team-line);
+  border-radius: 8px;
+  color: var(--team-muted);
+  background: var(--team-surface);
+}
+
+.df-team-modal .df-team-close:hover:not(:disabled) {
+  background: var(--team-subtle);
+}
+
+.df-team-modal .df-team-modal-description {
+  margin: 0 0 20px;
+  color: var(--team-muted);
+  line-height: 1.6;
+}
+
+/* EMPLOYEE FORM */
+
+.df-team-modal .df-team-form {
+  display: grid;
+  gap: 15px;
+}
+
+.df-team-modal .df-team-field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.df-team-modal .df-team-field label {
+  font-weight: 600;
+}
+
+.df-team-modal .df-team-field input {
+  width: 100%;
+}
+
+.df-team-modal .df-team-field input[aria-invalid="true"] {
+  border-color: #DC2626;
+}
+
+.df-team-modal .df-team-field small {
+  color: #DC2626;
+  font-size: 11.5px;
+}
+
+.df-team-modal .df-team-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--team-line);
+}
+
+/* ACCOUNT INFORMATION */
+
+.df-team-modal .df-team-detail-profile {
+  margin: 20px 0;
+}
+
+.df-team-modal .df-team-avatar-large {
+  width: 54px;
+  height: 54px;
+  flex-basis: 54px;
+  font-size: 18px;
+}
+
+.df-team-modal .df-team-detail-profile h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.df-team-modal .df-team-details {
+  display: grid;
+  gap: 0;
+  margin: 0 0 16px;
+}
+
+.df-team-modal .df-team-details > div {
+  display: grid;
+  grid-template-columns: minmax(100px, 1fr) minmax(0, 1.5fr);
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--team-line);
+}
+
+.df-team-modal .df-team-details dt {
+  color: var(--team-muted);
+}
+
+.df-team-modal .df-team-details dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.df-team-modal .df-team-detail-note {
+  border-radius: 10px;
+  padding: 12px;
+}
+
+/* DARK MODE COMPATIBILITY */
+
+html[data-theme="dark"]
+:is(.df-team, .df-team-modal)
+:is(.df-team-role, .df-team-avatar) {
+  background: #253654;
+  color: #AFCBFF;
+}
+
+html[data-theme="dark"]
+:is(.df-team, .df-team-modal)
+.df-team-status-active {
+  background: #203D32;
+  color: #8DE1B1;
+}
+
+html[data-theme="dark"]
+:is(.df-team, .df-team-modal)
+.df-team-status-inactive {
+  background: #40282B;
+  color: #FFA4A6;
+}
+
+/* RESPONSIVE LAYOUT */
+
+@media (max-width: 1000px) {
+  .df-team .df-team-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .df-team .df-team-metrics {
+    gap: 10px;
+  }
+
+  .df-team .df-team-metric {
+    padding: 14px;
+  }
+
+  .df-team .df-team-directory-header,
+  .df-team .df-team-filters,
+  .df-team .df-team-pagination {
+    padding: 14px;
+  }
+
+  .df-team .df-team-search {
+    max-width: none;
+  }
+
+  .df-team-modal .df-team-modal-inner {
+    padding: 18px;
+  }
+}
+
+@media (max-width: 360px) {
+  .df-team .df-team-metrics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

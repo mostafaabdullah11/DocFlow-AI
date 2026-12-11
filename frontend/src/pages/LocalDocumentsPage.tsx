@@ -1,3 +1,4 @@
+
 import { useCallback } from "react";
 
 import {
@@ -5,18 +6,21 @@ import {
   useSearchParams,
 } from "react-router-dom";
 
-import AriesWorkspace from "../components/layout/AriesWorkspace";
+import AriesWorkspace from
+  "../components/layout/AriesWorkspace";
+
+import Icon from "../components/common/Icon";
+
+import DocumentTable from
+  "../components/workspace/DocumentTable";
 
 import {
   ResourceMessage,
-  StatusPill,
   WorkspaceNotice,
   useWorkspaceResource,
 } from "../components/workspace/WorkspaceUI";
 
 import {
-  dateLabel,
-  sizeLabel,
   statusLabel,
   STATUS_OPTIONS,
   workspaceApi,
@@ -31,7 +35,6 @@ import type {
   DocumentStatus,
 } from "../types/documents";
 
-
 const PAGE_SIZE = 5;
 
 const BUCKETS: Bucket[] = [
@@ -41,7 +44,6 @@ const BUCKETS: Bucket[] = [
   "warnings",
 ];
 
-
 const BUCKET_LABELS: Record<Bucket, string> = {
   processed: "Processed documents",
   review: "Awaiting review",
@@ -49,49 +51,35 @@ const BUCKET_LABELS: Record<Bucket, string> = {
   warnings: "Validation warnings",
 };
 
-
 export default function LocalDocumentsPage() {
+  const [params, setParams] = useSearchParams();
 
-  const [params, setParams] =
-    useSearchParams();
+  const search = params.get("search") ?? "";
 
-  const search =
-    params.get("search") ?? "";
+  const rawType = params.get("type");
 
-  const rawType =
-    params.get("type");
+  const rawStatus = params.get("status");
 
-  const rawStatus =
-    params.get("status");
-
-  const rawBucket =
-    params.get("bucket");
+  const rawBucket = params.get("bucket");
 
   const type =
-    rawType === "INVOICE" ||
-    rawType === "PO"
+    rawType === "INVOICE" || rawType === "PO"
       ? rawType as DocumentType
       : undefined;
 
   const status =
-    STATUS_OPTIONS.includes(
-      rawStatus as DocumentStatus,
-    )
+    STATUS_OPTIONS.includes(rawStatus as DocumentStatus)
       ? rawStatus as DocumentStatus
       : undefined;
 
   const bucket =
-    BUCKETS.includes(
-      rawBucket as Bucket,
-    )
+    BUCKETS.includes(rawBucket as Bucket)
       ? rawBucket as Bucket
       : undefined;
 
-  const from =
-    params.get("from") ?? "";
+  const from = params.get("from") ?? "";
 
-  const to =
-    params.get("to") ?? "";
+  const to = params.get("to") ?? "";
 
   const page = Math.min(
     1000000,
@@ -104,36 +92,22 @@ export default function LocalDocumentsPage() {
     ),
   );
 
-
-  function update(
-    key: string,
-    value: string,
-  ) {
-
+  function update(key: string, value: string) {
     setParams(
       current => {
-
-        const next =
-          new URLSearchParams(current);
+        const next = new URLSearchParams(current);
 
         if (value) {
-
           next.set(key, value);
-
         } else {
-
           next.delete(key);
-
         }
 
         if (key !== "page") {
-
           next.delete("page");
-
         }
 
         return next;
-
       },
       {
         replace: key === "search",
@@ -141,10 +115,8 @@ export default function LocalDocumentsPage() {
     );
   }
 
-
   const load = useCallback(
     (signal: AbortSignal) =>
-
       workspaceApi.list(
         {
           page,
@@ -158,53 +130,51 @@ export default function LocalDocumentsPage() {
         },
         signal,
       ),
-
-    [
-      page,
-      search,
-      type,
-      status,
-      bucket,
-      from,
-      to,
-    ],
+    [page, search, type, status, bucket, from, to],
   );
 
+  const resource = useWorkspaceResource(load);
 
-  const resource =
-    useWorkspaceResource(load);
+  const documents = resource.data?.items ?? [];
 
-  const total =
-    resource.data?.total ?? 0;
+  const total = resource.data?.total ?? 0;
 
   const pages = Math.max(
     1,
-    Math.ceil(
-      total / PAGE_SIZE,
-    ),
+    Math.ceil(total / PAGE_SIZE),
   );
 
-  const first =
-    resource.data?.items.length
-      ? (page - 1) * PAGE_SIZE + 1
-      : 0;
+  const first = documents.length
+    ? (page - 1) * PAGE_SIZE + 1
+    : 0;
 
-  const last =
-    resource.data?.items.length
-      ? first + resource.data.items.length - 1
-      : 0;
+  const last = documents.length
+    ? first + documents.length - 1
+    : 0;
 
+  const title =
+    bucket === "review"
+      ? "AI Review Queue"
+      : bucket === "duplicates"
+        ? "Duplicate Detection"
+        : bucket === "warnings"
+          ? "Validation Center"
+          : "Document Library";
+
+  const filtered = Boolean(
+    search || type || status || bucket || from || to
+  );
 
   return (
     <AriesWorkspace
       active="documents"
-      title="Documents"
-      description="Search, organize and view your workspace documents."
+      title={title}
       action={
         <Link
           to="/upload"
-          className="aries-btn aries-btn--primary"
+          className="df-button df-button-primary"
         >
+          <Icon name="plus" size={17} />
           Upload Document
         </Link>
       }
@@ -212,200 +182,149 @@ export default function LocalDocumentsPage() {
 
       <WorkspaceNotice />
 
-      <section className="aries-panel">
+      <section className="df-card df-flush-card">
 
-        <div className="aries-panel-header">
+        <div className="df-padded-heading df-section-heading">
 
           <div>
-
-            <span className="aries-eyebrow">
-              DOCUMENT LIBRARY
-            </span>
-
-            <h3>All documents</h3>
+            <h2>{bucket ? BUCKET_LABELS[bucket] : "All Documents"}</h2>
 
             <p>
-              Search files, document numbers
-              and suppliers.
+              Search and manage financial documents.
             </p>
-
           </div>
 
-          <div className="local-actions">
+          <div className="df-actions">
 
             <button
+              className="df-button"
               type="button"
-              className="aries-btn aries-btn--outline"
-              onClick={resource.refresh}
               disabled={resource.loading}
+              onClick={resource.refresh}
             >
+              <Icon name="refresh" size={15} />
               Refresh
             </button>
 
             <Link
               to="/export"
-              className="aries-btn aries-btn--outline"
+              className="df-button"
             >
+              <Icon name="arrow-down" size={15} />
               Export
             </Link>
 
           </div>
-
         </div>
 
-        {bucket && (
+        <div className="df-library-toolbar">
 
-          <div className="local-notice">
+          <div className="df-toolbar-first">
 
-            <strong>
-              {BUCKET_LABELS[bucket]}
-            </strong>
+            <label className="df-search-field">
 
-            <button
-              type="button"
-              className="aries-btn aries-btn--outline"
-              onClick={() =>
-                update("bucket", "")
-              }
-            >
-              Clear filter
-            </button>
+              <Icon name="search" size={17} />
 
-          </div>
+              <input
+                aria-label="Search"
+                value={search}
+                maxLength={255}
+                placeholder="Search documents, invoices, suppliers..."
+                onChange={event =>
+                  update("search", event.target.value)
+                }
+              />
 
-        )}
-
-        <div className="local-filters">
-
-          <label className="local-field">
-
-            <span>Search</span>
-
-            <input
-              value={search}
-              maxLength={255}
-              placeholder="Filename, number or supplier..."
-              onChange={event =>
-                update(
-                  "search",
-                  event.target.value,
-                )
-              }
-            />
-
-          </label>
-
-          <label className="local-field">
-
-            <span>Document type</span>
+            </label>
 
             <select
+              aria-label="Document type"
               value={type ?? ""}
               onChange={event =>
-                update(
-                  "type",
-                  event.target.value,
-                )
+                update("type", event.target.value)
               }
             >
-
-              <option value="">
-                All types
-              </option>
-
-              <option value="INVOICE">
-                Invoice
-              </option>
-
-              <option value="PO">
-                Purchase Order
-              </option>
-
+              <option value="">All Types</option>
+              <option value="INVOICE">Invoice</option>
+              <option value="PO">Purchase Order</option>
             </select>
 
-          </label>
-
-          <label className="local-field">
-
-            <span>Status</span>
-
             <select
+              aria-label="Status"
               value={status ?? ""}
               onChange={event =>
-                update(
-                  "status",
-                  event.target.value,
-                )
+                update("status", event.target.value)
               }
             >
-
               <option value="">
-                All statuses
+                All Lifecycle Statuses
               </option>
 
               {STATUS_OPTIONS.map(item => (
-
-                <option
-                  key={item}
-                  value={item}
-                >
+                <option value={item} key={item}>
                   {statusLabel(item)}
                 </option>
-
               ))}
-
             </select>
 
-          </label>
+            {filtered && (
+              <button
+                type="button"
+                className="df-text-link"
+                onClick={() => setParams(new URLSearchParams())}
+              >
+                Reset filters
+              </button>
+            )}
 
-          <label className="local-field">
+          </div>
 
-            <span>Uploaded from</span>
+          <div className="df-toolbar-second">
 
-            <input
-              type="date"
-              value={from}
-              max={to || undefined}
-              onChange={event =>
-                update(
-                  "from",
-                  event.target.value,
-                )
-              }
-            />
+            <label className="df-date-filter">
+              <span>Uploaded from</span>
 
-          </label>
+              <input
+                aria-label="Uploaded from"
+                type="date"
+                value={from}
+                max={to || undefined}
+                onChange={event =>
+                  update("from", event.target.value)
+                }
+              />
+            </label>
 
-          <label className="local-field">
+            <label className="df-date-filter">
+              <span>Uploaded to</span>
 
-            <span>Uploaded to</span>
+              <input
+                aria-label="Uploaded to"
+                type="date"
+                value={to}
+                min={from || undefined}
+                onChange={event =>
+                  update("to", event.target.value)
+                }
+              />
+            </label>
 
-            <input
-              type="date"
-              value={to}
-              min={from || undefined}
-              onChange={event =>
-                update(
-                  "to",
-                  event.target.value,
-                )
-              }
-            />
+            {bucket && (
+              <button
+                className="df-filter-chip"
+                type="button"
+                onClick={() => update("bucket", "")}
+              >
+                {BUCKET_LABELS[bucket]}
+                <Icon name="x" size={13} />
+              </button>
+            )}
 
-          </label>
+            <span className="df-results-count">
+              Showing <strong>{total}</strong> documents
+            </span>
 
-          <button
-            type="button"
-            className="aries-btn aries-btn--outline"
-            onClick={() =>
-              setParams(
-                new URLSearchParams(),
-              )
-            }
-          >
-            Reset filters
-          </button>
-
+          </div>
         </div>
 
         <ResourceMessage
@@ -413,201 +332,64 @@ export default function LocalDocumentsPage() {
           error={resource.error}
         >
 
-          <div className="local-table-scroll">
+          <DocumentTable documents={documents} />
 
-            <table className="local-table">
+          {!documents.length && page > pages && (
+            <div className="df-actions df-padded-heading">
 
-              <thead>
-
-                <tr>
-                  <th>File name</th>
-                  <th>Type</th>
-                  <th>Status</th>
-                  <th>Size</th>
-                  <th>Uploaded</th>
-                  <th>Action</th>
-                </tr>
-
-              </thead>
-
-              <tbody>
-
-                {resource.data?.items.map(document => (
-
-                  <tr key={document.document_id}>
-
-                    <td>
-
-                      <Link
-                        className="local-document-link"
-                        to={`/documents/${document.document_id}`}
-                      >
-                        {document.file_name}
-                      </Link>
-
-                      {document.is_fixture && (
-
-                        <small className="local-muted">
-                          Sample document
-                        </small>
-
-                      )}
-
-                    </td>
-
-                    <td>
-
-                      {document.document_type === "INVOICE"
-                        ? "Invoice"
-                        : "Purchase Order"}
-
-                    </td>
-
-                    <td>
-
-                      <StatusPill
-                        status={document.status}
-                      />
-
-                      {document.extraction?.outcome === "FAILED" && (
-                        <small
-                          className="local-muted"
-                          style={{
-                            color: "#b83b35",
-                          }}
-                        >
-                          Extraction failed
-                        </small>
-                      )}
-
-                      {document.extraction?.outcome === "PARTIAL" && (
-                        <small className="local-muted">
-                          Partial extraction
-                        </small>
-                      )}
-
-                    </td>
-
-                    <td>
-
-                      {sizeLabel(
-                        document.file_size,
-                      )}
-
-                    </td>
-
-                    <td>
-
-                      {dateLabel(
-                        document.created_at,
-                      )}
-
-                    </td>
-
-                    <td>
-
-                      <Link
-                        className="aries-btn aries-btn--outline"
-                        to={`/documents/${document.document_id}`}
-                      >
-                        View
-                      </Link>
-
-                    </td>
-
-                  </tr>
-
-                ))}
-
-              </tbody>
-
-            </table>
-
-          </div>
-
-          {!resource.data?.items.length && (
-
-            <div className="local-empty">
-
-              <div>
-
-                <p>
-                  No documents match your filters.
-                </p>
-
-                {page > pages && (
-
-                  <button
-                    type="button"
-                    className="aries-btn aries-btn--outline"
-                    onClick={() =>
-                      update(
-                        "page",
-                        String(pages),
-                      )
-                    }
-                  >
-                    Return to available page
-                  </button>
-
-                )}
-
-              </div>
+              <button
+                className="df-button"
+                type="button"
+                onClick={() =>
+                  update("page", String(pages))
+                }
+              >
+                Return to available page
+              </button>
 
             </div>
-
           )}
 
-          <div className="local-pagination">
+          <footer className="df-table-pagination">
 
             <span>
-
               Showing {first}–{last} of {total} documents
-
             </span>
 
-            <div className="local-actions">
+            <div className="df-actions">
 
               <button
                 type="button"
-                className="aries-btn aries-btn--outline"
+                className="df-button"
                 disabled={page <= 1}
                 onClick={() =>
-                  update(
-                    "page",
-                    String(page - 1),
-                  )
+                  update("page", String(page - 1))
                 }
               >
+                <Icon name="chevron-left" size={15} />
                 Previous
               </button>
 
-              <span>
-                Page {page} of {pages}
-              </span>
+              <span>Page {page} of {pages}</span>
 
               <button
                 type="button"
-                className="aries-btn aries-btn--outline"
+                className="df-button"
                 disabled={page >= pages}
                 onClick={() =>
-                  update(
-                    "page",
-                    String(page + 1),
-                  )
+                  update("page", String(page + 1))
                 }
               >
                 Next
+                <Icon name="chevron-right" size={15} />
               </button>
 
             </div>
-
-          </div>
+          </footer>
 
         </ResourceMessage>
 
       </section>
-
     </AriesWorkspace>
   );
 }

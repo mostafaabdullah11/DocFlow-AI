@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 
 import {
@@ -8,12 +7,12 @@ import {
 
 import { useAuth } from "../context/AuthContext";
 import authService from "../services/authService";
-
 import AriesWorkspace from "../components/layout/AriesWorkspace";
 import AriesIcon from "../components/common/AriesIcon";
 
+
 function dateText(
-  value: string | null | undefined
+  value: string | null | undefined,
 ): string {
   if (!value) {
     return "Not available";
@@ -29,6 +28,7 @@ function dateText(
         day: "numeric",
       });
 }
+
 
 export default function DashboardPage() {
   const {
@@ -47,8 +47,10 @@ export default function DashboardPage() {
   const [countError, setCountError] =
     useState(false);
 
+  const companyId = user?.company_id;
+
   useEffect(() => {
-    if (!isAdmin || !user) {
+    if (!isAdmin || !companyId) {
       return;
     }
 
@@ -82,7 +84,7 @@ export default function DashboardPage() {
     return () => {
       cancelled = true;
     };
-  }, [isAdmin, user?.company_id]);
+  }, [isAdmin, companyId]);
 
   if (isInitializing) {
     return (
@@ -101,8 +103,7 @@ export default function DashboardPage() {
   }
 
   const firstName =
-    user.full_name.trim().split(/\s+/)[0] ||
-    "there";
+    user.full_name.trim().split(/\s+/)[0] || "there";
 
   const today = new Date().toLocaleDateString(
     "en-US",
@@ -111,7 +112,7 @@ export default function DashboardPage() {
       month: "long",
       day: "numeric",
       year: "numeric",
-    }
+    },
   );
 
   return (
@@ -144,19 +145,13 @@ export default function DashboardPage() {
                 className="aries-btn aries-btn--primary"
                 to="/admin/users"
               >
-                <AriesIcon
-                  name="users"
-                  size={17}
-                />
+                <AriesIcon name="users" size={17} />
                 Manage team
               </Link>
             )}
 
             <span className="aries-date-chip">
-              <AriesIcon
-                name="calendar"
-                size={16}
-              />
+              <AriesIcon name="calendar" size={16} />
               {today}
             </span>
           </div>
@@ -164,10 +159,7 @@ export default function DashboardPage() {
 
         <div className="aries-hero-side">
           <div className="aries-side-icon">
-            <AriesIcon
-              name="briefcase"
-              size={28}
-            />
+            <AriesIcon name="briefcase" size={28} />
           </div>
 
           <div className="aries-side-kicker">
@@ -193,11 +185,7 @@ export default function DashboardPage() {
                 : "aries-tag--muted"
             }`}
           >
-            <AriesIcon
-              name="check"
-              size={13}
-            />
-
+            <AriesIcon name="check" size={13} />
             {user.is_active
               ? "Active"
               : "Inactive"}
@@ -212,12 +200,8 @@ export default function DashboardPage() {
         <article className="aries-stat">
           <div className="aries-stat-label">
             Your role
-
             <span>
-              <AriesIcon
-                name="shield"
-                size={19}
-              />
+              <AriesIcon name="shield" size={19} />
             </span>
           </div>
 
@@ -235,19 +219,13 @@ export default function DashboardPage() {
         <article className="aries-stat">
           <div className="aries-stat-label">
             Account status
-
             <span>
-              <AriesIcon
-                name="check"
-                size={19}
-              />
+              <AriesIcon name="check" size={19} />
             </span>
           </div>
 
           <strong>
-            {user.is_active
-              ? "Active"
-              : "Inactive"}
+            {user.is_active ? "Active" : "Inactive"}
           </strong>
 
           <p>Current account information</p>
@@ -256,12 +234,8 @@ export default function DashboardPage() {
         <article className="aries-stat">
           <div className="aries-stat-label">
             Company users
-
             <span>
-              <AriesIcon
-                name="users"
-                size={19}
-              />
+              <AriesIcon name="users" size={19} />
             </span>
           </div>
 
@@ -301,10 +275,7 @@ export default function DashboardPage() {
             </div>
 
             <span className="aries-round-icon">
-              <AriesIcon
-                name="user"
-                size={20}
-              />
+              <AriesIcon name="user" size={20} />
             </span>
           </div>
 
@@ -337,9 +308,7 @@ export default function DashboardPage() {
 
             <div>
               <dt>Member since</dt>
-              <dd>
-                {dateText(user.created_at)}
-              </dd>
+              <dd>{dateText(user.created_at)}</dd>
             </div>
           </dl>
         </article>
@@ -359,10 +328,7 @@ export default function DashboardPage() {
             </div>
 
             <span className="aries-round-icon">
-              <AriesIcon
-                name="sparkle"
-                size={20}
-              />
+              <AriesIcon name="sparkle" size={20} />
             </span>
           </div>
 
@@ -373,35 +339,23 @@ export default function DashboardPage() {
                 to="/admin/users"
               >
                 <span className="aries-action-icon">
-                  <AriesIcon
-                    name="users"
-                    size={20}
-                  />
+                  <AriesIcon name="users" size={20} />
                 </span>
 
                 <span>
-                  <strong>
-                    Team Management
-                  </strong>
-
+                  <strong>Team Management</strong>
                   <small>
                     View users and add employees
                   </small>
                 </span>
 
-                <AriesIcon
-                  name="arrow"
-                  size={18}
-                />
+                <AriesIcon name="arrow" size={18} />
               </Link>
             )}
 
             <div className="aries-action-row aries-action-row--static">
               <span className="aries-action-icon">
-                <AriesIcon
-                  name="shield"
-                  size={20}
-                />
+                <AriesIcon name="shield" size={20} />
               </span>
 
               <span>
@@ -418,10 +372,7 @@ export default function DashboardPage() {
 
             <div className="aries-action-row aries-action-row--static">
               <span className="aries-action-icon">
-                <AriesIcon
-                  name="user"
-                  size={20}
-                />
+                <AriesIcon name="user" size={20} />
               </span>
 
               <span>

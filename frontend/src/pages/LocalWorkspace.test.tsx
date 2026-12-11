@@ -4,6 +4,7 @@ import type {
 
 import {
   afterEach,
+  beforeEach,
   describe,
   expect,
   it,
@@ -44,6 +45,10 @@ vi.mock(
 vi.mock(
   "../components/layout/AriesWorkspace",
   () => ({
+    EnterpriseIcon: () => (
+      <svg aria-hidden="true" />
+    ),
+
     default: ({
       children,
       action,
@@ -151,6 +156,21 @@ describe("Local dashboard", () => {
 
 
 describe("Local document upload", () => {
+
+  beforeEach(() => {
+
+    vi.spyOn(
+      workspaceApi,
+      "list",
+    ).mockResolvedValue({
+      items: [],
+      total: 0,
+      page: 1,
+      page_size: 10,
+    });
+
+  });
+
 
   it(
     "rejects unsupported files before upload",
