@@ -63,9 +63,14 @@ def correction_rows(raw, new_data, kind):
     return changes
 
 
-def record_field_corrections(session, company, document_id, user, raw, data, kind):
+def record_field_corrections(
+    session, company, document_id, user, raw, data, kind, *, exclude_fields=(),
+):
     new_data = data.model_dump(mode="json")
-    rows = correction_rows(raw, new_data, kind)
+    rows = [
+        row for row in correction_rows(raw, new_data, kind)
+        if row["field_name"] not in exclude_fields
+    ]
     for row in rows:
         session.execute(text("""
             INSERT INTO field_corrections (

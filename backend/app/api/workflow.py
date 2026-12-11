@@ -449,12 +449,30 @@ def extraction_evidence(
             else raw.get("attempt", 1)
         )
 
+        history = raw.get("extraction_history") or []
+
+        entry = next(
+            (item for item in history if item.get("attempt") == run),
+            None,
+        )
+
+        run_id = entry.get("database_run_id") if entry else None
+
+        legacy_only = bool(
+            entry and not entry.get("legacy") and not run_id
+        )
+
         rows = session.execute(
             text("""
                 SELECT
                     id,
                     target,
-                    field_name,
+                    CASE
+                        WHEN target = 'LINE_ITEM'
+                         AND to_jsonb(e)->>'line_no' IS NOT NULL
+                        THEN 'items[' || (to_jsonb(e)->>'line_no') || ']'
+                        ELSE field_name
+                    END AS field_name,
                     line_item_id,
                     page,
                     bbox_x0,
@@ -466,14 +484,28 @@ def extraction_evidence(
                     confidence,
                     raw_confidence,
                     reasons,
-                    extraction_run,
+                    CAST(:run AS INTEGER) AS extraction_run,
                     created_at
 
-                FROM extraction_evidence
+                FROM extraction_evidence e
 
                 WHERE company_id = :company
                   AND document_id = :document
-                  AND extraction_run = :run
+                  AND (
+                    (
+                        CAST(:run_id AS TEXT) IS NOT NULL
+                        AND to_jsonb(e)->>'run_id' = CAST(:run_id AS TEXT)
+                    )
+                    OR
+                    (
+                        CAST(:run_id AS TEXT) IS NULL
+                        AND extraction_run = :run
+                        AND (
+                            NOT :legacy_only
+                            OR to_jsonb(e)->>'run_id' IS NULL
+                        )
+                    )
+                  )
 
                 ORDER BY page, field_name, id
             """),
@@ -481,6 +513,8 @@ def extraction_evidence(
                 "company": user.company_id,
                 "document": document_id,
                 "run": run,
+                "run_id": run_id,
+                "legacy_only": legacy_only,
             },
         ).mappings().all()
 

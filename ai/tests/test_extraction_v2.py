@@ -342,6 +342,26 @@ def test_arabic_scan_without_ara_reports_missing_language_and_never_guesses_text
     assert "INCOMPLETE_TEXT" in payload["extraction"]["review_reasons"]
 
 
+@pytest.mark.ocr
+@pytest.mark.skipif(not AR_SCAN.is_file() or not {"eng", "ara"} <= _ocr_state(),
+                    reason="needs Tesseract with the eng and ara language packs (docs/ai/arabic.md)")
+def test_arabic_scan_with_ara_reads_arabic_header():
+    # Positive path of the missing-model test above: with 'ara' installed the same
+    # scanned page is read as Arabic and the header matches its ground truth.
+    payload = process_document(AR_SCAN, "INVOICE").model_dump(mode="json")
+    meta = payload["extraction"]
+    truth = json.loads((DATA / "D2" / "ground_truth" / f"{AR_SCAN.stem}.json").read_text(encoding="utf-8"))["header"]
+    assert meta["missing_ocr_languages"] == []
+    assert not any(w.startswith("OCR_LANGUAGE_MISSING") for w in payload["warnings"])
+    assert meta["ocr_languages"] and "ara" in meta["ocr_languages"][0].split("+")
+    assert meta["language"] == "ar"
+    assert any("؀" <= ch <= "ۿ" for ch in payload["ocr_text"])
+    for name in ("number", "supplier_name", "date", "total_amount"):
+        assert payload["header"][name] == truth[name], name
+        assert meta["fields"][name]["method"].startswith("OCR_")
+        assert meta["fields"][name]["evidence"], name
+
+
 def test_label_above_across_columns_only_for_pure_label_rows():
     # Bilingual forms put the Arabic label at the right and the value on the next line at the left
     # (d2_35). Accepted only when the row above is nothing but labels and the value stands alone.

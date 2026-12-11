@@ -38,6 +38,15 @@ class UserRole(str, Enum):
     EMPLOYEE = "EMPLOYEE"
 
 
+ADMIN_ROLES = frozenset({"OWNER", "ADMIN"})
+
+
+def is_admin_role(role) -> bool:
+    """True for the roles that hold administrator powers (OWNER, ADMIN)."""
+
+    return getattr(role, "value", role) in ADMIN_ROLES
+
+
 COMMON_PASSWORDS = frozenset({
     "password",
     "password123",

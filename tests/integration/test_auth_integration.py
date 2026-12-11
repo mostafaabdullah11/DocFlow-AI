@@ -4,6 +4,13 @@ from uuid import uuid4
 from qa_support import PASSWORD, Tenant, login
 
 
+def registrant_role(db) -> str:
+    """M1 schema v2 (migration 100, DB-02-A) makes the first admin of a company its
+    OWNER through trigger trg_db02_first_admin; schema v1 keeps ADMIN."""
+    v2 = db.execute("SELECT to_regprocedure('db02_promote_first_admin()') IS NOT NULL").fetchone()[0]
+    return "OWNER" if v2 else "ADMIN"
+
+
 def test_tc_auth_01_registration_creates_company_and_admin(client, db):
     tenant = Tenant(client, "Reg")
     row = db.execute(
@@ -12,7 +19,7 @@ def test_tc_auth_01_registration_creates_company_and_admin(client, db):
         (tenant.admin_id,),
     ).fetchone()
     role, active, password_hash, currency = row
-    assert (role, active, currency) == ("ADMIN", True, "EGP")
+    assert (role, active, currency) == (registrant_role(db), True, "EGP")
     assert PASSWORD not in password_hash and password_hash.startswith("$argon2")
 
 
@@ -49,14 +56,14 @@ def test_tc_auth_05_wrong_password_and_unknown_email_are_401(client, tenant):
     assert errors[0] == errors[1]
 
 
-def test_tc_auth_06_admin_creates_employee_and_lists_only_own_company(client, tenant, other_tenant):
+def test_tc_auth_06_admin_creates_employee_and_lists_only_own_company(client, db, tenant, other_tenant):
     _ = tenant.employee_headers                       # creates one employee
     listed = client.get("/users", headers=tenant.headers)
     assert listed.status_code == 200
     companies = {user["company_id"] for user in listed.json()["items"]}
     assert companies == {tenant.company_id}
     roles = sorted(user["role"] for user in listed.json()["items"])
-    assert roles == ["ADMIN", "EMPLOYEE"]
+    assert roles == sorted([registrant_role(db), "EMPLOYEE"])
 
 
 def test_tc_auth_07_employee_cannot_use_admin_routes(client, tenant):

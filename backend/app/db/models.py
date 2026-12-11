@@ -12,9 +12,11 @@ from sqlalchemy import (
     Boolean,
     Date,
     DateTime,
+    FetchedValue,
     Integer,
     LargeBinary,
     Numeric,
+    SmallInteger,
     String,
     Text,
     Uuid,
@@ -75,6 +77,29 @@ class User(CompanyOwned, Created, Base):
 
     is_active: Mapped[bool] = mapped_column(Boolean)
 
+    # M1 schema v2 (migrations 100-119). Server defaults are owned by the DB.
+    approval_limit: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
+
+    phone: Mapped[str | None] = mapped_column(Text)
+
+    theme_preference: Mapped[str] = mapped_column(Text, server_default=FetchedValue())
+
+    mfa_enabled: Mapped[bool] = mapped_column(Boolean, server_default=FetchedValue())
+
+    mfa_secret_encrypted: Mapped[bytes | None] = mapped_column(LargeBinary, deferred=True)
+
+    mfa_enrolled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    password_changed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    must_change_password: Mapped[bool] = mapped_column(Boolean, server_default=FetchedValue())
+
+    failed_login_count: Mapped[int] = mapped_column(Integer, server_default=FetchedValue())
+
+    locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
 
 class Document(CompanyOwned, Created, Base):
     __tablename__ = "documents"
@@ -130,6 +155,33 @@ class Document(CompanyOwned, Created, Base):
 
     page_count: Mapped[int | None] = mapped_column(Integer)
 
+    # M1 schema v2: lifecycle, language, risk, archive, provenance, project.
+    rejected_by: Mapped[UUID | None] = mapped_column(Uuid)
+
+    rejected_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    rejection_reason: Mapped[str | None] = mapped_column(Text)
+
+    revision: Mapped[int] = mapped_column(Integer, server_default=FetchedValue())
+
+    language: Mapped[str | None] = mapped_column(Text)
+
+    risk_score: Mapped[int | None] = mapped_column(SmallInteger)
+
+    risk_level: Mapped[str | None] = mapped_column(Text)
+
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    archived_by: Mapped[UUID | None] = mapped_column(Uuid)
+
+    source_version: Mapped[int] = mapped_column(Integer, server_default=FetchedValue())
+
+    source_part: Mapped[dict | None] = mapped_column(JSONB)
+
+    project_id: Mapped[UUID | None] = mapped_column(Uuid)
+
+    counterparty_id: Mapped[UUID | None] = mapped_column(Uuid)
+
 
 class BusinessHeader(CompanyOwned, Created):
 
@@ -148,6 +200,8 @@ class BusinessHeader(CompanyOwned, Created):
     normalized_number: Mapped[str | None] = mapped_column(Text)
 
     normalized_supplier: Mapped[str | None] = mapped_column(Text)
+
+    supplier_id: Mapped[UUID | None] = mapped_column(Uuid)
 
 
 class Invoice(BusinessHeader, Base):
@@ -168,6 +222,10 @@ class Invoice(BusinessHeader, Base):
     discount_amount: Mapped[Decimal | None] = mapped_column(
         Numeric(14, 2),
     )
+
+    po_reference: Mapped[str | None] = mapped_column(Text)
+
+    due_date: Mapped[date | None] = mapped_column(Date)
 
 
 class PurchaseOrder(BusinessHeader, Base):
@@ -271,3 +329,7 @@ class DuplicateFlag(CompanyOwned, Base):
     resolution_note: Mapped[str | None] = mapped_column(Text)
 
     workspace_managed: Mapped[bool] = mapped_column(Boolean)
+
+    similarity_score: Mapped[Decimal | None] = mapped_column(Numeric(4, 3))
+
+    explanation: Mapped[dict | None] = mapped_column(JSONB)

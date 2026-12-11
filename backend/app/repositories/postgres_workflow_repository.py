@@ -23,7 +23,7 @@ from app.repositories.postgres_workspace_repository import (
     reopen_changed_duplicate_decisions,
 )
 
-from app.schemas.auth import UserRole
+from app.schemas.auth import is_admin_role
 
 from app.services.duplicate_service import (
     normalize,
@@ -119,6 +119,175 @@ def current_raw(session, company, document_id):
     ).scalar_one()
 
     return dict(value) if isinstance(value, dict) else {}
+
+
+def ai_storage_available(session, signature):
+    """True when the M1 schema provides the AI persistence function (migration 138)."""
+
+    return session.execute(
+        text("SELECT to_regprocedure(:signature) IS NOT NULL"),
+        {"signature": signature},
+    ).scalar_one()
+
+
+def store_ai_result(session, document_id, raw, actor=None):
+    """Keep the complete AI contract (fields, evidence, raw/calibrated confidence,
+    methods, model versions, languages, review flags) as an immutable extraction
+    run. documents.ai_raw keeps only the latest result and is overwritten on
+    reprocessing; extraction_runs keeps every run."""
+
+    payload = raw.get("ai_payload") if isinstance(raw, dict) else None
+
+    if not isinstance(payload, dict) or not payload.get("document_type"):
+        return None
+
+    if not ai_storage_available(session, "ai_store_extraction(uuid,jsonb,uuid)"):
+        return None
+
+    return session.execute(
+        text("SELECT ai_store_extraction(:document, CAST(:payload AS JSONB), :actor)"),
+        {
+            "document": document_id,
+            "payload": encode_json(payload),
+            "actor": actor,
+        },
+    ).scalar_one()
+
+
+def correction_values(data):
+    """Editable header values in the AI field vocabulary (extraction contract v2)."""
+
+    def text_value(value):
+        return None if value is None else str(value)
+
+    return {
+        "number": data.number,
+        "supplier_name": data.supplier_name,
+        "date": (
+            data.business_date.isoformat()
+            if data.business_date is not None
+            else None
+        ),
+        "currency": data.currency,
+        "subtotal": text_value(data.subtotal),
+        "tax_amount": text_value(data.tax_amount),
+        "discount_amount": text_value(data.discount_amount),
+        "total_amount": text_value(data.total_amount),
+    }
+
+
+def record_merged_corrections(
+    session, company, document_id, user, raw, data, kind,
+):
+    """Record canonical corrections without duplicating legacy rows."""
+
+    if not ai_storage_available(
+        session, "ai_record_correction(uuid,text,text,uuid)"
+    ):
+        return record_field_corrections(
+            session, company, document_id, user, raw, data, kind,
+        )
+
+    run_id = raw.get("database_run_id")
+    payload = raw.get("ai_payload")
+
+    if (
+        not run_id
+        and not raw.get("extraction_history")
+        and isinstance(payload, dict)
+    ):
+        run_id = session.execute(
+            text("""
+                SELECT id
+                FROM extraction_runs
+                WHERE company_id = :company
+                  AND document_id = :document
+                  AND payload = CAST(:payload AS JSONB) - 'ocr_text'
+                ORDER BY run_no DESC
+                LIMIT 1
+            """),
+            {
+                "company": company,
+                "document": document_id,
+                "payload": encode_json(payload),
+            },
+        ).scalar_one_or_none()
+
+    if not run_id:
+        return record_field_corrections(
+            session, company, document_id, user, raw, data, kind,
+        )
+
+    fields = set(
+        session.execute(
+            text("""
+                SELECT field_name
+                FROM extraction_field_results
+                WHERE company_id = :company
+                  AND document_id = :document
+                  AND run_id = :run_id
+            """),
+            {
+                "company": company,
+                "document": document_id,
+                "run_id": run_id,
+            },
+        ).scalars()
+    )
+
+    values = correction_values(data)
+    values["po_reference"] = data.po_reference
+
+    if kind == "PO":
+        values = {
+            name: values[name]
+            for name in (
+                "number", "supplier_name", "date",
+                "currency", "total_amount",
+            )
+        }
+
+    aliases = {
+        "number": (
+            "invoice_number" if kind == "INVOICE" else "po_number"
+        ),
+        "date": (
+            "invoice_date" if kind == "INVOICE" else "order_date"
+        ),
+    }
+
+    excluded = set()
+    recorded = 0
+
+    for field_name, value in values.items():
+        alias = aliases.get(field_name, field_name)
+        actual = field_name if field_name in fields else alias
+
+        if actual not in fields:
+            continue
+
+        recorded += int(
+            session.execute(
+                text("""
+                    SELECT ai_record_correction(
+                        :document, :field, :value, :user
+                    ) IS NOT NULL
+                """),
+                {
+                    "document": document_id,
+                    "field": actual,
+                    "value": value,
+                    "user": user,
+                },
+            ).scalar_one()
+        )
+
+        excluded.add(alias)
+
+    return recorded + record_field_corrections(
+        session, company, document_id, user, raw, data, kind,
+        exclude_fields=excluded,
+    )
 
 
 def persist_data(
@@ -654,8 +823,8 @@ class PostgresWorkflow:
                         {},
                     )
 
+            line_item_ids = {}
             if output.extraction_v2 is not None:
-                line_item_ids = {}
                 if parent_id is not None:
                     line_item_ids = get_line_item_ids(
                         session, company, parent_id, row["doc_type"],
@@ -670,6 +839,33 @@ class PostgresWorkflow:
                         )
                         if position in line_item_ids
                     }
+            run_id = store_ai_result(session, document_id, raw)
+
+            if run_id is not None:
+                raw["database_run_id"] = str(run_id)
+                raw["extraction_history"][-1]["database_run_id"] = str(run_id)
+
+                for source_line, item_id in line_item_ids.items():
+                    session.execute(
+                        text("""
+                            UPDATE extraction_evidence
+                            SET line_item_id = :item
+                            WHERE company_id = :company
+                              AND document_id = :document
+                              AND run_id = :run_id
+                              AND target = 'LINE_ITEM'
+                              AND line_no = :line_no
+                        """),
+                        {
+                            "item": item_id,
+                            "company": company,
+                            "document": document_id,
+                            "run_id": run_id,
+                            "line_no": source_line,
+                        },
+                    )
+
+            elif output.extraction_v2 is not None:
                 raw["evidence_persistence"] = persist_extraction_v2(
                     session,
                     company,
@@ -811,10 +1007,6 @@ class PostgresWorkflow:
                 ).scalar_one_or_none()
                 data = data.model_copy(update={"po_reference": current_reference})
 
-            record_field_corrections(
-                session, company, document_id, user, raw, data, row["doc_type"],
-            )
-
             raw["manual_edit"] = {
                 "user_id": str(user),
                 "note": request.note,
@@ -838,6 +1030,11 @@ class PostgresWorkflow:
                     {"company": company, "document": document_id,
                      "po_reference": data.po_reference},
                 )
+
+            record_merged_corrections(
+                session, company, document_id, user,
+                raw, data, row["doc_type"],
+            )
 
             session.execute(
                 text("""
@@ -960,7 +1157,7 @@ class PostgresWorkflow:
                 user,
             )
 
-            if role != UserRole.ADMIN.value:
+            if not is_admin_role(role):
                 raise HTTPException(
                     403,
                     "Administrator approval is required.",
