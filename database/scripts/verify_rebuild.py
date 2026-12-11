@@ -221,8 +221,8 @@ def main():
                 """
             ).fetchone()[0]
 
-            assert results == 10, (
-                f"Expected 10 business tables, got {results}"
+            assert results == 50, (
+                f"Expected 50 business tables, got {results}"
             )
 
             view_count = conn.execute(
