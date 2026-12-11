@@ -4,7 +4,6 @@ from uuid import UUID
 
 from fastapi import (
     APIRouter,
-    BackgroundTasks,
     Depends,
     HTTPException,
     Query,
@@ -25,6 +24,8 @@ from app.repositories.postgres_workflow_repository import (
     PostgresWorkflow,
 )
 
+from app.repositories.processing_jobs_repository import ProcessingJobs
+
 from app.schemas.workflow import (
     MatchRequest,
     RevisionRequest,
@@ -36,7 +37,6 @@ from app.schemas.workspace import WorkspaceDocument
 from app.services.auth_service import UserRecord
 
 from app.services.processing_service import (
-    run_processing,
     verify_processing_configuration,
 )
 
@@ -126,7 +126,6 @@ def document_ocr_text(
 
 def schedule_processing(
     document_id,
-    background,
     user,
     workflow,
     retry=False,
@@ -139,14 +138,7 @@ def schedule_processing(
         user.id,
         document_id,
         retry=retry,
-    )
-
-    background.add_task(
-        run_processing,
-        user.company_id,
-        document_id,
-        revision,
-        session_factory=workflow.sessions(),
+        durable=True,
     )
 
     return {
@@ -162,7 +154,6 @@ def schedule_processing(
 )
 def start_processing(
     document_id: UUID,
-    background: BackgroundTasks,
     user: CurrentUser,
     workflow: WorkflowDep,
 ):
@@ -170,7 +161,6 @@ def start_processing(
 
     return schedule_processing(
         document_id,
-        background,
         user,
         workflow,
     )
@@ -182,7 +172,6 @@ def start_processing(
 )
 def reprocess_document(
     document_id: UUID,
-    background: BackgroundTasks,
     user: CurrentUser,
     workflow: WorkflowDep,
 ):
@@ -190,7 +179,6 @@ def reprocess_document(
 
     return schedule_processing(
         document_id,
-        background,
         user,
         workflow,
         retry=True,
@@ -422,3 +410,9 @@ def extraction_corrections(
             {"company": user.company_id, "document": document_id},
         ).mappings().all()
     return {"document_id": document_id, "items": [dict(row) for row in rows]}
+
+
+@router.get("/processing/metrics")
+def processing_metrics(user: CurrentUser, workflow: WorkflowDep):
+    check_permission(user.role, "users:manage")
+    return ProcessingJobs(workflow.sessions()).metrics(user.company_id)

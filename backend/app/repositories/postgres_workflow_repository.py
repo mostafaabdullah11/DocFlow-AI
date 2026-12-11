@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from contextlib import nullcontext
 
 from datetime import timedelta
 from uuid import UUID
@@ -12,6 +13,7 @@ from app.db.session import get_session_factory
 
 from app.repositories.extraction_v2_repository import persist_extraction_v2
 from app.repositories.field_corrections_repository import record_field_corrections
+from app.repositories.processing_jobs_repository import enqueue, tenant
 
 from app.repositories.postgres_workspace_repository import (
     document_row,
@@ -501,10 +503,12 @@ class PostgresWorkflow:
         document_id,
         *,
         retry=False,
+        durable=False,
     ):
 
         with self.sessions().begin() as session:
 
+            tenant(session, company)
             lock_company(session, company)
             require_active_user(session, company, user)
 
@@ -522,6 +526,15 @@ class PostgresWorkflow:
                     409,
                     "Document cannot be reprocessed.",
                 )
+
+            if durable and status == "PROCESSING":
+                active = session.execute(text("""
+                    SELECT id FROM processing_jobs
+                    WHERE company_id=:company AND document_id=:document
+                      AND status IN ('QUEUED','RUNNING') LIMIT 1
+                """), {"company": company, "document": document_id}).scalar_one_or_none()
+                if active is not None:
+                    return row["updated_at"]
 
             if status == "PROCESSING":
 
@@ -565,6 +578,8 @@ class PostgresWorkflow:
                 },
             ).scalar_one()
 
+            if durable:
+                enqueue(session, company, document_id, "REPROCESS" if retry else "EXTRACT")
             return revision
 
     def finish_processing(
@@ -573,9 +588,12 @@ class PostgresWorkflow:
         document_id,
         revision,
         output,
+        *,
+        transaction=None,
     ):
 
-        with self.sessions().begin() as session:
+        with (nullcontext(transaction) if transaction is not None
+              else self.sessions().begin()) as session:
 
             session.execute(
                 text("""
@@ -699,6 +717,7 @@ class PostgresWorkflow:
     def status(self, company, document_id):
 
         with self.sessions()() as session:
+            tenant(session, company)
 
             row = document_row(
                 session,

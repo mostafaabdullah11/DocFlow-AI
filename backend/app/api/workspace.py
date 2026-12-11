@@ -5,7 +5,6 @@ from uuid import UUID
 
 from fastapi import (
     APIRouter,
-    BackgroundTasks,
     Depends,
     File,
     Form,
@@ -51,7 +50,7 @@ from app.services.file_service import (
 )
 
 from app.services.processing_service import (
-    process_new_upload,
+    verify_processing_configuration,
 )
 
 from app.services.workspace_service import (
@@ -136,7 +135,6 @@ def private_response(
 )
 def upload_document(
     user: CurrentUser,
-    background: BackgroundTasks,
     document_type: Kind = Form(...),
     file: UploadFile = File(...),
 ):
@@ -185,30 +183,16 @@ def upload_document(
         max_pages,
     )
 
-    document = workspace.add(
-        user.company_id,
-        user.id,
-        document_type,
-        name,
-        mime,
-        content,
-        page_count=page_count,
-    )
-
-    if (
-    isinstance(
-        workspace,
-        PostgresWorkspace,
-    )
-    and settings.AUTH_STORAGE == "postgres"
-    ):
-
-        background.add_task(
-            process_new_upload,
-            user.company_id,
-            user.id,
-            document.document_id,
-            session_factory=workspace.sessions(),
+    if isinstance(workspace, PostgresWorkspace) and settings.AUTH_STORAGE == "postgres":
+        verify_processing_configuration()
+        document = workspace.add(
+            user.company_id, user.id, document_type, name, mime, content,
+            page_count=page_count, durable=True,
+        )
+    else:
+        document = workspace.add(
+            user.company_id, user.id, document_type, name, mime, content,
+            page_count=page_count,
         )
 
     return document
