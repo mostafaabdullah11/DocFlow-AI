@@ -33,3 +33,13 @@ erDiagram
   purchase_orders ||--o{ po_status_events : lifecycle
   companies ||--o{ exception_cases : flags
   companies ||--o{ business_notification_events : notifies
+  documents ||--o{ extraction_runs : extracted_by
+  extraction_runs ||--o{ extraction_field_results : field_values
+  extraction_runs ||--o{ extraction_evidence : boxes
+  extraction_runs ||--o{ field_corrections : corrected_from
+  invoices ||--o{ matching_candidates : ai_candidates
+  po_versions ||--o{ matching_candidates : proposed
+  email_messages ||--o{ ai_classifications : classified
+  documents ||--o{ ai_classifications : classified
+  documents ||--o{ duplicate_flags : duplicate_of
+  credit_note_lines ||--o{ invoice_po_line_allocations : credited_against

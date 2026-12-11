@@ -40,9 +40,26 @@ class AuthBaseSchema(BaseModel):
 
 class UserRole(str, Enum):
 
+    # OWNER and MANAGER exist in the M1 schema v2 (migration
+    # 100_roles_owner.sql promotes the first ADMIN of every company to
+    # OWNER). Until the full permission matrix (BE-02-A) lands, an OWNER
+    # keeps every ADMIN power and a MANAGER gets no administrator power.
+    OWNER = "OWNER"
+
     ADMIN = "ADMIN"
 
+    MANAGER = "MANAGER"
+
     EMPLOYEE = "EMPLOYEE"
+
+
+ADMIN_ROLES = frozenset({"OWNER", "ADMIN"})
+
+
+def is_admin_role(role) -> bool:
+    """True for the roles that hold administrator powers (OWNER, ADMIN)."""
+
+    return getattr(role, "value", role) in ADMIN_ROLES
 
 
 # ==========================================

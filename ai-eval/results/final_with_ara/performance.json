@@ -1,0 +1,32 @@
+{
+ "read_pdf": {
+  "n": 58,
+  "p50_s": 0.054,
+  "p95_s": 0.182
+ },
+ "extract_rules": {
+  "n": 91,
+  "p50_s": 0.002,
+  "p95_s": 0.006
+ },
+ "extract_rules+layout": {
+  "n": 91,
+  "p50_s": 0.006,
+  "p95_s": 0.011
+ },
+ "extract_rules+ranker": {
+  "n": 91,
+  "p50_s": 0.013,
+  "p95_s": 0.021
+ },
+ "extract_rules+ranker+calibration": {
+  "n": 91,
+  "p50_s": 0.013,
+  "p95_s": 0.021
+ },
+ "read_scan": {
+  "n": 33,
+  "p50_s": 1.296,
+  "p95_s": 3.219
+ }
+}

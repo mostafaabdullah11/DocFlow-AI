@@ -168,6 +168,33 @@ def save(name: str, data: dict) -> None:
     (OUT / f"{name}.json").write_text(json.dumps(data, ensure_ascii=False, indent=1, default=str) + "\n", encoding="utf-8")
 
 
+def ocr_environment() -> dict:
+    """Which Tesseract build and language models produced the document results.
+
+    Recorded with every run so a result can be traced to the exact OCR models
+    (e.g. a run with the Arabic ``ara`` model versus the default ``eng``-only image).
+    """
+    import hashlib
+
+    from ai import ocr_engine
+
+    try:
+        ocr_engine._configure_tesseract()
+        version = str(ocr_engine.pytesseract.get_tesseract_version())
+        languages = sorted(ocr_engine.installed_languages())
+    except (OSError, RuntimeError) as exc:   # Tesseract missing (TesseractNotFoundError is an OSError)
+        return {"tesseract": None, "error": type(exc).__name__, "languages": []}
+    prefix = os.environ.get("TESSDATA_PREFIX")
+    models = {}
+    if prefix:
+        for lang in languages:
+            path = Path(prefix) / f"{lang}.traineddata"
+            if path.is_file():
+                models[lang] = hashlib.sha256(path.read_bytes()).hexdigest()
+    return {"tesseract": version, "languages": languages,
+            "tessdata_prefix_set": bool(prefix), "model_sha256": models}
+
+
 def pct(x) -> str:
     return "n/a" if x is None or (isinstance(x, float) and math.isnan(x)) else f"{100 * x:.1f}%"
 
@@ -876,8 +903,16 @@ def summary(results: dict) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--skip-documents", action="store_true", help="only the intelligence RQs")
+    parser.add_argument("--out", type=Path, default=None,
+                        help="write results to this folder instead of results/final (e.g. a run with another "
+                             "Tesseract language set); the default folder is never touched then")
     args = parser.parse_args()
+    global OUT, FIG
+    if args.out is not None:
+        OUT = args.out.resolve()
+        FIG = OUT / "figures"
     FIG.mkdir(parents=True, exist_ok=True)
+    save("ocr_environment", ocr_environment())
     results = {}
     if not args.skip_documents:
         results.update(run_documents())

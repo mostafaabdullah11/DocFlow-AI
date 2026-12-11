@@ -1,0 +1,1412 @@
+{
+ "groups": {
+  "D0": {
+   "rules": {
+    "documents": 21,
+    "fields": 151,
+    "accuracy": 1.0,
+    "accuracy_ci95": [
+     1.0,
+     1.0
+    ],
+    "spurious_values": 0,
+    "rows_precision": 1.0,
+    "rows_recall": 1.0,
+    "rows_f1": 1.0,
+    "success": 20
+   },
+   "rules+layout": {
+    "documents": 21,
+    "fields": 151,
+    "accuracy": 1.0,
+    "accuracy_ci95": [
+     1.0,
+     1.0
+    ],
+    "spurious_values": 0,
+    "rows_precision": 1.0,
+    "rows_recall": 1.0,
+    "rows_f1": 1.0,
+    "success": 20
+   },
+   "rules+ranker": {
+    "documents": 21,
+    "fields": 151,
+    "accuracy": 1.0,
+    "accuracy_ci95": [
+     1.0,
+     1.0
+    ],
+    "spurious_values": 0,
+    "rows_precision": 1.0,
+    "rows_recall": 1.0,
+    "rows_f1": 1.0,
+    "success": 20
+   },
+   "rules+ranker+calibration": {
+    "documents": 21,
+    "fields": 151,
+    "accuracy": 1.0,
+    "accuracy_ci95": [
+     1.0,
+     1.0
+    ],
+    "spurious_values": 0,
+    "rows_precision": 1.0,
+    "rows_recall": 1.0,
+    "rows_f1": 1.0,
+    "success": 20
+   }
+  },
+  "D1": {
+   "rules": {
+    "documents": 30,
+    "fields": 218,
+    "accuracy": 0.6881,
+    "accuracy_ci95": [
+     0.6131,
+     0.7637
+    ],
+    "spurious_values": 0,
+    "rows_precision": 0.9412,
+    "rows_recall": 0.8727,
+    "rows_f1": 0.9057,
+    "success": 6
+   },
+   "rules+layout": {
+    "documents": 30,
+    "fields": 218,
+    "accuracy": 0.6881,
+    "accuracy_ci95": [
+     0.6131,
+     0.7637
+    ],
+    "spurious_values": 0,
+    "rows_precision": 0.9412,
+    "rows_recall": 0.8727,
+    "rows_f1": 0.9057,
+    "success": 6
+   },
+   "rules+ranker": {
+    "documents": 30,
+    "fields": 218,
+    "accuracy": 0.9862,
+    "accuracy_ci95": [
+     0.9685,
+     1.0
+    ],
+    "spurious_values": 0,
+    "rows_precision": 0.9412,
+    "rows_recall": 0.8727,
+    "rows_f1": 0.9057,
+    "success": 22
+   },
+   "rules+ranker+calibration": {
+    "documents": 30,
+    "fields": 218,
+    "accuracy": 0.9862,
+    "accuracy_ci95": [
+     0.9685,
+     1.0
+    ],
+    "spurious_values": 0,
+    "rows_precision": 0.9412,
+    "rows_recall": 0.8727,
+    "rows_f1": 0.9057,
+    "success": 22
+   }
+  },
+  "D2": {
+   "rules": {
+    "documents": 40,
+    "fields": 287,
+    "accuracy": 0.0976,
+    "accuracy_ci95": [
+     0.0634,
+     0.1375
+    ],
+    "spurious_values": 0,
+    "rows_precision": 0.9444,
+    "rows_recall": 0.1259,
+    "rows_f1": 0.2222,
+    "success": 0
+   },
+   "rules+layout": {
+    "documents": 40,
+    "fields": 287,
+    "accuracy": 0.0976,
+    "accuracy_ci95": [
+     0.0634,
+     0.1375
+    ],
+    "spurious_values": 0,
+    "rows_precision": 0.9237,
+    "rows_recall": 0.8074,
+    "rows_f1": 0.8617,
+    "success": 0
+   },
+   "rules+ranker": {
+    "documents": 40,
+    "fields": 287,
+    "accuracy": 0.8293,
+    "accuracy_ci95": [
+     0.7281,
+     0.9112
+    ],
+    "spurious_values": 0,
+    "rows_precision": 0.9237,
+    "rows_recall": 0.8074,
+    "rows_f1": 0.8617,
+    "success": 25
+   },
+   "rules+ranker+calibration": {
+    "documents": 40,
+    "fields": 287,
+    "accuracy": 0.8293,
+    "accuracy_ci95": [
+     0.7281,
+     0.9112
+    ],
+    "spurious_values": 0,
+    "rows_precision": 0.9237,
+    "rows_recall": 0.8074,
+    "rows_f1": 0.8617,
+    "success": 25
+   }
+  },
+  "D2_text_pdf": {
+   "rules": {
+    "documents": 25,
+    "fields": 180,
+    "accuracy": 0.0833,
+    "accuracy_ci95": [
+     0.0564,
+     0.1107
+    ],
+    "spurious_values": 0,
+    "rows_precision": 0.9091,
+    "rows_recall": 0.1136,
+    "rows_f1": 0.202,
+    "success": 0
+   },
+   "rules+layout": {
+    "documents": 25,
+    "fields": 180,
+    "accuracy": 0.0833,
+    "accuracy_ci95": [
+     0.0564,
+     0.1107
+    ],
+    "spurious_values": 0,
+    "rows_precision": 0.9886,
+    "rows_recall": 0.9886,
+    "rows_f1": 0.9886,
+    "success": 0
+   },
+   "rules+ranker": {
+    "documents": 25,
+    "fields": 180,
+    "accuracy": 0.9889,
+    "accuracy_ci95": [
+     0.9714,
+     1.0
+    ],
+    "spurious_values": 0,
+    "rows_precision": 0.9886,
+    "rows_recall": 0.9886,
+    "rows_f1": 0.9886,
+    "success": 23
+   },
+   "rules+ranker+calibration": {
+    "documents": 25,
+    "fields": 180,
+    "accuracy": 0.9889,
+    "accuracy_ci95": [
+     0.9714,
+     1.0
+    ],
+    "spurious_values": 0,
+    "rows_precision": 0.9886,
+    "rows_recall": 0.9886,
+    "rows_f1": 0.9886,
+    "success": 23
+   }
+  },
+  "D2_raster": {
+   "rules": {
+    "documents": 15,
+    "fields": 107,
+    "accuracy": 0.1215,
+    "accuracy_ci95": [
+     0.0548,
+     0.2274
+    ],
+    "spurious_values": 0,
+    "rows_precision": 1.0,
+    "rows_recall": 0.1489,
+    "rows_f1": 0.2593,
+    "success": 0
+   },
+   "rules+layout": {
+    "documents": 15,
+    "fields": 107,
+    "accuracy": 0.1215,
+    "accuracy_ci95": [
+     0.0548,
+     0.2274
+    ],
+    "spurious_values": 0,
+    "rows_precision": 0.7333,
+    "rows_recall": 0.4681,
+    "rows_f1": 0.5714,
+    "success": 0
+   },
+   "rules+ranker": {
+    "documents": 15,
+    "fields": 107,
+    "accuracy": 0.5607,
+    "accuracy_ci95": [
+     0.4083,
+     0.725
+    ],
+    "spurious_values": 0,
+    "rows_precision": 0.7333,
+    "rows_recall": 0.4681,
+    "rows_f1": 0.5714,
+    "success": 2
+   },
+   "rules+ranker+calibration": {
+    "documents": 15,
+    "fields": 107,
+    "accuracy": 0.5607,
+    "accuracy_ci95": [
+     0.4083,
+     0.725
+    ],
+    "spurious_values": 0,
+    "rows_precision": 0.7333,
+    "rows_recall": 0.4681,
+    "rows_f1": 0.5714,
+    "success": 2
+   }
+  },
+  "D1_D2_test_templates": {
+   "rules": {
+    "documents": 21,
+    "fields": 151,
+    "accuracy": 0.3179,
+    "accuracy_ci95": [
+     0.1777,
+     0.4601
+    ],
+    "spurious_values": 0,
+    "rows_precision": 0.9118,
+    "rows_recall": 0.4493,
+    "rows_f1": 0.6019,
+    "success": 2
+   },
+   "rules+layout": {
+    "documents": 21,
+    "fields": 151,
+    "accuracy": 0.3179,
+    "accuracy_ci95": [
+     0.1777,
+     0.4601
+    ],
+    "spurious_values": 0,
+    "rows_precision": 0.9153,
+    "rows_recall": 0.7826,
+    "rows_f1": 0.8437,
+    "success": 2
+   },
+   "rules+ranker": {
+    "documents": 21,
+    "fields": 151,
+    "accuracy": 0.9007,
+    "accuracy_ci95": [
+     0.8121,
+     0.9745
+    ],
+    "spurious_values": 0,
+    "rows_precision": 0.9153,
+    "rows_recall": 0.7826,
+    "rows_f1": 0.8437,
+    "success": 13
+   },
+   "rules+ranker+calibration": {
+    "documents": 21,
+    "fields": 151,
+    "accuracy": 0.9007,
+    "accuracy_ci95": [
+     0.8121,
+     0.9745
+    ],
+    "spurious_values": 0,
+    "rows_precision": 0.9153,
+    "rows_recall": 0.7826,
+    "rows_f1": 0.8437,
+    "success": 13
+   }
+  },
+  "lang_en": {
+   "rules": {
+    "documents": 51,
+    "fields": 369,
+    "accuracy": 0.8157,
+    "accuracy_ci95": [
+     0.7542,
+     0.8726
+    ],
+    "spurious_values": 0,
+    "rows_precision": 0.9615,
+    "rows_recall": 0.9146,
+    "rows_f1": 0.9375,
+    "success": 26
+   },
+   "rules+layout": {
+    "documents": 51,
+    "fields": 369,
+    "accuracy": 0.8157,
+    "accuracy_ci95": [
+     0.7542,
+     0.8726
+    ],
+    "spurious_values": 0,
+    "rows_precision": 0.9615,
+    "rows_recall": 0.9146,
+    "rows_f1": 0.9375,
+    "success": 26
+   },
+   "rules+ranker": {
+    "documents": 51,
+    "fields": 369,
+    "accuracy": 0.9919,
+    "accuracy_ci95": [
+     0.9814,
+     1.0
+    ],
+    "spurious_values": 0,
+    "rows_precision": 0.9615,
+    "rows_recall": 0.9146,
+    "rows_f1": 0.9375,
+    "success": 42
+   },
+   "rules+ranker+calibration": {
+    "documents": 51,
+    "fields": 369,
+    "accuracy": 0.9919,
+    "accuracy_ci95": [
+     0.9814,
+     1.0
+    ],
+    "spurious_values": 0,
+    "rows_precision": 0.9615,
+    "rows_recall": 0.9146,
+    "rows_f1": 0.9375,
+    "success": 42
+   }
+  },
+  "lang_ar": {
+   "rules": {
+    "documents": 30,
+    "fields": 215,
+    "accuracy": 0.0651,
+    "accuracy_ci95": [
+     0.0411,
+     0.0893
+    ],
+    "spurious_values": 0,
+    "rows_precision": 0.0,
+    "rows_recall": 0.0,
+    "rows_f1": 0.0,
+    "success": 0
+   },
+   "rules+layout": {
+    "documents": 30,
+    "fields": 215,
+    "accuracy": 0.0651,
+    "accuracy_ci95": [
+     0.0411,
+     0.0893
+    ],
+    "spurious_values": 0,
+    "rows_precision": 0.907,
+    "rows_recall": 0.78,
+    "rows_f1": 0.8387,
+    "success": 0
+   },
+   "rules+ranker": {
+    "documents": 30,
+    "fields": 215,
+    "accuracy": 0.8279,
+    "accuracy_ci95": [
+     0.7237,
+     0.9257
+    ],
+    "spurious_values": 0,
+    "rows_precision": 0.907,
+    "rows_recall": 0.78,
+    "rows_f1": 0.8387,
+    "success": 21
+   },
+   "rules+ranker+calibration": {
+    "documents": 30,
+    "fields": 215,
+    "accuracy": 0.8279,
+    "accuracy_ci95": [
+     0.7237,
+     0.9257
+    ],
+    "spurious_values": 0,
+    "rows_precision": 0.907,
+    "rows_recall": 0.78,
+    "rows_f1": 0.8387,
+    "success": 21
+   }
+  },
+  "lang_mixed": {
+   "rules": {
+    "documents": 10,
+    "fields": 72,
+    "accuracy": 0.1944,
+    "accuracy_ci95": [
+     0.1357,
+     0.3125
+    ],
+    "spurious_values": 0,
+    "rows_precision": 0.9444,
+    "rows_recall": 0.4857,
+    "rows_f1": 0.6415,
+    "success": 0
+   },
+   "rules+layout": {
+    "documents": 10,
+    "fields": 72,
+    "accuracy": 0.1944,
+    "accuracy_ci95": [
+     0.1357,
+     0.3125
+    ],
+    "spurious_values": 0,
+    "rows_precision": 0.9688,
+    "rows_recall": 0.8857,
+    "rows_f1": 0.9254,
+    "success": 0
+   },
+   "rules+ranker": {
+    "documents": 10,
+    "fields": 72,
+    "accuracy": 0.8333,
+    "accuracy_ci95": [
+     0.6518,
+     0.9714
+    ],
+    "spurious_values": 0,
+    "rows_precision": 0.9688,
+    "rows_recall": 0.8857,
+    "rows_f1": 0.9254,
+    "success": 4
+   },
+   "rules+ranker+calibration": {
+    "documents": 10,
+    "fields": 72,
+    "accuracy": 0.8333,
+    "accuracy_ci95": [
+     0.6518,
+     0.9714
+    ],
+    "spurious_values": 0,
+    "rows_precision": 0.9688,
+    "rows_recall": 0.8857,
+    "rows_f1": 0.9254,
+    "success": 4
+   }
+  },
+  "heldout_en": {
+   "rules": {
+    "documents": 9,
+    "fields": 66,
+    "accuracy": 0.6515,
+    "accuracy_ci95": [
+     0.4921,
+     0.8115
+    ],
+    "spurious_values": 0,
+    "rows_precision": 0.8966,
+    "rows_recall": 0.8125,
+    "rows_f1": 0.8525,
+    "success": 2
+   },
+   "rules+layout": {
+    "documents": 9,
+    "fields": 66,
+    "accuracy": 0.6515,
+    "accuracy_ci95": [
+     0.4921,
+     0.8115
+    ],
+    "spurious_values": 0,
+    "rows_precision": 0.8966,
+    "rows_recall": 0.8125,
+    "rows_f1": 0.8525,
+    "success": 2
+   },
+   "rules+ranker": {
+    "documents": 9,
+    "fields": 66,
+    "accuracy": 0.9697,
+    "accuracy_ci95": [
+     0.9385,
+     1.0
+    ],
+    "spurious_values": 0,
+    "rows_precision": 0.8966,
+    "rows_recall": 0.8125,
+    "rows_f1": 0.8525,
+    "success": 6
+   },
+   "rules+ranker+calibration": {
+    "documents": 9,
+    "fields": 66,
+    "accuracy": 0.9697,
+    "accuracy_ci95": [
+     0.9385,
+     1.0
+    ],
+    "spurious_values": 0,
+    "rows_precision": 0.8966,
+    "rows_recall": 0.8125,
+    "rows_f1": 0.8525,
+    "success": 6
+   }
+  },
+  "heldout_ar": {
+   "rules": {
+    "documents": 9,
+    "fields": 64,
+    "accuracy": 0.0312,
+    "accuracy_ci95": [
+     0.0,
+     0.0635
+    ],
+    "spurious_values": 0,
+    "rows_precision": 0.0,
+    "rows_recall": 0.0,
+    "rows_f1": 0.0,
+    "success": 0
+   },
+   "rules+layout": {
+    "documents": 9,
+    "fields": 64,
+    "accuracy": 0.0312,
+    "accuracy_ci95": [
+     0.0,
+     0.0635
+    ],
+    "spurious_values": 0,
+    "rows_precision": 0.9,
+    "rows_recall": 0.6923,
+    "rows_f1": 0.7826,
+    "success": 0
+   },
+   "rules+ranker": {
+    "documents": 9,
+    "fields": 64,
+    "accuracy": 0.7969,
+    "accuracy_ci95": [
+     0.621,
+     0.9722
+    ],
+    "spurious_values": 0,
+    "rows_precision": 0.9,
+    "rows_recall": 0.6923,
+    "rows_f1": 0.7826,
+    "success": 5
+   },
+   "rules+ranker+calibration": {
+    "documents": 9,
+    "fields": 64,
+    "accuracy": 0.7969,
+    "accuracy_ci95": [
+     0.621,
+     0.9722
+    ],
+    "spurious_values": 0,
+    "rows_precision": 0.9,
+    "rows_recall": 0.6923,
+    "rows_f1": 0.7826,
+    "success": 5
+   }
+  },
+  "heldout_ar_text_pdf": {
+   "rules": {
+    "documents": 5,
+    "fields": 35,
+    "accuracy": 0.0286,
+    "accuracy_ci95": [
+     0.0,
+     0.0857
+    ],
+    "spurious_values": 0,
+    "rows_precision": 0.0,
+    "rows_recall": 0.0,
+    "rows_f1": 0.0,
+    "success": 0
+   },
+   "rules+layout": {
+    "documents": 5,
+    "fields": 35,
+    "accuracy": 0.0286,
+    "accuracy_ci95": [
+     0.0,
+     0.0857
+    ],
+    "spurious_values": 0,
+    "rows_precision": 1.0,
+    "rows_recall": 1.0,
+    "rows_f1": 1.0,
+    "success": 0
+   },
+   "rules+ranker": {
+    "documents": 5,
+    "fields": 35,
+    "accuracy": 1.0,
+    "accuracy_ci95": [
+     1.0,
+     1.0
+    ],
+    "spurious_values": 0,
+    "rows_precision": 1.0,
+    "rows_recall": 1.0,
+    "rows_f1": 1.0,
+    "success": 5
+   },
+   "rules+ranker+calibration": {
+    "documents": 5,
+    "fields": 35,
+    "accuracy": 1.0,
+    "accuracy_ci95": [
+     1.0,
+     1.0
+    ],
+    "spurious_values": 0,
+    "rows_precision": 1.0,
+    "rows_recall": 1.0,
+    "rows_f1": 1.0,
+    "success": 5
+   }
+  },
+  "heldout_mixed": {
+   "rules": {
+    "documents": 3,
+    "fields": 21,
+    "accuracy": 0.1429,
+    "accuracy_ci95": [
+     0.1429,
+     0.1429
+    ],
+    "spurious_values": 0,
+    "rows_precision": 1.0,
+    "rows_recall": 0.4545,
+    "rows_f1": 0.625,
+    "success": 0
+   },
+   "rules+layout": {
+    "documents": 3,
+    "fields": 21,
+    "accuracy": 0.1429,
+    "accuracy_ci95": [
+     0.1429,
+     0.1429
+    ],
+    "spurious_values": 0,
+    "rows_precision": 1.0,
+    "rows_recall": 0.9091,
+    "rows_f1": 0.9524,
+    "success": 0
+   },
+   "rules+ranker": {
+    "documents": 3,
+    "fields": 21,
+    "accuracy": 1.0,
+    "accuracy_ci95": [
+     1.0,
+     1.0
+    ],
+    "spurious_values": 0,
+    "rows_precision": 1.0,
+    "rows_recall": 0.9091,
+    "rows_f1": 0.9524,
+    "success": 2
+   },
+   "rules+ranker+calibration": {
+    "documents": 3,
+    "fields": 21,
+    "accuracy": 1.0,
+    "accuracy_ci95": [
+     1.0,
+     1.0
+    ],
+    "spurious_values": 0,
+    "rows_precision": 1.0,
+    "rows_recall": 0.9091,
+    "rows_f1": 0.9524,
+    "success": 2
+   }
+  }
+ },
+ "po_reference": {
+  "rules": {
+   "documents": 70,
+   "fields": 31,
+   "accuracy": 0.0,
+   "accuracy_ci95": [
+    0.0,
+    0.0
+   ],
+   "spurious_values": 0,
+   "rows_precision": 0.9417,
+   "rows_recall": 0.4612,
+   "rows_f1": 0.6192,
+   "success": 6
+  },
+  "rules+layout": {
+   "documents": 70,
+   "fields": 31,
+   "accuracy": 0.0,
+   "accuracy_ci95": [
+    0.0,
+    0.0
+   ],
+   "spurious_values": 0,
+   "rows_precision": 0.9318,
+   "rows_recall": 0.8367,
+   "rows_f1": 0.8817,
+   "success": 6
+  },
+  "rules+ranker": {
+   "documents": 70,
+   "fields": 31,
+   "accuracy": 0.9677,
+   "accuracy_ci95": [
+    0.9032,
+    1.0
+   ],
+   "spurious_values": 0,
+   "rows_precision": 0.9318,
+   "rows_recall": 0.8367,
+   "rows_f1": 0.8817,
+   "success": 47
+  },
+  "rules+ranker+calibration": {
+   "documents": 70,
+   "fields": 31,
+   "accuracy": 0.9677,
+   "accuracy_ci95": [
+    0.9032,
+    1.0
+   ],
+   "spurious_values": 0,
+   "rows_precision": 0.9318,
+   "rows_recall": 0.8367,
+   "rows_f1": 0.8817,
+   "success": 47
+  }
+ },
+ "mcnemar_rules_vs_ranker": {
+  "a_only": 0,
+  "b_only": 275,
+  "p_value": 3.2944368572595385e-83
+ },
+ "errors": [
+  {
+   "doc": "d1_09_po_t8",
+   "dataset": "D1",
+   "language": "en",
+   "format": "jpg",
+   "field": "number",
+   "expected": "PO05130",
+   "predicted": "P0O05130",
+   "method": "OCR_RULE",
+   "cause": "VALUE_NOT_IN_TEXT (OCR)"
+  },
+  {
+   "doc": "d1_18_po_t7",
+   "dataset": "D1",
+   "language": "en",
+   "format": "png",
+   "field": "total_amount",
+   "expected": "107681.64",
+   "predicted": "107.00",
+   "method": "OCR_RULE",
+   "cause": "VALUE_NOT_IN_TEXT (OCR)"
+  },
+  {
+   "doc": "d1_25_invoice_t4",
+   "dataset": "D1",
+   "language": "en",
+   "format": "scan_pdf",
+   "field": "subtotal",
+   "expected": "18244.32",
+   "predicted": "18244.00",
+   "method": "OCR_RANKER",
+   "cause": "WRONG_CANDIDATE_RANKER"
+  },
+  {
+   "doc": "d1_25_invoice_t4",
+   "dataset": "D1",
+   "language": "en",
+   "format": "scan_pdf",
+   "field": "po_reference",
+   "expected": "PO-2026-940",
+   "predicted": null,
+   "method": "MISSING",
+   "cause": "VALUE_NOT_IN_TEXT (OCR)"
+  },
+  {
+   "doc": "d2_02_ar_invoice_t1",
+   "dataset": "D2",
+   "language": "ar",
+   "format": "jpg",
+   "field": "number",
+   "expected": "INV06316",
+   "predicted": "INVO6316",
+   "method": "OCR_RANKER",
+   "cause": "VALUE_NOT_IN_TEXT (OCR)"
+  },
+  {
+   "doc": "d2_02_ar_invoice_t1",
+   "dataset": "D2",
+   "language": "ar",
+   "format": "jpg",
+   "field": "currency",
+   "expected": "EGP",
+   "predicted": null,
+   "method": "MISSING",
+   "cause": "MISSED"
+  },
+  {
+   "doc": "d2_02_ar_invoice_t1",
+   "dataset": "D2",
+   "language": "ar",
+   "format": "jpg",
+   "field": "subtotal",
+   "expected": "7574.96",
+   "predicted": null,
+   "method": "MISSING",
+   "cause": "VALUE_NOT_IN_TEXT (OCR)"
+  },
+  {
+   "doc": "d2_02_ar_invoice_t1",
+   "dataset": "D2",
+   "language": "ar",
+   "format": "jpg",
+   "field": "tax_amount",
+   "expected": "1060.49",
+   "predicted": null,
+   "method": "MISSING",
+   "cause": "VALUE_NOT_IN_TEXT (OCR)"
+  },
+  {
+   "doc": "d2_02_ar_invoice_t1",
+   "dataset": "D2",
+   "language": "ar",
+   "format": "jpg",
+   "field": "total_amount",
+   "expected": "8635.45",
+   "predicted": null,
+   "method": "MISSING",
+   "cause": "VALUE_NOT_IN_TEXT (OCR)"
+  },
+  {
+   "doc": "d2_04_ar_po_t3",
+   "dataset": "D2",
+   "language": "ar",
+   "format": "scan_pdf",
+   "field": "number",
+   "expected": "PO01233",
+   "predicted": "5001233",
+   "method": "OCR_RANKER",
+   "cause": "VALUE_NOT_IN_TEXT (OCR)"
+  },
+  {
+   "doc": "d2_07_ar_invoice_t6",
+   "dataset": "D2",
+   "language": "ar",
+   "format": "scan_pdf",
+   "field": "number",
+   "expected": "INV07225",
+   "predicted": "INVO7225",
+   "method": "OCR_RANKER",
+   "cause": "VALUE_NOT_IN_TEXT (OCR)"
+  },
+  {
+   "doc": "d2_07_ar_invoice_t6",
+   "dataset": "D2",
+   "language": "ar",
+   "format": "scan_pdf",
+   "field": "date",
+   "expected": "2026-11-19",
+   "predicted": null,
+   "method": "MISSING",
+   "cause": "MISSED"
+  },
+  {
+   "doc": "d2_07_ar_invoice_t6",
+   "dataset": "D2",
+   "language": "ar",
+   "format": "scan_pdf",
+   "field": "currency",
+   "expected": "EGP",
+   "predicted": null,
+   "method": "MISSING",
+   "cause": "MISSED"
+  },
+  {
+   "doc": "d2_07_ar_invoice_t6",
+   "dataset": "D2",
+   "language": "ar",
+   "format": "scan_pdf",
+   "field": "subtotal",
+   "expected": "264689.81",
+   "predicted": null,
+   "method": "MISSING",
+   "cause": "VALUE_NOT_IN_TEXT (OCR)"
+  },
+  {
+   "doc": "d2_07_ar_invoice_t6",
+   "dataset": "D2",
+   "language": "ar",
+   "format": "scan_pdf",
+   "field": "tax_amount",
+   "expected": "37056.57",
+   "predicted": null,
+   "method": "MISSING",
+   "cause": "VALUE_NOT_IN_TEXT (OCR)"
+  },
+  {
+   "doc": "d2_07_ar_invoice_t6",
+   "dataset": "D2",
+   "language": "ar",
+   "format": "scan_pdf",
+   "field": "total_amount",
+   "expected": "301746.38",
+   "predicted": null,
+   "method": "MISSING",
+   "cause": "VALUE_NOT_IN_TEXT (OCR)"
+  },
+  {
+   "doc": "d2_08_ar_po_t7",
+   "dataset": "D2",
+   "language": "ar",
+   "format": "jpg",
+   "field": "currency",
+   "expected": "EGP",
+   "predicted": null,
+   "method": "MISSING",
+   "cause": "MISSED"
+  },
+  {
+   "doc": "d2_10_ar_invoice_t9",
+   "dataset": "D2",
+   "language": "ar",
+   "format": "scan_pdf",
+   "field": "number",
+   "expected": "INV05598",
+   "predicted": null,
+   "method": "MISSING",
+   "cause": "VALUE_NOT_IN_TEXT (OCR)"
+  },
+  {
+   "doc": "d2_10_ar_invoice_t9",
+   "dataset": "D2",
+   "language": "ar",
+   "format": "scan_pdf",
+   "field": "date",
+   "expected": "2026-06-27",
+   "predicted": null,
+   "method": "MISSING",
+   "cause": "MISSED"
+  },
+  {
+   "doc": "d2_10_ar_invoice_t9",
+   "dataset": "D2",
+   "language": "ar",
+   "format": "scan_pdf",
+   "field": "subtotal",
+   "expected": "20003.97",
+   "predicted": null,
+   "method": "MISSING",
+   "cause": "VALUE_NOT_IN_TEXT (OCR)"
+  },
+  {
+   "doc": "d2_10_ar_invoice_t9",
+   "dataset": "D2",
+   "language": "ar",
+   "format": "scan_pdf",
+   "field": "tax_amount",
+   "expected": "2800.56",
+   "predicted": null,
+   "method": "MISSING",
+   "cause": "VALUE_NOT_IN_TEXT (OCR)"
+  },
+  {
+   "doc": "d2_10_ar_invoice_t9",
+   "dataset": "D2",
+   "language": "ar",
+   "format": "scan_pdf",
+   "field": "total_amount",
+   "expected": "22804.53",
+   "predicted": "7740.00",
+   "method": "OCR_RANKER",
+   "cause": "VALUE_NOT_IN_TEXT (OCR)"
+  },
+  {
+   "doc": "d2_13_ar_invoice_t2",
+   "dataset": "D2",
+   "language": "ar",
+   "format": "scan_pdf",
+   "field": "currency",
+   "expected": "EGP",
+   "predicted": null,
+   "method": "MISSING",
+   "cause": "MISSED"
+  },
+  {
+   "doc": "d2_16_ar_po_t5",
+   "dataset": "D2",
+   "language": "ar",
+   "format": "scan_pdf",
+   "field": "number",
+   "expected": "PO-2026-0188",
+   "predicted": null,
+   "method": "MISSING",
+   "cause": "MISSED"
+  },
+  {
+   "doc": "d2_16_ar_po_t5",
+   "dataset": "D2",
+   "language": "ar",
+   "format": "scan_pdf",
+   "field": "supplier_name",
+   "expected": "مؤسسة الدلتا للأدوات المكتبية",
+   "predicted": "مؤمسة الدلتا",
+   "method": "OCR_RANKER",
+   "cause": "VALUE_NOT_IN_TEXT (OCR)"
+  },
+  {
+   "doc": "d2_16_ar_po_t5",
+   "dataset": "D2",
+   "language": "ar",
+   "format": "scan_pdf",
+   "field": "date",
+   "expected": "2026-01-25",
+   "predicted": "2026-01-05",
+   "method": "OCR_RANKER",
+   "cause": "WRONG_CANDIDATE_RANKER"
+  },
+  {
+   "doc": "d2_16_ar_po_t5",
+   "dataset": "D2",
+   "language": "ar",
+   "format": "scan_pdf",
+   "field": "subtotal",
+   "expected": "22183.08",
+   "predicted": null,
+   "method": "MISSING",
+   "cause": "VALUE_NOT_IN_TEXT (OCR)"
+  },
+  {
+   "doc": "d2_16_ar_po_t5",
+   "dataset": "D2",
+   "language": "ar",
+   "format": "scan_pdf",
+   "field": "tax_amount",
+   "expected": "3105.63",
+   "predicted": null,
+   "method": "MISSING",
+   "cause": "VALUE_NOT_IN_TEXT (OCR)"
+  },
+  {
+   "doc": "d2_16_ar_po_t5",
+   "dataset": "D2",
+   "language": "ar",
+   "format": "scan_pdf",
+   "field": "total_amount",
+   "expected": "25288.71",
+   "predicted": null,
+   "method": "MISSING",
+   "cause": "VALUE_NOT_IN_TEXT (OCR)"
+  },
+  {
+   "doc": "d2_19_ar_invoice_t8",
+   "dataset": "D2",
+   "language": "ar",
+   "format": "scan_pdf",
+   "field": "date",
+   "expected": "2026-11-08",
+   "predicted": null,
+   "method": "MISSING",
+   "cause": "MISSED"
+  },
+  {
+   "doc": "d2_19_ar_invoice_t8",
+   "dataset": "D2",
+   "language": "ar",
+   "format": "scan_pdf",
+   "field": "subtotal",
+   "expected": "125389.66",
+   "predicted": null,
+   "method": "MISSING",
+   "cause": "VALUE_NOT_IN_TEXT (OCR)"
+  },
+  {
+   "doc": "d2_19_ar_invoice_t8",
+   "dataset": "D2",
+   "language": "ar",
+   "format": "scan_pdf",
+   "field": "tax_amount",
+   "expected": "18808.45",
+   "predicted": null,
+   "method": "MISSING",
+   "cause": "VALUE_NOT_IN_TEXT (OCR)"
+  },
+  {
+   "doc": "d2_19_ar_invoice_t8",
+   "dataset": "D2",
+   "language": "ar",
+   "format": "scan_pdf",
+   "field": "total_amount",
+   "expected": "144198.11",
+   "predicted": null,
+   "method": "MISSING",
+   "cause": "VALUE_NOT_IN_TEXT (OCR)"
+  },
+  {
+   "doc": "d2_25_ar_invoice_t4",
+   "dataset": "D2",
+   "language": "ar",
+   "format": "scan_pdf",
+   "field": "supplier_name",
+   "expected": "شركة النيل للتوريدات",
+   "predicted": "شركة النيل",
+   "method": "OCR_RANKER",
+   "cause": "VALUE_NOT_IN_TEXT (OCR)"
+  },
+  {
+   "doc": "d2_25_ar_invoice_t4",
+   "dataset": "D2",
+   "language": "ar",
+   "format": "scan_pdf",
+   "field": "date",
+   "expected": "2026-06-22",
+   "predicted": null,
+   "method": "MISSING",
+   "cause": "MISSED"
+  },
+  {
+   "doc": "d2_25_ar_invoice_t4",
+   "dataset": "D2",
+   "language": "ar",
+   "format": "scan_pdf",
+   "field": "subtotal",
+   "expected": "36995.27",
+   "predicted": null,
+   "method": "MISSING",
+   "cause": "VALUE_NOT_IN_TEXT (OCR)"
+  },
+  {
+   "doc": "d2_25_ar_invoice_t4",
+   "dataset": "D2",
+   "language": "ar",
+   "format": "scan_pdf",
+   "field": "tax_amount",
+   "expected": "1849.76",
+   "predicted": null,
+   "method": "MISSING",
+   "cause": "VALUE_NOT_IN_TEXT (OCR)"
+  },
+  {
+   "doc": "d2_25_ar_invoice_t4",
+   "dataset": "D2",
+   "language": "ar",
+   "format": "scan_pdf",
+   "field": "total_amount",
+   "expected": "38845.03",
+   "predicted": null,
+   "method": "MISSING",
+   "cause": "VALUE_NOT_IN_TEXT (OCR)"
+  },
+  {
+   "doc": "d2_28_ar_po_t7",
+   "dataset": "D2",
+   "language": "ar",
+   "format": "scan_pdf",
+   "field": "number",
+   "expected": "PO03123",
+   "predicted": null,
+   "method": "MISSING",
+   "cause": "MISSED"
+  },
+  {
+   "doc": "d2_28_ar_po_t7",
+   "dataset": "D2",
+   "language": "ar",
+   "format": "scan_pdf",
+   "field": "supplier_name",
+   "expected": "سيناء للحلول التقنية",
+   "predicted": null,
+   "method": "MISSING",
+   "cause": "VALUE_NOT_IN_TEXT (OCR)"
+  },
+  {
+   "doc": "d2_28_ar_po_t7",
+   "dataset": "D2",
+   "language": "ar",
+   "format": "scan_pdf",
+   "field": "currency",
+   "expected": "AED",
+   "predicted": null,
+   "method": "MISSING",
+   "cause": "MISSED"
+  },
+  {
+   "doc": "d2_31_bi_invoice_t0",
+   "dataset": "D2",
+   "language": "mixed",
+   "format": "scan_pdf",
+   "field": "number",
+   "expected": "2026/3754",
+   "predicted": null,
+   "method": "MISSING",
+   "cause": "MISSED"
+  },
+  {
+   "doc": "d2_31_bi_invoice_t0",
+   "dataset": "D2",
+   "language": "mixed",
+   "format": "scan_pdf",
+   "field": "supplier_name",
+   "expected": "الأفق لخدمات تكنولوجيا المعلومات",
+   "predicted": "فاتورة ضريبية",
+   "method": "OCR_RANKER",
+   "cause": "VALUE_NOT_IN_TEXT (OCR)"
+  },
+  {
+   "doc": "d2_31_bi_invoice_t0",
+   "dataset": "D2",
+   "language": "mixed",
+   "format": "scan_pdf",
+   "field": "date",
+   "expected": "2026-12-18",
+   "predicted": "2026-12-08",
+   "method": "OCR_RULE",
+   "cause": "WRONG_RULE_VALUE"
+  },
+  {
+   "doc": "d2_31_bi_invoice_t0",
+   "dataset": "D2",
+   "language": "mixed",
+   "format": "scan_pdf",
+   "field": "subtotal",
+   "expected": "19094.92",
+   "predicted": "1.00",
+   "method": "OCR_RULE",
+   "cause": "VALUE_NOT_IN_TEXT (OCR)"
+  },
+  {
+   "doc": "d2_31_bi_invoice_t0",
+   "dataset": "D2",
+   "language": "mixed",
+   "format": "scan_pdf",
+   "field": "tax_amount",
+   "expected": "859.27",
+   "predicted": null,
+   "method": "MISSING",
+   "cause": "VALUE_NOT_IN_TEXT (OCR)"
+  },
+  {
+   "doc": "d2_31_bi_invoice_t0",
+   "dataset": "D2",
+   "language": "mixed",
+   "format": "scan_pdf",
+   "field": "discount_amount",
+   "expected": "1909.49",
+   "predicted": null,
+   "method": "MISSING",
+   "cause": "VALUE_NOT_IN_TEXT (OCR)"
+  },
+  {
+   "doc": "d2_31_bi_invoice_t0",
+   "dataset": "D2",
+   "language": "mixed",
+   "format": "scan_pdf",
+   "field": "total_amount",
+   "expected": "18044.70",
+   "predicted": null,
+   "method": "MISSING",
+   "cause": "VALUE_NOT_IN_TEXT (OCR)"
+  },
+  {
+   "doc": "d2_33_bi_invoice_t2",
+   "dataset": "D2",
+   "language": "mixed",
+   "format": "pdf",
+   "field": "date",
+   "expected": "2026-03-08",
+   "predicted": null,
+   "method": "MISSING",
+   "cause": "MISSED"
+  },
+  {
+   "doc": "d2_34_bi_invoice_t3",
+   "dataset": "D2",
+   "language": "mixed",
+   "format": "scan_pdf",
+   "field": "supplier_name",
+   "expected": "الصقر لمعدات السلامة",
+   "predicted": "مستشفى الشروق",
+   "method": "OCR_RANKER",
+   "cause": "WRONG_CANDIDATE_RANKER"
+  },
+  {
+   "doc": "d2_34_bi_invoice_t3",
+   "dataset": "D2",
+   "language": "mixed",
+   "format": "scan_pdf",
+   "field": "date",
+   "expected": "2026-04-22",
+   "predicted": "2026-04-02",
+   "method": "OCR_RULE",
+   "cause": "WRONG_RULE_VALUE"
+  },
+  {
+   "doc": "d2_36_bi_po_t5",
+   "dataset": "D2",
+   "language": "mixed",
+   "format": "pdf",
+   "field": "supplier_name",
+   "expected": "الصقر لمعدات السلامة",
+   "predicted": null,
+   "method": "MISSING",
+   "cause": "VALUE_NOT_IN_TEXT (OCR)"
+  },
+  {
+   "doc": "d2_37_bi_invoice_t6",
+   "dataset": "D2",
+   "language": "mixed",
+   "format": "scan_pdf",
+   "field": "date",
+   "expected": "2026-12-27",
+   "predicted": null,
+   "method": "MISSING",
+   "cause": "MISSED"
+  }
+ ],
+ "error_causes": {
+  "VALUE_NOT_IN_TEXT (OCR)": 34,
+  "WRONG_CANDIDATE_RANKER": 3,
+  "MISSED": 14,
+  "WRONG_RULE_VALUE": 2
+ }
+}

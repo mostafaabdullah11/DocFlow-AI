@@ -33,7 +33,9 @@ TOKEN_TYPE = "access"
 SUPPORTED_JWT_ALGORITHM = "HS256"
 
 ALLOWED_ROLES = {
+    "OWNER",
     "ADMIN",
+    "MANAGER",
     "EMPLOYEE"
 }
 
@@ -120,7 +122,9 @@ class TokenClaims:
     company_id: UUID
 
     role: Literal[
+        "OWNER",
         "ADMIN",
+        "MANAGER",
         "EMPLOYEE"
     ]
 

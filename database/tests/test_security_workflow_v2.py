@@ -1,4 +1,5 @@
 """DB-02 security, workflow and audit integration tests."""
+from decimal import Decimal
 from uuid import uuid4
 
 import psycopg
@@ -8,8 +9,10 @@ from conftest import mkdoc, require_failure
 
 def test_company_settings_created_for_new_tenants(db, tenants):
     for company_id in (tenants['a'], tenants['b']):
-        row = db.execute('SELECT default_currency, duplicate_window_days FROM company_settings WHERE company_id=%s', (company_id,)).fetchone()
-        assert row == ('EGP', 90)
+        row = db.execute('SELECT default_currency, duplicate_window_days, dual_approval_threshold '
+                         'FROM company_settings WHERE company_id=%s', (company_id,)).fetchone()
+        # Section 6.4 defaults (corrected by migration 138; 104 had 90 days / 100,000).
+        assert row == ('EGP', 3, Decimal('50000.00'))
 
 
 def test_login_attempts_record_and_count(db):

@@ -31,7 +31,8 @@ from app.schemas.auth import (
     TokenResponse,
     UserListResponse,
     UserResponse,
-    UserRole
+    UserRole,
+    is_admin_role,
 )
 
 
@@ -530,7 +531,7 @@ class AuthService:
                 message="Authentication credentials are no longer valid."
             )
 
-        if current_user.role != UserRole.ADMIN:
+        if not is_admin_role(current_user.role):
 
             raise PermissionDeniedError(
                 message="Administrator privileges are required."

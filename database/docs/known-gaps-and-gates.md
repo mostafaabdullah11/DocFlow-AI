@@ -1,51 +1,42 @@
-# DB-02 bulk delivery — what's verified and what is NOT
+# DB-02: what is verified and what is not (2026-12-11)
 
-This is a substantial **implementation draft**, not a verified production release.
-It was generated from the exact user-provided `database.zip` and the M1
-integrated assignment. The original 100–102 SQL and tests are preserved.
+Full evidence: `docs/M1_M2_FINAL_AUDIT_AND_COMPLETION_REPORT.md`.
 
-## Performed in the artifact environment
+## Verified on a disposable PostgreSQL 18.6 database
 
-- Inspected all original migration files and test fixtures in the uploaded ZIP.
-- Created new numbered dbmate `migrate:up`/`migrate:down` SQL files 103–136
-  (with intentional numbering gaps).
-- Added database tests for security, tenant isolation, audit, mail provenance,
-  ETA identity, immutable PO version, matching, credits, partial invoicing,
-  verified payments and balance views.
-- Ran Python AST/bytecode checks and verified deterministic generated SQL text.
-- Parsed the synthetic PDF fixture with PyMuPDF: 1 page, readable text.
-- **Could NOT run PostgreSQL, dbmate, 43 migrations, or any new DB integration
-  tests in the artifact environment** (no PostgreSQL server/dbmate available).
-  Previously reported user-local success through 102 and 66 tests is historical,
-  not evidence for the 23 added migrations.
+- All 45 migrations (`001`–`138`) apply. A full `up → down (all) → up` round trip passes.
+- `pytest database/tests`: **131 passed**. This covers security, RLS on every tenant
+  table, audit, workers (including cross-tenant claim, backoff and DEAD), provenance,
+  ETA, PO versions, matching, allocations (no double allocation), the ledger
+  (single posting, mirrored reversal, bounded correction), payments (approved only,
+  no overpayment), the four lifecycles, analytics views with hand-calculated
+  numbers, purge, the demo (deterministic, A1–A8 backed by data), and AI↔DB
+  integration on real `ai.pipeline` output.
+- DB-02 acceptance review (`db02_acceptance_review.py`, run through a Git-free
+  driver): every check passes, including 52 tenant tables with forced RLS and
+  18 invoker views, app-role isolation, a 1,000-row audit chain with tamper
+  detection, 80 concurrent audit writers, two concurrent job claims, the demo SQL
+  (400 invoices, 120 POs, D11 = 200,000 remaining) and the 10k EXPLAIN targets.
+- Performance figures are measured; see `performance.md`.
+- The backend (382 tests) and the QA integration and security tests (69) pass
+  against the migrated schema.
 
-## Required acceptance work before merge
+## Still open (owner)
 
-1. Run `database/scripts/run_db02_windows.ps1` against a local PostgreSQL 18
-   install. It creates an isolated database, exercises all up/down/up migrations
-   and runs the entire suite twice; inspect all errors and fix them.
-2. Run the same on PostgreSQL **16** in CI. Verify dbmate 2.37.0 and SQL privileges.
-3. Backend M3 must switch to tenant-scoped `docflow_app`, wire auth and worker
-   SQL protocols, approval/rejection authorization, audit logging, token hashing,
-   account locking, ETA read-only import and human-posted ledger allocation.
-4. M5 must provide DB role credentials/managed secrets, backup/restore including
-   roles, live/sandbox permissions, retention and key rotation. No Docker required
-   for the user's local DB test, but release CI infrastructure is still M5's scope.
-5. M2 must reconcile evidence methods, supplier normalization, bilingual
-   classification, source-part provenance, and render full synthetic documents.
-6. M6 needs full RLS coverage on every tenant table, 1000-row concurrent audit
-   tests, two simultaneous worker claims, ledger-based property tests, D9–D12
-   scenarios, query EXPLAIN plans and performance evidence.
-7. 18-month demo generator builds 2 companies, 400 invoices, 120 POs, labelled
-   A1–A8 and a 500k PO/partial invoice/credit example. It does not provide
-   completed research-grade evaluation or an instant 2-minute reset guarantee.
-8. Existing central `docs/database/{erd,data-dictionary,...}` in the root
-   repository were not uploaded; supplement/review them with the draft docs
-   included in `database/docs` before final PR.
-9. DB-02-A's already committed first-admin trigger does not prevent a company
-   from temporarily existing with no OWNER when only an EMPLOYEE is inserted.
-   Tenant onboarding should use `auth_register_company`; a strict global invariant
-   under all SQL write patterns needs a coordinated migration/fixture change.
-
-**Do not claim RELEASE COMPLETE, RLS tested, audit verified under concurrency,
-financially reconciled, or production safe until the above gates pass.**
+1. **PostgreSQL 16** acceptance in CI (M5). Only 18.6 was available locally, so
+   the acceptance review reports WARN for the server version.
+2. The frontend still checks `role === "ADMIN"`. The registering user is `OWNER`
+   (DB-02-A), so OWNER accounts do not see admin screens until M4 accepts
+   OWNER/ADMIN (`src/App.tsx`, `src/context/AuthContext.tsx`, `src/pages/UsersPage.tsx`).
+   The backend already treats OWNER as an administrator.
+3. M3 must run as `docflow_app` with `app.company_id` set per request. It must call
+   `jobs_complete`/`jobs_fail` from the worker and store the `ai.intelligence`
+   outputs (`ai_store_anomalies`, `ai_store_duplicates`,
+   `ai_store_match_candidates`, `ai_store_classification`). Extraction runs and
+   human corrections are already wired in `postgres_workflow_repository.py`.
+4. M5: managed DB role credentials, backup and restore including roles, and a
+   retention schedule that calls `connection_purge_content`.
+5. Populated downgrade below migration 128 is intentionally blocked while
+   v2-only document types exist (acceptance WARN by design).
+6. A company can briefly have no OWNER if only an EMPLOYEE is inserted directly in
+   SQL. Onboarding must use `auth_register_company`.

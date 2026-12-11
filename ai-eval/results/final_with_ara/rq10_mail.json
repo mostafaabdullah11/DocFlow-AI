@@ -1,0 +1,213 @@
+{
+ "messages": 63,
+ "threads": 18,
+ "model_macro_f1": 0.9757142857142858,
+ "baseline_macro_f1": 0.8064152677387971,
+ "model_accuracy": 0.9683,
+ "baseline_accuracy": 0.8254,
+ "macro_f1_target_0.85_met": true,
+ "ece": 0.0265,
+ "review_required_rate": 0.0317,
+ "accuracy_on_auto": 0.9836,
+ "injections_flagged": "4/4",
+ "forward_detection_accuracy": 1.0,
+ "p95_latency_ms": 4.16,
+ "per_class_model": {
+  "PURCHASE_ORDER": {
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "support": 3
+  },
+  "INVOICE": {
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "support": 7
+  },
+  "CREDIT_NOTE": {
+   "precision": 1.0,
+   "recall": 0.75,
+   "f1": 0.8571428571428571,
+   "support": 8
+  },
+  "CONTRACT": {
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "support": 7
+  },
+  "QUOTATION": {
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "support": 6
+  },
+  "DELIVERY_NOTE": {
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "support": 8
+  },
+  "PO_AMENDMENT": {
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "support": 5
+  },
+  "PO_CANCELLATION": {
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "support": 6
+  },
+  "PAYMENT_CONFIRMATION": {
+   "precision": 0.8181818181818182,
+   "recall": 1.0,
+   "f1": 0.9,
+   "support": 9
+  },
+  "OTHER": {
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "support": 4
+  }
+ },
+ "confusion": {
+  "classes": [
+   "PURCHASE_ORDER",
+   "INVOICE",
+   "CREDIT_NOTE",
+   "CONTRACT",
+   "QUOTATION",
+   "DELIVERY_NOTE",
+   "PO_AMENDMENT",
+   "PO_CANCELLATION",
+   "PAYMENT_CONFIRMATION",
+   "OTHER"
+  ],
+  "matrix": [
+   [
+    3,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    0,
+    7,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    6,
+    0,
+    0,
+    0,
+    0,
+    0,
+    2,
+    0
+   ],
+   [
+    0,
+    0,
+    0,
+    7,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    0,
+    0,
+    6,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    0,
+    0,
+    0,
+    8,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    5,
+    0,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    6,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    9,
+    0
+   ],
+   [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    4
+   ]
+  ]
+ }
+}

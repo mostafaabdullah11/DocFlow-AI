@@ -18,7 +18,7 @@ from app.repositories.postgres_workspace_repository import (
     reopen_changed_duplicate_decisions,
 )
 
-from app.schemas.auth import UserRole
+from app.schemas.auth import is_admin_role
 
 from app.services.duplicate_service import (
     normalize,
@@ -114,6 +114,87 @@ def current_raw(session, company, document_id):
     ).scalar_one()
 
     return dict(value) if isinstance(value, dict) else {}
+
+
+def ai_storage_available(session, signature):
+    """True when the M1 schema provides the AI persistence function (migration 138)."""
+
+    return session.execute(
+        text("SELECT to_regprocedure(:signature) IS NOT NULL"),
+        {"signature": signature},
+    ).scalar_one()
+
+
+def store_ai_result(session, document_id, raw, actor=None):
+    """Keep the complete AI contract (fields, evidence, raw/calibrated confidence,
+    methods, model versions, languages, review flags) as an immutable extraction
+    run. documents.ai_raw keeps only the latest result and is overwritten on
+    reprocessing; extraction_runs keeps every run."""
+
+    payload = raw.get("ai_payload") if isinstance(raw, dict) else None
+
+    if not isinstance(payload, dict) or not payload.get("document_type"):
+        return None
+
+    if not ai_storage_available(session, "ai_store_extraction(uuid,jsonb,uuid)"):
+        return None
+
+    return session.execute(
+        text("SELECT ai_store_extraction(:document, CAST(:payload AS JSONB), :actor)"),
+        {
+            "document": document_id,
+            "payload": encode_json(payload),
+            "actor": actor,
+        },
+    ).scalar_one()
+
+
+def correction_values(data):
+    """Editable header values in the AI field vocabulary (extraction contract v2)."""
+
+    def text_value(value):
+        return None if value is None else str(value)
+
+    return {
+        "number": data.number,
+        "supplier_name": data.supplier_name,
+        "date": (
+            data.business_date.isoformat()
+            if data.business_date is not None
+            else None
+        ),
+        "currency": data.currency,
+        "subtotal": text_value(data.subtotal),
+        "tax_amount": text_value(data.tax_amount),
+        "discount_amount": text_value(data.discount_amount),
+        "total_amount": text_value(data.total_amount),
+    }
+
+
+def record_corrections(session, document_id, data, user):
+    """AI value vs human value for every changed field (no-op without an AI run)."""
+
+    if not ai_storage_available(session, "ai_record_correction(uuid,text,text,uuid)"):
+        return 0
+
+    recorded = 0
+
+    for field_name, value in correction_values(data).items():
+
+        recorded += session.execute(
+            text("""
+                SELECT ai_record_correction(:document, :field, :value, :user)
+                       IS NOT NULL
+            """),
+            {
+                "document": document_id,
+                "field": field_name,
+                "value": value,
+                "user": user,
+            },
+        ).scalar_one()
+
+    return recorded
 
 
 def persist_data(
@@ -592,6 +673,12 @@ class PostgresWorkflow:
                 },
             )
 
+            store_ai_result(
+                session,
+                document_id,
+                raw,
+            )
+
             refresh_document_checks(
                 session,
                 company,
@@ -688,6 +775,13 @@ class PostgresWorkflow:
                 row["doc_type"],
                 request.data,
                 {},
+            )
+
+            record_corrections(
+                session,
+                document_id,
+                request.data,
+                user,
             )
 
             session.execute(
@@ -811,7 +905,7 @@ class PostgresWorkflow:
                 user,
             )
 
-            if role != UserRole.ADMIN.value:
+            if not is_admin_role(role):
                 raise HTTPException(
                     403,
                     "Administrator approval is required.",

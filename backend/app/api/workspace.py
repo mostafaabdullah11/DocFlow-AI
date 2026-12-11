@@ -25,7 +25,7 @@ from app.repositories.postgres_workspace_repository import (
     PostgresWorkspace,
 )
 
-from app.schemas.auth import UserRole
+from app.schemas.auth import is_admin_role
 
 from app.schemas.workspace import (
     Bucket,
@@ -533,7 +533,7 @@ def create_fixtures(
             "Not found.",
         )
 
-    if user.role != UserRole.ADMIN:
+    if not is_admin_role(user.role):
 
         raise HTTPException(
             403,

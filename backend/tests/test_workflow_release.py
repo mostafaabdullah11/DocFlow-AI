@@ -378,3 +378,134 @@ def test_save_transaction_rolls_back(
         stored.extraction.invoice.line_items
         == doc.extraction.invoice.line_items
     )
+
+def test_real_ai_run_and_human_corrections_are_persisted(
+    pg_environment,
+):
+    """Migration 138: every processed result is kept as an immutable extraction
+    run, and a manual save records AI value vs human value per changed field."""
+
+    from app.integrations.real_ai_adapter import RealAIAdapter
+    from app.schemas.workflow import SaveDocumentRequest
+
+    env = pg_environment
+
+    with env["factory"]() as session:
+
+        if not session.execute(
+            text("SELECT to_regprocedure('ai_store_extraction(uuid,jsonb,uuid)') IS NOT NULL")
+        ).scalar_one():
+            pytest.skip("Schema before migration 138.")
+
+    company = env["company_a"].id
+    user = env["admin_a"].id
+
+    workflow = PostgresWorkflow(env["factory"])
+
+    document = setup_document(env)
+
+    sample = (
+        Path(__file__).resolve().parents[2]
+        / "ai-eval/datasets/D1/documents/d1_01_invoice_t0.pdf"
+    )
+
+    output = RealAIAdapter().extract_for_storage(
+        sample.read_bytes(),
+        sample.name,
+        "INVOICE",
+    )
+
+    for attempt in (1, 2):
+
+        revision = workflow.begin_processing(
+            company,
+            user,
+            document.document_id,
+            retry=attempt > 1,
+        )
+
+        assert workflow.finish_processing(
+            company,
+            document.document_id,
+            revision,
+            output,
+        )
+
+    payload = output.raw["ai_payload"]
+    fields = payload["extraction"]["fields"]
+
+    with env["factory"]() as session:
+
+        runs = session.execute(
+            text("""
+                SELECT run_no, payload
+                FROM extraction_runs
+                WHERE document_id = :id
+                ORDER BY run_no
+            """),
+            {"id": document.document_id},
+        ).all()
+
+        # Reprocessing adds a run; the earlier result is kept unchanged.
+        assert [run.run_no for run in runs] == [1, 2]
+        assert all(run.payload == payload for run in runs)
+
+        stored = dict(
+            session.execute(
+                text("""
+                    SELECT field_name, value
+                    FROM v_document_ai_fields
+                    WHERE document_id = :id
+                """),
+                {"id": document.document_id},
+            ).all()
+        )
+
+        assert stored == {
+            name: field["value"]
+            for name, field in fields.items()
+        }
+
+    current = env["repository"].get(company, document.document_id)
+    data = current.extraction.invoice
+
+    from app.schemas.workflow import EditableDocumentData
+
+    edited = EditableDocumentData(
+        number=data.invoice_number,
+        supplier_name=data.supplier_name,
+        business_date=data.invoice_date,
+        currency=data.currency,
+        subtotal=data.subtotal,
+        tax_amount=data.tax_amount,
+        discount_amount=data.discount_amount,
+        total_amount="1.00",
+        items=[],
+    )
+
+    workflow.save(
+        company,
+        user,
+        document.document_id,
+        SaveDocumentRequest(
+            revision=current.updated_at,
+            data=edited,
+            note="Total corrected from the paper original.",
+        ),
+    )
+
+    with env["factory"]() as session:
+
+        corrections = session.execute(
+            text("""
+                SELECT field, old_value, new_value, corrected_by
+                FROM v_ai_correction_feed
+                WHERE document_id = :id
+            """),
+            {"id": document.document_id},
+        ).all()
+
+    # Only the changed field is a correction; unchanged values are not.
+    assert [tuple(row) for row in corrections] == [
+        ("total_amount", fields["total_amount"]["value"], "1.00", user),
+    ]

@@ -21,7 +21,22 @@
 
 `ai/ocr_engine.ocr_languages_for(text_hint)`: Latin or unknown → `eng`. Arabic → `ara+eng` when the `ara` model is installed, otherwise `eng`, with `missing_ocr_languages = ["ara"]` recorded in `extraction` and in the v2 sample `ar_scan.json`. Nothing fails silently: an Arabic scan without the model is reported as such, its unreadable fields are `MISSING`, and no value is guessed.
 
-## Blocked: Arabic OCR and the tessdata comparison
+## Measured with `ara` installed (2026-12-11, final audit)
+
+`ara.traineddata` (standard `tessdata`) was placed in a local tessdata folder together with `eng` and `osd`, and selected with `TESSDATA_PREFIX`. No code was changed and nothing was re-tuned on the held-out set. `python ai-eval/evaluate_final.py` was re-run once, with output in `ai-eval/results/final_with_ara/`. The committed `ai-eval/results/evaluation_*` files were not overwritten.
+
+| group | without `ara` | with `ara` |
+|---|---|---|
+| D2_raster header accuracy (n=15) | 34.6% | 56.1% |
+| lang_ar (n=30) | — | 82.8% |
+| **heldout_ar (n=9), gate ≥ 85%** | 60.9% | **79.7% (95% CI 62.1–97.2%): gate FAIL** |
+| heldout_ar_text_pdf (n=5) | — | 100.0% |
+
+The gate is **not met**. Most remaining errors (34 of 53) are `VALUE_NOT_IN_TEXT`: the OCR text of the scan does not contain the correct value, so no ranker change can recover it. The `d2_22` and `d2_02` scans now read the header correctly, which the test `ai/tests/test_extraction_v2.py::test_arabic_scan_with_ara_reads_arabic_header` checks. That test is skipped when `ara` is missing.
+
+The Docker, worker and CI images still lack `tesseract-ocr-ara` (below). The `tessdata` vs `tessdata_best` comparison has still not been run.
+
+## Blocked: Arabic OCR in images and the tessdata comparison
 
 The development machine has **Tesseract 5.5.3 with `eng` and `osd` only**. `ara.traineddata` is not installed (checked with `ai.ocr_engine.installed_languages()`). As a result:
 

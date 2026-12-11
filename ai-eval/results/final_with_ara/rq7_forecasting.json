@@ -1,0 +1,345 @@
+{
+ "series": 30,
+ "mean_smape_selected": 6.857,
+ "ci95_selected": [
+  5.4453,
+  8.3443
+ ],
+ "mean_smape_last_value": 7.007,
+ "ci95_last_value": [
+  5.5564,
+  8.6145
+ ],
+ "mean_smape_ma3": 5.439,
+ "win_rate_vs_last_value": 1.0,
+ "interval_80_coverage": 0.7889,
+ "methods": {
+  "last_value": 28,
+  "combination": 1,
+  "holt": 1
+ },
+ "insufficient_data_check": "INSUFFICIENT_DATA",
+ "series_worse_than_last_value": 0,
+ "per_type": {
+  "flat": {
+   "n": 5,
+   "selected": 4.571,
+   "last_value": 4.571,
+   "ma3": 2.87,
+   "series_worse": 0
+  },
+  "trend": {
+   "n": 5,
+   "selected": 6.981,
+   "last_value": 7.451,
+   "ma3": 5.706,
+   "series_worse": 0
+  },
+  "seasonal": {
+   "n": 5,
+   "selected": 6.68,
+   "last_value": 6.68,
+   "ma3": 6.691,
+   "series_worse": 0
+  },
+  "trend_seasonal": {
+   "n": 5,
+   "selected": 10.162,
+   "last_value": 10.162,
+   "ma3": 5.027,
+   "series_worse": 0
+  },
+  "level_shift": {
+   "n": 5,
+   "selected": 2.982,
+   "last_value": 2.982,
+   "ma3": 2.449,
+   "series_worse": 0
+  },
+  "noisy": {
+   "n": 5,
+   "selected": 9.765,
+   "last_value": 10.196,
+   "ma3": 9.893,
+   "series_worse": 0
+  }
+ },
+ "selection_rule": {
+  "margin": 0.3,
+  "use_combination": true,
+  "chosen_on": "D7 dev (ai-eval/tune_forecasting.py)"
+ },
+ "per_series": [
+  {
+   "id": "d7-0",
+   "shape": "flat",
+   "method": "last_value",
+   "smape": 6.016,
+   "smape_last_value": 6.016,
+   "smape_ma3": 1.047,
+   "interval_hits": 0
+  },
+  {
+   "id": "d7-1",
+   "shape": "trend",
+   "method": "last_value",
+   "smape": 9.523,
+   "smape_last_value": 9.523,
+   "smape_ma3": 3.491,
+   "interval_hits": 0
+  },
+  {
+   "id": "d7-2",
+   "shape": "seasonal",
+   "method": "last_value",
+   "smape": 7.565,
+   "smape_last_value": 7.565,
+   "smape_ma3": 5.102,
+   "interval_hits": 3
+  },
+  {
+   "id": "d7-3",
+   "shape": "trend_seasonal",
+   "method": "last_value",
+   "smape": 12.05,
+   "smape_last_value": 12.05,
+   "smape_ma3": 1.913,
+   "interval_hits": 2
+  },
+  {
+   "id": "d7-4",
+   "shape": "level_shift",
+   "method": "last_value",
+   "smape": 1.207,
+   "smape_last_value": 1.207,
+   "smape_ma3": 1.078,
+   "interval_hits": 3
+  },
+  {
+   "id": "d7-5",
+   "shape": "noisy",
+   "method": "last_value",
+   "smape": 4.906,
+   "smape_last_value": 4.906,
+   "smape_ma3": 5.88,
+   "interval_hits": 3
+  },
+  {
+   "id": "d7-6",
+   "shape": "flat",
+   "method": "last_value",
+   "smape": 9.297,
+   "smape_last_value": 9.297,
+   "smape_ma3": 7.066,
+   "interval_hits": 0
+  },
+  {
+   "id": "d7-7",
+   "shape": "trend",
+   "method": "combination",
+   "smape": 1.993,
+   "smape_last_value": 4.346,
+   "smape_ma3": 2.761,
+   "interval_hits": 3
+  },
+  {
+   "id": "d7-8",
+   "shape": "seasonal",
+   "method": "last_value",
+   "smape": 9.006,
+   "smape_last_value": 9.006,
+   "smape_ma3": 11.969,
+   "interval_hits": 2
+  },
+  {
+   "id": "d7-9",
+   "shape": "trend_seasonal",
+   "method": "last_value",
+   "smape": 9.035,
+   "smape_last_value": 9.035,
+   "smape_ma3": 9.448,
+   "interval_hits": 3
+  },
+  {
+   "id": "d7-10",
+   "shape": "level_shift",
+   "method": "last_value",
+   "smape": 4.931,
+   "smape_last_value": 4.931,
+   "smape_ma3": 3.394,
+   "interval_hits": 3
+  },
+  {
+   "id": "d7-11",
+   "shape": "noisy",
+   "method": "holt",
+   "smape": 17.755,
+   "smape_last_value": 19.911,
+   "smape_ma3": 14.047,
+   "interval_hits": 2
+  },
+  {
+   "id": "d7-12",
+   "shape": "flat",
+   "method": "last_value",
+   "smape": 2.844,
+   "smape_last_value": 2.844,
+   "smape_ma3": 2.966,
+   "interval_hits": 3
+  },
+  {
+   "id": "d7-13",
+   "shape": "trend",
+   "method": "last_value",
+   "smape": 7.786,
+   "smape_last_value": 7.786,
+   "smape_ma3": 7.702,
+   "interval_hits": 1
+  },
+  {
+   "id": "d7-14",
+   "shape": "seasonal",
+   "method": "last_value",
+   "smape": 5.545,
+   "smape_last_value": 5.545,
+   "smape_ma3": 4.47,
+   "interval_hits": 3
+  },
+  {
+   "id": "d7-15",
+   "shape": "trend_seasonal",
+   "method": "last_value",
+   "smape": 8.741,
+   "smape_last_value": 8.741,
+   "smape_ma3": 4.231,
+   "interval_hits": 3
+  },
+  {
+   "id": "d7-16",
+   "shape": "level_shift",
+   "method": "last_value",
+   "smape": 2.228,
+   "smape_last_value": 2.228,
+   "smape_ma3": 2.371,
+   "interval_hits": 3
+  },
+  {
+   "id": "d7-17",
+   "shape": "noisy",
+   "method": "last_value",
+   "smape": 15.721,
+   "smape_last_value": 15.721,
+   "smape_ma3": 14.414,
+   "interval_hits": 2
+  },
+  {
+   "id": "d7-18",
+   "shape": "flat",
+   "method": "last_value",
+   "smape": 0.821,
+   "smape_last_value": 0.821,
+   "smape_ma3": 1.559,
+   "interval_hits": 3
+  },
+  {
+   "id": "d7-19",
+   "shape": "trend",
+   "method": "last_value",
+   "smape": 4.809,
+   "smape_last_value": 4.809,
+   "smape_ma3": 7.239,
+   "interval_hits": 3
+  },
+  {
+   "id": "d7-20",
+   "shape": "seasonal",
+   "method": "last_value",
+   "smape": 5.51,
+   "smape_last_value": 5.51,
+   "smape_ma3": 6.189,
+   "interval_hits": 3
+  },
+  {
+   "id": "d7-21",
+   "shape": "trend_seasonal",
+   "method": "last_value",
+   "smape": 11.63,
+   "smape_last_value": 11.63,
+   "smape_ma3": 2.562,
+   "interval_hits": 3
+  },
+  {
+   "id": "d7-22",
+   "shape": "level_shift",
+   "method": "last_value",
+   "smape": 4.029,
+   "smape_last_value": 4.029,
+   "smape_ma3": 3.872,
+   "interval_hits": 2
+  },
+  {
+   "id": "d7-23",
+   "shape": "noisy",
+   "method": "last_value",
+   "smape": 3.53,
+   "smape_last_value": 3.53,
+   "smape_ma3": 9.07,
+   "interval_hits": 3
+  },
+  {
+   "id": "d7-24",
+   "shape": "flat",
+   "method": "last_value",
+   "smape": 3.876,
+   "smape_last_value": 3.876,
+   "smape_ma3": 1.71,
+   "interval_hits": 2
+  },
+  {
+   "id": "d7-25",
+   "shape": "trend",
+   "method": "last_value",
+   "smape": 10.792,
+   "smape_last_value": 10.792,
+   "smape_ma3": 7.338,
+   "interval_hits": 1
+  },
+  {
+   "id": "d7-26",
+   "shape": "seasonal",
+   "method": "last_value",
+   "smape": 5.772,
+   "smape_last_value": 5.772,
+   "smape_ma3": 5.723,
+   "interval_hits": 3
+  },
+  {
+   "id": "d7-27",
+   "shape": "trend_seasonal",
+   "method": "last_value",
+   "smape": 9.355,
+   "smape_last_value": 9.355,
+   "smape_ma3": 6.981,
+   "interval_hits": 3
+  },
+  {
+   "id": "d7-28",
+   "shape": "level_shift",
+   "method": "last_value",
+   "smape": 2.514,
+   "smape_last_value": 2.514,
+   "smape_ma3": 1.532,
+   "interval_hits": 3
+  },
+  {
+   "id": "d7-29",
+   "shape": "noisy",
+   "method": "last_value",
+   "smape": 6.912,
+   "smape_last_value": 6.912,
+   "smape_ma3": 6.052,
+   "interval_hits": 3
+  }
+ ],
+ "gate_never_worse_per_type": true
+}

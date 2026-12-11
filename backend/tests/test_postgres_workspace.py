@@ -196,6 +196,11 @@ def pg_environment():
         # Never truncate or delete unrelated records.
 
         tables = [
+            # AI history of migration 138 (skipped on older schemas).
+            "extraction_evidence",
+            "field_corrections",
+            "extraction_field_results",
+            "extraction_runs",
             "duplicate_flags",
             "validation_issues",
             "po_matches",
@@ -214,6 +219,12 @@ def pg_environment():
                 with factory.begin() as session:
 
                     for table in tables:
+
+                        if session.execute(
+                            text("SELECT to_regclass(:table) IS NULL"),
+                            {"table": table},
+                        ).scalar_one():
+                            continue
 
                         session.execute(
                             text(
