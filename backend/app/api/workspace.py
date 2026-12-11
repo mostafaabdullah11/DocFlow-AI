@@ -15,6 +15,7 @@ from fastapi import (
 )
 
 from app.api.auth import AuthServiceDep
+from app.api.email_connections import router as email_router
 from app.api.workflow import router as workflow_router
 
 from app.core.config import get_settings
@@ -563,3 +564,5 @@ def create_fixtures(
 router.include_router(
     workflow_router
 )
+
+router.include_router(email_router)
