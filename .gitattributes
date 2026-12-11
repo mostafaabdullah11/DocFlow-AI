@@ -1,0 +1,2 @@
+# Preserve the frozen D4 dataset checksum across platforms
+ai-eval/datasets/D4/d4.json text eol=crlf
