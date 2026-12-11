@@ -221,8 +221,8 @@ def main():
                 """
             ).fetchone()[0]
 
-            assert results == 50, (
-                f"Expected 50 business tables, got {results}"
+            assert results == 53, (
+                f"Expected 53 business tables, got {results}"
             )
 
             view_count = conn.execute(
@@ -245,7 +245,7 @@ def main():
     assert_tables()
 
     print(
-        "PASS: 10 tables and dashboard view verified"
+        "PASS: 53 business tables and dashboard view verified"
     )
 
     # --------------------------------------------------------

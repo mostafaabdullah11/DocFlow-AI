@@ -50,8 +50,11 @@ def doc(j):
 
 def test_demo_volumes_languages_and_d11(seeded):
     db, company = seeded
-    assert db.execute("SELECT count(*) FROM invoices WHERE invoice_number LIKE 'INV-%%'").fetchone()[0] == 400
-    assert db.execute("SELECT count(*) FROM purchase_orders WHERE po_number LIKE 'PO-%%'").fetchone()[0] == 120
+    company_ids = (company, demo.sid(SEED, 'company', 1))
+    assert db.execute("SELECT count(*) FROM invoices WHERE company_id IN (%s,%s) AND invoice_number LIKE 'INV-%%'",
+                      company_ids).fetchone()[0] == 400
+    assert db.execute("SELECT count(*) FROM purchase_orders WHERE company_id IN (%s,%s) AND po_number LIKE 'PO-%%'",
+                      company_ids).fetchone()[0] == 120
     names = [r[0] for r in db.execute('SELECT display_name FROM suppliers WHERE company_id IN (%s,%s)',
                                       (company, demo.sid(SEED, 'company', 1)))]
     arabic = [n for n in names if demo.is_arabic(n)]
@@ -129,11 +132,14 @@ def test_each_anomaly_label_is_backed_by_its_rule(seeded):
 
 def test_duplicates_unmatched_comments_and_payment(seeded):
     db, company = seeded
+    company_ids = (company, demo.sid(SEED, 'company', 1))
     assert db.execute('SELECT basis FROM duplicate_flags WHERE document_id=%s AND matched_document_id=%s',
                       (doc(42), doc(40))).fetchone()[0] == 'SAME_SUPPLIER_AND_NUMBER'
     assert db.execute("""SELECT count(*) FROM exception_cases e JOIN invoices i ON i.document_id=e.document_id
-        WHERE e.code='UNMATCHED_INVOICE' AND i.po_reference='PO-99999'""").fetchone()[0] == 2
-    assert db.execute('SELECT count(*) FROM purchase_orders WHERE po_number=%s', ('PO-99999',)).fetchone()[0] == 0
+        WHERE e.code='UNMATCHED_INVOICE' AND i.po_reference='PO-99999'
+        AND i.company_id IN (%s,%s)""", company_ids).fetchone()[0] == 2
+    assert db.execute('SELECT count(*) FROM purchase_orders WHERE po_number=%s AND company_id IN (%s,%s)',
+                      ('PO-99999', *company_ids)).fetchone()[0] == 0
     comments = [r[0] for r in db.execute('SELECT body FROM document_comments WHERE company_id=%s', (company,))]
     assert len(comments) == 3 and any(demo.is_arabic(c) for c in comments)
     # 150,000 - 100,000 paid = 50,000; an unpaid balance past its due date is OVERDUE.
