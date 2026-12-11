@@ -1200,10 +1200,7 @@ class PostgresWorkspace:
         if start:
 
             conditions.append("""
-                CAST(
-                    d.created_at AT TIME ZONE 'UTC'
-                    AS date
-                ) >= :start
+                d.created_at >= (CAST(CAST(:start AS date) AS timestamp) AT TIME ZONE 'UTC')
             """)
 
             params["start"] = start
@@ -1211,10 +1208,7 @@ class PostgresWorkspace:
         if end:
 
             conditions.append("""
-                CAST(
-                    d.created_at AT TIME ZONE 'UTC'
-                    AS date
-                ) <= :end
+                d.created_at < ((CAST(:end AS date) + INTERVAL '1 day') AT TIME ZONE 'UTC')
             """)
 
             params["end"] = end
@@ -1223,14 +1217,16 @@ class PostgresWorkspace:
             conditions.append(BUCKET_CONDITIONS[bucket])
 
         where = " AND ".join(conditions)
+        joins = BUSINESS_JOINS if search.strip() else ""
 
         with self.sessions()() as session:
 
+            tenant(session, company)
             total = session.execute(
                 text(f"""
                     SELECT COUNT(*)
                     FROM documents d
-                    {BUSINESS_JOINS}
+                    {joins}
                     WHERE {where}
                 """),
                 params,
@@ -1240,7 +1236,7 @@ class PostgresWorkspace:
                 text(f"""
                     SELECT {DOCUMENT_COLUMNS}
                     FROM documents d
-                    {BUSINESS_JOINS}
+                    {joins}
                     WHERE {where}
                     ORDER BY d.created_at DESC, d.id DESC
                     LIMIT :limit OFFSET :offset

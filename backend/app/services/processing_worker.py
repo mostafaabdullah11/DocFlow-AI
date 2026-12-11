@@ -3,11 +3,13 @@ import argparse
 import logging
 import socket
 from threading import Event, Thread
+from time import perf_counter
 from uuid import UUID, uuid4
 
 from sqlalchemy import text
 
 from app.core.config import get_settings
+from app.core.observability import configure_logging, record_worker
 from app.integrations.real_ai_adapter import RealAIAdapter
 from app.repositories.postgres_workflow_repository import PostgresWorkflow
 from app.repositories.processing_jobs_repository import ProcessingJobs, tenant
@@ -59,6 +61,8 @@ class ProcessingWorker:
         lease = self.jobs.claim(company, self.worker_id)
         if lease is None:
             return False
+        started = perf_counter()
+        outcome = "lease_lost"
         stop = Event()
         lost = Event()
 
@@ -94,14 +98,17 @@ class ProcessingWorker:
                     raise RuntimeError("Document revision changed")
 
             if not lost.is_set():
-                self.jobs.settle(lease, success=True, apply_result=apply_result)
+                settled = self.jobs.settle(lease, success=True, apply_result=apply_result)
+                outcome = "success" if settled else "lease_lost"
         except Exception as exc:
             logger.warning("Processing attempt failed: %s", type(exc).__name__)
             if not lost.is_set():
-                self.jobs.settle(lease, success=False, apply_result=self.finalize_failure)
+                settled = self.jobs.settle(lease, success=False, apply_result=self.finalize_failure)
+                outcome = {"QUEUED": "retry", "DEAD": "dead"}.get(settled, "lease_lost")
         finally:
             stop.set()
             thread.join()
+            record_worker(outcome, perf_counter() - started)
         return True
 
 
@@ -115,7 +122,7 @@ def main():
         parser.error("poll interval must be positive")
     if get_settings().AUTH_STORAGE != "postgres":
         parser.error("Worker requires PostgreSQL storage")
-    logging.basicConfig(level=logging.INFO)
+    configure_logging(get_settings().LOG_LEVEL)
     verify_processing_configuration()
     worker = ProcessingWorker(lease_seconds=args.lease_seconds)
     stop = Event()

@@ -1,5 +1,5 @@
-
 import logging
+from hmac import compare_digest
 
 from contextlib import asynccontextmanager
 
@@ -18,6 +18,7 @@ from sqlalchemy.exc import (
 from app.api import accounts, auth, users, workspace
 
 from app.core.config import get_settings
+from app.core.observability import ObservabilityMiddleware, configure_logging, metrics
 
 from app.core.exceptions import (
     create_error_response,
@@ -42,19 +43,7 @@ settings = get_settings()
 # LOGGING CONFIGURATION
 # ==========================================
 
-logging.basicConfig(
-    level=getattr(
-        logging,
-        settings.LOG_LEVEL,
-        logging.INFO,
-    ),
-    format=(
-        "%(asctime)s | "
-        "%(levelname)s | "
-        "%(name)s | "
-        "%(message)s"
-    ),
-)
+configure_logging(settings.LOG_LEVEL)
 
 
 logger = logging.getLogger(
@@ -164,6 +153,8 @@ app.add_middleware(
 # ==========================================
 # GLOBAL EXCEPTION HANDLERS
 # ==========================================
+
+app.add_middleware(ObservabilityMiddleware, max_body_bytes=min(settings.MAX_UPLOAD_SIZE, 10 * 1024 * 1024) + 1024 * 1024)
 
 register_exception_handlers(app)
 
@@ -307,6 +298,18 @@ def readiness_check():
         "database": "connected",
         "schema": "ready",
     }
+
+
+@app.get("/internal/metrics", include_in_schema=False)
+def internal_metrics(request: Request):
+    token = settings.INTERNAL_METRICS_TOKEN
+    if token is None or not token.get_secret_value().strip():
+        raise HTTPException(404, "Not found.")
+    provided = request.headers.get("Authorization", "")
+    expected = "Bearer " + token.get_secret_value()
+    if not compare_digest(provided.encode(), expected.encode()):
+        raise HTTPException(403, "Forbidden.")
+    return {"scope": "api_process", "metrics": metrics.snapshot()}
 
 
 # ==========================================
