@@ -75,6 +75,7 @@ export interface LineItem {
 
 export interface InvoiceData {
   invoice_number: string | null;
+  po_reference?: string | null;
   supplier_name: string | null;
   invoice_date: ISODate | null;
   currency: string | null;

@@ -1,3 +1,6 @@
+import ExtractionEvidencePanel from "./ExtractionEvidencePanel";
+import { boxStyle } from "../../services/extractionEvidence";
+import type { Evidence } from "../../services/extractionEvidence";
 import {
   useCallback,
   useEffect,
@@ -31,11 +34,15 @@ function PreviewImage({
   filename,
   page,
   zoom,
+  evidence,
+  selected,
 }: {
   documentId: string;
   filename: string;
   page: number;
   zoom: number;
+  evidence: Evidence[];
+  selected: string | null;
 }) {
 
   const [url, setUrl] =
@@ -89,14 +96,12 @@ function PreviewImage({
 
       {url && (
 
-        <img
-          src={url}
-          alt={`${filename}, page ${page}`}
-          style={{
-            width: `${zoom}%`,
-            maxWidth: "none",
-          }}
-        />
+        <div className="evidence-image" style={{ width: `${zoom}%` }}>
+          <img src={url} alt={`${filename}, page ${page}`} />
+          {evidence.filter(item => item.page === page).map(item => (
+            <span key={item.id} aria-hidden="true" className={`evidence-box${selected === item.id ? " evidence-box--selected" : ""}`} style={boxStyle(item.bbox)} />
+          ))}
+        </div>
 
       )}
 
@@ -107,10 +112,16 @@ function PreviewImage({
 
 export default function DocumentViewer({
   document,
+  showEvidence = false,
+  onEvidenceSelect,
 }: {
   document: LocalDocument;
+  showEvidence?: boolean;
+  onEvidenceSelect?: (item: Evidence | null) => void;
 }) {
 
+  const [evidence, setEvidence] = useState<Evidence[]>([]);
+  const [selected, setSelected] = useState<string | null>(null);
   const location =
     useLocation();
 
@@ -216,7 +227,7 @@ export default function DocumentViewer({
 
           </div>
 
-      )}
+        )}
 
       {canPreview && (
 
@@ -318,10 +329,13 @@ export default function DocumentViewer({
         {canPreview ? (
 
           <PreviewImage
+            key={`${document.document_id}:${currentPage}:${document.updated_at}`}
             documentId={document.document_id}
             filename={document.file_name}
             page={currentPage}
             zoom={zoom}
+            evidence={evidence}
+            selected={selected}
           />
 
         ) : (
@@ -337,6 +351,10 @@ export default function DocumentViewer({
         )}
 
       </div>
+
+      {showEvidence && <ExtractionEvidencePanel key={`${document.document_id}:${document.updated_at}`} id={document.document_id} selected={selected}
+        onEvidence={setEvidence}
+        onSelect={item => { setSelected(item?.id ?? null); if (item) setPage(item.page); onEvidenceSelect?.(item); }} />}
 
       {error && (
 
