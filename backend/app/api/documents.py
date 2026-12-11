@@ -28,6 +28,7 @@ from sqlalchemy import text
 from app.api.auth import AuthServiceDep
 from app.core.config import get_settings
 from app.core.dependencies import BearerTokenDep
+from app.core.permissions import check_permission
 from app.db.session import get_session_factory
 
 
@@ -207,6 +208,8 @@ async def upload_document(
         token
     )
 
+    check_permission(current_user.role, "documents:upload")
+
     require_postgres()
 
     filename = PurePath(
@@ -361,6 +364,8 @@ def list_documents(
         token
     )
 
+    check_permission(current_user.role, "documents:view")
+
     require_postgres()
 
     conditions = [
@@ -472,6 +477,8 @@ def download_document(
     current_user = service.get_current_user_record(
         token
     )
+
+    check_permission(current_user.role, "documents:view")
 
     require_postgres()
 

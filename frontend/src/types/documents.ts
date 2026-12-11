@@ -1,3 +1,4 @@
+
 /**
  * DocFlow AI document types.
  *
@@ -16,9 +17,8 @@ export type DocumentStatus =
   | "PENDING_REVIEW"
   | "REVIEWED"
   | "APPROVED"
+  | "REJECTED"
   | "DUPLICATE"
-
-  // Legacy demo-only statuses
   | "PROCESSED"
   | "REVIEW_REQUIRED"
   | "FAILED";
@@ -66,7 +66,7 @@ export interface FieldConfidence {
 
 
 export interface LineItem {
-  description: string;
+  description: string | null;
   quantity: DecimalString | null;
   unit_price: DecimalString | null;
   line_total: DecimalString | null;
@@ -75,6 +75,7 @@ export interface LineItem {
 
 export interface InvoiceData {
   invoice_number: string | null;
+  po_reference?: string | null;
   supplier_name: string | null;
   invoice_date: ISODate | null;
   currency: string | null;

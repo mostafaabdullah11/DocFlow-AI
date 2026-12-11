@@ -1,3 +1,4 @@
+from contextlib import contextmanager
 from datetime import date
 from typing import Annotated
 from urllib.parse import quote
@@ -5,27 +6,33 @@ from uuid import UUID
 
 from fastapi import (
     APIRouter,
-    BackgroundTasks,
     Depends,
     File,
     Form,
     HTTPException,
     Query,
+    Request,
     Response,
     UploadFile,
 )
 
 from app.api.auth import AuthServiceDep
+from app.api.email_connections import router as email_router
 from app.api.workflow import router as workflow_router
 
 from app.core.config import get_settings
 from app.core.dependencies import BearerTokenDep
+from app.core.permissions import check_permission
 
 from app.repositories.postgres_workspace_repository import (
     PostgresWorkspace,
 )
 
-from app.schemas.auth import is_admin_role
+from app.repositories.tenant_scope import (
+    BoundTenantSessionFactory,
+    audit_success,
+    tenant_session,
+)
 
 from app.schemas.workspace import (
     Bucket,
@@ -52,7 +59,7 @@ from app.services.file_service import (
 )
 
 from app.services.processing_service import (
-    process_new_upload,
+    verify_processing_configuration,
 )
 
 from app.services.workspace_service import (
@@ -69,9 +76,7 @@ workspace = (
     else memory_workspace
 )
 
-router = APIRouter(
-    tags=["Workspace"],
-)
+router = APIRouter(tags=["Workspace"])
 
 
 def workspace_user(
@@ -90,15 +95,50 @@ def workspace_user(
             "Persistent storage is required.",
         )
 
-    return service.get_current_user_record(
-        token
-    )
+    return service.get_current_user_record(token)
 
 
 CurrentUser = Annotated[
     UserRecord,
     Depends(workspace_user),
 ]
+
+
+@contextmanager
+def scoped_workspace(user):
+
+    if isinstance(workspace, PostgresWorkspace):
+
+        with tenant_session(
+            workspace.sessions(),
+            user.company_id,
+        ) as session:
+
+            yield (
+                PostgresWorkspace(
+                    BoundTenantSessionFactory(session)
+                ),
+                session,
+            )
+
+    else:
+        yield workspace, None
+
+
+def workspace_operation(
+    user,
+    method,
+    *args,
+    **kwargs,
+):
+
+    with scoped_workspace(user) as (store, _):
+
+        return getattr(store, method)(
+            user.company_id,
+            *args,
+            **kwargs,
+        )
 
 
 def private_response(
@@ -114,10 +154,7 @@ def private_response(
 
     if filename:
 
-        encoded = quote(
-            filename,
-            safe="",
-        )
+        encoded = quote(filename, safe="")
 
         headers["Content-Disposition"] = (
             f"attachment; filename*=UTF-8''{encoded}"
@@ -137,10 +174,15 @@ def private_response(
 )
 def upload_document(
     user: CurrentUser,
-    background: BackgroundTasks,
+    request: Request,
     document_type: Kind = Form(...),
     file: UploadFile = File(...),
 ):
+
+    check_permission(
+        user.role,
+        "documents:upload",
+    )
 
     settings = get_settings()
 
@@ -155,7 +197,6 @@ def upload_document(
     )
 
     try:
-
         name = clean_filename(
             file.filename or ""
         )
@@ -167,7 +208,6 @@ def upload_document(
         mime = file.content_type or ""
 
     finally:
-
         file.file.close()
 
     if len(content) > max_size:
@@ -184,33 +224,48 @@ def upload_document(
         max_pages,
     )
 
-    document = workspace.add(
-        user.company_id,
-        user.id,
-        document_type,
-        name,
-        mime,
-        content,
-        page_count=page_count,
-    )
+    with scoped_workspace(user) as (store, session):
 
-    if (
-    isinstance(
-        workspace,
-        PostgresWorkspace,
-    )
-    and settings.AUTH_STORAGE == "postgres"
-    ):
+        if session is not None:
 
-        background.add_task(
-            process_new_upload,
-            user.company_id,
-            user.id,
-            document.document_id,
-            session_factory=workspace.sessions(),
-        )
+            verify_processing_configuration()
 
-    return document
+            document = store.add(
+                user.company_id,
+                user.id,
+                document_type,
+                name,
+                mime,
+                content,
+                page_count=page_count,
+                durable=True,
+            )
+
+            audit_success(
+                session,
+                user,
+                request,
+                "document.upload",
+                "document",
+                document.document_id,
+                {
+                    "document_type": document_type,
+                },
+            )
+
+        else:
+
+            document = store.add(
+                user.company_id,
+                user.id,
+                document_type,
+                name,
+                mime,
+                content,
+                page_count=page_count,
+            )
+
+        return document
 
 
 @router.get(
@@ -219,10 +274,7 @@ def upload_document(
 )
 def list_documents(
     user: CurrentUser,
-    page: int = Query(
-        default=1,
-        ge=1,
-    ),
+    page: int = Query(default=1, ge=1),
     page_size: int = Query(
         default=5,
         ge=1,
@@ -239,6 +291,11 @@ def list_documents(
     bucket: Bucket | None = None,
 ):
 
+    check_permission(
+        user.role,
+        "documents:view",
+    )
+
     if (
         date_from
         and date_to
@@ -250,8 +307,9 @@ def list_documents(
             "Start date must not follow end date.",
         )
 
-    return workspace.list(
-        user.company_id,
+    return workspace_operation(
+        user,
+        "list",
         page=page,
         page_size=page_size,
         search=search,
@@ -272,43 +330,70 @@ def get_document(
     user: CurrentUser,
 ):
 
-    return workspace.get(
-        user.company_id,
+    check_permission(
+        user.role,
+        "documents:view",
+    )
+
+    return workspace_operation(
+        user,
+        "get",
         document_id,
     )
 
 
-@router.get(
-    "/documents/{document_id}/file",
-)
+@router.get("/documents/{document_id}/file")
 def get_original_file(
     document_id: UUID,
     user: CurrentUser,
+    request: Request,
 ):
 
-    document, content = workspace.original(
-        user.company_id,
-        document_id,
+    check_permission(
+        user.role,
+        "documents:view",
     )
 
-    return private_response(
-        content,
-        document.content_type,
-        document.file_name,
-    )
+    with scoped_workspace(user) as (store, session):
+
+        document, content = store.original(
+            user.company_id,
+            document_id,
+        )
+
+        response = private_response(
+            content,
+            document.content_type,
+            document.file_name,
+        )
+
+        audit_success(
+            session,
+            user,
+            request,
+            "document.download",
+            "document",
+            document_id,
+        )
+
+        return response
 
 
-@router.get(
-    "/documents/{document_id}/preview/{page}",
-)
+@router.get("/documents/{document_id}/preview/{page}")
 def get_preview(
     document_id: UUID,
     page: int,
     user: CurrentUser,
 ):
 
-    document, content = workspace.original(
-        user.company_id,
+    check_permission(
+        user.role,
+        "documents:view",
+    )
+
+    document, content = workspace_operation(
+        user,
+        "original",
         document_id,
     )
 
@@ -347,8 +432,14 @@ def get_checks(
     user: CurrentUser,
 ):
 
-    issues, duplicates = workspace.checks(
-        user.company_id,
+    check_permission(
+        user.role,
+        "documents:view",
+    )
+
+    issues, duplicates = workspace_operation(
+        user,
+        "checks",
         document_id,
     )
 
@@ -367,20 +458,24 @@ def refresh_checks(
     user: CurrentUser,
 ):
 
-    if isinstance(
-        workspace,
-        PostgresWorkspace,
-    ):
+    check_permission(
+        user.role,
+        "documents:review",
+    )
 
-        issues, duplicates = workspace.refresh_checks(
-            user.company_id,
+    if isinstance(workspace, PostgresWorkspace):
+
+        issues, duplicates = workspace_operation(
+            user,
+            "refresh_checks",
             document_id,
         )
 
     else:
 
-        issues, duplicates = workspace.checks(
-            user.company_id,
+        issues, duplicates = workspace_operation(
+            user,
+            "checks",
             document_id,
         )
 
@@ -399,8 +494,14 @@ def get_issues(
     user: CurrentUser,
 ):
 
-    issues, _ = workspace.checks(
-        user.company_id,
+    check_permission(
+        user.role,
+        "documents:view",
+    )
+
+    issues, _ = workspace_operation(
+        user,
+        "checks",
         document_id,
     )
 
@@ -417,8 +518,14 @@ def acknowledge_issue(
     user: CurrentUser,
 ):
 
-    return workspace.acknowledge(
-        user.company_id,
+    check_permission(
+        user.role,
+        "documents:review",
+    )
+
+    return workspace_operation(
+        user,
+        "acknowledge",
         user.id,
         issue_id,
         request.note,
@@ -434,8 +541,14 @@ def get_duplicate_flags(
     user: CurrentUser,
 ):
 
-    _, duplicates = workspace.checks(
-        user.company_id,
+    check_permission(
+        user.role,
+        "documents:view",
+    )
+
+    _, duplicates = workspace_operation(
+        user,
+        "checks",
         document_id,
     )
 
@@ -448,17 +561,36 @@ def get_duplicate_flags(
 )
 def resolve_duplicate(
     flag_id: UUID,
-    request: ResolveRequest,
+    body: ResolveRequest,
     user: CurrentUser,
+    request: Request,
 ):
 
-    return workspace.resolve(
-        user.company_id,
-        user.id,
-        flag_id,
-        request.resolution,
-        request.note,
+    check_permission(
+        user.role,
+        "flags:resolve",
     )
+
+    with scoped_workspace(user) as (store, session):
+
+        result = store.resolve(
+            user.company_id,
+            user.id,
+            flag_id,
+            body.resolution,
+            body.note,
+        )
+
+        audit_success(
+            session,
+            user,
+            request,
+            "duplicate.resolve",
+            "duplicate_flag",
+            flag_id,
+        )
+
+        return result
 
 
 @router.get(
@@ -469,53 +601,76 @@ def get_dashboard(
     user: CurrentUser,
 ):
 
-    return workspace.dashboard(
-        user.company_id
+    check_permission(
+        user.role,
+        "analytics:view",
+    )
+
+    return workspace_operation(
+        user,
+        "dashboard",
     )
 
 
-@router.post(
-    "/exports",
-)
+@router.post("/exports")
 def export_documents(
-    request: ExportRequest,
+    body: ExportRequest,
     user: CurrentUser,
+    request: Request,
 ):
 
-    documents = workspace.export_documents(
-        user.company_id,
-        request,
+    check_permission(
+        user.role,
+        "exports:create",
     )
 
-    content = generate_export(
-        documents,
-        request.format,
-    )
+    with scoped_workspace(user) as (store, session):
 
-    media_type = (
-        "text/csv; charset=utf-8"
-        if request.format == "csv"
-        else (
-            "application/vnd.openxmlformats-"
-            "officedocument.spreadsheetml.sheet"
+        documents = store.export_documents(
+            user.company_id,
+            body,
         )
-    )
 
-    filename = (
-        f"docflow-approved-{date.today()}"
-        f".{request.format}"
-    )
+        content = generate_export(
+            documents,
+            body.format,
+        )
 
-    return private_response(
-        content,
-        media_type,
-        filename,
-    )
+        media_type = (
+            "text/csv; charset=utf-8"
+            if body.format == "csv"
+            else (
+                "application/vnd.openxmlformats-"
+                "officedocument.spreadsheetml.sheet"
+            )
+        )
+
+        filename = (
+            f"docflow-approved-{date.today()}"
+            f".{body.format}"
+        )
+
+        response = private_response(
+            content,
+            media_type,
+            filename,
+        )
+
+        audit_success(
+            session,
+            user,
+            request,
+            "export.create",
+            "export",
+            details={
+                "export_format": body.format,
+            },
+        )
+
+        return response
 
 
-@router.post(
-    "/dev/fixtures",
-)
+@router.post("/dev/fixtures")
 def create_fixtures(
     user: CurrentUser,
 ):
@@ -533,12 +688,10 @@ def create_fixtures(
             "Not found.",
         )
 
-    if not is_admin_role(user.role):
-
-        raise HTTPException(
-            403,
-            "Administrator access is required.",
-        )
+    check_permission(
+        user.role,
+        "users:manage",
+    )
 
     created = workspace.seed(
         user.company_id,
@@ -556,6 +709,5 @@ def create_fixtures(
     }
 
 
-router.include_router(
-    workflow_router
-)
+router.include_router(workflow_router)
+router.include_router(email_router)

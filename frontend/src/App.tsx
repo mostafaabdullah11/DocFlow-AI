@@ -1,4 +1,9 @@
-import { useCallback } from "react";
+
+import {
+  lazy,
+  Suspense,
+  useCallback,
+} from "react";
 
 import type { ReactNode } from "react";
 
@@ -20,17 +25,6 @@ import ProtectedRoute from "./components/auth/ProtectedRoute";
 
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
-import DashboardPage from "./pages/DashboardPage";
-import UsersPage from "./pages/UsersPage";
-import UploadPage from "./pages/UploadPage";
-import DocumentsPage from "./pages/DocumentsPage";
-
-import LocalDashboardPage from "./pages/LocalDashboardPage";
-import LocalUploadPage from "./pages/LocalUploadPage";
-import LocalDocumentsPage from "./pages/LocalDocumentsPage";
-import LocalDocumentDetailsPage from "./pages/LocalDocumentDetailsPage";
-import LocalExportPage from "./pages/LocalExportPage";
-import DocumentReviewPage from "./pages/DocumentReviewPage";
 
 import Icon from "./components/common/Icon";
 import Brand from "./components/common/Brand";
@@ -46,14 +40,79 @@ import {
   workspaceMode,
 } from "./services/workspaceService";
 
+const DashboardPage = lazy(
+  () => import("./pages/DashboardPage"),
+);
+
+const UsersPage = lazy(
+  () => import("./pages/UsersPage"),
+);
+
+const UploadPage = lazy(
+  () => import("./pages/UploadPage"),
+);
+
+const DocumentsPage = lazy(
+  () => import("./pages/DocumentsPage"),
+);
+
+const LocalDashboardPage = lazy(
+  () => import("./pages/LocalDashboardPage"),
+);
+
+const LocalUploadPage = lazy(
+  () => import("./pages/LocalUploadPage"),
+);
+
+const LocalDocumentsPage = lazy(
+  () => import("./pages/LocalDocumentsPage"),
+);
+
+const LocalDocumentDetailsPage = lazy(
+  () => import("./pages/LocalDocumentDetailsPage"),
+);
+
+const LocalExportPage = lazy(
+  () => import("./pages/LocalExportPage"),
+);
+
+const DocumentReviewPage = lazy(
+  () => import("./pages/DocumentReviewPage"),
+);
+
+const EmailInboxPage = lazy(
+  () => import("./pages/EmailInboxPage"),
+);
+
+const FinancialOperationsPage = lazy(
+  () => import("./pages/FinancialOperationsPage"),
+);
+
+const OrderIntelligencePage = lazy(
+  () => import("./pages/OrderIntelligencePage"),
+);
+
+const BusinessWorkspacePage = lazy(
+  () => import("./pages/BusinessWorkspacePage"),
+);
+
+const BusinessExtendedPage = lazy(
+  () => import("./pages/BusinessExtendedPage"),
+);
+
+const LiveBusinessPage = lazy(
+  () => import("./pages/LiveBusinessPage"),
+);
+
+const FinancialCopilot = lazy(
+  () => import("./components/workspace/FinancialCopilot"),
+);
 
 const integratedWorkspace =
-  workspaceMode === "local"
-  || workspaceMode === "live";
-
+  workspaceMode === "local" ||
+  workspaceMode === "live";
 
 interface ReadinessResponse {
-
   status: string;
 
   storage: "memory" | "postgres";
@@ -63,19 +122,15 @@ interface ReadinessResponse {
   database?: string;
 
   schema?: string;
-
 }
-
 
 function WorkspaceConnectionGate({
   children,
 }: {
   children: ReactNode;
 }) {
-
   const load = useCallback(
     async (signal: AbortSignal) => {
-
       const response =
         await apiRequest<ReadinessResponse>(
           "/ready",
@@ -91,68 +146,50 @@ function WorkspaceConnectionGate({
           : "memory";
 
       if (
-        response.status !== "ready"
-
-        || response.storage !== expectedStorage
-
-        || (
-          workspaceMode === "live"
-          && !response.persistent
+        response.status !== "ready" ||
+        response.storage !== expectedStorage ||
+        (
+          workspaceMode === "live" &&
+          !response.persistent
         )
       ) {
-
         throw new Error(
           `Storage configuration mismatch. ` +
           `Expected ${expectedStorage}, ` +
           `received ${response.storage}.`,
         );
-
       }
 
       return response;
-
     },
     [],
   );
 
-  const resource = useWorkspaceResource(load);
-
+  const resource =
+    useWorkspaceResource(load);
 
   if (resource.loading) {
-
     return (
-
       <div
         className="df-state-loading"
         role="status"
       >
-
         <div className="df-state-spinner" />
 
         Checking workspace connection...
-
       </div>
-
     );
-
   }
 
-
   if (resource.error || !resource.data) {
-
     return (
-
       <main className="df-state-screen">
-
         <div className="df-state-card">
-
           <div className="df-state-icon">
-
             <Icon
               name="file"
               size={32}
             />
-
           </div>
 
           <Brand to="/" />
@@ -162,7 +199,8 @@ function WorkspaceConnectionGate({
           </h1>
 
           <p role="alert">
-            {resource.error || "The backend is not ready."}
+            {resource.error ||
+              "The backend is not ready."}
           </p>
 
           <p>
@@ -178,48 +216,34 @@ function WorkspaceConnectionGate({
           >
             Retry connection
           </button>
-
         </div>
-
       </main>
-
     );
-
   }
 
   return <>{children}</>;
-
 }
 
-
 function Home() {
-
   const {
     isAuthenticated,
     isInitializing,
   } = useAuth();
 
   if (isInitializing) {
-
     return (
-
       <div
         className="df-state-loading"
         role="status"
       >
-
         <div className="df-state-spinner" />
 
         Preparing DocFlow AI...
-
       </div>
-
     );
-
   }
 
   return (
-
     <Navigate
       to={
         isAuthenticated
@@ -228,14 +252,10 @@ function Home() {
       }
       replace
     />
-
   );
-
 }
 
-
 function NotFound() {
-
   const { isAuthenticated } = useAuth();
 
   const destination =
@@ -244,18 +264,13 @@ function NotFound() {
       : "/login";
 
   return (
-
     <main className="df-state-screen">
-
       <div className="df-state-card">
-
         <div className="df-state-icon">
-
           <Icon
             name="file"
             size={32}
           />
-
         </div>
 
         <Brand to={destination} />
@@ -273,7 +288,6 @@ function NotFound() {
           className="df-btn df-btn--primary"
           to={destination}
         >
-
           Back to {
             isAuthenticated
               ? "dashboard"
@@ -284,24 +298,15 @@ function NotFound() {
             name="arrow-right"
             size={17}
           />
-
         </Link>
-
       </div>
-
     </main>
-
   );
-
 }
 
-
 function AppRoutes() {
-
   return (
-
     <Routes>
-
       <Route
         path="/"
         element={<Home />}
@@ -317,8 +322,9 @@ function AppRoutes() {
         element={<RegisterPage />}
       />
 
-      <Route element={<ProtectedRoute />}>
+      {/* AUTHENTICATED WORKSPACE */}
 
+      <Route element={<ProtectedRoute />}>
         <Route
           path="/dashboard"
           element={
@@ -346,40 +352,87 @@ function AppRoutes() {
           }
         />
 
+        {/* DOCUMENT DETAILS AND EXPORTS */}
+
         {integratedWorkspace && (
-
           <>
-
             <Route
               path="/documents/:id"
-              element={
-                <LocalDocumentDetailsPage />
-              }
+              element={<LocalDocumentDetailsPage />}
             />
 
             <Route
               path="/export"
-              element={
-                <LocalExportPage />
-              }
+              element={<LocalExportPage />}
+            />
+          </>
+        )}
+
+        {/* LOCAL FINANCIAL OPERATIONS */}
+
+        {workspaceMode === "local" && (
+          <Route
+            path="/operations"
+            element={<FinancialOperationsPage />}
+          />
+        )}
+
+        {/* LOCAL BUSINESS WORKSPACE */}
+
+        {workspaceMode === "local" && (
+          <>
+            <Route
+              path="/operations/business"
+              element={<BusinessWorkspacePage />}
             />
 
+            <Route
+              path="/operations/business/extended"
+              element={<BusinessExtendedPage />}
+            />
           </>
-
         )}
+
+        {/* POSTGRESQL BUSINESS WORKSPACE */}
 
         {isLiveWorkspace && (
-
           <Route
-            path="/documents/:id/review"
-            element={
-              <DocumentReviewPage />
-            }
+            path="/operations/business"
+            element={<LiveBusinessPage />}
           />
-
         )}
 
+        {/* EMAIL AND ETA INTEGRATIONS */}
+
+        {isLiveWorkspace && (
+          <Route
+            element={
+              <ProtectedRoute
+                allowedRoles={[
+                  "OWNER",
+                  "ADMIN",
+                ]}
+              />
+            }
+          >
+            <Route
+              path="/email"
+              element={<EmailInboxPage />}
+            />
+          </Route>
+        )}
+
+        {/* LIVE DOCUMENT REVIEW */}
+
+        {isLiveWorkspace && (
+          <Route
+            path="/documents/:id/review"
+            element={<DocumentReviewPage />}
+          />
+        )}
       </Route>
+
+      {/* LOCAL INTELLIGENCE ADMINISTRATION */}
 
       <Route
         element={
@@ -388,72 +441,115 @@ function AppRoutes() {
           />
         }
       >
+        {workspaceMode === "local" && (
+          <Route
+            path="/operations/intelligence"
+            element={<OrderIntelligencePage />}
+          />
+        )}
+      </Route>
 
+      {/* TEAM ADMINISTRATION */}
+
+      <Route
+        element={
+          <ProtectedRoute
+            allowedRoles={[
+              "OWNER",
+              "ADMIN",
+            ]}
+          />
+        }
+      >
         <Route
           path="/admin/users"
           element={<UsersPage />}
         />
-
       </Route>
+
+      {/* FALLBACK ROUTE */}
 
       <Route
         path="*"
         element={<NotFound />}
       />
-
     </Routes>
-
   );
-
 }
 
+/* GLOBAL AUTHENTICATED COMPONENTS */
 
-function AuthenticatedApplication() {
+function GlobalWorkspaceFeatures() {
+  const {
+    user,
+    isAuthenticated,
+    isInitializing,
+  } = useAuth();
+
+  if (
+    !isLiveWorkspace ||
+    isInitializing ||
+    !isAuthenticated ||
+    !user
+  ) {
+    return null;
+  }
 
   return (
-
-    <AuthProvider>
-
-      <AppRoutes />
-
-    </AuthProvider>
-
+    <FinancialCopilot
+      key={
+        `${user.company_id}:${user.id}:${user.role}`
+      }
+    />
   );
-
 }
 
+/* APPLICATION PROVIDERS */
+
+function AuthenticatedApplication() {
+  return (
+    <AuthProvider>
+      <Suspense
+        fallback={
+          <div
+            className="df-state-loading"
+            role="status"
+          >
+            <div className="df-state-spinner" />
+
+            Loading workspace...
+          </div>
+        }
+      >
+        <AppRoutes />
+      </Suspense>
+
+      <Suspense fallback={null}>
+        <GlobalWorkspaceFeatures />
+      </Suspense>
+    </AuthProvider>
+  );
+}
 
 function ApplicationRoot() {
-
   return integratedWorkspace ? (
-
     <WorkspaceConnectionGate>
-
       <AuthenticatedApplication />
-
     </WorkspaceConnectionGate>
-
   ) : (
-
     <AuthenticatedApplication />
-
   );
-
 }
 
-
 const router = createBrowserRouter([
-
   {
     path: "*",
     element: <ApplicationRoot />,
   },
-
 ]);
 
-
 export default function App() {
-
-  return <RouterProvider router={router} />;
-
+  return (
+    <RouterProvider router={router} />
+  );
 }

@@ -1,17 +1,10 @@
-
 import { useState } from "react";
 import type { FormEvent } from "react";
 
-import {
-  Link,
-  Navigate,
-} from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 
 import { useAuth } from "../context/AuthContext";
-
-import type {
-  RegisterCompanyResponse,
-} from "../types/auth";
+import type { RegisterCompanyResponse } from "../types/auth";
 
 import AriesAuth from "../components/layout/AriesAuth";
 import AriesIcon from "../components/common/AriesIcon";
@@ -106,11 +99,11 @@ export default function RegisterPage() {
     }
 
     if (
-      form.password.length < 8 ||
+      form.password.length < 12 ||
       form.password.length > 128
     ) {
       next.password =
-        "Password must contain 8–128 characters.";
+        "Password must contain 12–128 characters.";
     }
 
     if (
@@ -154,7 +147,7 @@ export default function RegisterPage() {
         confirmPassword: "",
       }));
     } catch {
-      // Authentication errors are displayed by AuthContext.
+      // Authentication errors are handled by AuthContext.
     }
   }
 
@@ -178,13 +171,9 @@ export default function RegisterPage() {
           <AriesIcon name="check" size={35} />
         </div>
 
-        <div className="aries-eyebrow">
-          ACCOUNT CREATED
-        </div>
-
-        <h2 className="aries-auth-title">
+        <h1 className="aries-auth-title">
           Your company is ready.
-        </h2>
+        </h1>
 
         <p className="aries-auth-description">
           Your workspace and administrator account
@@ -226,21 +215,13 @@ export default function RegisterPage() {
 
   return (
     <AriesAuth kind="register">
-      <div className="aries-form-icon">
-        <AriesIcon name="building" size={22} />
-      </div>
-
-      <div className="aries-eyebrow">
-        GET STARTED
-      </div>
-
-      <h2 className="aries-auth-title">
-        Create your company.
-      </h2>
+      <h1 className="aries-auth-title">
+        Create your company workspace
+      </h1>
 
       <p className="aries-auth-description">
-        Set up your workspace and its first
-        administrator account.
+        Set up your company financial automation
+        workspace and its first administrator.
       </p>
 
       {error && (
@@ -249,7 +230,7 @@ export default function RegisterPage() {
           role="alert"
         >
           <AriesIcon name="info" size={17} />
-          {error}
+          <span>{error}</span>
         </div>
       )}
 
@@ -316,7 +297,7 @@ export default function RegisterPage() {
 
         <div className="aries-field">
           <label htmlFor="reg-email">
-            Email address
+            Administrator work email
           </label>
 
           <div className="aries-input-icon">
@@ -325,6 +306,7 @@ export default function RegisterPage() {
             <input
               id="reg-email"
               type="email"
+              aria-label="Email address"
               value={form.email}
               placeholder="admin@company.com"
               autoComplete="email"
@@ -355,7 +337,7 @@ export default function RegisterPage() {
               type={showPassword ? "text" : "password"}
               value={form.password}
               maxLength={128}
-              placeholder="At least 8 characters"
+              placeholder="Create a strong password"
               autoComplete="new-password"
               aria-invalid={!!errors.password}
               onChange={(event) =>
@@ -401,7 +383,7 @@ export default function RegisterPage() {
               type="password"
               value={form.confirmPassword}
               maxLength={128}
-              placeholder="Repeat your password"
+              placeholder="Re-enter your password"
               autoComplete="new-password"
               aria-invalid={!!errors.confirmPassword}
               onChange={(event) =>
@@ -424,14 +406,12 @@ export default function RegisterPage() {
         >
           {isLoading
             ? "Creating company..."
-            : "Create company"}
-
-          <AriesIcon name="arrow" size={17} />
+            : "Create Company Account"}
         </button>
       </form>
 
       <p className="aries-auth-alt">
-        Already registered?{" "}
+        Already have an account?{" "}
         <Link to="/login">Sign in</Link>
       </p>
     </AriesAuth>

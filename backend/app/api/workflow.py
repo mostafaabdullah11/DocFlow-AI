@@ -4,23 +4,35 @@ from uuid import UUID
 
 from fastapi import (
     APIRouter,
-    BackgroundTasks,
     Depends,
     HTTPException,
+    Query,
     Response,
 )
 
 from fastapi.encoders import jsonable_encoder
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 
 from app.api.auth import AuthServiceDep
+
 from app.core.config import get_settings
 from app.core.dependencies import BearerTokenDep
+from app.core.permissions import check_permission
+
 from app.db.models import Document
 
 from app.repositories.postgres_workflow_repository import (
     PostgresWorkflow,
+)
+
+from app.repositories.processing_jobs_repository import (
+    ProcessingJobs,
+)
+
+from app.repositories.tenant_scope import (
+    tenant_repository_call,
+    tenant_session,
 )
 
 from app.schemas.workflow import (
@@ -30,11 +42,9 @@ from app.schemas.workflow import (
 )
 
 from app.schemas.workspace import WorkspaceDocument
-
 from app.services.auth_service import UserRecord
 
 from app.services.processing_service import (
-    run_processing,
     verify_processing_configuration,
 )
 
@@ -82,8 +92,15 @@ def document_status(
     workflow: WorkflowDep,
 ):
 
-    return workflow.status(
+    check_permission(
+        user.role,
+        "documents:view",
+    )
+
+    return tenant_repository_call(
+        workflow,
         user.company_id,
+        "status",
         document_id,
     )
 
@@ -96,9 +113,19 @@ def document_ocr_text(
     response: Response,
 ):
 
-    response.headers["Cache-Control"] = "private, no-store"
+    check_permission(
+        user.role,
+        "documents:view",
+    )
 
-    with workflow.sessions()() as session:
+    response.headers["Cache-Control"] = (
+        "private, no-store"
+    )
+
+    with tenant_session(
+        workflow.sessions(),
+        user.company_id,
+    ) as session:
 
         row = session.execute(
             select(Document.ocr_text).where(
@@ -122,7 +149,6 @@ def document_ocr_text(
 
 def schedule_processing(
     document_id,
-    background,
     user,
     workflow,
     retry=False,
@@ -135,14 +161,7 @@ def schedule_processing(
         user.id,
         document_id,
         retry=retry,
-    )
-
-    background.add_task(
-        run_processing,
-        user.company_id,
-        document_id,
-        revision,
-        session_factory=workflow.sessions(),
+        durable=True,
     )
 
     return {
@@ -158,14 +177,17 @@ def schedule_processing(
 )
 def start_processing(
     document_id: UUID,
-    background: BackgroundTasks,
     user: CurrentUser,
     workflow: WorkflowDep,
 ):
 
+    check_permission(
+        user.role,
+        "documents:edit",
+    )
+
     return schedule_processing(
         document_id,
-        background,
         user,
         workflow,
     )
@@ -177,14 +199,17 @@ def start_processing(
 )
 def reprocess_document(
     document_id: UUID,
-    background: BackgroundTasks,
     user: CurrentUser,
     workflow: WorkflowDep,
 ):
 
+    check_permission(
+        user.role,
+        "documents:edit",
+    )
+
     return schedule_processing(
         document_id,
-        background,
         user,
         workflow,
         retry=True,
@@ -201,6 +226,11 @@ def save_document_data(
     user: CurrentUser,
     workflow: WorkflowDep,
 ):
+
+    check_permission(
+        user.role,
+        "documents:edit",
+    )
 
     return workflow.save(
         user.company_id,
@@ -221,6 +251,11 @@ def review_document(
     workflow: WorkflowDep,
 ):
 
+    check_permission(
+        user.role,
+        "documents:review",
+    )
+
     return workflow.review(
         user.company_id,
         user.id,
@@ -240,6 +275,11 @@ def approve_document(
     workflow: WorkflowDep,
 ):
 
+    check_permission(
+        user.role,
+        "documents:approve",
+    )
+
     return workflow.approve(
         user.company_id,
         user.id,
@@ -255,9 +295,16 @@ def po_candidates(
     workflow: WorkflowDep,
 ):
 
+    check_permission(
+        user.role,
+        "documents:view",
+    )
+
     return jsonable_encoder(
-        workflow.candidates(
+        tenant_repository_call(
+            workflow,
             user.company_id,
+            "candidates",
             document_id,
         ),
         custom_encoder={
@@ -273,6 +320,11 @@ def create_match(
     workflow: WorkflowDep,
 ):
 
+    check_permission(
+        user.role,
+        "matches:manage",
+    )
+
     return workflow.match(
         user.company_id,
         user.id,
@@ -287,13 +339,22 @@ def get_matches(
     workflow: WorkflowDep,
 ):
 
-    return workflow.matches(
+    check_permission(
+        user.role,
+        "documents:view",
+    )
+
+    return tenant_repository_call(
+        workflow,
         user.company_id,
+        "matches",
         document_id,
     )
 
 
-@router.delete("/documents/{document_id}/matches/{match_id}")
+@router.delete(
+    "/documents/{document_id}/matches/{match_id}"
+)
 def remove_match(
     document_id: UUID,
     match_id: UUID,
@@ -302,6 +363,11 @@ def remove_match(
     workflow: WorkflowDep,
 ):
 
+    check_permission(
+        user.role,
+        "matches:manage",
+    )
+
     return workflow.remove_match(
         user.company_id,
         user.id,
@@ -309,3 +375,288 @@ def remove_match(
         match_id,
         request.revision,
     )
+
+
+def extraction_document(
+    session,
+    company_id,
+    document_id,
+):
+
+    row = session.execute(
+        text("""
+            SELECT ai_raw, language
+
+            FROM documents
+
+            WHERE company_id = :company
+              AND id = :document
+        """),
+        {
+            "company": company_id,
+            "document": document_id,
+        },
+    ).mappings().one_or_none()
+
+    if row is None:
+
+        raise HTTPException(
+            404,
+            "Document not found.",
+        )
+
+    return row
+
+
+@router.get("/documents/{document_id}/evidence")
+@router.get("/documents/{document_id}/extraction/evidence")
+def extraction_evidence(
+    document_id: UUID,
+    user: CurrentUser,
+    workflow: WorkflowDep,
+    response: Response,
+    extraction_run: Annotated[
+        int | None,
+        Query(ge=1),
+    ] = None,
+):
+
+    check_permission(
+        user.role,
+        "documents:view",
+    )
+
+    response.headers["Cache-Control"] = (
+        "private, no-store"
+    )
+
+    with tenant_session(
+        workflow.sessions(),
+        user.company_id,
+    ) as session:
+
+        document = extraction_document(
+            session,
+            user.company_id,
+            document_id,
+        )
+
+        raw = document["ai_raw"] or {}
+
+        run = (
+            extraction_run
+            if extraction_run is not None
+            else raw.get("attempt", 1)
+        )
+
+        history = raw.get("extraction_history") or []
+
+        entry = next(
+            (item for item in history if item.get("attempt") == run),
+            None,
+        )
+
+        run_id = entry.get("database_run_id") if entry else None
+
+        legacy_only = bool(
+            entry and not entry.get("legacy") and not run_id
+        )
+
+        rows = session.execute(
+            text("""
+                SELECT
+                    id,
+                    target,
+                    CASE
+                        WHEN target = 'LINE_ITEM'
+                         AND to_jsonb(e)->>'line_no' IS NOT NULL
+                        THEN 'items[' || (to_jsonb(e)->>'line_no') || ']'
+                        ELSE field_name
+                    END AS field_name,
+                    line_item_id,
+                    page,
+                    bbox_x0,
+                    bbox_y0,
+                    bbox_x1,
+                    bbox_y1,
+                    source_text,
+                    method,
+                    confidence,
+                    raw_confidence,
+                    reasons,
+                    CAST(:run AS INTEGER) AS extraction_run,
+                    created_at
+
+                FROM extraction_evidence e
+
+                WHERE company_id = :company
+                  AND document_id = :document
+                  AND (
+                    (
+                        CAST(:run_id AS TEXT) IS NOT NULL
+                        AND to_jsonb(e)->>'run_id' = CAST(:run_id AS TEXT)
+                    )
+                    OR
+                    (
+                        CAST(:run_id AS TEXT) IS NULL
+                        AND extraction_run = :run
+                        AND (
+                            NOT :legacy_only
+                            OR to_jsonb(e)->>'run_id' IS NULL
+                        )
+                    )
+                  )
+
+                ORDER BY page, field_name, id
+            """),
+            {
+                "company": user.company_id,
+                "document": document_id,
+                "run": run,
+                "run_id": run_id,
+                "legacy_only": legacy_only,
+            },
+        ).mappings().all()
+
+    items = []
+
+    for row in rows:
+
+        item = dict(row)
+
+        item["bbox"] = [
+            float(item.pop(key))
+            for key in (
+                "bbox_x0",
+                "bbox_y0",
+                "bbox_x1",
+                "bbox_y1",
+            )
+        ]
+
+        items.append(item)
+
+    return {
+        "document_id": document_id,
+        "extraction_run": run,
+        "items": items,
+    }
+
+
+@router.get(
+    "/documents/{document_id}/extraction/history"
+)
+def extraction_history(
+    document_id: UUID,
+    user: CurrentUser,
+    workflow: WorkflowDep,
+    response: Response,
+):
+
+    check_permission(
+        user.role,
+        "documents:view",
+    )
+
+    response.headers["Cache-Control"] = (
+        "private, no-store"
+    )
+
+    with tenant_session(
+        workflow.sessions(),
+        user.company_id,
+    ) as session:
+
+        document = extraction_document(
+            session,
+            user.company_id,
+            document_id,
+        )
+
+        raw = document["ai_raw"] or {}
+
+    return {
+        "document_id": document_id,
+        "language": document["language"],
+        "latest_attempt": raw.get("attempt", 0),
+        "items": raw.get("extraction_history") or [],
+    }
+
+
+@router.get(
+    "/documents/{document_id}/extraction/corrections"
+)
+def extraction_corrections(
+    document_id: UUID,
+    user: CurrentUser,
+    workflow: WorkflowDep,
+    response: Response,
+):
+
+    check_permission(
+        user.role,
+        "documents:view",
+    )
+
+    response.headers["Cache-Control"] = (
+        "private, no-store"
+    )
+
+    with tenant_session(
+        workflow.sessions(),
+        user.company_id,
+    ) as session:
+
+        extraction_document(
+            session,
+            user.company_id,
+            document_id,
+        )
+
+        rows = session.execute(
+            text("""
+                SELECT
+                    id,
+                    field_name,
+                    ai_value,
+                    ai_confidence,
+                    human_value,
+                    corrected_by,
+                    corrected_at
+
+                FROM field_corrections
+
+                WHERE company_id = :company
+                  AND document_id = :document
+
+                ORDER BY corrected_at DESC, id
+            """),
+            {
+                "company": user.company_id,
+                "document": document_id,
+            },
+        ).mappings().all()
+
+    return {
+        "document_id": document_id,
+        "items": [
+            dict(row)
+            for row in rows
+        ],
+    }
+
+
+@router.get("/processing/metrics")
+def processing_metrics(
+    user: CurrentUser,
+    workflow: WorkflowDep,
+):
+
+    check_permission(
+        user.role,
+        "users:manage",
+    )
+
+    return ProcessingJobs(
+        workflow.sessions()
+    ).metrics(user.company_id)

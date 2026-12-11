@@ -1,0 +1,78 @@
+.evidence-image {
+    position: relative;
+    margin: 0 auto;
+    direction: ltr;
+}
+
+.evidence-image>img {
+    width: 100%;
+    display: block;
+}
+
+.evidence-box {
+    position: absolute;
+    box-sizing: border-box;
+    pointer-events: none;
+    border: 2px solid #176647;
+    background: rgba(22, 163, 74, .10);
+}
+
+.evidence-box--selected {
+    border: 3px solid #a15c00;
+    background: rgba(245, 158, 11, .25);
+}
+
+.evidence-panel {
+    margin-top: 12px;
+    overflow-wrap: anywhere;
+}
+
+.evidence-panel select {
+    max-width: 100%;
+    margin: 6px;
+}
+
+.evidence-list {
+    display: grid;
+    gap: 8px;
+    max-height: 340px;
+    overflow: auto;
+}
+
+.evidence-list button,
+.evidence-detail {
+    display: grid;
+    gap: 5px;
+    padding: 10px;
+    text-align: start;
+    border: 1px solid #a4b9ae;
+    border-radius: 8px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+}
+
+.evidence-list button[aria-pressed="true"] {
+    outline: 2px solid #a15c00;
+    outline-offset: -2px;
+}
+
+.evidence-list button:focus-visible,
+.evidence-panel summary:focus-visible {
+    outline: 3px solid #176647;
+    outline-offset: 2px;
+}
+
+.evidence-panel details {
+    margin: 12px 0;
+}
+
+.evidence-panel summary {
+    cursor: pointer;
+}
+
+.evidence-field-selected {
+    outline: 2px solid #a15c00;
+    outline-offset: 4px;
+    border-radius: 4px;
+}

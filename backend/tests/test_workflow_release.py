@@ -1,3 +1,4 @@
+
 """Release checks; PostgreSQL cases require a migrated isolated *_test DB."""
 
 from concurrent.futures import ThreadPoolExecutor
@@ -19,7 +20,7 @@ from app.repositories.postgres_workflow_repository import (
     PostgresWorkflow,
 )
 
-from app.services import processing_service
+from app.services import processing_service, processing_worker
 
 from test_postgres_workspace import pg_environment  # noqa: F401  (pytest fixture)
 
@@ -106,6 +107,12 @@ def test_upload_real_ai_and_ocr_text_api(
         ),
     )
 
+    monkeypatch.setattr(
+        processing_worker,
+        "get_settings",
+        processing_service.get_settings,
+    )
+
     app = FastAPI()
 
     app.include_router(routes.router)
@@ -151,9 +158,41 @@ def test_upload_real_ai_and_ocr_text_api(
 
         doc_id = response.json()["document_id"]
 
-        stored = client.get(
+        # Upload must create a durable processing job.
+        queued_response = client.get(
             f"/documents/{doc_id}"
-        ).json()
+        )
+
+        assert (
+            queued_response.status_code == 200
+        ), queued_response.text
+
+        assert (
+            queued_response.json()["status"]
+            == "PROCESSING"
+        )
+
+        # Run the actual processing worker against
+        # the isolated PostgreSQL test database.
+        worker = processing_worker.ProcessingWorker(
+            env["factory"],
+            worker_id="release-integration-test",
+        )
+
+        assert worker.run_once(
+            env["company_a"].id
+        ) is True
+
+        # Verify the persisted extraction result.
+        stored_response = client.get(
+            f"/documents/{doc_id}"
+        )
+
+        assert (
+            stored_response.status_code == 200
+        ), stored_response.text
+
+        stored = stored_response.json()
 
         assert stored["status"] == "PENDING_REVIEW"
 
@@ -178,6 +217,7 @@ def test_upload_real_ai_and_ocr_text_api(
 
         assert ocr.json()["text"].strip()
 
+        # Cross-company access must remain forbidden.
         actor["user"] = env["admin_b"]
 
         assert client.get(
@@ -379,6 +419,7 @@ def test_save_transaction_rolls_back(
         == doc.extraction.invoice.line_items
     )
 
+
 def test_real_ai_run_and_human_corrections_are_persisted(
     pg_environment,
 ):
@@ -393,8 +434,13 @@ def test_real_ai_run_and_human_corrections_are_persisted(
     with env["factory"]() as session:
 
         if not session.execute(
-            text("SELECT to_regprocedure('ai_store_extraction(uuid,jsonb,uuid)') IS NOT NULL")
+            text(
+                "SELECT to_regprocedure("
+                "'ai_store_extraction(uuid,jsonb,uuid)'"
+                ") IS NOT NULL"
+            )
         ).scalar_one():
+
             pytest.skip("Schema before migration 138.")
 
     company = env["company_a"].id
@@ -446,9 +492,14 @@ def test_real_ai_run_and_human_corrections_are_persisted(
             {"id": document.document_id},
         ).all()
 
-        # Reprocessing adds a run; the earlier result is kept unchanged.
+        # Reprocessing adds a run while preserving
+        # the previous immutable extraction result.
         assert [run.run_no for run in runs] == [1, 2]
-        assert all(run.payload == payload for run in runs)
+
+        assert all(
+            run.payload == payload
+            for run in runs
+        )
 
         stored = dict(
             session.execute(
@@ -466,7 +517,11 @@ def test_real_ai_run_and_human_corrections_are_persisted(
             for name, field in fields.items()
         }
 
-    current = env["repository"].get(company, document.document_id)
+    current = env["repository"].get(
+        company,
+        document.document_id,
+    )
+
     data = current.extraction.invoice
 
     from app.schemas.workflow import EditableDocumentData
@@ -480,7 +535,10 @@ def test_real_ai_run_and_human_corrections_are_persisted(
         tax_amount=data.tax_amount,
         discount_amount=data.discount_amount,
         total_amount="1.00",
-        items=[],
+        items=[
+            line.model_dump()
+            for line in data.line_items
+        ],
     )
 
     workflow.save(
@@ -505,7 +563,12 @@ def test_real_ai_run_and_human_corrections_are_persisted(
             {"id": document.document_id},
         ).all()
 
-    # Only the changed field is a correction; unchanged values are not.
+    # Only the changed field must be recorded.
     assert [tuple(row) for row in corrections] == [
-        ("total_amount", fields["total_amount"]["value"], "1.00", user),
+        (
+            "total_amount",
+            fields["total_amount"]["value"],
+            "1.00",
+            user,
+        ),
     ]

@@ -20,6 +20,7 @@ export interface EditableItem {
 
 export interface EditableData {
   number: string | null;
+  po_reference?: string | null;
   supplier_name: string | null;
   business_date: string | null;
   currency: string | null;

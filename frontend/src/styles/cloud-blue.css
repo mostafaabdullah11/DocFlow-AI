@@ -1,3 +1,4 @@
+
 /*
  * DocFlow AI — Cloud Blue + Lavender Rail
  *
@@ -8,773 +9,179 @@
  * Loaded after design.css so the original component styles remain intact.
  */
 
-:root {
-  --ink: #263e56;
-  --muted: #8294a5;
-  --sage: #4b7da6;
-  --sage-dark: #396c95;
-  --sage-soft: #eaf2f9;
-  --border: #dfe9f1;
-  --surface: #ffffff;
-  --canvas: #f5f8fc;
-  color: var(--ink);
-  background: var(--canvas);
-}
-
-body {
-  background: #f5f8fc;
-}
-
-::selection {
-  background: #cfe4f8;
-  color: #234d75;
-}
-
-:is(button, a, input, select):focus-visible {
-  outline-color: #76a5d4;
-}
+:root{--ink:#263e56;--muted:#8294a5;--sage:#4b7da6;--sage-dark:#396c95;--sage-soft:#eaf2f9;--border:#dfe9f1;--surface:#ffffff;--canvas:#f5f8fc;color:var(--ink);background:var(--canvas);}
+body{background:#f5f8fc;}
+::selection{background:#cfe4f8;color:#234d75;}
+:is(button,a,input,select):focus-visible{outline-color:#76a5d4;}
 
 /* Brand */
 
-.df-brand {
-  color: #284561;
-}
-
-.df-brand-mark {
-  width: 39px;
-  height: 39px;
-  border-radius: 10px;
-  background: #4b7da6;
-  color: #ffffff;
-  font-family: "Segoe UI Variable", "Segoe UI", sans-serif;
-  font-size: 25px;
-  line-height: 37px;
-  font-weight: 780;
-}
-
-.df-brand-ai {
-  color: #799ab7;
-}
+.df-brand{color:#284561;}
+.df-brand-mark{width:39px;height:39px;border-radius:10px;background:#4b7da6;color:#ffffff;font-family:"Segoe UI Variable","Segoe UI",sans-serif;font-size:25px;line-height:37px;font-weight:780;}
+.df-brand-ai{color:#799ab7;}
 
 /* Lavender Air's iconic navigation, with readable real page labels */
 
-.df-workspace {
-  background: #f5f8fc;
-}
-
-.df-sidebar.df-sidebar--rail {
-  width: 90px;
-  min-width: 90px;
-  padding: 20px 10px 18px;
-  align-items: center;
-  background: #edeaf7;
-  border-right: 1px solid #e4e1f1;
-  color: #8179ad;
-}
-
-.df-sidebar--rail .df-sidebar-top {
-  width: 100%;
-  min-height: 49px;
-  margin-bottom: 25px;
-  padding: 0;
-  justify-content: center;
-  gap: 0;
-}
-
-.df-sidebar--rail .df-sidebar-top .df-brand {
-  font-size: 0;
-}
-
-.df-sidebar--rail .df-brand-mark {
-  background: #8179ad;
-  color: white;
-}
-
-.df-sidebar--rail .df-sidebar-nav {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-}
-
-.df-sidebar--rail .df-nav-item {
-  width: 68px;
-  min-height: 68px;
-  padding: 11px 3px 8px;
-  border-radius: 13px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  color: #827d9e;
-  font-size: 10px;
-  font-weight: 630;
-  line-height: 1.1;
-  text-align: center;
-  background: transparent;
-  border: 0;
-  transition:
-    background-color 0.16s ease,
-    color 0.16s ease;
-}
-
-.df-sidebar--rail .df-nav-item > svg {
-  flex: 0 0 auto;
-}
-
-.df-sidebar--rail .df-nav-item .df-rail-label {
-  display: block;
-  flex: none;
-  white-space: nowrap;
-}
-
-.df-sidebar--rail .df-nav-item:hover:not(.df-nav-item--disabled) {
-  background: #f8f7fc;
-  color: #756da3;
-}
-
-.df-sidebar--rail .df-nav-item--active,
-.df-sidebar--rail .df-nav-item--active:hover {
-  color: #7269a2 !important;
-  background: #ffffff !important;
-  box-shadow: 0 3px 15px rgba(79, 73, 120, 0.06);
-}
-
-.df-sidebar--rail .df-nav-item--disabled {
-  opacity: 0.62;
-  cursor: not-allowed;
-}
-
-.df-sidebar--rail .df-sidebar-bottom {
-  width: 100%;
-  display: flex;
-  justify-content: center;
-}
-
-.df-sidebar--rail .df-rail-signout {
-  cursor: pointer;
-}
-
-.df-sidebar--rail .df-icon-button:hover {
-  background: #ffffff;
-}
+.df-workspace{background:#f5f8fc;}
+.df-sidebar.df-sidebar--rail{width:90px;min-width:90px;padding:20px 10px 18px;align-items:center;background:#edeaf7;border-right:1px solid #e4e1f1;color:#8179ad;}
+.df-sidebar--rail .df-sidebar-top{width:100%;min-height:49px;margin-bottom:25px;padding:0;justify-content:center;gap:0;}
+.df-sidebar--rail .df-sidebar-top .df-brand{font-size:0;}
+.df-sidebar--rail .df-brand-mark{background:#8179ad;color:white;}
+.df-sidebar--rail .df-sidebar-nav{width:100%;display:flex;flex-direction:column;align-items:center;gap:12px;}
+.df-sidebar--rail .df-nav-item{width:68px;min-height:68px;padding:11px 3px 8px;border-radius:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;color:#827d9e;font-size:10px;font-weight:630;line-height:1.1;text-align:center;background:transparent;border:0;transition:background-color 0.16s ease,color 0.16s ease;}
+.df-sidebar--rail .df-nav-item > svg{flex:0 0 auto;}
+.df-sidebar--rail .df-nav-item .df-rail-label{display:block;flex:none;white-space:nowrap;}
+.df-sidebar--rail .df-nav-item:hover:not(.df-nav-item--disabled){background:#f8f7fc;color:#756da3;}
+.df-sidebar--rail .df-nav-item--active,.df-sidebar--rail .df-nav-item--active:hover{color:#7269a2 !important;background:#ffffff !important;box-shadow:0 3px 15px rgba(79,73,120,0.06);}
+.df-sidebar--rail .df-nav-item--disabled{opacity:0.62;cursor:not-allowed;}
+.df-sidebar--rail .df-sidebar-bottom{width:100%;display:flex;justify-content:center;}
+.df-sidebar--rail .df-rail-signout{cursor:pointer;}
+.df-sidebar--rail .df-icon-button:hover{background:#ffffff;}
 
 /* Cloud Blue top bar */
 
-.df-topbar {
-  height: 79px;
-  min-height: 79px;
-  background: #ffffff;
-  border-bottom: 1px solid #e0eaf2;
-  padding: 0 clamp(24px, 4vw, 58px);
-}
-
-.df-topbar-left {
-  color: #97a8b8;
-  font-size: 12px;
-}
-
-.df-topbar-left strong {
-  color: #4d7091;
-}
-
-.df-topbar-right {
-  gap: 13px;
-}
-
-.df-topbar-user {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
-}
-
-.df-topbar-user strong {
-  color: #29445e;
-  font-size: 12px;
-  font-weight: 720;
-}
-
-.df-topbar-user small {
-  color: #97a8b9;
-  font-size: 10px;
-}
-
-.df-topbar-avatar {
-  width: 37px;
-  height: 37px;
-  border-radius: 50%;
-  background: #e8f1f9;
-  color: #4b7da6;
-  font-size: 11px;
-}
-
-.df-main-content {
-  max-width: 1450px;
-  padding: 38px clamp(24px, 4vw, 58px) 25px;
-}
-
-.df-section-eyebrow {
-  color: #477ca8;
-  font-size: 10px;
-  letter-spacing: 1.4px;
-}
-
-.df-section-eyebrow .df-dot {
-  display: none;
-}
-
-.df-page-heading {
-  margin-bottom: 28px;
-}
-
-.df-page-heading h1 {
-  color: #263e56;
-  font-size: clamp(29px, 3vw, 40px);
-  letter-spacing: -1.3px;
-  font-weight: 720;
-  margin: 13px 0 10px;
-}
-
-.df-page-heading p {
-  color: #879eaf;
-  font-size: 13px;
-}
-
-.df-main-footer {
-  border-color: #e0eaf2;
-  color: #a2b3c1;
-}
-
-.df-main-footer a:hover {
-  color: #4b7da6;
-}
+.df-topbar{height:79px;min-height:79px;background:#ffffff;border-bottom:1px solid #e0eaf2;padding:0 clamp(24px,4vw,58px);}
+.df-topbar-left{color:#97a8b8;font-size:12px;}
+.df-topbar-left strong{color:#4d7091;}
+.df-topbar-right{gap:13px;}
+.df-topbar-user{display:flex;flex-direction:column;align-items:flex-end;gap:4px;}
+.df-topbar-user strong{color:#29445e;font-size:12px;font-weight:720;}
+.df-topbar-user small{color:#97a8b9;font-size:10px;}
+.df-topbar-avatar{width:37px;height:37px;border-radius:50%;background:#e8f1f9;color:#4b7da6;font-size:11px;}
+.df-main-content{max-width:1450px;padding:38px clamp(24px,4vw,58px) 25px;}
+.df-section-eyebrow{color:#477ca8;font-size:10px;letter-spacing:1.4px;}
+.df-section-eyebrow .df-dot{display:none;}
+.df-page-heading{margin-bottom:28px;}
+.df-page-heading h1{color:#263e56;font-size:clamp(29px,3vw,40px);letter-spacing:-1.3px;font-weight:720;margin:13px 0 10px;}
+.df-page-heading p{color:#879eaf;font-size:13px;}
+.df-main-footer{border-color:#e0eaf2;color:#a2b3c1;}
+.df-main-footer a:hover{color:#4b7da6;}
 
 /* Dashboard */
 
-.df-dashboard-grid {
-  display: contents;
-}
-
-.df-dashboard-grid .df-hero-card {
-  order: 1;
-}
-
-.df-overview-stats {
-  order: 2;
-}
-
-.df-dashboard-grid > .df-panel {
-  order: 3;
-  margin-bottom: 20px;
-}
-
-.df-overview-lower {
-  order: 4;
-}
-
-.df-main-footer {
-  order: 5;
-}
-
-.df-hero-card {
-  width: 100%;
-  min-height: 180px;
-  padding: 29px 34px;
-  border-radius: 16px;
-  background: #e8f2fc;
-  border: 1px solid #d4e5f5;
-}
-
-.df-hero-pill {
-  color: #4b7da6;
-  font-size: 10px;
-}
-
-.df-hero-card h2 {
-  margin: 13px 0 7px;
-  color: #294965;
-  font-size: clamp(23px, 2.3vw, 30px);
-  font-weight: 720;
-}
-
-.df-hero-card p {
-  color: #758fa8;
-  max-width: 700px;
-  font-size: 12px;
-}
-
-.df-overview-stats {
-  gap: 16px;
-  margin: 19px 0;
-}
-
-.df-stat-card,
-.df-panel,
-.df-users-panel,
-.df-team-tile {
-  background: #ffffff;
-  border: 1px solid #dfe9f1;
-  border-radius: 13px;
-}
-
-.df-stat-card {
-  min-height: 145px;
-  padding: 20px;
-}
-
-.df-stat-label {
-  color: #809ab0;
-}
-
-.df-stat-number {
-  color: #294560;
-  font-size: 29px;
-}
-
-.df-stat-caption {
-  color: #8ea4b8;
-}
-
-.df-stat-caption--success {
-  color: #478b80;
-}
-
-.df-stat-icon {
-  background: #e9f2fa;
-  color: #4b7da6;
-}
-
-.df-stat-icon--lime {
-  background: #ecf6f2;
-  color: #4f9a85;
-}
-
-.df-stat-icon--peach {
-  background: #f4f0fa;
-  color: #8179ad;
-}
-
-.df-panel-title {
-  color: #2f4a64;
-}
-
-.df-panel-subtitle,
-.df-row-content small,
-.df-account-detail > span:first-child {
-  color: #91a4b4;
-}
-
-.df-panel-row {
-  border-color: #edf2f7;
-}
-
-.df-row-content strong,
-.df-account-detail strong {
-  color: #39526c;
-}
-
-.df-row-icon {
-  background: #edf4fb;
-  color: #5785ac;
-}
-
-.df-row-icon--green {
-  background: #eaf6f2;
-  color: #5c9b89;
-}
-
-.df-row-icon--orange {
-  background: #f4f0fa;
-  color: #8179ad;
-}
-
-.df-account-detail {
-  border-color: #edf2f7;
-}
-
-.df-aside-card {
-  background: #eaf2fb;
-  border-color: #dce9f5;
-  color: #466b8c;
-}
-
-.df-aside-card h3 {
-  color: #315879;
-}
-
-.df-aside-card p,
-.df-aside-card > span,
-.df-aside-card small {
-  color: #829db5;
-}
+.df-dashboard-grid{display:contents;}
+.df-dashboard-grid .df-hero-card{order:1;}
+.df-overview-stats{order:2;}
+.df-dashboard-grid > .df-panel{order:3;margin-bottom:20px;}
+.df-overview-lower{order:4;}
+.df-main-footer{order:5;}
+.df-hero-card{width:100%;min-height:180px;padding:29px 34px;border-radius:16px;background:#e8f2fc;border:1px solid #d4e5f5;}
+.df-hero-pill{color:#4b7da6;font-size:10px;}
+.df-hero-card h2{margin:13px 0 7px;color:#294965;font-size:clamp(23px,2.3vw,30px);font-weight:720;}
+.df-hero-card p{color:#758fa8;max-width:700px;font-size:12px;}
+.df-overview-stats{gap:16px;margin:19px 0;}
+.df-stat-card,.df-panel,.df-users-panel,.df-team-tile{background:#ffffff;border:1px solid #dfe9f1;border-radius:13px;}
+.df-stat-card{min-height:145px;padding:20px;}
+.df-stat-label{color:#809ab0;}
+.df-stat-number{color:#294560;font-size:29px;}
+.df-stat-caption{color:#8ea4b8;}
+.df-stat-caption--success{color:#478b80;}
+.df-stat-icon{background:#e9f2fa;color:#4b7da6;}
+.df-stat-icon--lime{background:#ecf6f2;color:#4f9a85;}
+.df-stat-icon--peach{background:#f4f0fa;color:#8179ad;}
+.df-panel-title{color:#2f4a64;}
+.df-panel-subtitle,.df-row-content small,.df-account-detail > span:first-child{color:#91a4b4;}
+.df-panel-row{border-color:#edf2f7;}
+.df-row-content strong,.df-account-detail strong{color:#39526c;}
+.df-row-icon{background:#edf4fb;color:#5785ac;}
+.df-row-icon--green{background:#eaf6f2;color:#5c9b89;}
+.df-row-icon--orange{background:#f4f0fa;color:#8179ad;}
+.df-account-detail{border-color:#edf2f7;}
+.df-aside-card{background:#eaf2fb;border-color:#dce9f5;color:#466b8c;}
+.df-aside-card h3{color:#315879;}
+.df-aside-card p,.df-aside-card > span,.df-aside-card small{color:#829db5;}
 
 /* Buttons and badges */
 
-.df-btn--primary {
-  background: #4b7da6;
-  color: #ffffff;
-}
-
-.df-btn--primary:hover:not(:disabled) {
-  background: #3b6b93;
-}
-
-.df-btn--dark {
-  background: #304d69;
-  color: #ffffff;
-}
-
-.df-btn--dark:hover:not(:disabled) {
-  background: #243d56;
-}
-
-.df-btn--outline {
-  background: #ffffff;
-  border-color: #dae6f0;
-  color: #4b7da6;
-}
-
-.df-btn--outline:hover:not(:disabled) {
-  background: #f3f8fd;
-}
-
-.df-btn--ghost {
-  color: #4b7da6;
-}
-
-.df-icon-button:hover {
-  background: #edf4fb;
-}
-
-.df-badge--violet {
-  background: #eaf2fa;
-  color: #4b7da6;
-}
-
-.df-badge--neutral {
-  background: #f1f5f8;
-  color: #788b9b;
-}
-
-.df-badge--green {
-  background: #eaf6f1;
-  color: #4b8f75;
-}
-
-.df-badge--amber {
-  background: #faf4e8;
-  color: #a7804e;
-}
+.df-btn--primary{background:#4b7da6;color:#ffffff;}
+.df-btn--primary:hover:not(:disabled){background:#3b6b93;}
+.df-btn--dark{background:#304d69;color:#ffffff;}
+.df-btn--dark:hover:not(:disabled){background:#243d56;}
+.df-btn--outline{background:#ffffff;border-color:#dae6f0;color:#4b7da6;}
+.df-btn--outline:hover:not(:disabled){background:#f3f8fd;}
+.df-btn--ghost{color:#4b7da6;}
+.df-icon-button:hover{background:#edf4fb;}
+.df-badge--violet{background:#eaf2fa;color:#4b7da6;}
+.df-badge--neutral{background:#f1f5f8;color:#788b9b;}
+.df-badge--green{background:#eaf6f1;color:#4b8f75;}
+.df-badge--amber{background:#faf4e8;color:#a7804e;}
 
 /* Login and registration */
 
-.df-auth {
-  background: #ffffff;
-}
-
-.df-auth-showcase {
-  background: #e7f1fb;
-  border-right: 1px solid #d9e8f6;
-  color: #294d71;
-}
-
-.df-auth-showcase h1 {
-  color: #284b6c;
-}
-
-.df-auth-overline {
-  color: #4b7da6;
-}
-
-.df-auth-showcase-label,
-.df-showcase-footer {
-  color: #829eb7;
-}
-
-.df-auth-showcase-content > p:last-child {
-  color: #7692ab;
-}
-
-.df-auth-form-box h2 {
-  color: #29445e;
-}
-
-.df-auth-subtitle {
-  color: #889dad;
-}
-
-.df-auth-welcome-icon,
-.df-success-orb,
-.df-state-icon {
-  background: #eaf3fb;
-  border-color: #d9e8f5;
-  color: #4b7da6;
-}
-
-.df-input-group label {
-  color: #435b71;
-}
-
-.df-input-wrap {
-  border-color: #dce7f0;
-  color: #8ca4b8;
-}
-
-.df-input-wrap:focus-within {
-  border-color: #7aa6c9;
-}
-
-.df-input-wrap input {
-  color: #29445e;
-}
-
-.df-input-wrap input::placeholder {
-  color: #a4b4c2;
-}
-
-.df-input-icon {
-  color: #91a9bb;
-}
-
-.df-auth-top-link a,
-.df-auth-security svg {
-  color: #4b7da6;
-}
-
-.df-auth-security,
-.df-auth-legal {
-  color: #91a6b7;
-}
-
-.df-auth-rule {
-  color: #a0b3c1;
-}
-
-.df-auth-rule::before,
-.df-auth-rule::after {
-  background: #e6edf4;
-}
-
-.df-success-summary {
-  border-color: #dfeaf2;
-}
-
-.df-success-summary span {
-  color: #91a4b4;
-}
-
-.df-success-summary strong {
-  color: #314f69;
-}
-
-.df-alert--success {
-  background: #ebf6f3;
-  color: #487c71;
-  border-color: #d7eae4;
-}
-
-.df-alert--info {
-  background: #edf5fc;
-  color: #577a9b;
-  border-color: #dce9f5;
-}
+.df-auth{background:#ffffff;}
+.df-auth-showcase{background:#e7f1fb;border-right:1px solid #d9e8f6;color:#294d71;}
+.df-auth-showcase h1{color:#284b6c;}
+.df-auth-overline{color:#4b7da6;}
+.df-auth-showcase-label,.df-showcase-footer{color:#829eb7;}
+.df-auth-showcase-content > p:last-child{color:#7692ab;}
+.df-auth-form-box h2{color:#29445e;}
+.df-auth-subtitle{color:#889dad;}
+.df-auth-welcome-icon,.df-success-orb,.df-state-icon{background:#eaf3fb;border-color:#d9e8f5;color:#4b7da6;}
+.df-input-group label{color:#435b71;}
+.df-input-wrap{border-color:#dce7f0;color:#8ca4b8;}
+.df-input-wrap:focus-within{border-color:#7aa6c9;}
+.df-input-wrap input{color:#29445e;}
+.df-input-wrap input::placeholder{color:#a4b4c2;}
+.df-input-icon{color:#91a9bb;}
+.df-auth-top-link a,.df-auth-security svg{color:#4b7da6;}
+.df-auth-security,.df-auth-legal{color:#91a6b7;}
+.df-auth-rule{color:#a0b3c1;}
+.df-auth-rule::before,.df-auth-rule::after{background:#e6edf4;}
+.df-success-summary{border-color:#dfeaf2;}
+.df-success-summary span{color:#91a4b4;}
+.df-success-summary strong{color:#314f69;}
+.df-alert--success{background:#ebf6f3;color:#487c71;border-color:#d7eae4;}
+.df-alert--info{background:#edf5fc;color:#577a9b;border-color:#dce9f5;}
 
 /* People / team management */
 
-.df-team-tile > span,
-.df-team-tile > span.df-team-tile-green {
-  background: #ebf3fb;
-  color: #4b7da6;
-}
-
-.df-team-tile > span.df-team-tile-peach {
-  background: #f3effa;
-  color: #8179ad;
-}
-
-.df-team-tile strong,
-.df-users-panel-top h2,
-.df-user-cell strong {
-  color: #385672;
-}
-
-.df-team-tile small,
-.df-users-panel-top p,
-.df-users-pagination > span {
-  color: #91a5b6;
-}
-
-.df-toolbar-search {
-  border-color: #dce8f1;
-  color: #91a8ba;
-}
-
-.df-toolbar-search:focus-within {
-  border-color: #7aa6c9;
-}
-
-.df-toolbar-search input {
-  color: #29445e;
-}
-
-.df-users-table th {
-  background: #f9fbfe;
-  color: #8ba2b7;
-  border-color: #e4edf4;
-}
-
-.df-users-table td {
-  color: #637c90;
-  border-color: #edf3f8;
-}
-
-.df-users-table tbody tr:hover {
-  background: #f7fafd;
-}
-
-.df-table-avatar,
-.df-table-avatar--mint {
-  background: #eaf3fb;
-  color: #4b7da6;
-}
-
-.df-table-avatar--peach {
-  background: #f4eff9;
-  color: #8179ad;
-}
-
-.df-user-cell small {
-  color: #9aafc0;
-}
-
-.df-pagination-button {
-  border-color: #dce7f0;
-  color: #4b7da6;
-}
-
-.df-pagination-button:hover:not(:disabled) {
-  background: #edf4fa;
-}
-
-.df-empty-state,
-.df-empty-state > svg {
-  color: #91a7ba;
-}
-
-.df-empty-state h3 {
-  color: #365a7a;
-}
-
-.df-team-modal-backdrop {
-  background: #1d3146ad;
-}
-
-.df-team-modal {
-  border-color: #dce7f1;
-}
-
-.df-team-modal-icon {
-  background: #eaf3fb;
-  color: #4b7da6;
-}
-
-.df-team-modal-header h2 {
-  color: #31506c;
-}
-
-.df-team-modal-header p {
-  color: #91a7b8;
-}
+.df-team-tile > span,.df-team-tile > span.df-team-tile-green{background:#ebf3fb;color:#4b7da6;}
+.df-team-tile > span.df-team-tile-peach{background:#f3effa;color:#8179ad;}
+.df-team-tile strong,.df-users-panel-top h2,.df-user-cell strong{color:#385672;}
+.df-team-tile small,.df-users-panel-top p,.df-users-pagination > span{color:#91a5b6;}
+.df-toolbar-search{border-color:#dce8f1;color:#91a8ba;}
+.df-toolbar-search:focus-within{border-color:#7aa6c9;}
+.df-toolbar-search input{color:#29445e;}
+.df-users-table th{background:#f9fbfe;color:#8ba2b7;border-color:#e4edf4;}
+.df-users-table td{color:#637c90;border-color:#edf3f8;}
+.df-users-table tbody tr:hover{background:#f7fafd;}
+.df-table-avatar,.df-table-avatar--mint{background:#eaf3fb;color:#4b7da6;}
+.df-table-avatar--peach{background:#f4eff9;color:#8179ad;}
+.df-user-cell small{color:#9aafc0;}
+.df-pagination-button{border-color:#dce7f0;color:#4b7da6;}
+.df-pagination-button:hover:not(:disabled){background:#edf4fa;}
+.df-empty-state,.df-empty-state > svg{color:#91a7ba;}
+.df-empty-state h3{color:#365a7a;}
+.df-team-modal-backdrop{background:#1d3146ad;}
+.df-team-modal{border-color:#dce7f1;}
+.df-team-modal-icon{background:#eaf3fb;color:#4b7da6;}
+.df-team-modal-header h2{color:#31506c;}
+.df-team-modal-header p{color:#91a7b8;}
 
 /* Loading and route feedback */
 
-.df-state-screen,
-.df-state-loading,
-.auth-route-loading,
-.auth-access-denied {
-  background: #f5f8fc;
-}
-
-.df-state-loading,
-.auth-route-loading {
-  color: #4b7da6;
-}
-
-.df-state-spinner {
-  border-color: #dce8f2;
-  border-top-color: #4b7da6;
-}
-
-.df-state-card {
-  border-color: #dfe9f1;
-}
-
-.df-state-card h1,
-.auth-access-denied h1 {
-  color: #294866;
-}
-
-.df-state-card p,
-.auth-access-denied p {
-  color: #8a9fb2;
-}
-
-.auth-access-denied h2 {
-  background: #eaf3fb;
-  color: #4b7da6;
-}
+.df-state-screen,.df-state-loading,.auth-route-loading,.auth-access-denied{background:#f5f8fc;}
+.df-state-loading,.auth-route-loading{color:#4b7da6;}
+.df-state-spinner{border-color:#dce8f2;border-top-color:#4b7da6;}
+.df-state-card{border-color:#dfe9f1;}
+.df-state-card h1,.auth-access-denied h1{color:#294866;}
+.df-state-card p,.auth-access-denied p{color:#8a9fb2;}
+.auth-access-denied h2{background:#eaf3fb;color:#4b7da6;}
 
 /* Responsive */
 
-@media (max-width: 800px) {
-  .df-sidebar.df-sidebar--rail {
-    width: 90px;
-    min-width: 90px;
-  }
-
-  .df-sidebar--rail .df-sidebar-top {
-    min-height: 66px;
-    flex-direction: column;
-    margin-bottom: 12px;
-  }
-
-  .df-sidebar--rail .df-sidebar-mobile-close {
-    color: #8179ad;
-  }
+@media (max-width:800px){
+  .df-sidebar.df-sidebar--rail{width:90px;min-width:90px;}
+  .df-sidebar--rail .df-sidebar-top{min-height:66px;flex-direction:column;margin-bottom:12px;}
+  .df-sidebar--rail .df-sidebar-mobile-close{color:#8179ad;}
 }
 
-@media (max-width: 580px) {
-  .df-topbar {
-    height: 64px;
-    min-height: 64px;
-    padding: 0 17px;
-  }
-
-  .df-topbar-user {
-    display: none;
-  }
-
-  .df-topbar-avatar {
-    width: 34px;
-    height: 34px;
-  }
-
-  .df-main-content {
-    padding: 28px 18px 20px;
-  }
-
-  .df-page-heading h1 {
-    font-size: 28px;
-  }
-
-  .df-hero-card {
-    padding: 23px;
-  }
-
-  .df-overview-stats {
-    gap: 12px;
-  }
+@media (max-width:580px){
+  .df-topbar{height:64px;min-height:64px;padding:0 17px;}
+  .df-topbar-user{display:none;}
+  .df-topbar-avatar{width:34px;height:34px;}
+  .df-main-content{padding:28px 18px 20px;}
+  .df-page-heading h1{font-size:28px;}
+  .df-hero-card{padding:23px;}
+  .df-overview-stats{gap:12px;}
 }

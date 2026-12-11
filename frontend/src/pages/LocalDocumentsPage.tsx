@@ -1,3 +1,4 @@
+
 import { useCallback } from "react";
 
 import {
@@ -5,31 +6,61 @@ import {
   useSearchParams,
 } from "react-router-dom";
 
-import AriesWorkspace from "../components/layout/AriesWorkspace";
+import AriesWorkspace from
+  "../components/layout/AriesWorkspace";
+
+import Icon from "../components/common/Icon";
+
+import DocumentTable, {
+  documentInfo,
+  EmptyDocuments,
+} from "../components/workspace/DocumentTable";
+
+import ApprovalWorkflowPanel, {
+  ApprovalQueuePanel,
+} from "../components/workspace/ApprovalWorkflowPanel";
 
 import {
   ResourceMessage,
-  StatusPill,
   WorkspaceNotice,
+  StatusPill,
   useWorkspaceResource,
 } from "../components/workspace/WorkspaceUI";
 
 import {
-  dateLabel,
-  sizeLabel,
   statusLabel,
   STATUS_OPTIONS,
   workspaceApi,
+  isLiveWorkspace,
 } from "../services/workspaceService";
 
 import type {
   Bucket,
+  LocalDocument,
 } from "../services/workspaceService";
 
 import type {
   DocumentType,
   DocumentStatus,
 } from "../types/documents";
+
+import { apiRequest } from "../services/api";
+import { useAuth } from "../context/AuthContext";
+
+
+type AdvancedDocument = LocalDocument & {
+  risk_level?: string | null;
+  language?: string | null;
+  archived_at?: string | null;
+  has_open_flags?: boolean;
+};
+
+type AdvancedList = {
+  items: AdvancedDocument[];
+  total: number;
+  page: number;
+  page_size: number;
+};
 
 
 const PAGE_SIZE = 5;
@@ -41,7 +72,6 @@ const BUCKETS: Bucket[] = [
   "warnings",
 ];
 
-
 const BUCKET_LABELS: Record<Bucket, string> = {
   processed: "Processed documents",
   review: "Awaiting review",
@@ -49,91 +79,106 @@ const BUCKET_LABELS: Record<Bucket, string> = {
   warnings: "Validation warnings",
 };
 
+const STATES: DocumentStatus[] = [
+  ...new Set<DocumentStatus>([
+    ...STATUS_OPTIONS,
+    "REJECTED",
+  ]),
+];
+
 
 export default function LocalDocumentsPage() {
 
-  const [params, setParams] =
-    useSearchParams();
+  const { user } = useAuth();
 
-  const search =
-    params.get("search") ?? "";
+  const [params, setParams] = useSearchParams();
 
-  const rawType =
-    params.get("type");
+  const get = (key: string) =>
+    params.get(key) ?? "";
 
-  const rawStatus =
-    params.get("status");
-
-  const rawBucket =
-    params.get("bucket");
+  const search = get("search");
+  const rawType = get("type");
+  const rawStatus = get("status");
+  const rawBucket = get("bucket");
 
   const type =
-    rawType === "INVOICE" ||
-    rawType === "PO"
+    rawType === "INVOICE" || rawType === "PO"
       ? rawType as DocumentType
       : undefined;
 
   const status =
-    STATUS_OPTIONS.includes(
-      rawStatus as DocumentStatus,
-    )
+    STATES.includes(rawStatus as DocumentStatus)
       ? rawStatus as DocumentStatus
       : undefined;
 
   const bucket =
-    BUCKETS.includes(
-      rawBucket as Bucket,
-    )
+    BUCKETS.includes(rawBucket as Bucket)
       ? rawBucket as Bucket
       : undefined;
 
-  const from =
-    params.get("from") ?? "";
+  const from = get("from");
+  const to = get("to");
+  const supplier = get("supplier");
+  const minimum = get("minimum");
+  const maximum = get("maximum");
+  const currency = get("currency");
+  const risk = get("risk");
+  const language = get("language");
+  const flags = get("flags");
+  const uploader = get("uploader");
+  const archived = get("archived") || "active";
+  const sort = get("sort") || "date";
+  const direction = get("direction") || "desc";
 
-  const to =
-    params.get("to") ?? "";
+  const approvalId = get("approval");
+  const queueOpen = get("queue") === "1";
 
   const page = Math.min(
     1000000,
     Math.max(
       1,
       Number.parseInt(
-        params.get("page") ?? "1",
+        get("page") || "1",
         10,
       ) || 1,
     ),
   );
 
+  const permissionList =
+    user && "permissions" in user
+      ? user.permissions
+      : undefined;
 
-  function update(
-    key: string,
-    value: string,
-  ) {
+  const canApprove =
+    Array.isArray(permissionList)
+      ? permissionList.includes("documents:approve")
+      : !!user && [
+          "OWNER",
+          "ADMIN",
+          "MANAGER",
+        ].includes(user.role);
+
+
+  function update(key: string, value: string) {
 
     setParams(
       current => {
 
-        const next =
-          new URLSearchParams(current);
+        const next = new URLSearchParams(current);
 
         if (value) {
-
           next.set(key, value);
-
         } else {
-
           next.delete(key);
-
         }
 
-        if (key !== "page") {
-
+        if (
+          !["page", "queue", "approval"].includes(key)
+        ) {
           next.delete("page");
-
         }
 
         return next;
-
       },
       {
         replace: key === "search",
@@ -143,22 +188,57 @@ export default function LocalDocumentsPage() {
 
 
   const load = useCallback(
-    (signal: AbortSignal) =>
+    (signal: AbortSignal): Promise<AdvancedList> => {
 
-      workspaceApi.list(
+      if (!isLiveWorkspace) {
+
+        return workspaceApi.list(
+          {
+            page,
+            page_size: PAGE_SIZE,
+            search,
+            document_type: type,
+            status,
+            bucket,
+            date_from: from || undefined,
+            date_to: to || undefined,
+          },
+          signal,
+        );
+      }
+
+      return apiRequest<AdvancedList>(
+        "/operations/live/documents",
         {
-          page,
-          page_size: PAGE_SIZE,
-          search,
-          document_type: type,
-          status,
-          bucket,
-          date_from: from || undefined,
-          date_to: to || undefined,
+          requiresAuth: true,
+          signal,
+          query: {
+            page,
+            page_size: PAGE_SIZE,
+            search,
+            document_type: type,
+            status,
+            bucket,
+            date_from: from || undefined,
+            date_to: to || undefined,
+            supplier: supplier || undefined,
+            amount_from: minimum || undefined,
+            amount_to: maximum || undefined,
+            currency: currency || undefined,
+            risk_level: risk || undefined,
+            language: language || undefined,
+            has_open_flags:
+              flags === ""
+                ? undefined
+                : flags === "true",
+            uploader: uploader || undefined,
+            archived,
+            sort,
+            direction,
+          },
         },
-        signal,
-      ),
-
+      );
+    },
     [
       page,
       search,
@@ -167,44 +247,114 @@ export default function LocalDocumentsPage() {
       bucket,
       from,
       to,
+      supplier,
+      minimum,
+      maximum,
+      currency,
+      risk,
+      language,
+      flags,
+      uploader,
+      archived,
+      sort,
+      direction,
     ],
   );
 
+  const resource = useWorkspaceResource(load);
 
-  const resource =
-    useWorkspaceResource(load);
-
-  const total =
-    resource.data?.total ?? 0;
+  const documents = resource.data?.items ?? [];
+  const total = resource.data?.total ?? 0;
 
   const pages = Math.max(
     1,
-    Math.ceil(
-      total / PAGE_SIZE,
-    ),
+    Math.ceil(total / PAGE_SIZE),
   );
 
-  const first =
-    resource.data?.items.length
-      ? (page - 1) * PAGE_SIZE + 1
-      : 0;
+  const first = documents.length
+    ? (page - 1) * PAGE_SIZE + 1
+    : 0;
 
-  const last =
-    resource.data?.items.length
-      ? first + resource.data.items.length - 1
-      : 0;
+  const last = documents.length
+    ? first + documents.length - 1
+    : 0;
+
+  const title =
+    bucket === "review"
+      ? "AI Review Queue"
+      : bucket === "duplicates"
+        ? "Duplicate Detection"
+        : bucket === "warnings"
+          ? "Validation Center"
+          : "Document Library";
+
+  const filterInput = (
+    label: string,
+    key: string,
+    value: string,
+    inputType = "text",
+  ) => (
+
+    <label className="df-date-filter">
+
+      <span>{label}</span>
+
+      <input
+        aria-label={label}
+        type={inputType}
+        value={value}
+        min={inputType === "number" ? "0" : undefined}
+        step={inputType === "number" ? "0.01" : undefined}
+        onChange={event =>
+          update(key, event.target.value)
+        }
+      />
+
+    </label>
+  );
+
+  const filterSelect = (
+    label: string,
+    key: string,
+    value: string,
+    options: [string, string][],
+  ) => (
+
+    <label className="df-date-filter">
+
+      <span>{label}</span>
+
+      <select
+        aria-label={label}
+        value={value}
+        onChange={event =>
+          update(key, event.target.value)
+        }
+      >
+
+        {options.map(([v, name]) => (
+          <option key={v} value={v}>
+            {name}
+          </option>
+        ))}
+
+      </select>
+
+    </label>
+  );
 
 
   return (
+
     <AriesWorkspace
       active="documents"
-      title="Documents"
-      description="Search, organize and view your workspace documents."
+      title={title}
       action={
         <Link
           to="/upload"
-          className="aries-btn aries-btn--primary"
+          className="df-button df-button-primary"
         >
+          <Icon name="plus" size={17} />
           Upload Document
         </Link>
       }
@@ -212,40 +362,104 @@ export default function LocalDocumentsPage() {
 
       <WorkspaceNotice />
 
-      <section className="aries-panel">
+      {isLiveWorkspace && approvalId && (
 
-        <div className="aries-panel-header">
+        <section className="df-card">
 
-          <div>
+          <div className="df-padded-heading df-actions">
 
-            <span className="aries-eyebrow">
-              DOCUMENT LIBRARY
-            </span>
-
-            <h3>All documents</h3>
-
-            <p>
-              Search files, document numbers
-              and suppliers.
-            </p>
-
-          </div>
-
-          <div className="local-actions">
+            <Link
+              to={`/documents/${approvalId}/review`}
+              className="df-button"
+            >
+              Open document review
+            </Link>
 
             <button
               type="button"
-              className="aries-btn aries-btn--outline"
-              onClick={resource.refresh}
-              disabled={resource.loading}
+              className="df-button"
+              onClick={() => update("approval", "")}
             >
+              Close approval panel
+            </button>
+
+          </div>
+
+          <ApprovalWorkflowPanel
+            key={approvalId}
+            id={approvalId}
+            disabled={false}
+            onChanged={resource.refresh}
+          />
+
+        </section>
+      )}
+
+      {isLiveWorkspace && canApprove && queueOpen && (
+
+        <section className="df-card">
+
+          <div className="df-padded-heading">
+
+            <button
+              type="button"
+              className="df-button"
+              onClick={() => update("queue", "")}
+            >
+              Close approval queue
+            </button>
+
+          </div>
+
+          <ApprovalQueuePanel />
+
+        </section>
+      )}
+
+      <section className="df-card df-flush-card">
+
+        <div className="df-padded-heading df-section-heading">
+
+          <div>
+
+            <h2>
+              {bucket ? BUCKET_LABELS[bucket] : "All Documents"}
+            </h2>
+
+            <p>Search and manage financial documents.</p>
+
+          </div>
+
+          <div className="df-actions">
+
+            {isLiveWorkspace && canApprove && (
+
+              <button
+                type="button"
+                className="df-button"
+                onClick={() =>
+                  update("queue", queueOpen ? "" : "1")
+                }
+              >
+                Approval Queue
+              </button>
+            )}
+
+            <button
+              className="df-button"
+              type="button"
+              disabled={resource.loading}
+              onClick={resource.refresh}
+            >
+              <Icon name="refresh" size={15} />
               Refresh
             </button>
 
             <Link
               to="/export"
-              className="aries-btn aries-btn--outline"
+              className="df-button"
             >
+              <Icon name="arrow-down" size={15} />
               Export
             </Link>
 
@@ -253,158 +467,220 @@ export default function LocalDocumentsPage() {
 
         </div>
 
-        {bucket && (
+        <div className="df-library-toolbar">
 
-          <div className="local-notice">
+          <div className="df-toolbar-first">
 
-            <strong>
-              {BUCKET_LABELS[bucket]}
-            </strong>
+            <label className="df-search-field">
+
+              <Icon name="search" size={17} />
+
+              <input
+                aria-label="Search"
+                value={search}
+                maxLength={255}
+                placeholder="Search documents, invoices, suppliers..."
+                onChange={event =>
+                  update("search", event.target.value)
+                }
+              />
+
+            </label>
+
+            {filterSelect(
+              "Document type",
+              "type",
+              type ?? "",
+              [
+                ["", "All Types"],
+                ["INVOICE", "Invoice"],
+                ["PO", "Purchase Order"],
+              ],
+            )}
+
+            {filterSelect(
+              "Status",
+              "status",
+              status ?? "",
+              [
+                ["", "All Lifecycle Statuses"],
+                ...STATES.map(
+                  (item): [string, string] =>
+                    [item, statusLabel(item)]
+                ),
+              ],
+            )}
 
             <button
               type="button"
-              className="aries-btn aries-btn--outline"
+              className="df-text-link"
               onClick={() =>
-                update("bucket", "")
+                setParams(new URLSearchParams())
               }
             >
-              Clear filter
+              Reset filters
             </button>
 
           </div>
 
-        )}
+          <div className="df-toolbar-second">
 
-        <div className="local-filters">
+            {filterInput(
+              "Uploaded from",
+              "from",
+              from,
+              "date",
+            )}
 
-          <label className="local-field">
+            {filterInput(
+              "Uploaded to",
+              "to",
+              to,
+              "date",
+            )}
 
-            <span>Search</span>
+            {bucket && (
 
-            <input
-              value={search}
-              maxLength={255}
-              placeholder="Filename, number or supplier..."
-              onChange={event =>
-                update(
-                  "search",
-                  event.target.value,
-                )
-              }
-            />
+              <button
+                className="df-filter-chip"
+                type="button"
+                onClick={() => update("bucket", "")}
+              >
+                {BUCKET_LABELS[bucket]}
+                <Icon name="x" size={13} />
+              </button>
+            )}
 
-          </label>
+            <span className="df-results-count">
+              Showing <strong>{total}</strong> documents
+            </span>
 
-          <label className="local-field">
+          </div>
 
-            <span>Document type</span>
+          {isLiveWorkspace && (
 
-            <select
-              value={type ?? ""}
-              onChange={event =>
-                update(
-                  "type",
-                  event.target.value,
-                )
-              }
-            >
+            <details>
 
-              <option value="">
-                All types
-              </option>
+              <summary>
+                Advanced filters
+              </summary>
 
-              <option value="INVOICE">
-                Invoice
-              </option>
+              <div
+                className="df-toolbar-second"
+                style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  gap: 12,
+                  padding: "16px 0",
+                }}
+              >
 
-              <option value="PO">
-                Purchase Order
-              </option>
+                {filterInput(
+                  "Supplier",
+                  "supplier",
+                  supplier,
+                )}
 
-            </select>
+                {filterInput(
+                  "Minimum amount",
+                  "minimum",
+                  minimum,
+                  "number",
+                )}
 
-          </label>
+                {filterInput(
+                  "Maximum amount",
+                  "maximum",
+                  maximum,
+                  "number",
+                )}
 
-          <label className="local-field">
+                {filterInput(
+                  "Currency code",
+                  "currency",
+                  currency,
+                )}
 
-            <span>Status</span>
+                {filterSelect(
+                  "Risk level",
+                  "risk",
+                  risk,
+                  [
+                    ["", "All risk levels"],
+                    ["LOW", "Low"],
+                    ["MEDIUM", "Medium"],
+                    ["HIGH", "High"],
+                    ["CRITICAL", "Critical"],
+                  ],
+                )}
 
-            <select
-              value={status ?? ""}
-              onChange={event =>
-                update(
-                  "status",
-                  event.target.value,
-                )
-              }
-            >
+                {filterSelect(
+                  "Language",
+                  "language",
+                  language,
+                  [
+                    ["", "All languages"],
+                    ["en", "English"],
+                    ["ar", "Arabic"],
+                    ["mixed", "Mixed"],
+                  ],
+                )}
 
-              <option value="">
-                All statuses
-              </option>
+                {filterSelect(
+                  "Open flags",
+                  "flags",
+                  flags,
+                  [
+                    ["", "All documents"],
+                    ["true", "Has open flags"],
+                    ["false", "No open flags"],
+                  ],
+                )}
 
-              {STATUS_OPTIONS.map(item => (
+                {filterInput(
+                  "Uploader ID",
+                  "uploader",
+                  uploader,
+                )}
 
-                <option
-                  key={item}
-                  value={item}
-                >
-                  {statusLabel(item)}
-                </option>
+                {filterSelect(
+                  "Archive state",
+                  "archived",
+                  archived,
+                  [
+                    ["active", "Active"],
+                    ["archived", "Archived"],
+                    ["all", "All"],
+                  ],
+                )}
 
-              ))}
+                {filterSelect(
+                  "Sort by",
+                  "sort",
+                  sort,
+                  [
+                    ["date", "Date"],
+                    ["amount", "Amount"],
+                    ["risk", "Risk"],
+                    ["status", "Status"],
+                    ["supplier", "Supplier"],
+                  ],
+                )}
 
-            </select>
+                {filterSelect(
+                  "Sort direction",
+                  "direction",
+                  direction,
+                  [
+                    ["desc", "Descending"],
+                    ["asc", "Ascending"],
+                  ],
+                )}
 
-          </label>
+              </div>
 
-          <label className="local-field">
-
-            <span>Uploaded from</span>
-
-            <input
-              type="date"
-              value={from}
-              max={to || undefined}
-              onChange={event =>
-                update(
-                  "from",
-                  event.target.value,
-                )
-              }
-            />
-
-          </label>
-
-          <label className="local-field">
-
-            <span>Uploaded to</span>
-
-            <input
-              type="date"
-              value={to}
-              min={from || undefined}
-              onChange={event =>
-                update(
-                  "to",
-                  event.target.value,
-                )
-              }
-            />
-
-          </label>
-
-          <button
-            type="button"
-            className="aries-btn aries-btn--outline"
-            onClick={() =>
-              setParams(
-                new URLSearchParams(),
-              )
-            }
-          >
-            Reset filters
-          </button>
+            </details>
+          )}
 
         </div>
 
@@ -413,172 +689,181 @@ export default function LocalDocumentsPage() {
           error={resource.error}
         >
 
-          <div className="local-table-scroll">
+          {!isLiveWorkspace ? (
 
-            <table className="local-table">
+            <DocumentTable documents={documents} />
 
-              <thead>
+          ) : (
 
-                <tr>
-                  <th>File name</th>
-                  <th>Type</th>
-                  <th>Status</th>
-                  <th>Size</th>
-                  <th>Uploaded</th>
-                  <th>Action</th>
-                </tr>
+            <div className="df-table-scroll">
 
-              </thead>
+              <table className="df-document-table">
 
-              <tbody>
-
-                {resource.data?.items.map(document => (
-
-                  <tr key={document.document_id}>
-
-                    <td>
-
-                      <Link
-                        className="local-document-link"
-                        to={`/documents/${document.document_id}`}
-                      >
-                        {document.file_name}
-                      </Link>
-
-                      {document.is_fixture && (
-
-                        <small className="local-muted">
-                          Sample document
-                        </small>
-
-                      )}
-
-                    </td>
-
-                    <td>
-
-                      {document.document_type === "INVOICE"
-                        ? "Invoice"
-                        : "Purchase Order"}
-
-                    </td>
-
-                    <td>
-
-                      <StatusPill
-                        status={document.status}
-                      />
-
-                      {document.extraction?.outcome === "FAILED" && (
-                        <small
-                          className="local-muted"
-                          style={{
-                            color: "#b83b35",
-                          }}
-                        >
-                          Extraction failed
-                        </small>
-                      )}
-
-                      {document.extraction?.outcome === "PARTIAL" && (
-                        <small className="local-muted">
-                          Partial extraction
-                        </small>
-                      )}
-
-                    </td>
-
-                    <td>
-
-                      {sizeLabel(
-                        document.file_size,
-                      )}
-
-                    </td>
-
-                    <td>
-
-                      {dateLabel(
-                        document.created_at,
-                      )}
-
-                    </td>
-
-                    <td>
-
-                      <Link
-                        className="aries-btn aries-btn--outline"
-                        to={`/documents/${document.document_id}`}
-                      >
-                        View
-                      </Link>
-
-                    </td>
-
+                <thead>
+                  <tr>
+                    <th>Document</th>
+                    <th>Supplier</th>
+                    <th>Amount</th>
+                    <th>Status</th>
+                    <th>Risk</th>
+                    <th>Language</th>
+                    <th>Flags</th>
+                    <th>Actions</th>
                   </tr>
+                </thead>
 
-                ))}
+                <tbody>
 
-              </tbody>
+                  {!documents.length && (
 
-            </table>
+                    <tr>
+                      <td colSpan={8}>
+                        <EmptyDocuments />
+                      </td>
+                    </tr>
+                  )}
 
-          </div>
+                  {documents.map(doc => {
 
-          {!resource.data?.items.length && (
+                    const info = documentInfo(doc);
+                    const base = `/documents/${doc.document_id}`;
 
-            <div className="local-empty">
+                    return (
 
-              <div>
+                      <tr key={doc.document_id}>
 
-                <p>
-                  No documents match your filters.
-                </p>
+                        <td>
 
-                {page > pages && (
+                          <div className="df-document-cell">
 
-                  <button
-                    type="button"
-                    className="aries-btn aries-btn--outline"
-                    onClick={() =>
-                      update(
-                        "page",
-                        String(pages),
-                      )
-                    }
-                  >
-                    Return to available page
-                  </button>
+                            <div className="df-file-icon">
 
-                )}
+                              <Icon
+                                name="file"
+                                size={19}
+                              />
 
-              </div>
+                            </div>
+
+                            <div className="df-document-copy">
+
+                              <Link
+                                to={base}
+                                className="df-document-title"
+                              >
+                                {info.number}
+                              </Link>
+
+                              <div className="df-document-meta">
+                                {doc.file_name}
+                              </div>
+
+                              <span className="df-type-badge">
+                                {doc.document_type}
+                              </span>
+
+                              {doc.archived_at && (
+                                <span className="df-muted">
+                                  {" "}Archived
+                                </span>
+                              )}
+
+                            </div>
+
+                          </div>
+
+                        </td>
+
+                        <td dir="auto">
+                          {info.supplier}
+                        </td>
+
+                        <td className="df-money">
+                          {info.amount !== null
+                            ? `${info.amount} ${info.currency}`
+                            : "—"}
+                        </td>
+
+                        <td>
+                          <StatusPill status={doc.status} />
+                        </td>
+
+                        <td>
+                          {doc.risk_level ?? "Not assessed"}
+                        </td>
+
+                        <td>
+                          {doc.language === "ar"
+                            ? "Arabic"
+                            : doc.language === "en"
+                              ? "English"
+                              : doc.language === "mixed"
+                                ? "Mixed"
+                                : "—"}
+                        </td>
+
+                        <td>
+                          {doc.has_open_flags
+                            ? "Open flags"
+                            : "No open flags"}
+                        </td>
+
+                        <td>
+
+                          <div className="df-actions">
+
+                            <Link
+                              to={`${base}/review`}
+                              className="df-review-button"
+                            >
+                              Review
+                            </Link>
+
+                            <button
+                              type="button"
+                              className="df-button"
+                              onClick={() =>
+                                update(
+                                  "approval",
+                                  doc.document_id,
+                                )
+                              }
+                            >
+                              Approval
+                            </button>
+
+                          </div>
+
+                        </td>
+
+                      </tr>
+                    );
+                  })}
+
+                </tbody>
+
+              </table>
 
             </div>
-
           )}
 
-          <div className="local-pagination">
+          <footer className="df-table-pagination">
 
             <span>
-
               Showing {first}–{last} of {total} documents
-
             </span>
 
-            <div className="local-actions">
+            <div className="df-actions">
 
               <button
                 type="button"
-                className="aries-btn aries-btn--outline"
+                className="df-button"
                 disabled={page <= 1}
                 onClick={() =>
-                  update(
-                    "page",
-                    String(page - 1),
-                  )
+                  update("page", String(page - 1))
                 }
               >
+                <Icon name="chevron-left" size={15} />
                 Previous
               </button>
 
@@ -588,21 +873,19 @@ export default function LocalDocumentsPage() {
 
               <button
                 type="button"
-                className="aries-btn aries-btn--outline"
+                className="df-button"
                 disabled={page >= pages}
                 onClick={() =>
-                  update(
-                    "page",
-                    String(page + 1),
-                  )
+                  update("page", String(page + 1))
                 }
               >
                 Next
+                <Icon name="chevron-right" size={15} />
               </button>
 
             </div>
 
-          </div>
+          </footer>
 
         </ResourceMessage>
 

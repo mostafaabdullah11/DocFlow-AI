@@ -1,4 +1,9 @@
+
 import { useCallback } from "react";
+
+import { Link } from "react-router-dom";
+
+import LiveDocumentActivity from "./LiveDocumentActivity";
 
 import {
   useWorkspaceResource,
@@ -6,6 +11,7 @@ import {
 
 import {
   workspaceApi,
+  isLiveWorkspace,
 } from "../../services/workspaceService";
 
 import type {
@@ -37,7 +43,6 @@ export function fieldIssues(
           field === "invoice_date"
           || field === "order_date"
         ) && key === "date";
-
     }
 
     const match =
@@ -46,13 +51,14 @@ export function fieldIssues(
 
     if (match) {
 
-      return Number(match[1] ?? match[2]) === index
+      return Number(
+        match[1] ?? match[2]
+      ) === index
 
         && (
           !match[3]
           || match[3] === field
         );
-
     }
 
     return issue.line_no === index + 1
@@ -64,9 +70,7 @@ export function fieldIssues(
         || key === "items"
         || key === field
       );
-
   });
-
 }
 
 
@@ -77,19 +81,18 @@ export function issueStyle(
   return issues.length
 
     ? {
-
         outline: `2px solid ${
-          issues.some(i => i.severity === "ERROR")
+          issues.some(i =>
+            i.severity === "ERROR"
+          )
             ? "#b42318"
             : "#a15c00"
         }`,
 
         outlineOffset: 2,
-
       }
 
     : undefined;
-
 }
 
 
@@ -107,14 +110,13 @@ export function IssueHint({
 
     <span
       style={{
-
         color:
-          issues.some(i => i.severity === "ERROR")
+          issues.some(i =>
+            i.severity === "ERROR"
+          )
             ? "#b42318"
             : "#a15c00",
-
         fontSize: 12,
-
       }}
     >
 
@@ -129,18 +131,18 @@ export function IssueHint({
 
           {issue.severity}: {issue.message}
 
-          {issue.acknowledged
-            ? " (acknowledged)"
-            : ""}
+          {
+            issue.acknowledged
+              ? " (acknowledged)"
+              : ""
+          }
 
         </small>
 
       ))}
 
     </span>
-
   );
-
 }
 
 
@@ -152,19 +154,88 @@ export function OcrTextPanel({
   revision: string;
 }) {
 
+  return (
+
+    <>
+
+      {isLiveWorkspace && (
+
+        <section className="aries-panel">
+
+          <div className="aries-panel-header">
+
+            <div>
+
+              <span className="aries-eyebrow">
+                HUMAN AUTHORIZATION
+              </span>
+
+              <h3>
+                Approval workflow
+              </h3>
+
+            </div>
+
+          </div>
+
+          <p className="local-muted">
+            Review approval requirements, completed
+            steps, risk restrictions and rejection
+            reasons before authorizing this document.
+          </p>
+
+          <p className="local-muted">
+            Save any pending corrections before
+            opening the approval workspace.
+          </p>
+
+          <Link
+            className="aries-btn aries-btn--primary"
+            to={`/documents?approval=${encodeURIComponent(id)}`}
+          >
+            Open approval workflow
+          </Link>
+
+        </section>
+
+      )}
+
+      <OcrTextContent
+        key={`${id}:${revision}`}
+        id={id}
+      />
+
+      {isLiveWorkspace && (
+
+        <LiveDocumentActivity
+          key={id}
+          id={id}
+        />
+
+      )}
+
+    </>
+  );
+}
+
+
+function OcrTextContent({
+  id,
+}: {
+  id: string;
+}) {
+
   const load = useCallback(
     (signal: AbortSignal) =>
-
       workspaceApi.ocrText(
         id,
         signal,
       ),
-
-    [id, revision],
+    [id],
   );
 
-  const resource = useWorkspaceResource(load);
-
+  const resource =
+    useWorkspaceResource(load);
 
   return (
 
@@ -208,9 +279,7 @@ export function OcrTextPanel({
             className="local-message local-message--error"
             role="alert"
           >
-
             {resource.error}
-
           </p>
 
           <button
@@ -218,9 +287,7 @@ export function OcrTextPanel({
             className="aries-btn aries-btn--outline"
             onClick={resource.refresh}
           >
-
             Retry text
-
           </button>
 
         </>
@@ -229,6 +296,7 @@ export function OcrTextPanel({
 
         <pre
           tabIndex={0}
+          dir="auto"
           aria-label="Extracted document text"
           style={{
             maxHeight: 360,
@@ -241,25 +309,18 @@ export function OcrTextPanel({
             fontSize: 13,
           }}
         >
-
           {resource.data.text}
-
         </pre>
 
       ) : (
 
         <p className="local-muted">
-
           No extracted text is stored for this document.
-
         </p>
-
       )}
 
     </section>
-
   );
-
 }
 
 
@@ -271,16 +332,15 @@ export function DuplicateIdentity({
 
   const load = useCallback(
     (signal: AbortSignal) =>
-
       workspaceApi.get(
         id,
         signal,
       ),
-
     [id],
   );
 
-  const resource = useWorkspaceResource(load);
+  const resource =
+    useWorkspaceResource(load);
 
   if (resource.loading) {
 
@@ -289,9 +349,7 @@ export function DuplicateIdentity({
       <p className="local-muted">
         Loading matched invoice details...
       </p>
-
     );
-
   }
 
   if (resource.error) {
@@ -309,15 +367,11 @@ export function DuplicateIdentity({
           className="aries-btn aries-btn--outline"
           onClick={resource.refresh}
         >
-
           Retry details
-
         </button>
 
       </div>
-
     );
-
   }
 
   const invoice =
@@ -329,32 +383,34 @@ export function DuplicateIdentity({
 
       <div>
 
-        <dt>Matched invoice number</dt>
+        <dt>
+          Matched invoice number
+        </dt>
 
         <dd>
-
-          {invoice?.invoice_number
-            || "Not available"}
-
+          {
+            invoice?.invoice_number
+            || "Not available"
+          }
         </dd>
 
       </div>
 
       <div>
 
-        <dt>Matched supplier</dt>
+        <dt>
+          Matched supplier
+        </dt>
 
-        <dd>
-
-          {invoice?.supplier_name
-            || "Not available"}
-
+        <dd dir="auto">
+          {
+            invoice?.supplier_name
+            || "Not available"
+          }
         </dd>
 
       </div>
 
     </dl>
-
   );
-
 }

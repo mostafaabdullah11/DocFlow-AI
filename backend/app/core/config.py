@@ -1,33 +1,31 @@
-# ==========================================
-# DOCFLOW AI - CONFIGURATION MANAGEMENT
-# ==========================================
-
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
+from urllib.parse import urlsplit
 
-from pydantic import Field, SecretStr, model_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from cryptography.fernet import Fernet
 
+from pydantic import (
+    AliasChoices,
+    Field,
+    SecretStr,
+    model_validator,
+)
 
-# ==========================================
-# PROJECT PATHS
-# ==========================================
+from pydantic_settings import (
+    BaseSettings,
+    SettingsConfigDict,
+)
+
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
 ENV_FILE = PROJECT_ROOT / ".env"
 
 
-# ==========================================
-# APPLICATION SETTINGS
-# ==========================================
-
 class Settings(BaseSettings):
 
-    # --------------------------------------
-    # GENERAL APPLICATION SETTINGS
-    # --------------------------------------
+    # Application settings
 
     APP_NAME: str = "DocFlow AI"
 
@@ -36,27 +34,51 @@ class Settings(BaseSettings):
     APP_ENV: Literal[
         "development",
         "testing",
-        "production"
+        "production",
     ] = "development"
 
     DEBUG: bool = False
 
-
-    # --------------------------------------
-    # DATABASE CONFIGURATION
-    # --------------------------------------
+    # Database settings
 
     DATABASE_URL: str | None = None
 
     AUTH_STORAGE: Literal[
         "memory",
-        "postgres"
+        "postgres",
     ] = "memory"
 
+    DB_POOL_SIZE: int = Field(
+        default=5,
+        ge=1,
+        le=100,
+    )
 
-    # --------------------------------------
-    # JWT AUTHENTICATION
-    # --------------------------------------
+    DB_MAX_OVERFLOW: int = Field(
+        default=10,
+        ge=0,
+        le=100,
+    )
+
+    DB_POOL_TIMEOUT: int = Field(
+        default=5,
+        ge=1,
+        le=120,
+    )
+
+    DB_POOL_RECYCLE: int = Field(
+        default=1800,
+        ge=60,
+        le=86400,
+    )
+
+    DB_CONNECT_TIMEOUT: int = Field(
+        default=5,
+        ge=1,
+        le=60,
+    )
+
+    # JWT settings
 
     JWT_SECRET: SecretStr | None = None
 
@@ -65,159 +87,254 @@ class Settings(BaseSettings):
     JWT_EXPIRATION_HOURS: int = Field(
         default=8,
         ge=1,
-        le=168
+        le=168,
     )
 
-
-    # --------------------------------------
-    # CORS CONFIGURATION
-    # --------------------------------------
-
-    ALLOWED_ORIGINS: str = (
-        "http://localhost:5173,"
-        "http://127.0.0.1:5173"
+    ACCESS_TOKEN_MINUTES: int = Field(
+        default=15,
+        ge=1,
+        le=15,
     )
 
+    MFA_ENCRYPTION_KEY: SecretStr | None = None
 
-    # --------------------------------------
-    # DOCUMENT UPLOAD CONFIGURATION
-    # --------------------------------------
+    SESSION_IDLE_MINUTES: int = Field(
+        default=30,
+        ge=1,
+        le=30,
+    )
+
+    SESSION_ABSOLUTE_HOURS: int = Field(
+        default=8,
+        ge=1,
+        le=8,
+    )
+
+    COOKIE_SECURE: bool | None = None
+
+    # CORS settings
+
+    ALLOWED_ORIGINS: str = Field(
+        default=(
+            "http://localhost:5173,"
+            "http://127.0.0.1:5173"
+        ),
+        validation_alias=AliasChoices(
+            "CORS_ORIGINS",
+            "ALLOWED_ORIGINS",
+        ),
+    )
+
+    # Upload settings
 
     MAX_UPLOAD_SIZE: int = Field(
         default=10 * 1024 * 1024,
-        gt=0
+        gt=0,
     )
 
     MAX_PDF_PAGES: int = Field(
         default=10,
-        gt=0
+        gt=0,
     )
 
     ALLOWED_FILE_EXTENSIONS: tuple[str, ...] = (
         ".pdf",
         ".jpg",
         ".jpeg",
-        ".png"
+        ".png",
+        ".xlsx",
     )
 
     ALLOWED_DOCUMENT_TYPES: tuple[str, ...] = (
         "INVOICE",
-        "PO"
+        "PO",
     )
 
-
-    # --------------------------------------
-    # AI PROCESSING CONFIGURATION
-    # --------------------------------------
+    # AI settings
 
     AI_PROCESSING_MODE: Literal[
         "fake",
-        "real"
+        "real",
     ] = "fake"
 
+    # Observability settings
 
-    # --------------------------------------
-    # LOGGING CONFIGURATION
-    # --------------------------------------
+    INTERNAL_METRICS_TOKEN: SecretStr | None = None
 
     LOG_LEVEL: Literal[
         "DEBUG",
         "INFO",
         "WARNING",
         "ERROR",
-        "CRITICAL"
+        "CRITICAL",
     ] = "INFO"
-
-
-    # --------------------------------------
-    # PYDANTIC SETTINGS
-    # --------------------------------------
 
     model_config = SettingsConfigDict(
         env_file=ENV_FILE,
         env_file_encoding="utf-8",
         case_sensitive=False,
-        extra="ignore"
+        extra="ignore",
+        populate_by_name=True,
+        hide_input_in_errors=True,
     )
-
-
-    # --------------------------------------
-    # CORS ORIGINS
-    # --------------------------------------
 
     @property
     def cors_origins(self) -> list[str]:
 
-        return [
+        origins = [
             origin.strip()
             for origin in self.ALLOWED_ORIGINS.split(",")
             if origin.strip()
         ]
 
-
-    # --------------------------------------
-    # ENVIRONMENT HELPERS
-    # --------------------------------------
+        return list(dict.fromkeys(origins))
 
     @property
     def is_development(self) -> bool:
 
         return self.APP_ENV == "development"
 
-
     @property
     def is_testing(self) -> bool:
 
         return self.APP_ENV == "testing"
 
+    @property
+    def secure_cookies(self) -> bool:
+
+        if self.COOKIE_SECURE is None:
+            return self.is_production
+
+        return self.COOKIE_SECURE
 
     @property
     def is_production(self) -> bool:
 
         return self.APP_ENV == "production"
 
-
-    # --------------------------------------
-    # PRODUCTION VALIDATION
-    # --------------------------------------
-
     @model_validator(mode="after")
     def validate_production_settings(self):
 
-        if self.APP_ENV == "production":
+        if self.JWT_ALGORITHM != "HS256":
 
-            if self.DATABASE_URL is None:
+            raise ValueError(
+                "Unsupported JWT algorithm."
+            )
+
+        for origin in self.cors_origins:
+
+            parsed = urlsplit(origin)
+
+            if (
+                parsed.scheme not in {"http", "https"}
+                or not parsed.hostname
+                or parsed.username
+                or parsed.password
+                or parsed.path
+                or parsed.query
+                or parsed.fragment
+                or "*" in origin
+            ):
+
                 raise ValueError(
-                    "DATABASE_URL must be configured in production."
+                    "CORS origins must be explicit HTTP(S) origins."
+                )
+
+            if self.is_production and (
+                parsed.scheme != "https"
+                or parsed.hostname in {
+                    "localhost",
+                    "127.0.0.1",
+                    "::1",
+                }
+            ):
+
+                raise ValueError(
+                    "Production requires explicit HTTPS origins."
+                )
+
+        if self.is_production:
+
+            if not self.secure_cookies:
+
+                raise ValueError(
+                    "Secure cookies required in production."
+                )
+
+            if self.AUTH_STORAGE != "postgres":
+
+                raise ValueError(
+                    "Production requires PostgreSQL."
+                )
+
+            if not self.DATABASE_URL:
+
+                raise ValueError(
+                    "DATABASE_URL must be configured."
+                )
+
+            if not self.DATABASE_URL.startswith(
+                "postgresql+psycopg://"
+            ):
+
+                raise ValueError(
+                    "DATABASE_URL must use psycopg."
                 )
 
             if self.JWT_SECRET is None:
+
                 raise ValueError(
-                    "JWT_SECRET must be configured in production."
+                    "JWT_SECRET must be configured."
                 )
 
-            if not self.JWT_SECRET.get_secret_value().strip():
+            secret = self.JWT_SECRET.get_secret_value()
+
+            if (
+                len(secret.encode("utf-8")) < 32
+                or not secret.strip()
+                or secret == "SET_RANDOM_SECRET_LOCALLY"
+            ):
+
                 raise ValueError(
-                    "JWT_SECRET cannot be empty in production."
+                    "A strong JWT_SECRET is required."
+                )
+
+            if self.MFA_ENCRYPTION_KEY is None:
+
+                raise ValueError(
+                    "MFA_ENCRYPTION_KEY must be configured."
+                )
+
+            try:
+
+                Fernet(
+                    self.MFA_ENCRYPTION_KEY
+                    .get_secret_value()
+                    .encode("ascii")
+                )
+
+            except (ValueError, UnicodeError) as exc:
+
+                raise ValueError(
+                    "Invalid MFA encryption key."
+                ) from exc
+
+            if not self.cors_origins:
+
+                raise ValueError(
+                    "At least one production CORS origin is required."
+                )
+
+            if self.DEBUG:
+
+                raise ValueError(
+                    "Debug mode is forbidden in production."
                 )
 
         return self
 
 
-# ==========================================
-# SETTINGS INSTANCE
-# ==========================================
-
 @lru_cache
 def get_settings() -> Settings:
-
-    """
-    Return a cached application settings instance.
-
-    Settings are loaded from environment variables
-    and the project's .env file.
-
-    The cache prevents repeated configuration loading.
-    """
 
     return Settings()

@@ -1,9 +1,8 @@
-# ==========================================
-# DOCFLOW AI - AUTHENTICATION SCHEMAS
-# ==========================================
-
 from enum import Enum
+from io import BytesIO
 from uuid import UUID
+
+import segno
 
 from pydantic import (
     AwareDatetime,
@@ -12,38 +11,24 @@ from pydantic import (
     EmailStr,
     Field,
     SecretStr,
-    field_validator
+    ValidationInfo,
+    computed_field,
+    field_validator,
 )
 
 
-# ==========================================
-# BASE SCHEMA
-# ==========================================
-
 class AuthBaseSchema(BaseModel):
-
-    """
-    Base configuration for authentication
-    request and response schemas.
-    """
 
     model_config = ConfigDict(
         extra="forbid",
         str_strip_whitespace=True,
-        from_attributes=True
+        from_attributes=True,
+        hide_input_in_errors=True,
     )
 
 
-# ==========================================
-# USER ROLES
-# ==========================================
-
 class UserRole(str, Enum):
 
-    # OWNER and MANAGER exist in the M1 schema v2 (migration
-    # 100_roles_owner.sql promotes the first ADMIN of every company to
-    # OWNER). Until the full permission matrix (BE-02-A) lands, an OWNER
-    # keeps every ADMIN power and a MANAGER gets no administrator power.
     OWNER = "OWNER"
 
     ADMIN = "ADMIN"
@@ -62,74 +47,112 @@ def is_admin_role(role) -> bool:
     return getattr(role, "value", role) in ADMIN_ROLES
 
 
-# ==========================================
-# PASSWORD VALIDATION
-# ==========================================
+COMMON_PASSWORDS = frozenset({
+    "password",
+    "password123",
+    "password1234",
+    "password12345",
+    "password123456",
+    "password123!",
+    "password1234!",
+    "password12345!",
+    "123456789012",
+    "1234567890123",
+    "12345678901234",
+    "123456789012345",
+    "123456123456",
+    "111111111111",
+    "000000000000",
+    "qwerty123456",
+    "qwerty1234567",
+    "qwertyuiop123",
+    "admin12345678",
+    "administrator",
+    "administrator123",
+    "letmein123456",
+    "welcome123456",
+    "welcome12345",
+    "changeme123456",
+    "iloveyou12345",
+    "abc123abc123",
+    "abcdef123456",
+    "passw0rd1234",
+    "docflow123456",
+    "docflowai1234",
+})
+
 
 def validate_password_value(
-    password: SecretStr
+    password: SecretStr,
+    email: str | None = None,
 ) -> SecretStr:
 
-    """
-    Apply the initial password policy.
+    raw = password.get_secret_value()
 
-    Passwords must contain between
-    8 and 128 characters.
-    """
-
-    raw_password = password.get_secret_value()
-
-    if len(raw_password) < 8:
+    if len(raw) < 12:
 
         raise ValueError(
-            "Password must contain at least 8 characters."
+            "Password must contain at least 12 characters."
         )
 
-    if len(raw_password) > 128:
+    if len(raw) > 128:
 
         raise ValueError(
             "Password must not exceed 128 characters."
         )
 
+    normalized = raw.strip().casefold()
+
+    if not normalized:
+
+        raise ValueError(
+            "Password cannot contain only whitespace."
+        )
+
+    if normalized in COMMON_PASSWORDS:
+
+        raise ValueError(
+            "Common passwords are not permitted."
+        )
+
+    if len(set(normalized)) == 1:
+
+        raise ValueError(
+            "Repeated-character passwords are not permitted."
+        )
+
+    if email and normalized == email.strip().casefold():
+
+        raise ValueError(
+            "Password must not equal the email address."
+        )
+
     return password
 
 
-# ==========================================
-# COMPANY REGISTRATION REQUEST
-# ==========================================
-
 class CompanyRegisterRequest(AuthBaseSchema):
-
-    """
-    Request body for registering
-    a new company and its first Admin.
-    """
 
     company_name: str = Field(
         min_length=2,
         max_length=150,
-        description="Registered company name"
+        description="Registered company name",
     )
 
     admin_full_name: str = Field(
         min_length=2,
         max_length=150,
-        description="Full name of the first company administrator"
+        description="Administrator full name",
     )
 
-    email: EmailStr = Field(
-        description="Administrator email address"
-    )
+    email: EmailStr
 
-    password: SecretStr = Field(
-        description="Administrator account password"
-    )
+    password: SecretStr
 
     @field_validator("email")
     @classmethod
     def normalize_email(
         cls,
-        value: EmailStr
+        value: EmailStr,
     ) -> str:
 
         return str(value).lower()
@@ -138,50 +161,33 @@ class CompanyRegisterRequest(AuthBaseSchema):
     @classmethod
     def validate_password(
         cls,
-        value: SecretStr
+        value: SecretStr,
+        info: ValidationInfo,
     ) -> SecretStr:
 
-        return validate_password_value(value)
+        return validate_password_value(
+            value,
+            email=info.data.get("email"),
+        )
 
-
-# ==========================================
-# LOGIN REQUEST
-# ==========================================
 
 class LoginRequest(AuthBaseSchema):
 
-    """
-    Request body for user login.
-    """
+    email: EmailStr
 
-    email: EmailStr = Field(
-        description="User email address"
-    )
-
-    password: SecretStr = Field(
-        description="User account password"
-    )
+    password: SecretStr
 
     @field_validator("email")
     @classmethod
     def normalize_email(
         cls,
-        value: EmailStr
+        value: EmailStr,
     ) -> str:
 
         return str(value).lower()
 
 
-# ==========================================
-# COMPANY RESPONSE
-# ==========================================
-
 class CompanyResponse(AuthBaseSchema):
-
-    """
-    Public company information
-    returned by the Backend.
-    """
 
     id: UUID
 
@@ -190,18 +196,7 @@ class CompanyResponse(AuthBaseSchema):
     created_at: AwareDatetime | None = None
 
 
-# ==========================================
-# USER RESPONSE
-# ==========================================
-
 class UserResponse(AuthBaseSchema):
-
-    """
-    Public user information.
-
-    Passwords and password hashes
-    must never appear in API responses.
-    """
 
     id: UUID
 
@@ -218,61 +213,35 @@ class UserResponse(AuthBaseSchema):
     created_at: AwareDatetime | None = None
 
 
-# ==========================================
-# COMPANY REGISTRATION RESPONSE
-# ==========================================
+class CurrentUserResponse(UserResponse):
+
+    permissions: list[str]
+
 
 class CompanyRegistrationResponse(AuthBaseSchema):
-
-    """
-    Response returned after successfully
-    registering a new company.
-    """
 
     company: CompanyResponse
 
     admin_user: UserResponse
 
 
-# ==========================================
-# JWT TOKEN RESPONSE
-# ==========================================
-
 class TokenResponse(AuthBaseSchema):
-
-    """
-    Response returned after
-    successful authentication.
-    """
 
     access_token: str
 
     token_type: str = Field(
         default="bearer",
-        pattern="^bearer$"
+        pattern="^bearer$",
     )
 
     user: UserResponse
 
 
-# ==========================================
-# EMPLOYEE CREATION REQUEST
-# ==========================================
-
 class EmployeeCreateRequest(AuthBaseSchema):
-
-    """
-    Request body for creating
-    a new employee account.
-
-    The company ID and role must be
-    assigned by the Backend, not
-    accepted from the request body.
-    """
 
     full_name: str = Field(
         min_length=2,
-        max_length=150
+        max_length=150,
     )
 
     email: EmailStr
@@ -283,7 +252,7 @@ class EmployeeCreateRequest(AuthBaseSchema):
     @classmethod
     def normalize_email(
         cls,
-        value: EmailStr
+        value: EmailStr,
     ) -> str:
 
         return str(value).lower()
@@ -292,41 +261,26 @@ class EmployeeCreateRequest(AuthBaseSchema):
     @classmethod
     def validate_password(
         cls,
-        value: SecretStr
+        value: SecretStr,
+        info: ValidationInfo,
     ) -> SecretStr:
 
-        return validate_password_value(value)
+        return validate_password_value(
+            value,
+            email=info.data.get("email"),
+        )
 
-
-# ==========================================
-# USER LIST RESPONSE
-# ==========================================
 
 class UserListResponse(AuthBaseSchema):
 
-    """
-    Paginated response containing
-    company users.
-    """
-
     items: list[UserResponse]
 
-    total: int = Field(
-        ge=0
-    )
+    total: int = Field(ge=0)
 
-    page: int = Field(
-        ge=1
-    )
+    page: int = Field(ge=1)
 
-    page_size: int = Field(
-        ge=1
-    )
+    page_size: int = Field(ge=1)
 
-
-# ==========================================
-# STANDARD API ERROR DETAILS
-# ==========================================
 
 class APIErrorDetail(AuthBaseSchema):
 
@@ -334,24 +288,64 @@ class APIErrorDetail(AuthBaseSchema):
 
     message: str
 
+    details: dict[str, object] | None = None
 
-# ==========================================
-# STANDARD API ERROR RESPONSE
-# ==========================================
 
 class APIError(AuthBaseSchema):
 
-    """
-    Standard error response.
-
-    Example:
-
-    {
-        "error": {
-            "code": "AUTHENTICATION_FAILED",
-            "message": "Invalid credentials."
-        }
-    }
-    """
-
     error: APIErrorDetail
+
+
+class MFAChallengeResponse(AuthBaseSchema):
+
+    mfa_required: bool = True
+
+    challenge_token: str
+
+
+class MFACodeRequest(AuthBaseSchema):
+
+    code: str = Field(
+        min_length=6,
+        max_length=6,
+        pattern=r"^[0-9]{6}$",
+    )
+
+
+class MFAFinishLoginRequest(MFACodeRequest):
+
+    challenge_token: str = Field(
+        min_length=20,
+        max_length=256,
+    )
+
+
+class MFASetupResponse(AuthBaseSchema):
+
+    secret: str = Field(repr=False)
+
+    otpauth_uri: str = Field(repr=False)
+
+    @computed_field(repr=False)
+    @property
+    def qr_svg(self) -> str:
+
+        qr = segno.make_qr(
+            self.otpauth_uri,
+            error="m",
+        )
+
+        output = BytesIO()
+
+        qr.save(
+            output,
+            kind="svg",
+            scale=4,
+        )
+
+        return output.getvalue().decode("utf-8")
+
+
+class MFAStatusResponse(AuthBaseSchema):
+
+    enabled: bool

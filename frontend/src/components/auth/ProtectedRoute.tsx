@@ -52,9 +52,8 @@ import {
 // AUTH TYPES
 // ==========================================
 
-import type {
-  UserRole,
-} from "../../types/auth";
+import type { UserRole } from "../../types/auth";
+import { hasPermission } from "../../types/auth";
 
 
 // ==========================================
@@ -71,6 +70,7 @@ export interface ProtectedRouteProps {
   // Roles permitted to access the route
 
   allowedRoles?: readonly UserRole[];
+  requiredPermissions?: readonly string[];
 
 
   // Redirect unauthenticated users
@@ -159,6 +159,7 @@ export function ProtectedRoute({
   children,
 
   allowedRoles,
+  requiredPermissions,
 
   loginRedirectTo = "/login",
 
@@ -267,7 +268,26 @@ export function ProtectedRoute({
     allowedRoles.includes(user.role);
 
 
-  if (!hasRequiredRole) {
+  if (
+
+    !hasRequiredRole
+
+    || (
+
+      requiredPermissions
+
+      && !requiredPermissions.every(
+
+        permission => hasPermission(
+          user,
+          permission,
+        ),
+
+      )
+
+    )
+
+  ) {
 
 
     // ======================================

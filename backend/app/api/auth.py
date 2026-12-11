@@ -1,75 +1,124 @@
-# ==========================================
-# DOCFLOW AI - AUTHENTICATION API ROUTES
-# ==========================================
-
 from typing import Annotated
+from uuid import UUID
+
 
 from fastapi import (
     APIRouter,
+    Cookie,
     Depends,
-    status
+    Header,
+    HTTPException,
+    Request,
+    Response,
+    status,
 )
 
-from app.core.dependencies import BearerTokenDep
+from pydantic import BaseModel, Field, SecretStr
+
 from app.core.config import get_settings
+from app.core.dependencies import BearerTokenDep
+from app.core.permissions import get_permissions
 
-from app.services.auth_service import (
-    AuthRepository,
-    AuthService
-)
-
-from app.repositories.postgres_auth_repository import (
-    PostgresAuthRepository
+from app.core.security import (
+    create_access_token,
+    decode_access_token,
 )
 
 from app.repositories.auth_repository import (
     FakeAuthRepository,
-    get_fake_auth_repository
+    get_fake_auth_repository,
+)
+
+from app.repositories.postgres_auth_repository import (
+    PostgresAuthRepository,
 )
 
 from app.schemas.auth import (
-    APIError,
     CompanyRegisterRequest,
     CompanyRegistrationResponse,
+    CurrentUserResponse,
     LoginRequest,
     TokenResponse,
-    UserResponse
+    MFACodeRequest,
+    MFASetupResponse,
+    MFAStatusResponse,
 )
 
+from app.services.auth_service import (
+    AuthRepository,
+    AuthService,
+)
 
-# ==========================================
-# AUTHENTICATION ROUTER
-# ==========================================
+from app.services.session_service import (
+    InMemorySessionService,
+)
+
+from app.services.mfa_service import (
+    InMemoryMFAService,
+    MFAError,
+)
+
+from app.services import persistent_auth as live
+
 
 router = APIRouter(
     prefix="/auth",
-    tags=["Authentication"]
+    tags=["Authentication"],
 )
 
+_dev_sessions = InMemorySessionService()
+_dev_mfa = InMemoryMFAService()
 
-# ==========================================
-# REPOSITORY DEPENDENCY
-# ==========================================
+_REFRESH_COOKIE = "docflow_refresh"
+_CSRF_COOKIE = "docflow_csrf"
+
+
+def persistent():
+    return (
+        get_settings().AUTH_STORAGE == "postgres"
+    )
+
+
+def _require_dev_sessions():
+    settings = get_settings()
+
+    if (
+        settings.AUTH_STORAGE != "memory"
+        or settings.is_production
+    ):
+        raise HTTPException(
+            503,
+            "This development-only operation is unavailable.",
+        )
+
+
+def _put_session_cookies(
+    response,
+    refresh_token,
+):
+    live.put_cookies(
+        response,
+        refresh_token,
+    )
+
+
+def _clear_session_cookies(response):
+    live.clear_cookies(response)
+
+
+def _validate_csrf(cookie, header):
+    live.check_csrf(cookie, header)
+
 
 FakeAuthRepositoryDep = Annotated[
     FakeAuthRepository,
-    Depends(get_fake_auth_repository)
+    Depends(get_fake_auth_repository),
 ]
 
 
 def get_auth_repository(
-    fake_repository: FakeAuthRepositoryDep
+    fake_repository: FakeAuthRepositoryDep,
 ) -> AuthRepository:
-
-    """
-    Select a repository based on AUTH_STORAGE.
-
-    memory:
-        Sprint 1 in-memory repository.
-
-    postgres:
-        Persistent PostgreSQL repository.
-    """
 
     settings = get_settings()
 
@@ -78,11 +127,10 @@ def get_auth_repository(
         and settings.AUTH_STORAGE != "postgres"
     ):
         raise RuntimeError(
-            "Production authentication requires "
-            "AUTH_STORAGE=postgres."
+            "Production authentication requires PostgreSQL."
         )
 
-    if settings.AUTH_STORAGE == "postgres":
+    if persistent():
         return PostgresAuthRepository()
 
     return fake_repository
@@ -90,22 +138,13 @@ def get_auth_repository(
 
 AuthRepositoryDep = Annotated[
     AuthRepository,
-    Depends(get_auth_repository)
+    Depends(get_auth_repository),
 ]
 
 
-# ==========================================
-# AUTH SERVICE DEPENDENCY
-# ==========================================
-
 def get_auth_service(
-    repository: AuthRepositoryDep
+    repository: AuthRepositoryDep,
 ) -> AuthService:
-
-    """
-    Create an authentication service
-    using the configured repository.
-    """
 
     return AuthService(
         repository=repository
@@ -114,135 +153,683 @@ def get_auth_service(
 
 AuthServiceDep = Annotated[
     AuthService,
-    Depends(get_auth_service)
+    Depends(get_auth_service),
 ]
 
 
-# ==========================================
-# REGISTER COMPANY
-# ==========================================
+class LoginChallenge(BaseModel):
+    mfa_required: bool = True
+    challenge_token: str
+    enrollment_required: bool = False
+    secret: str | None = None
+    otpauth_uri: str | None = None
+
+
+class SessionTokenResponse(TokenResponse):
+    recovery_codes: list[str] | None = None
+
+
+class VerifyMFARequest(BaseModel):
+    challenge_token: str = Field(
+        min_length=20,
+        max_length=300,
+    )
+
+    code: str = Field(
+        min_length=6,
+        max_length=64,
+    )
+
+
+class SensitiveMFARequest(BaseModel):
+    code: str = Field(
+        pattern=r"^[0-9]{6}$",
+    )
+
+    password: SecretStr | None = None
+
 
 @router.post(
     "/register-company",
     response_model=CompanyRegistrationResponse,
     status_code=status.HTTP_201_CREATED,
-    summary="Register a New Company",
-    description=(
-        "Create a company and its first "
-        "administrator account."
-    ),
-    responses={
-        409: {
-            "model": APIError,
-            "description": "Email address already registered"
-        },
-        422: {
-            "model": APIError,
-            "description": "Invalid registration data"
-        },
-        500: {
-            "model": APIError,
-            "description": "Internal server error"
-        }
-    }
 )
 def register_company(
     request: CompanyRegisterRequest,
-    service: AuthServiceDep
-) -> CompanyRegistrationResponse:
-
-    """
-    POST /auth/register-company
-
-    Register a new company and create
-    its initial ADMIN user.
-    """
-
+    service: AuthServiceDep,
+):
     return service.register_company(
         request=request
     )
 
 
-# ==========================================
-# LOGIN
-# ==========================================
-
 @router.post(
     "/login",
-    response_model=TokenResponse,
-    status_code=status.HTTP_200_OK,
-    summary="User Login",
-    description=(
-        "Authenticate a user using email "
-        "and password, then return a JWT."
-    ),
-    responses={
-        401: {
-            "model": APIError,
-            "description": "Invalid login credentials"
-        },
-        422: {
-            "model": APIError,
-            "description": "Invalid request data"
-        },
-        500: {
-            "model": APIError,
-            "description": "Internal server error"
-        }
-    }
+    response_model=SessionTokenResponse | LoginChallenge,
+    response_model_exclude_none=True,
 )
 def login(
-    request: LoginRequest,
-    service: AuthServiceDep
-) -> TokenResponse:
+    body: LoginRequest,
+    service: AuthServiceDep,
+    request: Request,
+    response: Response,
+):
+    if persistent():
 
-    """
-    POST /auth/login
+        return live.password_login(
+            body,
+            request,
+            response,
+        )
 
-    Validate user credentials and
-    create an access token.
-    """
+    _require_dev_sessions()
 
-    return service.login(
-        request=request
+    user = service.authenticate_credentials(body)
+
+    if user.must_change_password:
+
+        raise HTTPException(
+            403,
+            "Password change required before login.",
+        )
+
+    if _dev_mfa.enabled(user.id):
+
+        response.headers[
+            "Cache-Control"
+        ] = "no-store"
+
+        return LoginChallenge(
+            challenge_token=(
+                _dev_mfa.create_challenge(
+                    user.id,
+                    user.company_id,
+                )
+            ),
+        )
+
+    result = service.token_for_user(user)
+
+    refresh, _ = _dev_sessions.issue(
+        user.id,
+        user.company_id,
     )
 
+    _put_session_cookies(
+        response,
+        refresh,
+    )
 
-# ==========================================
-# CURRENT USER
-# ==========================================
+    return result.model_dump()
+
 
 @router.get(
     "/me",
-    response_model=UserResponse,
-    status_code=status.HTTP_200_OK,
-    summary="Get Current User",
-    description=(
-        "Return the authenticated user's "
-        "current account information."
-    ),
-    responses={
-        401: {
-            "model": APIError,
-            "description": "Missing, expired or invalid token"
-        },
-        500: {
-            "model": APIError,
-            "description": "Internal server error"
-        }
-    }
+    response_model=CurrentUserResponse,
 )
 def get_current_user(
     token: BearerTokenDep,
-    service: AuthServiceDep
-) -> UserResponse:
-
-    """
-    GET /auth/me
-
-    Requires an authenticated user.
-    """
-
-    return service.get_current_user(
-        token=token
+    service: AuthServiceDep,
+    response: Response,
+):
+    user = service.get_current_user(
+        token=token,
     )
+
+    response.headers[
+        "Cache-Control"
+    ] = "private, no-store"
+
+    return CurrentUserResponse(
+        **user.model_dump(),
+        permissions=get_permissions(
+            user.role
+        ),
+    )
+
+
+@router.post(
+    "/refresh",
+    response_model=SessionTokenResponse,
+    response_model_exclude_none=True,
+)
+def refresh_session(
+    request: Request,
+    response: Response,
+    service: AuthServiceDep,
+
+    refresh_token: Annotated[
+        str | None,
+        Cookie(alias=_REFRESH_COOKIE),
+    ] = None,
+
+    csrf_cookie: Annotated[
+        str | None,
+        Cookie(alias=_CSRF_COOKIE),
+    ] = None,
+
+    csrf_header: Annotated[
+        str | None,
+        Header(alias="X-CSRF-Token"),
+    ] = None,
+):
+    _validate_csrf(
+        csrf_cookie,
+        csrf_header,
+    )
+
+    if not refresh_token:
+
+        raise HTTPException(
+            401,
+            "Refresh session missing.",
+        )
+
+    if persistent():
+
+        return live.refresh_session(
+            request,
+            response,
+            refresh_token,
+            csrf_cookie,
+        )
+
+    _require_dev_sessions()
+
+    rotated, session = _dev_sessions.rotate(
+        refresh_token
+    )
+
+    user = service.repository.find_user_by_id(
+        session.user_id
+    )
+
+    if (
+        user is None
+        or not user.is_active
+        or user.must_change_password
+        or user.company_id != session.company_id
+    ):
+        _dev_sessions.revoke(rotated)
+
+        raise HTTPException(
+            401,
+            "Refresh session is no longer valid.",
+        )
+
+    live.put_cookies(
+        response,
+        rotated,
+        csrf=csrf_cookie,
+    )
+
+    return service.token_for_user(
+        user
+    ).model_dump()
+
+
+@router.post(
+    "/logout",
+    status_code=204,
+)
+def logout_session(
+    request: Request,
+    response: Response,
+
+    refresh_token: Annotated[
+        str | None,
+        Cookie(alias=_REFRESH_COOKIE),
+    ] = None,
+
+    csrf_cookie: Annotated[
+        str | None,
+        Cookie(alias=_CSRF_COOKIE),
+    ] = None,
+
+    csrf_header: Annotated[
+        str | None,
+        Header(alias="X-CSRF-Token"),
+    ] = None,
+):
+    _validate_csrf(
+        csrf_cookie,
+        csrf_header,
+    )
+
+    if persistent():
+
+        live.logout_session(
+            request,
+            response,
+            refresh_token,
+        )
+
+        return
+
+    _require_dev_sessions()
+
+    if refresh_token:
+
+        _dev_sessions.revoke(
+            refresh_token
+        )
+
+    _clear_session_cookies(response)
+
+
+@router.post(
+    "/logout-all",
+    status_code=204,
+)
+def logout_all(
+    request: Request,
+    response: Response,
+    token: BearerTokenDep,
+    service: AuthServiceDep,
+):
+    user = service.get_current_user_record(
+        token
+    )
+
+    if persistent():
+
+        live.logout_all(
+            user,
+            request,
+            response,
+        )
+
+    else:
+
+        _require_dev_sessions()
+
+        _dev_sessions.revoke_user(
+            user.id
+        )
+
+        _clear_session_cookies(response)
+
+
+@router.get("/sessions")
+def sessions(
+    token: BearerTokenDep,
+    service: AuthServiceDep,
+    response: Response,
+):
+    if not persistent():
+
+        raise HTTPException(
+            503,
+            "Persistent sessions are unavailable in memory mode.",
+        )
+
+    user = service.get_current_user_record(
+        token
+    )
+
+    claims = decode_access_token(token)
+
+    response.headers[
+        "Cache-Control"
+    ] = "private, no-store"
+
+    return {
+        "items": live.list_sessions(
+            user,
+            claims.session_id,
+        )
+    }
+
+
+@router.delete(
+    "/sessions/{session_id}",
+    status_code=204,
+)
+def delete_session(
+    session_id: UUID,
+    request: Request,
+    response: Response,
+    token: BearerTokenDep,
+    service: AuthServiceDep,
+):
+    if not persistent():
+
+        raise HTTPException(
+            503,
+            "Persistent sessions are unavailable.",
+        )
+
+    user = service.get_current_user_record(
+        token
+    )
+
+    claims = decode_access_token(token)
+
+    live.revoke_session(
+        user,
+        session_id,
+        request,
+    )
+
+    if claims.session_id == session_id:
+
+        _clear_session_cookies(response)
+
+
+@router.get(
+    "/mfa/status",
+    response_model=MFAStatusResponse,
+)
+def mfa_status(
+    token: BearerTokenDep,
+    service: AuthServiceDep,
+    response: Response,
+):
+    user = service.get_current_user_record(
+        token
+    )
+
+    response.headers[
+        "Cache-Control"
+    ] = "private, no-store"
+
+    if persistent():
+
+        with live.transaction(
+            user.company_id
+        ) as session:
+
+            current = live.user_row(
+                session,
+                user.company_id,
+                user.id,
+            )
+
+            live.require_active(current)
+
+            return {
+                "enabled": current["mfa_enabled"]
+            }
+
+    _require_dev_sessions()
+
+    return MFAStatusResponse(
+        enabled=_dev_mfa.enabled(
+            user.id
+        )
+    )
+
+
+@router.post(
+    "/mfa/setup",
+    response_model=MFASetupResponse,
+)
+def mfa_setup(
+    request: Request,
+    token: BearerTokenDep,
+    service: AuthServiceDep,
+    response: Response,
+):
+    user = service.get_current_user_record(
+        token
+    )
+
+    response.headers[
+        "Cache-Control"
+    ] = "no-store"
+
+    if persistent():
+
+        return live.optional_setup(
+            user,
+            request,
+        )
+
+    _require_dev_sessions()
+
+    try:
+        secret, uri = _dev_mfa.begin_setup(
+            user.id,
+            user.email,
+        )
+
+    except MFAError as exc:
+
+        raise HTTPException(
+            400,
+            str(exc),
+        ) from exc
+
+    return MFASetupResponse(
+        secret=secret,
+        otpauth_uri=uri,
+    )
+
+
+@router.post("/mfa/enable")
+def mfa_enable(
+    body: MFACodeRequest,
+    request: Request,
+    response: Response,
+    token: BearerTokenDep,
+    service: AuthServiceDep,
+):
+    user = service.get_current_user_record(
+        token
+    )
+
+    if persistent():
+
+        codes = live.optional_enable(
+            user,
+            body.code,
+            request,
+        )
+
+        _clear_session_cookies(response)
+
+        return {
+            "recovery_codes": codes
+        }
+
+    _require_dev_sessions()
+
+    try:
+        _dev_mfa.finish_setup(
+            user.id,
+            body.code,
+        )
+
+        _dev_sessions.revoke_user(
+            user.id
+        )
+
+    except MFAError as exc:
+
+        raise HTTPException(
+            400,
+            str(exc),
+        ) from exc
+
+    return Response(status_code=204)
+
+
+@router.post(
+    "/mfa/disable",
+    status_code=204,
+)
+def mfa_disable(
+    body: SensitiveMFARequest,
+    request: Request,
+    response: Response,
+    token: BearerTokenDep,
+    service: AuthServiceDep,
+):
+    user = service.get_current_user_record(
+        token
+    )
+
+    if persistent():
+
+        if body.password is None:
+
+            raise HTTPException(
+                422,
+                "Current password is required.",
+            )
+
+        live.sensitive_mfa_action(
+            user,
+            body.password.get_secret_value(),
+            body.code,
+            request,
+            "disable",
+        )
+
+        _clear_session_cookies(response)
+
+        return
+
+    _require_dev_sessions()
+
+    try:
+        _dev_mfa.disable(
+            user.id,
+            body.code,
+        )
+
+        _dev_sessions.revoke_user(
+            user.id
+        )
+
+    except MFAError as exc:
+
+        raise HTTPException(
+            400,
+            str(exc),
+        ) from exc
+
+
+@router.post("/mfa/recovery-codes")
+def regenerate_recovery_codes(
+    body: SensitiveMFARequest,
+    request: Request,
+    response: Response,
+    token: BearerTokenDep,
+    service: AuthServiceDep,
+):
+    if not persistent():
+
+        raise HTTPException(
+            503,
+            "Persistent MFA is required.",
+        )
+
+    if body.password is None:
+
+        raise HTTPException(
+            422,
+            "Current password is required.",
+        )
+
+    user = service.get_current_user_record(
+        token
+    )
+
+    result = live.sensitive_mfa_action(
+        user,
+        body.password.get_secret_value(),
+        body.code,
+        request,
+        "recovery_codes",
+    )
+
+    _clear_session_cookies(response)
+
+    return {
+        "recovery_codes": result
+    }
+
+
+@router.post(
+    "/login/mfa",
+    response_model=SessionTokenResponse,
+    response_model_exclude_none=True,
+)
+@router.post(
+    "/mfa/verify-login",
+    response_model=SessionTokenResponse,
+    response_model_exclude_none=True,
+)
+def mfa_verify_login(
+    body: VerifyMFARequest,
+    request: Request,
+    response: Response,
+    service: AuthServiceDep,
+):
+    if persistent():
+
+        return live.complete_challenge(
+            body.challenge_token,
+            body.code.strip(),
+            request,
+            response,
+        )
+
+    _require_dev_sessions()
+
+    try:
+
+        user_id, company_id = (
+            _dev_mfa.complete_challenge(
+                body.challenge_token,
+                body.code,
+            )
+        )
+
+    except MFAError as exc:
+
+        raise HTTPException(
+            401,
+            str(exc),
+        ) from exc
+
+    user = service.repository.find_user_by_id(
+        user_id
+    )
+
+    if (
+        user is None
+        or not user.is_active
+        or user.must_change_password
+        or user.company_id != company_id
+    ):
+
+        raise HTTPException(
+            401,
+            "Authentication credentials are no longer valid.",
+        )
+
+    access = create_access_token(
+        user_id=user.id,
+        company_id=user.company_id,
+        role=user.role.value,
+    )
+
+    refresh, _ = _dev_sessions.issue(
+        user.id,
+        user.company_id,
+    )
+
+    _put_session_cookies(
+        response,
+        refresh,
+    )
+
+    return {
+        "access_token": access,
+        "token_type": "bearer",
+        "user": service._to_user_response(
+            user
+        ),
+    }
