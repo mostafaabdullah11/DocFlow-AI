@@ -300,7 +300,7 @@ def test_processing_claim_and_stalled_retry(
 
     assert error.value.status_code == 409
 
-    with env["factory"]().begin() as session:
+    with env["factory"].begin() as session:
 
         session.execute(
             text("""
