@@ -196,7 +196,9 @@ def pg_environment():
         # Never truncate or delete unrelated records.
 
         tables = [
-            # AI history of migration 138 (skipped on older schemas).
+            "notifications",
+            "user_notification_preferences",
+            "processing_jobs",
             "extraction_evidence",
             "field_corrections",
             "extraction_field_results",
@@ -217,6 +219,22 @@ def pg_environment():
             for company_id in created_companies:
 
                 with factory.begin() as session:
+
+                    # Preserve immutable audit history in the
+                    # disposable, dedicated test database.
+                    has_audit_history = session.execute(
+                        text("""
+                            SELECT EXISTS (
+                                SELECT 1
+                                FROM audit_logs
+                                WHERE company_id = :company
+                            )
+                        """),
+                        {"company": company_id},
+                    ).scalar_one()
+
+                    if has_audit_history:
+                        continue
 
                     for table in tables:
 
@@ -406,9 +424,15 @@ def test_postgres_authentication_persistence(
 
     admin = pg_environment["admin_a"]
 
-    loaded = auth_repository.find_user_by_id(
-        admin.id
+    loaded = auth_repository.find_user_by_id_scoped(
+        admin.company_id,
+        admin.id,
     )
+
+    assert auth_repository.find_user_by_id_scoped(
+        pg_environment["company_b"].id,
+        admin.id,
+    ) is None
 
     assert loaded is not None
 
