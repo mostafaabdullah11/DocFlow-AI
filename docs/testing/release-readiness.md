@@ -1,33 +1,24 @@
-# DocFlow AI — Release Readiness Assessment
+# QA-02 Release Readiness v2 — interim NO-GO
 
-Date: 2026-12-04. Candidate: branch `dev` (`a478bd3`) plus the uncommitted
-changes from the task review.
+The restricted migrated database and live frontend/backend enabled local integration testing; this does not establish a releasable candidate. [Measured evidence](evidence/qa02-integration-2026-12-11.md) and [defect register](defect-register-v2.md) separate observed failures, fixture/contract mismatches and environmental blockers. No member signatures or production decision have been supplied.
 
-## Evidence summary
+Assessment date: 2026-12-11 composite local integration snapshot; historical 2026-12-10 evidence retained. Not a final team decision. Prior QA-01 assessment is [archived](archive/qa-01/release-readiness.md).
 
-| Area | Result |
-|---|---|
-| Functional (unit/component suites) | Pass — DB 43, AI 926 (+4 justified skips), backend 381, frontend 73 |
-| Integration | Pass — 49/49 |
-| Security | Pass — 20/20 |
-| End-to-end | Pass — 5/5 scenarios, three consecutive runs |
-| Open defects | No Critical/High open; 2 open observations (OBS-01 unverified Docker networking, OBS-02 unused router) |
-| Infrastructure | Smoke and backup/restore pass locally; Docker Compose and `devops/tests` **not run** |
-| CI | Workflows updated but **not executed** on GitHub (changes uncommitted) |
-| Deployment smoke | **Blocked** — no production deployment |
-| UAT | **Not run** |
+| Decision | Recommendation | Reason |
+|---|---|---|
+| v1.0.0 production release | NO-GO | Retest: 88 failed, 20 skipped out of 241; Chromium functional 4/5 failed, accessibility 8/8 failed, Firefox failed; WebKit, staging performance, UAT, research and release gates unverified |
+| Final UGRF live demonstration | NO-GO / not yet verified | UAT, approved final research package, demo accounts, rehearsals and tested fallback pending |
+| Continue QA development and reviewed feature-branch PRs | GO for preparation only | QA test execution and evidence collection progressed; remediation and final integration required; no production approval |
 
-## Assessment
+Recovery owners: M1/M3 deliver migrated restricted DB and finalized APIs; M2 addresses AI findings and provides H-18; M4 delivers stable UI/selectors and designs; M5 delivers staging, CI, deployment, scans and drills; M6 closes traceability, final tests, defect triage, independent evaluation, UAT and UGRF package. Team sets dates and links issues at next integration session. Never remove assertions or hide skips to obtain green CI.
 
-* **Local demonstration / course evaluation of features: READY.** Every agreed
-  functional workflow is implemented and verified by passing automated tests,
-  including real PostgreSQL, real OCR and real browser runs.
-* **Production release (v1.0): NOT READY.** Required evidence is missing:
-  1. commit/push the changes and obtain green runs of all five GitHub workflows;
-  2. run the Docker Compose stack and `devops/tests`, and resolve OBS-01;
-  3. select hosting, deploy with HTTPS and pass `smoke-test.sh` on the public URL;
-  4. run and record the UAT session;
-  5. supply the SRS and complete FR-level traceability;
-  6. create the release tag after the above are complete.
+At each milestone use [final acceptance](final-acceptance.md), record evidence URLs, reviewer and candidate hash, and obtain sign-off. For a failed gate, assign owner and recovery date within 24h. A later GO requires all acceptance items evidenced, no open Critical/High findings, remaining Medium/Low documented, and all six approvals.
 
-This is QA's recommendation only; the final release decision belongs to the team.
+| Member | Decision | Signature/date |
+|---|---|---|
+| M1 | Pending | — |
+| M2 | Pending | — |
+| M3 | Pending | — |
+| M4 | Pending | — |
+| M5 | Pending | — |
+| M6 | Pending final sign-off | — |

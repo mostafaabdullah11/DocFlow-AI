@@ -1,41 +1,20 @@
-# DocFlow AI — Test Environment
+# Test environment v2 — QA-02-B
 
-## Environment used for the 2026-12-04 execution
+Snapshot inspected: dev `07950cb`. Historical environment/evidence is archived; current runtime values below are requirements or pending handoffs, not deployed services verified by QA.
 
-| Item | Value |
-|---|---|
-| Code | branch `dev`, base commit `a478bd3` plus the uncommitted review changes |
-| OS | Windows 11 Pro (10.0.26200) |
-| Python | 3.13 (project `.venv` for AI tests; separate virtual environment for backend/QA) |
-| Node.js | 24.19.0 |
-| PostgreSQL | 18 (local disposable cluster on `127.0.0.1:55432`, trust authentication, no real data). Databases: `docflow_ai_test` (DB/backend/QA tests), `docflow_e2e_test` (E2E + smoke), `docflow_restore_test` (restore test). All migrated with the 17 project migrations. |
-| Tesseract | installed locally (OCR tests and smoke OCR check passed) |
-| Browser | Playwright Chromium |
-| Backend for E2E | `uvicorn app.main:app` on `127.0.0.1:8000`, `APP_ENV=testing`, `AUTH_STORAGE=postgres`, `AI_PROCESSING_MODE=real`, `DOCFLOW_ENABLE_LLM=0`, empty `GEMINI_API_KEY`, random test-only `JWT_SECRET` |
-| Frontend for E2E | Vite dev server on `127.0.0.1:5173`, `VITE_DOCUMENTS_MODE=live` |
-| Docker | **not available** — Compose, image builds and `devops/tests` not executed |
-
-The project targets PostgreSQL 16 (Docker image and CI). PostgreSQL 18 was
-used locally only because it was the installed server; CI runs the same
-suites on PostgreSQL 16.
-
-## CI environment
-
-GitHub Actions `ubuntu-latest`, Python 3.12, Node from `frontend-ci.yml`,
-`postgres:16` service container, `tesseract-ocr` + `tesseract-ocr-eng`,
-dbmate v2.37.0. See [docs/devops/ci-cd.md](../devops/ci-cd.md).
-
-## Reusable fixtures
-
-| Fixture | File | Purpose |
+| Environment | Configuration / owner | Status |
 |---|---|---|
-| `database_url` | `tests/conftest.py` | Reads `DOCFLOW_TEST_DATABASE_URL`; skips with "NOT RUN" when unset; refuses non-`_test` databases |
-| `client` | `tests/conftest.py` | FastAPI `TestClient` configured for PostgreSQL + real AI, LLM off, random JWT secret |
-| `db` | `tests/conftest.py` | Direct psycopg connection for database-level assertions |
-| `tenant`, `other_tenant` | `tests/conftest.py` | Two independent fictional companies |
-| `Tenant` helpers | `tests/qa_support.py` | register/login, upload, save, review, approve, checks, export |
-| E2E helpers | `tests/e2e/fixtures/helpers.ts` | API registration, UI login, client-side navigation, upload, wait for extraction |
+| Local | Python 3.12+, Node per frontend lockfile, PostgreSQL 16, Tesseract eng+ara; isolated migrated `_test` DB | Setup pending |
+| CI | GitHub Actions, composed stack, coverage and browser reports, M5 | Confirm green run and required checks |
+| Staging | HTTPS URL from H-04; dedicated fictional tenants and scan authorization | URL pending |
+| Production | M5 RC and final URL; dedicated smoke/demo companies only | H-17 pending |
 
-## Setup instructions
+Local tests: follow [tests/README.md](../../tests/README.md). Set DOCFLOW_TEST_DATABASE_URL to a disposable migrated `_test` database; use docflow_app after RLS handoff; migrations use docflow_owner. Keep DOCFLOW_ENABLE_LLM=0, GEMINI_API_KEY empty, secrets injected and never committed. Existing fixtures enforce `_test`; revise fixtures with M3/M1 for v2 roles and sessions. Confirm Tesseract `--list-langs` includes eng/ara. Playwright full Chromium and smoke Firefox/WebKit; use staging/production only through dedicated authorized test accounts.
 
-See [tests/README.md](../../tests/README.md) for the exact commands.
+## Test accounts and data
+
+Create unique fictional companies A/B, each with Owner, Admin, Manager (limit 10000), Employee; additional approver, inactive account, MFA-enrolled and forced-change accounts; secrets from local environment/CI secret store. Use per-participant demo clones for UAT. Record identifiers (not credentials) in execution log. D0 regression and D1–D8 manifests per §7.3; H-15 demo/performance seeds pending. No real documents. Record version/commit, migration revision, OCR model, browser, dataset hash, time, environment and report link per run.
+
+## Open handoffs
+
+H-03 final OpenAPI and examples, H-04 URLs/CI, H-07 RLS role, H-09 auth APIs, H-15 data, H-16 selectors, H-17 production and H-18 research results. Do not mark unavailable evidence passed.
