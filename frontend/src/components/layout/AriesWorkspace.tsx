@@ -10,6 +10,8 @@ import {
 import { useAuth } from "../../context/AuthContext";
 
 import AriesIcon from "../common/AriesIcon";
+import { isLiveWorkspace } from "../../services/workspaceService";
+import { canManageEmail } from "../../services/emailService";
 
 import {
   confirmSignOut,
@@ -19,10 +21,11 @@ import {
 type Props = {
 
   active:
-    | "dashboard"
-    | "users"
-    | "upload"
-    | "documents";
+  | "dashboard"
+  | "users"
+  | "upload"
+  | "documents"
+  | "email";
 
   title: string;
 
@@ -98,6 +101,10 @@ export default function AriesWorkspace({
       label: "Documents",
       icon: "briefcase" as const,
     },
+
+    ...(isLiveWorkspace && canManageEmail(user?.role) ? [{
+      id: "email", to: "/email", label: "Email Inbox", icon: "briefcase" as const,
+    }] : []),
 
     ...(isAdmin ? [
 
@@ -309,7 +316,7 @@ export default function AriesWorkspace({
                     ? "DOCUMENT UPLOAD"
                     : active === "documents"
                       ? "DOCUMENT LIBRARY"
-                      : "TEAM"}
+                      : active === "email" ? "EMAIL INBOX" : "TEAM"}
 
               </div>
 

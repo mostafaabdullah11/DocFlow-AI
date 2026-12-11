@@ -78,6 +78,7 @@ def test_upload_real_ai_and_ocr_text_api(
 
     from app.api import workspace as routes
     from app.api import workflow as workflow_routes
+    from app.services import processing_worker
 
     env = pg_environment
 
@@ -104,6 +105,12 @@ def test_upload_real_ai_and_ocr_text_api(
             AI_PROCESSING_MODE="real",
             is_production=False,
         ),
+    )
+
+    monkeypatch.setattr(
+        processing_worker,
+        "get_settings",
+        lambda: SimpleNamespace(AI_PROCESSING_MODE="real"),
     )
 
     app = FastAPI()
@@ -150,6 +157,12 @@ def test_upload_real_ai_and_ocr_text_api(
         assert response.status_code == 201, response.text
 
         doc_id = response.json()["document_id"]
+
+        queued = client.get(f"/documents/{doc_id}").json()
+        assert queued["status"] == "PROCESSING"
+
+        worker = processing_worker.ProcessingWorker(env["factory"])
+        assert worker.run_once(env["company_a"].id) is True
 
         stored = client.get(
             f"/documents/{doc_id}"
@@ -480,7 +493,15 @@ def test_real_ai_run_and_human_corrections_are_persisted(
         tax_amount=data.tax_amount,
         discount_amount=data.discount_amount,
         total_amount="1.00",
-        items=[],
+        items=[
+            {
+                "description": item.description,
+                "quantity": item.quantity,
+                "unit_price": item.unit_price,
+                "line_total": item.line_total,
+            }
+            for item in data.line_items
+        ],
     )
 
     workflow.save(

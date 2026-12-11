@@ -42,4 +42,5 @@ jobs:
           docker run --rm \
             --network none \
             -e DOCFLOW_ENABLE_LLM=0 \
+            -e DOCFLOW_OCR_TIMEOUT_SECONDS=120 \
             docflow-ai-ocr:test

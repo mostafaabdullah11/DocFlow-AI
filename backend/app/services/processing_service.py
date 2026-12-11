@@ -21,6 +21,7 @@ from app.repositories.postgres_workflow_repository import (
 )
 
 from app.schemas.documents import DocumentType
+from app.schemas.extraction_v2 import ExtractionV2Metadata
 from app.schemas.workflow import EditableDocumentData
 
 
@@ -73,6 +74,19 @@ def fake_output(content, filename, kind):
         for warning in result.warnings
     ]
 
+    metadata = ExtractionV2Metadata.model_validate({
+        "language": "en",
+        "fields": {
+            "total_amount": {
+                "value": str(data.total_amount) if data and data.total_amount is not None else None,
+                "confidence": 0.95,
+                "raw_confidence": 0.95,
+                "method": "MOCK",
+                "reasons": ["NO_EVIDENCE"],
+            },
+        },
+    })
+
     return AdapterOutput(
         data=data,
         outcome=result.outcome.value,
@@ -82,6 +96,7 @@ def fake_output(content, filename, kind):
             for item in result.confidences
         },
         warnings=warnings,
+        extraction_v2=metadata,
         raw={
             "method": "MOCK",
             "warnings": warnings,

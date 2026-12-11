@@ -7,7 +7,8 @@ from __future__ import annotations
 
 import hashlib
 from pathlib import Path
-from uuid import uuid4
+from time import monotonic, sleep
+from uuid import UUID, uuid4
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCUMENTS = ROOT / "ai-eval" / "documents"
@@ -43,8 +44,9 @@ class Tenant:
         if self._employee_token is None:
             email = f"qa-emp-{uuid4().hex[:10]}@example.com"
             response = self.client.post("/users", headers=self.headers, json={
-                "full_name": "QA Employee", "email": email, "password": PASSWORD})
+                "full_name": "QA Employee", "email": email})
             assert response.status_code == 201, response.text
+            complete_employee_password(self.client, response)
             self._employee_token = login(self.client, email)
         return {"Authorization": f"Bearer {self._employee_token}"}
 
@@ -69,7 +71,23 @@ class Tenant:
     def upload_ok(self, *args, **kwargs) -> dict:
         response = self.upload(*args, **kwargs)
         assert response.status_code == 201, response.text
-        return self.get(response.json()["document_id"])
+        return self.process_until_ready(response.json()["document_id"])
+
+    def process_until_ready(self, document_id, timeout=180) -> dict:
+        """Drive the real durable worker for this test tenant, including retries."""
+        from app.services.processing_worker import ProcessingWorker
+
+        worker = ProcessingWorker()
+        deadline = monotonic() + timeout
+        current = self.get(document_id)
+        while current["status"] == "PROCESSING":
+            assert monotonic() < deadline, f"Processing timed out: {document_id}"
+            worked = worker.run_once(UUID(self.company_id))
+            current = self.get(document_id)
+            if not worked and current["status"] == "PROCESSING":
+                sleep(0.25)
+        assert current["status"] == "PENDING_REVIEW", current
+        return current
 
     def get(self, document_id) -> dict:
         response = self.client.get(f"/documents/{document_id}", headers=self.headers)
@@ -108,6 +126,24 @@ class Tenant:
 
     def export(self, fmt="csv", **filters):
         return self.client.post("/exports", headers=self.headers, json={"format": fmt, **filters})
+
+
+def complete_employee_password(client, creation) -> None:
+    """Complete the real one-time credential flow before normal login."""
+    assert creation.status_code == 201, creation.text
+    data = creation.json()
+    assert data["must_change_password"] is True
+    temporary = data["temporary_password"]
+    assert len(temporary) >= 12
+    blocked = client.post("/auth/login", json={
+        "email": data["email"], "password": temporary,
+    })
+    assert blocked.status_code == 403, blocked.text
+    completed = client.post("/auth/complete-temporary-password", json={
+        "email": data["email"], "temporary_password": temporary,
+        "new_password": PASSWORD,
+    })
+    assert completed.status_code == 204, completed.text
 
 
 def login(client, email: str) -> str:

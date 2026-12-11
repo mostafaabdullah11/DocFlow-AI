@@ -201,6 +201,7 @@ def pg_environment():
             "field_corrections",
             "extraction_field_results",
             "extraction_runs",
+            "processing_jobs",
             "duplicate_flags",
             "validation_issues",
             "po_matches",
@@ -406,8 +407,9 @@ def test_postgres_authentication_persistence(
 
     admin = pg_environment["admin_a"]
 
-    loaded = auth_repository.find_user_by_id(
-        admin.id
+    loaded = auth_repository.find_user_by_id_scoped(
+        company_id=admin.company_id,
+        user_id=admin.id,
     )
 
     assert loaded is not None

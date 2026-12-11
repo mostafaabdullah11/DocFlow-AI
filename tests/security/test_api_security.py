@@ -5,6 +5,7 @@ an isolated *_test database. Never run these against production.
 """
 import base64
 import json
+import math
 import os
 from uuid import uuid4
 
@@ -40,7 +41,9 @@ def test_tc_sec_02_expired_token_is_401(client, tenant):
 
 def test_tc_sec_03_token_lifetime_is_eight_hours(tenant):
     claims = _claims(tenant.token)
-    assert claims["exp"] - claims["iat"] == 8 * 3600
+    # PyJWT serializes datetime exp to integer seconds; iat retains fractions.
+    assert claims["exp"] - math.floor(claims["iat"]) == 8 * 3600
+    assert 8 * 3600 - 1 < claims["exp"] - claims["iat"] <= 8 * 3600
 
 
 def test_tc_sec_04_tampered_role_and_foreign_key_signature_are_401(client, tenant):

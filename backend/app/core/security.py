@@ -131,6 +131,7 @@ class TokenClaims:
     token_id: UUID
 
     expires_at: datetime
+    issued_at: datetime
 
 
 # ==========================================
@@ -241,7 +242,7 @@ def create_access_token(
         "token_type": TOKEN_TYPE,
         "iss": JWT_ISSUER,
         "aud": JWT_AUDIENCE,
-        "iat": now,
+        "iat": now.timestamp(),
         "nbf": now,
         "exp": expires_at
     }
@@ -362,6 +363,7 @@ def decode_access_token(
             payload["exp"],
             tz=timezone.utc
         )
+        issued_at = datetime.fromtimestamp(payload["iat"], tz=timezone.utc)
 
     except (
         KeyError,
@@ -383,5 +385,6 @@ def decode_access_token(
         company_id=company_id,
         role=role,
         token_id=token_id,
-        expires_at=expires_at
+        expires_at=expires_at,
+        issued_at=issued_at
     )

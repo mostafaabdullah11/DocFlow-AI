@@ -268,9 +268,11 @@ def test_unknown_route_returns_standard_error(
     expected_response = {
         "error": {
             "code": "NOT_FOUND",
-            "message": "Not Found"
+            "message": "Not Found",
+            "details": None,
         }
     }
+
 
     assert response.json() == expected_response
 
@@ -304,4 +306,80 @@ def test_cors_preflight_request(
             "access-control-allow-origin"
         ]
         == "http://localhost:5173"
+    )
+
+def test_openapi_error_schema_contains_details(
+    client: TestClient,
+) -> None:
+    response = client.get("/openapi.json")
+
+    assert response.status_code == 200
+
+    schema = response.json()
+
+    error_schema = schema["components"]["schemas"][
+        "APIErrorDetail"
+    ]
+
+    properties = error_schema["properties"]
+
+    assert "code" in properties
+    assert "message" in properties
+    assert "details" in properties
+
+
+def test_openapi_endpoints_use_standard_errors(
+    client: TestClient,
+) -> None:
+    response = client.get("/openapi.json")
+
+    assert response.status_code == 200
+
+    schema = response.json()
+
+    expected_ref = "#/components/schemas/APIError"
+
+    endpoints = [
+        ("/auth/login", "post"),
+        ("/documents", "get"),
+    ]
+
+    for path, method in endpoints:
+        responses = schema["paths"][path][method][
+            "responses"
+        ]
+
+        for status in ("422", "default"):
+            documented_schema = responses[status][
+                "content"
+            ]["application/json"]["schema"]
+
+            assert documented_schema["$ref"] == expected_ref
+
+
+def test_exported_openapi_is_synchronized():
+    import json
+    from pathlib import Path
+
+    from app.main import app
+
+    openapi_file = (
+        Path(__file__).resolve().parents[2]
+        / "docs"
+        / "openapi.json"
+    )
+
+    assert openapi_file.is_file(), (
+        "docs/openapi.json is missing."
+    )
+
+    saved_schema = json.loads(
+        openapi_file.read_text(encoding="utf-8-sig")
+    )
+
+    current_schema = app.openapi()
+
+    assert saved_schema == current_schema, (
+        "docs/openapi.json is outdated. "
+        "Regenerate it from the FastAPI application."
     )

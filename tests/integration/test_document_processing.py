@@ -10,7 +10,7 @@ def test_tc_up_01_searchable_pdf_is_stored_and_processed(tenant, db):
     content = (DOCUMENTS / "invoice_with_items_01.pdf").read_bytes()
     document = tenant.upload_ok("invoice_with_items_01.pdf")
 
-    # Lifecycle: UPLOADED -> PROCESSING -> PENDING_REVIEW (background task ran)
+    # Lifecycle: UPLOADED -> PROCESSING -> PENDING_REVIEW (durable worker completed)
     assert document["status"] == "PENDING_REVIEW"
     assert document["extraction"]["outcome"] == "SUCCESS"
     assert document["extraction"]["method"] == "PDF_TEXT"
@@ -63,7 +63,7 @@ def test_tc_proc_01_status_endpoint_and_reprocess(tenant):
 
     again = tenant.client.post(f"/documents/{document['document_id']}/reprocess", headers=tenant.headers)
     assert again.status_code == 202
-    after = tenant.get(document["document_id"])
+    after = tenant.process_until_ready(document["document_id"])
     assert after["status"] == "PENDING_REVIEW"          # not stuck in PROCESSING
     assert after["extraction"]["outcome"] == "SUCCESS"
 

@@ -31,6 +31,7 @@ import LocalDocumentsPage from "./pages/LocalDocumentsPage";
 import LocalDocumentDetailsPage from "./pages/LocalDocumentDetailsPage";
 import LocalExportPage from "./pages/LocalExportPage";
 import DocumentReviewPage from "./pages/DocumentReviewPage";
+import EmailInboxPage from "./pages/EmailInboxPage";
 
 import Icon from "./components/common/Icon";
 import Brand from "./components/common/Brand";
@@ -366,6 +367,10 @@ function AppRoutes() {
 
           </>
 
+        )}
+
+        {isLiveWorkspace && (
+          <Route path="/email" element={<EmailInboxPage />} />
         )}
 
         {isLiveWorkspace && (

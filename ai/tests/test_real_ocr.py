@@ -269,6 +269,8 @@ def test_tesseract_timeout_gives_ocr_timeout(tmp_path, monkeypatch):
 def test_ocr_time_limit_is_configurable(monkeypatch):
     from ai.ocr_engine import DEFAULT_OCR_TIMEOUT_SECONDS, ocr_timeout_seconds
 
+    monkeypatch.delenv("DOCFLOW_OCR_TIMEOUT_SECONDS", raising=False)
+
     assert ocr_timeout_seconds() == DEFAULT_OCR_TIMEOUT_SECONDS
     monkeypatch.setenv("DOCFLOW_OCR_TIMEOUT_SECONDS", "5")
     assert ocr_timeout_seconds() == 5

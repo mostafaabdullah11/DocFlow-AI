@@ -26,6 +26,7 @@ jobs:
       POSTGRES_USER: docflow_test_user
       POSTGRES_PASSWORD: ci_test_password_only
       JWT_SECRET: ci-test-secret-not-for-production
+      DOCFLOW_ENABLE_LLM: "0"
 
     steps:
       - name: Checkout repository
@@ -93,7 +94,16 @@ jobs:
           python-version: '3.12'
 
       - name: Install database test dependencies
-        run: python -m pip install -r requirements-dev.txt
+        run: |
+          python -m pip install -r requirements-dev.txt
+          python -m pip install -r backend/requirements.txt
+          python -m pip install -r ai/requirements.txt
+          echo "PYTHONPATH=$GITHUB_WORKSPACE/backend:$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
+
+      - name: Install OCR dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y tesseract-ocr tesseract-ocr-eng
 
       - name: Resolve PostgreSQL bridge connectivity
         run: |
@@ -104,6 +114,7 @@ jobs:
           test -n "$DB_IP"
           python -c "import socket,sys; socket.create_connection((sys.argv[1],5432),timeout=5).close(); print('Runner-to-PostgreSQL connectivity OK')" "$DB_IP"
           echo "DB_CI_HOST=$DB_IP" >> "$GITHUB_ENV"
+
       - name: Run PostgreSQL integration tests
         env:
           DOCFLOW_TEST_DATABASE_URL: postgresql://docflow_test_user:ci_test_password_only@127.0.0.1:5432/docflow_migration_test?sslmode=disable

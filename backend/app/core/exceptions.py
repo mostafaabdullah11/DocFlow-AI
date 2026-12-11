@@ -54,12 +54,14 @@ class AppException(Exception):
         self,
         code: str,
         message: str,
-        status_code: int = 400
+        status_code: int = 400,
+        details: dict[str, object] | None = None,
     ):
 
         self.code = code
         self.message = message
         self.status_code = status_code
+        self.details = details
 
         super().__init__(message)
 
@@ -213,31 +215,21 @@ def create_error_response(
     status_code: int,
     code: str,
     message: str,
-    headers: dict[str, str] | None = None
+    headers: dict[str, str] | None = None,
+    details: dict[str, object] | None = None,
 ) -> JSONResponse:
-
-    """
-    Return a standardized JSON error response.
-
-    Example:
-
-    {
-        "error": {
-            "code": "RESOURCE_NOT_FOUND",
-            "message": "Document was not found."
-        }
-    }
-    """
+    """Return the standard API error envelope (with optional details)."""
 
     return JSONResponse(
         status_code=status_code,
         content={
             "error": {
                 "code": code,
-                "message": message
+                "message": message,
+                "details": details,
             }
         },
-        headers=headers
+        headers=headers,
     )
 
 
@@ -261,7 +253,8 @@ async def app_exception_handler(
         status_code=exc.status_code,
         code=exc.code,
         message=exc.message,
-        headers=headers
+        headers=headers,
+        details=exc.details,
     )
 
 
@@ -298,13 +291,28 @@ async def http_exception_handler(
 
 async def validation_exception_handler(
     request: Request,
-    exc: RequestValidationError
+    exc: RequestValidationError,
 ) -> JSONResponse:
+    # Expose field paths and error types, but never raw input values or
+    # Pydantic error context (which may include sensitive user input).
+    issues = []
+
+    for error in exc.errors():
+        location = error.get("loc", ())
+        error_type = error.get("type", "invalid")
+
+        field = ".".join(str(part) for part in location)
+
+        issues.append({
+            "field": field,
+            "type": str(error_type),
+        })
 
     return create_error_response(
         status_code=422,
         code="VALIDATION_ERROR",
-        message="The request contains invalid or missing data."
+        message="The request contains invalid or missing data.",
+        details={"issues": issues},
     )
 
 
