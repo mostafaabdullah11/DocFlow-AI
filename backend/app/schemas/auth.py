@@ -39,9 +39,9 @@ class AuthBaseSchema(BaseModel):
 # ==========================================
 
 class UserRole(str, Enum):
-
+    OWNER = "OWNER"
     ADMIN = "ADMIN"
-
+    MANAGER = "MANAGER"
     EMPLOYEE = "EMPLOYEE"
 
 
@@ -200,6 +200,8 @@ class UserResponse(AuthBaseSchema):
 
     created_at: AwareDatetime | None = None
 
+class CurrentUserResponse(UserResponse):
+    permissions: list[str]
 
 # ==========================================
 # COMPANY REGISTRATION RESPONSE
@@ -307,15 +309,14 @@ class UserListResponse(AuthBaseSchema):
     )
 
 
-# ==========================================
-# STANDARD API ERROR DETAILS
-# ==========================================
 
 class APIErrorDetail(AuthBaseSchema):
 
     code: str
 
     message: str
+
+    details: dict[str, object] | None = None
 
 
 # ==========================================
@@ -332,9 +333,33 @@ class APIError(AuthBaseSchema):
     {
         "error": {
             "code": "AUTHENTICATION_FAILED",
-            "message": "Invalid credentials."
+            "message": "Invalid credentials.",
+            "details": null
         }
     }
     """
 
     error: APIErrorDetail
+
+
+# Development-only MFA API shapes.
+class MFAChallengeResponse(AuthBaseSchema):
+    mfa_required: bool = True
+    challenge_token: str
+
+
+class MFACodeRequest(AuthBaseSchema):
+    code: str = Field(min_length=6, max_length=6, pattern=r"^[0-9]{6}$")
+
+
+class MFAFinishLoginRequest(MFACodeRequest):
+    challenge_token: str = Field(min_length=20, max_length=256)
+
+
+class MFASetupResponse(AuthBaseSchema):
+    secret: str
+    otpauth_uri: str
+
+
+class MFAStatusResponse(AuthBaseSchema):
+    enabled: bool

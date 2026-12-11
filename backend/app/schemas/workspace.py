@@ -49,6 +49,7 @@ class StoredLineItem(BaseModel):
 class StoredInvoice(BaseModel):
 
     invoice_number: str | None = None
+    po_reference: str | None = None
     supplier_name: str | None = None
     invoice_date: date | None = None
     currency: str | None = None
