@@ -1,5 +1,9 @@
 # QA-02-I — Independent AI evaluation verification
 
+## 2026-12-11 checkpoint
+
+No new independent `make eval-final` execution, H-18 reproduction comparison or human prediction review is established. The prior Windows run reported 9 manifests and 148 referenced files with zero raw mismatches; the Linux finding below remains distinct. Neither establishes the trusted IM2 freeze. Next: run the read-only verifier in the composite integration checkout; obtain immutable H-18 results and trusted freeze references before any independent reproduction. Do not regenerate frozen inputs or mark RQ gates passed.
+
 Status: PARTIAL / NO independent acceptance decision. Source: uploaded dev snapshot plus QA patches. The existing M2 reports are not independent evidence.
 
 ## Measured integrity finding — QA-AI-MANIFEST-EOL-01

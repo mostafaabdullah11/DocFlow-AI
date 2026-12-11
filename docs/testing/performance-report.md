@@ -1,5 +1,9 @@
 # QA-02-F — performance and resilience evidence
 
+## 2026-12-11 execution update — BLOCKED / NOT RUN
+
+Scripts `mixed-read.js`, `upload-burst.js`, `soak.js` and shared `common.js` present. `k6 version` returned command not found. The performance README requires M5-approved disposable HTTPS staging, H-14/H-15, 20 dedicated manager accounts and 30 short-lived upload tokens for burst; these prerequisites were not confirmed. No local load run was substituted for the production-sized target VM. M3/M5 to provide the approved environment/accounts and monitoring; M6 to run the documented scripts separately and preserve redacted summaries. No latency, throughput, job-loss, memory or resilience claims.
+
 Status: scripts drafted; NOT RUN. H-14/H-15 and M5 staging/production-like VM required. See tests/performance/README.md. No graphs or measured values yet.
 
 | Scenario | Target | Measured | Status |
