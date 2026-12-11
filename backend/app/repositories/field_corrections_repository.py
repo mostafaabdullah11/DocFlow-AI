@@ -8,7 +8,7 @@ from sqlalchemy import text
 
 HEADER_FIELDS = (
     "number", "supplier_name", "business_date", "currency", "subtotal",
-    "tax_amount", "discount_amount", "total_amount",
+    "tax_amount", "discount_amount", "total_amount", "po_reference",
 )
 ITEM_FIELDS = ("description", "quantity", "unit_price", "line_total")
 NUMERIC_FIELDS = {"subtotal", "tax_amount", "discount_amount", "total_amount",
@@ -43,8 +43,14 @@ def correction_rows(raw, new_data, kind):
     if not history or "data" not in history[-1]:
         return []
     run = history[-1]
-    baseline = flatten_data(run.get("data") or {}, kind)
-    previous = flatten_data(raw.get("last_human_data") or run.get("data") or {}, kind)
+    baseline_data = dict(run.get("data") or {})
+    if kind == "INVOICE" and "po_reference" not in baseline_data:
+        metadata = run.get("extraction_v2") or {}
+        detail = (metadata.get("fields") or {}).get("po_reference") or {}
+        baseline_data["po_reference"] = detail.get("value")
+    baseline = flatten_data(baseline_data, kind)
+    previous_data = {**baseline_data, **(raw.get("last_human_data") or {})}
+    previous = flatten_data(previous_data, kind)
     incoming = flatten_data(new_data, kind)
     scores = run.get("confidences") or {}
     changes = []

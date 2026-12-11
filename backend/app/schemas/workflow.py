@@ -69,6 +69,8 @@ class EditableDocumentData(WorkflowModel):
         max_length=500,
     )
 
+    po_reference: str | None = Field(default=None, max_length=255)
+
     business_date: date | None = None
     currency: str | None = None
 

@@ -642,6 +642,16 @@ class PostgresWorkflow:
                     line_item_ids = get_line_item_ids(
                         session, company, parent_id, row["doc_type"],
                     )
+                # AI line numbers can be non-contiguous; storage uses sorted positions.
+                source_items = (output.raw.get("ai_payload") or {}).get("items") or []
+                if source_items and all("line_no" in item for item in source_items):
+                    line_item_ids = {
+                        item["line_no"]: line_item_ids[position]
+                        for position, item in enumerate(
+                            sorted(source_items, key=lambda item: item["line_no"]), 1
+                        )
+                        if position in line_item_ids
+                    }
                 raw["evidence_persistence"] = persist_extraction_v2(
                     session,
                     company,
@@ -767,8 +777,23 @@ class PostgresWorkflow:
                 document_id,
             )
 
+            data = request.data
+            update_reference = "po_reference" in data.model_fields_set
+            if row["doc_type"] == "PO" and data.po_reference is not None:
+                raise HTTPException(422, "PO reference is only valid on invoices.")
+            if row["doc_type"] == "INVOICE" and not update_reference:
+                current_reference = session.execute(
+                    text("""
+                        SELECT to_jsonb(invoices)->>'po_reference'
+                        FROM invoices
+                        WHERE company_id = :company AND document_id = :document
+                    """),
+                    {"company": company, "document": document_id},
+                ).scalar_one_or_none()
+                data = data.model_copy(update={"po_reference": current_reference})
+
             record_field_corrections(
-                session, company, document_id, user, raw, request.data, row["doc_type"],
+                session, company, document_id, user, raw, data, row["doc_type"],
             )
 
             raw["manual_edit"] = {
@@ -781,9 +806,19 @@ class PostgresWorkflow:
                 company,
                 document_id,
                 row["doc_type"],
-                request.data,
+                data,
                 {},
             )
+
+            if row["doc_type"] == "INVOICE" and update_reference:
+                session.execute(
+                    text("""
+                        UPDATE invoices SET po_reference = :po_reference
+                        WHERE company_id = :company AND document_id = :document
+                    """),
+                    {"company": company, "document": document_id,
+                     "po_reference": data.po_reference},
+                )
 
             session.execute(
                 text("""

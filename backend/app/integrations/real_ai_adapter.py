@@ -173,6 +173,11 @@ def map_ai_output(
     if outcome != "FAILED":
         data = EditableDocumentData.model_validate({
             "number": header.get("number"),
+            "po_reference": (
+                extraction_v2.po_reference
+                if kind == "INVOICE" and extraction_v2 is not None
+                else None
+            ),
             "supplier_name": header.get("supplier_name"),
             "business_date": header.get("date"),
             "currency": header.get("currency"),

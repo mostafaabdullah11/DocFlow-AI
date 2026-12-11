@@ -251,6 +251,7 @@ def load_extraction(session, row):
             text("""
                 SELECT id,
                        invoice_number,
+                       to_jsonb(invoices)->>'po_reference' AS po_reference,
                        supplier_name,
                        invoice_date,
                        currency,
@@ -358,6 +359,7 @@ def load_extraction(session, row):
 
         extraction.invoice = StoredInvoice(
             invoice_number=header["invoice_number"],
+            po_reference=header["po_reference"],
             supplier_name=header["supplier_name"],
             invoice_date=header["invoice_date"],
             currency=header["currency"],
