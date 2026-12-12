@@ -1,0 +1,31 @@
+
+{
+    email {$ACME_EMAIL}
+}
+
+{$DOCFLOW_DOMAIN} {
+    encode zstd gzip
+
+    header {
+        X-Content-Type-Options nosniff
+        X-Frame-Options SAMEORIGIN
+        Referrer-Policy strict-origin-when-cross-origin
+        Strict-Transport-Security "max-age=31536000"
+        -Server
+    }
+
+    request_body {
+        max_size 12MB
+    }
+
+    reverse_proxy frontend:80 {
+        health_uri /health
+        health_interval 15s
+        health_timeout 5s
+    }
+
+    log {
+        output stdout
+        format json
+    }
+}

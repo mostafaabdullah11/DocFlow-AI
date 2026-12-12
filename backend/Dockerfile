@@ -1,3 +1,4 @@
+
 # ==========================================
 # DOCFLOW AI - BACKEND DOCKERFILE
 # ==========================================
@@ -25,6 +26,7 @@ RUN apt-get update && \
     apt-get install -y --no-install-recommends \
         tesseract-ocr \
         tesseract-ocr-eng \
+        tesseract-ocr-ara \
         libgl1 \
         libglib2.0-0 \
         libgomp1 \

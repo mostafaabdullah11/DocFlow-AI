@@ -1,3 +1,4 @@
+
 # ==========================================
 # DOCFLOW AI - DOCKER COMPOSE
 # ==========================================
@@ -129,6 +130,72 @@ services:
       timeout: 5s
       retries: 10
       start_period: 30s
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # ========================================
+  # Background Document Processing Worker
+  # ========================================
+
+  worker:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+
+    image: docflow-backend:dev
+    restart: unless-stopped
+
+    command:
+      - python
+      - -m
+      - app.worker
+      - --concurrency
+      - "1"
+
+    environment:
+
+      # Application
+      APP_NAME: ${APP_NAME:-DocFlow AI}
+      APP_VERSION: ${APP_VERSION:-0.1.0}
+      APP_ENV: ${APP_ENV:-development}
+      DEBUG: ${DEBUG:-false}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+
+      # PostgreSQL
+      AUTH_STORAGE: postgres
+      DATABASE_URL: "postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}"
+
+      # Authentication
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
+
+      # Document processing
+      AI_PROCESSING_MODE: real
+      DOCFLOW_ENABLE_LLM: "0"
+      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-1}
+      WORKER_TIMEOUT_SECONDS: ${WORKER_TIMEOUT_SECONDS:-120}
+
+      MAX_UPLOAD_SIZE: ${MAX_UPLOAD_SIZE:-10485760}
+      MAX_PDF_PAGES: ${MAX_PDF_PAGES:-10}
+
+    depends_on:
+      db:
+        condition: service_healthy
+
+      migrate:
+        condition: service_completed_successfully
+
+    networks:
+      - database_network
+
+    # The worker does not expose an HTTP endpoint.
+    # Its dedicated liveness check will be added later.
+    healthcheck:
+      disable: true
 
     logging:
       driver: json-file
