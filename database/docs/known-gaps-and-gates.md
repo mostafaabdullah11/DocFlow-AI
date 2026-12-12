@@ -4,8 +4,8 @@ Full evidence: `docs/M1_M2_FINAL_AUDIT_AND_COMPLETION_REPORT.md`.
 
 ## Verified on a disposable PostgreSQL 18.6 database
 
-- All 45 migrations (`001`–`138`) apply. A full `up → down (all) → up` round trip passes.
-- `pytest database/tests`: **131 passed**. This covers security, RLS on every tenant
+- All 47 migrations (`001`–`140`) apply. A full `up → down (all) → up` round trip passes.
+- `pytest database/tests`: **140 passed** (re-run 2026-12-12 after migrations 139/140). This covers security, RLS on every tenant
   table, audit, workers (including cross-tenant claim, backoff and DEAD), provenance,
   ETA, PO versions, matching, allocations (no double allocation), the ledger
   (single posting, mirrored reversal, bounded correction), payments (approved only,

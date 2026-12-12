@@ -190,6 +190,15 @@ def test_slots_amounts_supplier_status():
     assert nlu.match_supplier("nothing here", CTX["suppliers"]) is None
 
 
+def test_match_supplier_prefers_the_fully_named_supplier_over_a_shared_generic_word():
+    # "supplies" alone is a token subset of both names (similarity 1.0 for each);
+    # the supplier the question names in full must win regardless of list order.
+    suppliers = [{"id": 1, "name": "ABC Supplies"}, {"id": 2, "name": "QA Fictional Supplies"}]
+    for ordering in (suppliers, suppliers[::-1]):
+        assert nlu.match_supplier("Show supplier profile for QA Fictional Supplies", ordering)["id"] == 2
+        assert nlu.match_supplier("profile of ABC Supplies", ordering)["id"] == 1
+
+
 def test_prepare_masks_numbers():
     # numbers masked to 0; bilingual concept tags (ai/lexicon/copilot_terms.json) appended, sorted
     assert nlu.prepare("Top 10 suppliers in 2026") == "top 0 suppliers in 0 zcsupplier zctop"

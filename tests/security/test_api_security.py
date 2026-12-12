@@ -11,7 +11,7 @@ from uuid import uuid4
 import jwt
 import pytest
 
-from qa_support import invoice_data
+from qa_support import PASSWORD, client_from_new_address, invoice_data
 
 
 # --------------------------------------------------------------------------
@@ -38,9 +38,13 @@ def test_tc_sec_02_expired_token_is_401(client, tenant):
     assert client.get("/auth/me", headers={"Authorization": f"Bearer {expired}"}).status_code == 401
 
 
-def test_tc_sec_03_token_lifetime_is_eight_hours(tenant):
+def test_tc_sec_03_access_token_lifetime_is_fifteen_minutes(tenant):
+    # F-13 / Section 6.5: 15-minute access JWT carrying a session id; the
+    # 8-hour bound is the absolute session lifetime enforced server-side.
     claims = _claims(tenant.token)
-    assert claims["exp"] - claims["iat"] == 8 * 3600
+    # iat carries sub-second precision while exp is whole seconds.
+    assert abs(claims["exp"] - claims["iat"] - 15 * 60) < 1
+    assert claims.get("sid")
 
 
 def test_tc_sec_04_tampered_role_and_foreign_key_signature_are_401(client, tenant):
@@ -226,3 +230,31 @@ def test_tc_sec_13_errors_do_not_leak_internals(client, tenant):
         text = response.text.lower()
         for secret in ("traceback", "sqlalchemy", "psycopg", "postgres", os.environ["JWT_SECRET"].lower()):
             assert secret not in text
+
+
+def test_tc_sec_14_per_ip_authentication_limit(client, tenant):
+    """F-13: at most 20 authentication requests per client IP per minute."""
+    attacker = client_from_new_address(client)
+    for _ in range(20):
+        response = attacker.post("/auth/login", json={
+            "email": f"nobody-{uuid4().hex}@example.com", "password": "Wrong-Passw0rd!"})
+        assert response.status_code == 401
+    blocked = attacker.post("/auth/login", json={"email": tenant.email, "password": "Wrong-Passw0rd!"})
+    assert blocked.status_code == 429
+    assert blocked.headers.get("retry-after") == "60"
+    # the limit is per address: another client is unaffected
+    other = client_from_new_address(client).post("/auth/login", json={
+        "email": f"nobody-{uuid4().hex}@example.com", "password": "Wrong-Passw0rd!"})
+    assert other.status_code == 401
+
+
+def test_tc_sec_15_privileged_login_requires_totp(client, tenant):
+    """OWNER/ADMIN sign-in needs a TOTP code; a wrong code is refused."""
+    peer = client_from_new_address(client)
+    first = peer.post("/auth/login", json={"email": tenant.email, "password": PASSWORD})
+    assert first.status_code == 200
+    body = first.json()
+    assert body.get("mfa_required") is True and "access_token" not in body
+    refused = peer.post("/auth/mfa/verify-login", json={
+        "challenge_token": body["challenge_token"], "code": "000000"})
+    assert refused.status_code == 401

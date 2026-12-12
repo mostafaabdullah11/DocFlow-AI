@@ -25,13 +25,13 @@ from typing import Literal
 import pymupdf
 from PIL import Image
 
+from ai import arabic_ocr
 from ai.errors import CorruptDocumentError, DocumentError, OCRError
 from ai.file_validation import (
     SUPPORTED_EXTENSIONS,
     ValidatedDocument,
     validate_document_file,
 )
-from ai.pdf_reader import read_pdf
 from ai.ocr_engine import (
     build_confidence_index,
     detect_script,
@@ -39,6 +39,7 @@ from ai.ocr_engine import (
     extract_words_with_confidence,
     ocr_languages_for,
 )
+from ai.pdf_reader import read_pdf
 
 __all__ = [
     "SUPPORTED_EXTENSIONS",
@@ -147,16 +148,18 @@ class TextExtractionResult:
 SCRIPT_CHECK_CONFIDENCE = 75.0
 
 
-def _ocr_words(image: Image.Image, language: str | None = None) -> tuple[tuple[tuple[str, float], ...], tuple]:
+def _ocr_words(image: Image.Image, language: str | None = None,
+               tessdata_dir: str = "") -> tuple[tuple[tuple[str, float], ...], tuple]:
     """Best-effort (word confidences, word boxes); a failure never affects the text."""
 
     boxes: list = []
+    folder = {"tessdata_dir": tessdata_dir} if tessdata_dir else {}
 
     try:
         if language is None:
             words = extract_words_with_confidence(image, boxes_out=boxes)
         else:
-            words = extract_words_with_confidence(image, language=language, boxes_out=boxes)
+            words = extract_words_with_confidence(image, language=language, boxes_out=boxes, **folder)
         return tuple(words), tuple(boxes)
     except Exception:
         return (), ()
@@ -186,6 +189,61 @@ def _arabic_retry(image: Image.Image, words) -> tuple[str | None, str | None]:
     return (languages if languages != "eng" else None), missing
 
 
+# AI-02-C (docs/ARABIC_OCR_AI_02_C_FINAL_FIX_REPORT.md): on Arabic pages the
+# numeral model is added to the languages, and Latin numbers the Arabic model
+# truncated are restored from the English pass. Both measured on train/dev.
+USE_NUMERAL_MODEL = True
+FUSE_LATIN_NUMBERS = True
+
+
+def _arabic_pass(image: Image.Image, text: str, words, boxes):
+    """(text, language, words, boxes, missing language) after the Arabic retry.
+
+    ``text``, ``words`` and ``boxes`` are the English pass. Pages that are
+    not Arabic, or whose Arabic re-read fails, keep the English pass.
+    """
+
+    language, missing = "eng", None
+
+    if not boxes:
+        return text, language, words, boxes, missing
+
+    retry, missing = _arabic_retry(image, words)
+
+    if not retry:
+        return text, language, words, boxes, missing
+
+    folder = None
+    if USE_NUMERAL_MODEL:
+        from ai.ocr_engine import pytesseract
+
+        folder = arabic_ocr.numeral_tessdata_dir(str(pytesseract.pytesseract.tesseract_cmd),
+                                                 tuple(retry.split("+")))
+        if folder is not None:
+            retry = f"{retry}+{arabic_ocr.NUMERAL_LANGUAGE}"
+    options = {"tessdata_dir": folder} if folder else {}
+
+    try:
+        arabic_text = extract_text_from_image(image, language=retry, **options)
+    except OCRError:
+        arabic_text = ""
+
+    if not arabic_text:
+        return text, language, words, boxes, missing
+
+    arabic_words, arabic_boxes = _ocr_words(image, language=retry, tessdata_dir=folder or "")
+
+    if FUSE_LATIN_NUMBERS and arabic_boxes and len(arabic_boxes) == len(arabic_words):
+        replacements = arabic_ocr.fuse_latin_numbers(arabic_boxes, boxes)
+        if replacements:
+            arabic_text = arabic_ocr.apply_replacements(arabic_text, arabic_words, replacements)
+            arabic_words = tuple(replacements.get(i, pair) for i, pair in enumerate(arabic_words))
+            arabic_boxes = tuple({**box, "text": replacements[i][0], "conf": replacements[i][1]}
+                                 if i in replacements else box for i, box in enumerate(arabic_boxes))
+
+    return arabic_text, retry, arabic_words, arabic_boxes, missing
+
+
 def _ocr_page(page_number: int, image: Image.Image, fallback_text: str) -> ExtractedPage:
     """OCR one page image; an OCR failure is recorded on the page, not raised."""
 
@@ -201,20 +259,7 @@ def _ocr_page(page_number: int, image: Image.Image, fallback_text: str) -> Extra
 
     if ocr_text:
         words, boxes = _ocr_words(image)
-        language, missing = "eng", None
-
-        if boxes:
-            retry, missing = _arabic_retry(image, words)
-
-            if retry:
-                try:
-                    arabic_text = extract_text_from_image(image, language=retry)
-                except OCRError:
-                    arabic_text = ""
-
-                if arabic_text:
-                    ocr_text, language = arabic_text, retry
-                    words, boxes = _ocr_words(image, language=retry)
+        ocr_text, language, words, boxes, missing = _arabic_pass(image, ocr_text, words, boxes)
 
         return ExtractedPage(
             page_number=page_number,
@@ -409,18 +454,8 @@ def _extract_image(document: ValidatedDocument) -> TextExtractionResult:
     words, boxes = _ocr_words(rgb) if text else ((), ())
     language, missing = ("eng" if text else None), None
 
-    if boxes:
-        retry, missing = _arabic_retry(rgb, words)
-
-        if retry:
-            try:
-                arabic_text = extract_text_from_image(rgb, language=retry)
-            except OCRError:
-                arabic_text = ""
-
-            if arabic_text:
-                text, language = arabic_text, retry
-                words, boxes = _ocr_words(rgb, language=retry)
+    if text:
+        text, language, words, boxes, missing = _arabic_pass(rgb, text, words, boxes)
 
     return TextExtractionResult(
         file_path=str(document.path),

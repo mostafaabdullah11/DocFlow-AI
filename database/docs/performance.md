@@ -8,7 +8,7 @@ views ≤ 200 ms on the representative data set, measured as the application rol
 
 - PostgreSQL **18.6** on Windows 11, local disposable cluster (127.0.0.1 only).
   PostgreSQL 16 still has to be measured in M5 CI (see `known-gaps-and-gates.md`).
-- Schema: all 45 migrations (`001`–`138`).
+- Schema: the 45 migrations `001`–`138` (measured before migrations 139/140, which add only small indexed tables).
 - Data: `database/seeds/perf/build_perf.sql` (10 companies × 1,000 documents)
   plus the demo (`build_demo.py --seed 2026`: 2 companies, 400 invoices,
   120 POs). That is 10,521 documents in total. `ANALYZE` was run before measuring.

@@ -413,26 +413,39 @@ def extract_slots(question: str, context: dict | None = None, today: date | None
 
 
 def match_supplier(question: str, suppliers: list) -> dict | None:
-    """Best fuzzy match of a supplier name (or alias) inside the question (>= 0.85)."""
+    """Best fuzzy match of a supplier name (or alias) inside the question (>= 0.85).
+
+    Token-set similarity scores any subset of a name as 1.0, so a lone generic
+    word ("supplies") ties with the full name of another supplier. Ties are
+    broken by how much of the candidate name the question covers, then by the
+    length of the matched window, so "QA Fictional Supplies" is preferred over
+    "ABC Supplies" when the question names the former in full.
+    """
+    from ai.intelligence.suppliers import supplier_key
 
     qkey = matching_key(question)
     tokens = qkey.split()
     best = None
+    best_rank = None
     for entry in suppliers:
         sid, name = (entry.get("id"), entry.get("name")) if isinstance(entry, dict) else (entry, entry)
         names = [name] + list(entry.get("aliases") or []) if isinstance(entry, dict) else [name]
         for candidate in names:
-            from ai.intelligence.suppliers import supplier_key
-
             ckey = supplier_key(candidate)
             if not ckey:
                 continue
-            n = len(ckey.split())
+            ctokens = set(ckey.split())
+            n = len(ctokens)
             for size in {n, max(1, n - 1)}:
                 for i in range(len(tokens) - size + 1):
                     window = " ".join(tokens[i:i + size])
                     score = supplier_similarity(window, candidate)
-                    if score >= 0.85 and (best is None or score > best["score"]):
+                    if score < 0.85:
+                        continue
+                    coverage = len(set(supplier_key(window).split()) & ctokens) / n
+                    rank = (round(score, 3), coverage, size)
+                    if best_rank is None or rank > best_rank:
+                        best_rank = rank
                         best = {"id": sid, "name": name, "score": round(score, 3)}
     return best
 

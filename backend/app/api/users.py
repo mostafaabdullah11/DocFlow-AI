@@ -29,7 +29,10 @@ router = APIRouter(
         403: {"model": APIError},
         404: {"model": APIError},
         409: {"model": APIError},
-        422: {"model": APIError},
+        # An explicit description keeps the exported OpenAPI contract
+        # independent of the Starlette version (whose default phrase for
+        # 422 changed from "Unprocessable Entity" to "Unprocessable Content").
+        422: {"model": APIError, "description": "Validation Error"},
     },
 )
 

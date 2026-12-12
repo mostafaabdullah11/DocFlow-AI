@@ -75,6 +75,11 @@ def client(database_url):
         "DOCFLOW_ENABLE_LLM": "0",
         "GEMINI_API_KEY": "",
     })
+    # OWNER/ADMIN logins require TOTP by default (company_settings
+    # require_2fa_for_privileged). A throwaway key is generated per run so the
+    # suite exercises the real MFA path; it is never written anywhere.
+    from cryptography.fernet import Fernet
+    os.environ["MFA_ENCRYPTION_KEY"] = Fernet.generate_key().decode("ascii")
     for path in (str(ROOT), str(BACKEND)):
         if path not in sys.path:
             sys.path.insert(0, path)

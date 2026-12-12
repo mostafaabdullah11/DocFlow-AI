@@ -105,13 +105,14 @@ CurrentUser = Annotated[
 
 
 @contextmanager
-def scoped_workspace(user):
+def scoped_workspace(user, isolation=None):
 
     if isinstance(workspace, PostgresWorkspace):
 
         with tenant_session(
             workspace.sessions(),
             user.company_id,
+            isolation=isolation,
         ) as session:
 
             yield (
@@ -624,7 +625,12 @@ def export_documents(
         "exports:create",
     )
 
-    with scoped_workspace(user) as (store, session):
+    # One snapshot for the document rows and their line items. The same
+    # transaction records the audit entry, so it cannot be READ ONLY.
+    with scoped_workspace(
+        user,
+        isolation="REPEATABLE READ",
+    ) as (store, session):
 
         documents = store.export_documents(
             user.company_id,

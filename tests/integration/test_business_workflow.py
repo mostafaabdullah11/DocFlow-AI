@@ -142,8 +142,7 @@ def test_tc_dup_05_confirm_marks_duplicate_and_blocks_editing(tenant, invoice, d
 def test_tc_dup_06_reprocessing_does_not_repeat_flags(tenant, invoice):
     second = tenant.upload_ok("invoice_with_items_01.pdf")
     before = len(_flags(tenant, second["document_id"]))
-    assert tenant.client.post(f"/documents/{second['document_id']}/reprocess",
-                              headers=tenant.headers).status_code == 202
+    assert tenant.reprocess(second["document_id"]).status_code == 202
     assert len(_flags(tenant, second["document_id"])) == before
 
 
@@ -248,7 +247,8 @@ def test_tc_app_01_review_then_approve_records_identities(tenant, invoice, db):
     row = db.execute("SELECT reviewed_by::text, reviewed_at, approved_by::text, approved_at "
                      "FROM documents WHERE id = %s", (doc,)).fetchone()
     assert row[0] == tenant.admin_id and row[1] is not None
-    assert row[2] == tenant.admin_id and row[3] is not None
+    # separation of duties: the approver is a different, privileged user
+    assert row[2] == tenant.approver["id"] and row[3] is not None
 
 
 def test_tc_app_02_approved_document_is_read_only(tenant, invoice):
@@ -346,7 +346,10 @@ def _approve(tenant, doc, data):
 
 def test_tc_exp_01_csv_contains_only_approved_documents_with_line_items(tenant, invoice):
     pending = tenant.upload_ok("invoice_discount_04.pdf")
-    tenant.save_ok(pending["document_id"], invoice_data(number="INV-PENDING"))
+    # A different supplier: same supplier + total + date with another number is,
+    # correctly, a PROBABLE_DUPLICATE (AI-02-F) and would block the approval.
+    tenant.save_ok(pending["document_id"],
+                   invoice_data(number="INV-PENDING", supplier_name="QA Pending Supplier"))
     _approve(tenant, invoice["document_id"], invoice_data(number="INV-APPROVED"))
 
     response = tenant.export("csv")

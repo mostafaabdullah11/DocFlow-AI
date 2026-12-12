@@ -6,11 +6,28 @@ from uuid import UUID
 from sqlalchemy import text
 
 
+ISOLATION_LEVELS = frozenset({"READ COMMITTED", "REPEATABLE READ", "SERIALIZABLE"})
+
+
 @contextmanager
-def tenant_session(factory, company_id):
+def tenant_session(factory, company_id, isolation=None):
+    """Open a tenant-scoped transaction.
+
+    ``isolation`` must be applied here: PostgreSQL accepts
+    SET TRANSACTION ISOLATION LEVEL only before the first query, and the
+    role/tenant statements below are queries.
+    """
     company = UUID(str(company_id))
 
+    if isolation is not None and isolation not in ISOLATION_LEVELS:
+        raise ValueError("Unsupported isolation level")
+
     with factory.begin() as session:
+        if isolation is not None:
+            session.execute(
+                text(f"SET TRANSACTION ISOLATION LEVEL {isolation}")
+            )
+
         session.execute(
             text("SET LOCAL ROLE docflow_app")
         )

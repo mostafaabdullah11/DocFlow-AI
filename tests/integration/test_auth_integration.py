@@ -1,7 +1,7 @@
 """QA-01 §G/§H — registration, login, JWT and user management through the real app."""
 from uuid import uuid4
 
-from qa_support import PASSWORD, Tenant, login
+from qa_support import PASSWORD, Tenant
 
 
 def registrant_role(db) -> str:
@@ -68,18 +68,15 @@ def test_tc_auth_06_admin_creates_employee_and_lists_only_own_company(client, db
 
 def test_tc_auth_07_employee_cannot_use_admin_routes(client, tenant):
     response = client.post("/users", headers=tenant.employee_headers, json={
-        "full_name": "Nope", "email": f"x-{uuid4().hex}@example.com", "password": PASSWORD})
+        "full_name": "Nope", "email": f"x-{uuid4().hex}@example.com"})
     assert response.status_code == 403
     assert client.get("/users", headers=tenant.employee_headers).status_code == 403
 
 
 def test_tc_auth_08_inactive_account_cannot_log_in(client, tenant, db):
-    email = f"qa-inactive-{uuid4().hex[:8]}@example.com"
-    created = client.post("/users", headers=tenant.headers, json={
-        "full_name": "Inactive", "email": email, "password": PASSWORD})
-    assert created.status_code == 201
-    token = login(client, email)
-    db.execute("UPDATE users SET is_active = false WHERE id = %s", (created.json()["id"],))
+    created = tenant.create_user("EMPLOYEE", full_name="Inactive")
+    email, token = created["email"], created["token"]
+    db.execute("UPDATE users SET is_active = false WHERE id = %s", (created["id"],))
     assert client.post("/auth/login", json={"email": email, "password": PASSWORD}).status_code in (401, 403)
     # an already issued token stops working too
     assert client.get("/auth/me", headers={"Authorization": f"Bearer {token}"}).status_code in (401, 403)

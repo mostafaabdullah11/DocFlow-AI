@@ -76,3 +76,30 @@ Views: `v_document_ai_fields`, `v_ai_correction_feed`, `v_current_approval_steps
 `v_invoice_payment_status` (UNPAID / PARTIALLY_PAID / PAID / OVERDUE),
 `v_po_lifecycle_status` (execution, invoicing, payment and document status, independently)
 and `v_extraction_quality` (rebuilt on field results).
+
+## Migration 139: backend authentication and workflow contract
+
+Objects the backend requires (`backend/app/db/session.py` lists `139` in `REQUIRED_MIGRATIONS`).
+
+| Object | Purpose | Key rules |
+|---|---|---|
+| `users.mfa_setup_expires_at` | Deadline of a pending, not yet confirmed TOTP setup | NULL when no setup is pending |
+| `users.mfa_last_step` | Last accepted TOTP time step (replay protection) | `BIGINT NOT NULL DEFAULT -1`, `≥ -1` |
+| `auth_mfa_challenges` | Login and enrollment MFA challenges: SHA-256 token hash, purpose, encrypted pending secret (enrollment only), role and password timestamp at issue, expiry, attempt counter, consumption time | Tenant RLS; composite FK to `users(company_id, id)`; `purpose IN ('LOGIN','ENROLL')`; only `ENROLL` may hold a secret; hash is 64 hex characters; the app role cannot DELETE |
+| `documents.analysis_status` | Automatic analysis gate for approval | `NOT_RUN` (default) / `READY` / `FAILED`; approval requires `READY` |
+| `approval_steps.policy_digest` | SHA-256 of the approval policy in force when the step was recorded | NULL (pre-139 steps, treated as stale) or 64 hex characters |
+| role `docflow_worker` | NOLOGIN role used by background workers only to discover tenants | No table privileges; worker login roles need `GRANT docflow_worker TO <login>` |
+
+Functions (SECURITY DEFINER, owned by `docflow_owner`, `search_path` pinned):
+
+| Function | Behaviour |
+|---|---|
+| `auth_ip_attempts_recent(ip, since)` | Number of authentication attempts from an address since a time (pre-tenant; per-IP limit of 20 per minute). EXECUTE: `docflow_app` |
+| `docflow_worker_companies()` | Company ids for worker cycles. EXECUTE: `docflow_worker` |
+
+## Migration 140: financial lifecycle links
+
+| Object | Purpose | Key rules |
+|---|---|---|
+| `invoice_due_dates` | Due date verified by a user against an evidence document | One row per invoice (`UNIQUE (company_id, invoice_id)`, upserted); composite FKs to invoice, evidence document and verifying user; tenant RLS; the app role cannot DELETE |
+| `order_document_links` | Explicit link of a supporting document to a purchase order | `UNIQUE (company_id, purchase_order_id, document_id)` (idempotent insert); composite FKs; tenant RLS; insert-only for the app role |

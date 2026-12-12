@@ -150,10 +150,20 @@ def _configure_tesseract() -> None:
         pytesseract.pytesseract.tesseract_cmd = str(windows_path)
 
 
+def _config(tessdata_dir: str) -> str:
+    """Tesseract options: page segmentation mode 6, plus a model folder when one is given."""
+
+    from ai.arabic_ocr import tessdata_config
+
+    extra = tessdata_config(tessdata_dir)
+    return f"--psm 6 {extra}" if extra else "--psm 6"
+
+
 def extract_text_from_image(
     image: Image.Image,
     language: str = "eng",
     use_preprocessing: bool = True,
+    tessdata_dir: str = "",
 ) -> str:
     """Extract text from a Pillow image using Tesseract.
 
@@ -186,7 +196,7 @@ def extract_text_from_image(
         text = pytesseract.image_to_string(
             processed_image,
             lang=language,
-            config="--psm 6",
+            config=_config(tessdata_dir),
             timeout=ocr_timeout_seconds(),
         )
 
@@ -205,6 +215,7 @@ def extract_words_with_confidence(
     language: str = "eng",
     use_preprocessing: bool = True,
     boxes_out: list | None = None,
+    tessdata_dir: str = "",
 ) -> list[tuple[str, float]]:
     """(word, Tesseract confidence 0-100) for every recognized word.
 
@@ -232,7 +243,7 @@ def extract_words_with_confidence(
         data = pytesseract.image_to_data(
             processed_image,
             lang=language,
-            config="--psm 6",
+            config=_config(tessdata_dir),
             timeout=ocr_timeout_seconds(),
             output_type=pytesseract.Output.DICT,
         )

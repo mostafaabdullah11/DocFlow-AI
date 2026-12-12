@@ -12,6 +12,7 @@ from sqlalchemy import text
 
 from app.db.session import get_session_factory
 from app.repositories.processing_jobs_repository import enqueue, tenant
+from app.repositories.tenant_scope import BoundTenantSessionFactory
 
 from app.schemas.documents import (
     ExtractionMethod,
@@ -1543,14 +1544,23 @@ class PostgresWorkspace:
 
         where = " AND ".join(conditions)
 
+        bound = isinstance(
+            self._sessions,
+            BoundTenantSessionFactory,
+        )
+
         with self.sessions()() as session:
 
-            session.execute(
-                text("""
-                    SET TRANSACTION ISOLATION LEVEL
-                    REPEATABLE READ, READ ONLY
-                """)
-            )
+            if not bound:
+                # A fresh transaction: take a consistent read-only snapshot.
+                # A bound tenant transaction has already run queries, so its
+                # isolation level is chosen when it is opened (tenant_session).
+                session.execute(
+                    text("""
+                        SET TRANSACTION ISOLATION LEVEL
+                        REPEATABLE READ, READ ONLY
+                    """)
+                )
 
             rows = session.execute(
                 text(f"""

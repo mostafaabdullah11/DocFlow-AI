@@ -6,6 +6,8 @@ This bundle was built from the user-supplied `database.zip` of **2026-12-09**.
 The original 20 migrations `001` through `102`, their tests, and all existing scripts
 were copied without replacing application/backend source. 25 new migrations start
 at `103` and end at `138` (unused numeric IDs are intentionally left vacant).
+Migrations `139` and `140` were added during the full-stack integration audit
+(2026-12-12): they create schema objects the backend already required.
 
 The local branch expected for integration is `feature/db-02-core-schema`.
 Previously committed migrations 100, 101, 102 must not be recreated with new IDs.
@@ -25,8 +27,8 @@ this ZIP replaces only the `database` directory. New documentation is in
 5. Run `powershell -ExecutionPolicy Bypass -File database/scripts/run_db02_windows.ps1`
    from the repository root. This creates and drops a **new, random, isolated**
    `_test` database; it never drops the original `docflow_ai_test`.
-6. All 45 migrations (through `138`) were verified on a disposable PostgreSQL 18.6
-   database on 2026-12-11. That run covered up, down (all), up again, 131 DB tests
+6. All 47 migrations (through `140`) were verified on a disposable PostgreSQL 18.6
+   database on 2026-12-12. That run covered up, down (all), up again, 140 DB tests
    and the acceptance review. It is still not a substitute for the PostgreSQL 16 CI
    run.
 7. Only after the complete rebuild succeeds, review `git diff`, database-team
@@ -61,13 +63,15 @@ DB login. M5 must provision the LOGIN role and its secrets outside migrations.
 | 135 | Financial workspace and payment-aware outstanding views |
 | 136 | Extra irreversible-posting guards and source-currency/approval checks |
 | 137 | Concurrency-safe audit hash chain ordering |
+| 139 | Backend contract: TOTP setup/replay columns, `auth_mfa_challenges`, `auth_ip_attempts_recent`, `documents.analysis_status`, `approval_steps.policy_digest`, `docflow_worker` role and `docflow_worker_companies()` |
+| 140 | `invoice_due_dates` (verified due date with evidence) and `order_document_links` |
 | 138 | Settings defaults; UNKNOWN type; job complete/fail/backoff; AI extraction runs, field results and correction history (`ai_store_*`, `ai_record_correction`); document revision and stale approvals; amount-only allocation guard; one posting/reversal per allocation; bounded corrections; payment ≤ total − credits; due dates; invoice-payment and PO lifecycle views; `connection_purge_content` |
 
 ## Rollback
 
 `dbmate down` only removes the latest applied migration. The supplied
-`verify_db02_bundle.py` rolls down all 45 migrations **only inside a brand-new
-randomly named test database**, then re-applies all 45 and runs tests twice.
+`verify_db02_bundle.py` rolls down all 47 migrations **only inside a brand-new
+randomly named test database**, then re-applies all 47 and runs tests twice.
 
 Production rollback is **not** data-lossless after new canonical document types,
 ledger events, or email/ETA records have been written. In particular, migration

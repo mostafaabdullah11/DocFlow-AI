@@ -6,6 +6,8 @@ Imported by test modules (``from qa_support import ...``); fixtures live in
 from __future__ import annotations
 
 import hashlib
+import itertools
+import time
 from pathlib import Path
 from uuid import uuid4
 
@@ -15,7 +17,13 @@ PASSWORD = "Qa-Fixture-Passw0rd!"
 
 
 class Tenant:
-    """One fictional company with an ADMIN and (lazily) an EMPLOYEE."""
+    """One fictional company: its registering OWNER, plus lazily created users.
+
+    The registrant uploads and reviews. Approval is performed by a separate
+    ADMIN because separation of duties (company_settings
+    enforce_separation_of_duties, default true) forbids the uploader and the
+    reviewer from approving the same document (reason SOD_UPLOADER/SOD_REVIEWER).
+    """
 
     def __init__(self, client, label: str):
         self.client = client
@@ -33,20 +41,50 @@ class Tenant:
         self.admin_id = body["admin_user"]["id"]
         self.token = login(client, self.email)
         self._employee_token = None
+        self._approver = None
 
     @property
     def headers(self) -> dict:
         return {"Authorization": f"Bearer {self.token}"}
 
+    def create_user(self, role="EMPLOYEE", approval_limit=None, full_name=None) -> dict:
+        """Create a user the way an administrator does and sign it in.
+
+        The API generates a temporary password shown once (must_change_password);
+        the new user replaces it via /auth/complete-temporary-password.
+        """
+        email = f"qa-{role.lower()}-{uuid4().hex[:10]}@example.com"
+        body = {"full_name": full_name or f"QA {role.title()}", "email": email, "role": role}
+        if approval_limit is not None:
+            body["approval_limit"] = approval_limit
+        response = self.client.post("/users", headers=self.headers, json=body)
+        assert response.status_code == 201, response.text
+        created = response.json()
+        completed = self.client.post("/auth/complete-temporary-password", json={
+            "email": email,
+            "temporary_password": created["temporary_password"],
+            "new_password": PASSWORD,
+        })
+        assert completed.status_code == 204, completed.text
+        token = login(self.client, email)
+        return {"id": created["id"], "email": email, "token": token,
+                "headers": {"Authorization": f"Bearer {token}"}}
+
     @property
     def employee_headers(self) -> dict:
         if self._employee_token is None:
-            email = f"qa-emp-{uuid4().hex[:10]}@example.com"
-            response = self.client.post("/users", headers=self.headers, json={
-                "full_name": "QA Employee", "email": email, "password": PASSWORD})
-            assert response.status_code == 201, response.text
-            self._employee_token = login(self.client, email)
+            self._employee_token = self.create_user("EMPLOYEE")["token"]
         return {"Authorization": f"Bearer {self._employee_token}"}
+
+    @property
+    def approver(self) -> dict:
+        if self._approver is None:
+            self._approver = self.create_user("ADMIN", full_name="QA Approver")
+        return self._approver
+
+    @property
+    def approver_headers(self) -> dict:
+        return self.approver["headers"]
 
     # documents --------------------------------------------------------------
 
@@ -59,12 +97,42 @@ class Tenant:
             content = path.read_bytes()
             filename = filename or path.name
         mime = mime or mime_for(filename)
-        return self.client.post(
+        response = self.client.post(
             "/documents",
             headers=headers or self.headers,
             data={"document_type": kind},
             files={"file": (filename, content, mime)},
         )
+        if response.status_code == 201:
+            self.drain_jobs()
+        return response
+
+    def reprocess(self, document_id, headers=None):
+        response = self.client.post(f"/documents/{document_id}/reprocess",
+                                    headers=headers or self.headers)
+        if response.status_code == 202:
+            self.drain_jobs()
+        return response
+
+    def drain_jobs(self) -> int:
+        """Run the durable processing queue of this company to completion.
+
+        Uploads are persisted with a processing_jobs row and extracted by the
+        background worker (app.worker). The suite runs that worker's real
+        claim / lease / extraction / finalisation code in-process so a test
+        observes the same end state a deployed worker would produce.
+        """
+        worker = processing_worker()
+        handled = 0
+        for _ in range(20):
+            while worker.run_once(self.company_id):
+                handled += 1
+            # Failed attempts are retried with exponential backoff (30 s, 2 min,
+            # 10 min) before the job is DEAD and the document becomes
+            # reviewable. Simulate the delay elapsing instead of sleeping.
+            if not _fast_forward_backoff(self.company_id):
+                break
+        return handled
 
     def upload_ok(self, *args, **kwargs) -> dict:
         response = self.upload(*args, **kwargs)
@@ -98,7 +166,7 @@ class Tenant:
     def approve(self, document_id, headers=None):
         current = self.get(document_id)
         return self.client.post(f"/documents/{document_id}/approve",
-                                headers=headers or self.headers,
+                                headers=headers or self.approver_headers,
                                 json={"revision": current["updated_at"]})
 
     def checks(self, document_id) -> dict:
@@ -110,10 +178,111 @@ class Tenant:
         return self.client.post("/exports", headers=self.headers, json={"format": fmt, **filters})
 
 
+class _Capture:
+    """Stands in for the worker's child-process pipe end."""
+
+    def __init__(self):
+        self.message = None
+
+    def send(self, message):
+        self.message = message
+
+    def close(self):
+        pass
+
+
+_WORKER = None
+
+
+def _fast_forward_backoff(company_id) -> int:
+    """Make this company's delayed retries due now (disposable test DB only)."""
+    import os
+
+    import psycopg
+
+    with psycopg.connect(os.environ["DOCFLOW_TEST_DATABASE_URL"], autocommit=True) as connection:
+        return connection.execute(
+            "UPDATE processing_jobs SET run_after = now() "
+            "WHERE company_id = %s AND status = 'QUEUED' AND run_after > now()",
+            (company_id,),
+        ).rowcount
+
+
+def processing_worker():
+    """The production ReleaseProcessingWorker, extracting in-process.
+
+    Only the process boundary is removed: the production child entry point
+    app.worker.extraction_process runs unchanged in this process, and its
+    result goes through the same success/failure handling as the real worker.
+    """
+    global _WORKER
+    if _WORKER is None:
+        from app.worker import ReleaseProcessingWorker, extraction_process
+
+        class InProcessReleaseWorker(ReleaseProcessingWorker):
+            def extract(self, row):
+                pipe = _Capture()
+                extraction_process(pipe, row)
+                outcome, result = pipe.message
+                if outcome != "success":
+                    raise RuntimeError("Document extraction failed.")
+                return result
+
+        _WORKER = InProcessReleaseWorker(timeout_seconds=120, lease_seconds=600)
+    return _WORKER
+
+
+# TOTP secrets returned at enrollment and the last accepted step per account,
+# so later logins of the same account can answer the MFA challenge without
+# replaying a used time step (the backend rejects step <= users.mfa_last_step).
+_MFA_SECRETS: dict[str, str] = {}
+_MFA_LAST_STEP: dict[str, int] = {}
+_ADDRESS_COUNTER = itertools.count(1)
+
+
+def client_from_new_address(client):
+    """A client for the same app whose requests come from a fresh address.
+
+    The backend throttles authentication per client IP (20 per minute). Every
+    simulated login uses its own address from the 198.18.0.0/15 benchmarking
+    range, exactly as distinct real users would; the throttle itself stays on
+    and is asserted by test_tc_sec_14.
+    """
+    from fastapi.testclient import TestClient
+
+    n = next(_ADDRESS_COUNTER)
+    address = f"198.{18 + (n >> 16) % 2}.{(n >> 8) % 256}.{n % 256}"
+    return TestClient(client.app, base_url=str(client.base_url), client=(address, 50000))
+
+
+def _totp_answer(email: str) -> str:
+    from app.services.mfa_service import totp
+
+    secret = _MFA_SECRETS[email]
+    while True:
+        current = int(time.time() // 30)
+        for step in (current, current + 1):
+            if step > _MFA_LAST_STEP.get(email, -1):
+                _MFA_LAST_STEP[email] = step
+                return totp(secret, timestamp=step * 30)
+        time.sleep(1)
+
+
 def login(client, email: str) -> str:
-    response = client.post("/auth/login", json={"email": email, "password": PASSWORD})
+    peer = client_from_new_address(client)
+    response = peer.post("/auth/login", json={"email": email, "password": PASSWORD})
     assert response.status_code == 200, response.text
-    return response.json()["access_token"]
+    body = response.json()
+    if body.get("mfa_required"):
+        if body.get("secret"):
+            _MFA_SECRETS[email] = body["secret"]
+            _MFA_LAST_STEP.pop(email, None)
+        assert email in _MFA_SECRETS, "MFA challenge for an account without a known secret"
+        response = peer.post("/auth/mfa/verify-login", json={
+            "challenge_token": body["challenge_token"], "code": _totp_answer(email)})
+        assert response.status_code == 200, response.text
+        body = response.json()
+    return body["access_token"]
 
 
 def mime_for(filename: str) -> str:

@@ -2063,7 +2063,7 @@
                 }
               }
             },
-            "description": "Unprocessable Entity"
+            "description": "Validation Error"
           },
           "default": {
             "description": "Standard API error response.",
@@ -2225,7 +2225,7 @@
                 }
               }
             },
-            "description": "Unprocessable Entity"
+            "description": "Validation Error"
           },
           "default": {
             "description": "Standard API error response.",
@@ -2323,7 +2323,7 @@
                 }
               }
             },
-            "description": "Unprocessable Entity"
+            "description": "Validation Error"
           },
           "default": {
             "description": "Standard API error response.",
@@ -2429,7 +2429,7 @@
                 }
               }
             },
-            "description": "Unprocessable Entity"
+            "description": "Validation Error"
           },
           "default": {
             "description": "Standard API error response.",

@@ -61,7 +61,7 @@ def test_tc_proc_01_status_endpoint_and_reprocess(tenant):
     assert status.status_code == 200
     assert status.json()["status"] == "PENDING_REVIEW"
 
-    again = tenant.client.post(f"/documents/{document['document_id']}/reprocess", headers=tenant.headers)
+    again = tenant.reprocess(document["document_id"])
     assert again.status_code == 202
     after = tenant.get(document["document_id"])
     assert after["status"] == "PENDING_REVIEW"          # not stuck in PROCESSING

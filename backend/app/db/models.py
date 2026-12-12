@@ -90,6 +90,11 @@ class User(CompanyOwned, Created, Base):
 
     mfa_enrolled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
+    # Migration 139: pending TOTP setup deadline and last accepted time step.
+    mfa_setup_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    mfa_last_step: Mapped[int] = mapped_column(BigInteger, server_default=FetchedValue())
+
     password_changed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     must_change_password: Mapped[bool] = mapped_column(Boolean, server_default=FetchedValue())
@@ -163,6 +168,9 @@ class Document(CompanyOwned, Created, Base):
     rejection_reason: Mapped[str | None] = mapped_column(Text)
 
     revision: Mapped[int] = mapped_column(Integer, server_default=FetchedValue())
+
+    # Migration 139: NOT_RUN | READY | FAILED; approval requires READY.
+    analysis_status: Mapped[str] = mapped_column(Text, server_default=FetchedValue())
 
     language: Mapped[str | None] = mapped_column(Text)
 

@@ -40,6 +40,17 @@ def conflict(message):
     raise HTTPException(409, message)
 
 
+# Approval blockers caused by the document rather than by the acting user.
+DOCUMENT_STATE_REASONS = frozenset({
+    "DOCUMENT_ARCHIVED",
+    "DOCUMENT_NOT_REVIEWED",
+    "ANALYSIS_REQUIRED",
+    "APPROVAL_HISTORY_STALE",
+    "APPROVAL_COMPLETE",
+    "PRECONDITIONS_FAILED",
+})
+
+
 def document_state(session, company, document_id):
     return one(
         session,
@@ -466,7 +477,12 @@ def approve_in_transaction(
         conflict("Approval progress changed. Refresh before continuing.")
 
     if not state["can_approve"]:
-        raise HTTPException(403, state["reason"])
+        # The document's state blocks approval (409, the client reloads);
+        # otherwise the acting user is not allowed to approve it (403).
+        raise HTTPException(
+            409 if state["reason"] in DOCUMENT_STATE_REASONS else 403,
+            state["reason"],
+        )
 
     require_approval_checks(session, doc)
 

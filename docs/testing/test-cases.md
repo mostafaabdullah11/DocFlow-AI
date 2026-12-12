@@ -88,7 +88,7 @@ E2E = end-to-end.
 |---|---|---|---|---|---|
 | TC-SEC-01 | NFR-SEC-1 | A | Missing/malformed token | 401 | PASS |
 | TC-SEC-02 | NFR-SEC-1 | A | Expired token | 401 | PASS |
-| TC-SEC-03 | NFR-SEC-1 | B | Token lifetime | exp − iat = 8 h | PASS |
+| TC-SEC-03 | NFR-SEC-1 / F-13 | B | Access-token lifetime | exp − iat = 15 min, `sid` claim present (the 8 h bound is the absolute session lifetime, enforced server-side) | PASS (revised 2026-12-12) |
 | TC-SEC-04 | NFR-SEC-1 | A | Tampered role, foreign key signature, `alg: none` | 401 | PASS |
 | TC-SEC-05 | REQ-AUTH-3 | A | Employee approves | 403 | PASS |
 | TC-ISO-01 | REQ-ISO-1 | A | Read another company's document, file, preview, checks, matches | 404 | PASS |
@@ -102,6 +102,8 @@ E2E = end-to-end.
 | TC-SEC-11 | NFR-SEC-2 | I | Invalid UUID, unexpected JSON fields | 422 | PASS |
 | TC-SEC-12 | NFR-SEC-2 | B/I | Over-long strings, invalid numbers | 422 | PASS |
 | TC-SEC-13 | NFR-SEC-2 | E | Error bodies | `{"error":{code,message}}`, no stack trace/SQL/paths | PASS |
+| TC-SEC-14 | F-13 | B | Per-IP authentication limit | 20 attempts per address per minute, the 21st gets 429 with `Retry-After: 60`; another address is unaffected | PASS (added 2026-12-12) |
+| TC-SEC-15 | F-13 | A | Privileged login requires TOTP | OWNER login returns an MFA challenge and no token; a wrong code gets 401 | PASS (added 2026-12-12) |
 
 ## End-to-end (browser) — `tests/e2e/`
 
