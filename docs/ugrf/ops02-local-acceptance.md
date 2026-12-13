@@ -74,3 +74,21 @@ end-to-end offline/provider acceptance.
 **Limitations:** These results do not prove live third-party
 OAuth integration, full offline UI operation, cloud deployment,
 or production security certification.
+## Email Connector UI Acceptance
+
+**Result:** PASS with external integration limitations.
+
+- Email Inbox and connection management UI loaded.
+- Gmail, Microsoft 365/Outlook and authorized business IMAP appeared as provider options.
+- Read-only access requirements and consent checkbox displayed.
+- Created a synthetic Gmail mailbox consent record.
+- Saved test mailbox appeared in the account selector.
+- Provider readiness displayed EXTERNAL_ACCESS_PENDING.
+- Sync attempt produced: Email provider or database unavailable. Authorization may still be pending.
+- No email messages were imported during the test.
+
+**Limitations:**
+- No live Gmail OAuth authorization was performed.
+- No real email synchronization was verified.
+- The generic sync error does not independently prove backend authorization enforcement.
+- Provider configuration and external access remain pending.
