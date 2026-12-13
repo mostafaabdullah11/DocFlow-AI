@@ -1,0 +1,18 @@
+# OPS-02-B overlay. Keep compose.prod.yaml unchanged.
+# Staging and production have distinct Compose projects, volumes and databases.
+# The shared edge gateway is the ONLY service publishing HTTP/HTTPS ports.
+services:
+  caddy:
+    profiles: ["local-only"]
+
+  frontend:
+    networks:
+      application_network: {}
+      edge_network:
+        aliases:
+          - ${DOCFLOW_EDGE_ALIAS:?Set DOCFLOW_EDGE_ALIAS (docflow-prod-frontend or docflow-staging-frontend)}
+
+networks:
+  edge_network:
+    external: true
+    name: docflow-edge
