@@ -1,0 +1,62 @@
+# OPS-02 — Local Acceptance Report
+
+**Date:** 2026-12-14 00:13
+**Branch:** feature/ops-02-ugrf-final
+**Commit:** ba3a785
+**PR:** https://github.com/mostafaabdullah11/DocFlow-AI/pull/55
+
+## 1. Verified Infrastructure
+
+- Hardened production-style Docker Compose stack tested locally.
+- Backend, PostgreSQL, Frontend, Worker and Caddy operational.
+- Local HTTPS and Backend readiness verified.
+- Prometheus availability monitoring and alert rule verified.
+- Synthetic alert firing and recovery tests passed.
+
+## 2. Automated Tests
+
+- GitHub CI: 12/12 checks passed.
+- Infrastructure: 24/24 tests passed.
+- Connector contracts: 41/41 tests passed.
+- Offline workflow components: 101/101 tests passed.
+
+## 3. Backup and Recovery
+
+- Encrypted PostgreSQL backup created.
+- SHA-256 checksum verified.
+- Encrypted backup decrypted successfully.
+- Disposable PostgreSQL restoration passed.
+- 47 migrations and 3 companies restored.
+
+## 4. Document Processing Benchmark
+
+| Test | Median | Outcome |
+|---|---:|---|
+| Invoice PDF | 340.6 ms | SUCCESS |
+| Purchase Order OCR | 886.7 ms | PARTIAL |
+
+These are small local benchmarks, not production-load results.
+
+## 5. Application Demonstration
+
+- Company registration and MFA login verified.
+- Document Library opened successfully.
+- Synthetic documents uploaded and processed.
+- Document preview and stored extraction results displayed.
+- Purchase Order classification and line-item quality issues observed.
+
+## 6. Remaining Acceptance Gates
+
+- Full offline UI demonstration evidence and independent repeat.
+- Offline connector UI and live provider acceptance.
+- Cloud staging and production deployment.
+- Trusted cloud HTTPS, monitoring and alert delivery.
+- Scheduled off-site encrypted backups.
+- Staging release and rollback rehearsal.
+- Final maintainer review and approval.
+
+## Conclusion
+
+Local infrastructure and major application workflows are verified.
+This report does not claim production deployment or complete
+end-to-end offline/provider acceptance.
