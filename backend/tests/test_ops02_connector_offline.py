@@ -1,6 +1,5 @@
 """Offline, no-DB contract tests for OPS-02 L/M/N/O integration boundaries."""
 from datetime import datetime, timezone
-from pathlib import Path
 from unittest.mock import Mock
 from uuid import uuid4
 
@@ -12,7 +11,6 @@ from app.integrations.offline_fixture_provider import (
 )
 from app.schemas.email_contracts import EmailProviderError
 from app.services.email_sync_worker import EmailSyncWorker
-from app.services.email_sync_service import fetch_with_retry
 from app.integrations.mail_oauth import pkce_challenge
 
 SINCE = datetime(2026, 1, 1, tzinfo=timezone.utc)
