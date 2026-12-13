@@ -1,0 +1,31 @@
+# Optional local availability monitoring; intentionally no public ports.
+# Run independently: docker compose -p docflow-observability -f devops/monitoring/compose.monitoring.yaml up -d
+services:
+  blackbox:
+    image: quay.io/prometheus/blackbox-exporter:v0.25.0
+    command: ['--config.file=/etc/blackbox/blackbox.yml']
+    volumes:
+      - ./blackbox.yml:/etc/blackbox/blackbox.yml:ro
+    networks: [monitoring]
+    read_only: true
+    tmpfs: ['/tmp']
+    security_opt: ['no-new-privileges:true']
+    cap_drop: ['ALL']
+  prometheus:
+    image: prom/prometheus:v3.1.0
+    command: ['--config.file=/etc/prometheus/prometheus.yml', '--storage.tsdb.retention.time=15d']
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./alerts.yml:/etc/prometheus/alerts.yml:ro
+      - metrics:/prometheus
+    ports: ['127.0.0.1:9090:9090']
+    extra_hosts: ['host.docker.internal:host-gateway']
+    networks: [monitoring]
+    security_opt: ['no-new-privileges:true']
+    cap_drop: ['ALL']
+    depends_on: [blackbox]
+networks:
+  monitoring:
+    driver: bridge
+volumes:
+  metrics:
