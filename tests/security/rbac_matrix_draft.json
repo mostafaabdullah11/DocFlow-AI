@@ -1,0 +1,727 @@
+{
+  "source_branch": "feature/seif-BE-02-B",
+  "source_commit": "f76ec4e",
+  "status": "DRAFT \u2014 not live security results; M3 review required",
+  "operations": [
+    {
+      "method": "POST",
+      "path": "/auth/register-company",
+      "policy": "public",
+      "own": {
+        "OWNER": "CONTRACT_REVIEW",
+        "ADMIN": "CONTRACT_REVIEW",
+        "MANAGER": "CONTRACT_REVIEW",
+        "EMPLOYEE": "CONTRACT_REVIEW"
+      },
+      "other": {
+        "OWNER": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW",
+        "ADMIN": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW",
+        "MANAGER": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW",
+        "EMPLOYEE": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW"
+      },
+      "notes": "registration"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/login",
+      "policy": "public",
+      "own": {
+        "OWNER": "CONTRACT_REVIEW",
+        "ADMIN": "CONTRACT_REVIEW",
+        "MANAGER": "CONTRACT_REVIEW",
+        "EMPLOYEE": "CONTRACT_REVIEW"
+      },
+      "other": {
+        "OWNER": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW",
+        "ADMIN": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW",
+        "MANAGER": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW",
+        "EMPLOYEE": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW"
+      },
+      "notes": "credentials"
+    },
+    {
+      "method": "GET",
+      "path": "/auth/me",
+      "policy": "all",
+      "own": {
+        "OWNER": "ALLOW_IF_VALID",
+        "ADMIN": "ALLOW_IF_VALID",
+        "MANAGER": "ALLOW_IF_VALID",
+        "EMPLOYEE": "ALLOW_IF_VALID"
+      },
+      "other": {
+        "OWNER": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW",
+        "ADMIN": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW",
+        "MANAGER": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW",
+        "EMPLOYEE": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW"
+      },
+      "notes": "self"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/refresh",
+      "policy": "session",
+      "own": {
+        "OWNER": "CONTRACT_REVIEW",
+        "ADMIN": "CONTRACT_REVIEW",
+        "MANAGER": "CONTRACT_REVIEW",
+        "EMPLOYEE": "CONTRACT_REVIEW"
+      },
+      "other": {
+        "OWNER": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW",
+        "ADMIN": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW",
+        "MANAGER": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW",
+        "EMPLOYEE": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW"
+      },
+      "notes": "cookie + CSRF"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/logout",
+      "policy": "session",
+      "own": {
+        "OWNER": "CONTRACT_REVIEW",
+        "ADMIN": "CONTRACT_REVIEW",
+        "MANAGER": "CONTRACT_REVIEW",
+        "EMPLOYEE": "CONTRACT_REVIEW"
+      },
+      "other": {
+        "OWNER": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW",
+        "ADMIN": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW",
+        "MANAGER": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW",
+        "EMPLOYEE": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW"
+      },
+      "notes": "cookie + CSRF"
+    },
+    {
+      "method": "GET",
+      "path": "/auth/mfa/status",
+      "policy": "all",
+      "own": {
+        "OWNER": "ALLOW_IF_VALID",
+        "ADMIN": "ALLOW_IF_VALID",
+        "MANAGER": "ALLOW_IF_VALID",
+        "EMPLOYEE": "ALLOW_IF_VALID"
+      },
+      "other": {
+        "OWNER": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW",
+        "ADMIN": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW",
+        "MANAGER": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW",
+        "EMPLOYEE": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW"
+      },
+      "notes": "self"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/mfa/setup",
+      "policy": "all",
+      "own": {
+        "OWNER": "ALLOW_IF_VALID",
+        "ADMIN": "ALLOW_IF_VALID",
+        "MANAGER": "ALLOW_IF_VALID",
+        "EMPLOYEE": "ALLOW_IF_VALID"
+      },
+      "other": {
+        "OWNER": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW",
+        "ADMIN": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW",
+        "MANAGER": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW",
+        "EMPLOYEE": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW"
+      },
+      "notes": "self"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/mfa/enable",
+      "policy": "all",
+      "own": {
+        "OWNER": "ALLOW_IF_VALID",
+        "ADMIN": "ALLOW_IF_VALID",
+        "MANAGER": "ALLOW_IF_VALID",
+        "EMPLOYEE": "ALLOW_IF_VALID"
+      },
+      "other": {
+        "OWNER": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW",
+        "ADMIN": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW",
+        "MANAGER": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW",
+        "EMPLOYEE": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW"
+      },
+      "notes": "self"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/mfa/disable",
+      "policy": "all",
+      "own": {
+        "OWNER": "ALLOW_IF_VALID",
+        "ADMIN": "ALLOW_IF_VALID",
+        "MANAGER": "ALLOW_IF_VALID",
+        "EMPLOYEE": "ALLOW_IF_VALID"
+      },
+      "other": {
+        "OWNER": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW",
+        "ADMIN": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW",
+        "MANAGER": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW",
+        "EMPLOYEE": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW"
+      },
+      "notes": "self; privileged policy"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/mfa/verify-login",
+      "policy": "challenge",
+      "own": {
+        "OWNER": "CONTRACT_REVIEW",
+        "ADMIN": "CONTRACT_REVIEW",
+        "MANAGER": "CONTRACT_REVIEW",
+        "EMPLOYEE": "CONTRACT_REVIEW"
+      },
+      "other": {
+        "OWNER": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW",
+        "ADMIN": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW",
+        "MANAGER": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW",
+        "EMPLOYEE": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW"
+      },
+      "notes": "MFA challenge; planned contract names /auth/login/mfa"
+    },
+    {
+      "method": "POST",
+      "path": "/users",
+      "policy": "admin",
+      "own": {
+        "OWNER": "ALLOW_IF_VALID",
+        "ADMIN": "ALLOW_IF_VALID",
+        "MANAGER": "403",
+        "EMPLOYEE": "403"
+      },
+      "other": {
+        "OWNER": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW",
+        "ADMIN": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW",
+        "MANAGER": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW",
+        "EMPLOYEE": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW"
+      },
+      "notes": "role hierarchy; target role matters"
+    },
+    {
+      "method": "GET",
+      "path": "/users",
+      "policy": "admin",
+      "own": {
+        "OWNER": "ALLOW_IF_VALID",
+        "ADMIN": "ALLOW_IF_VALID",
+        "MANAGER": "403",
+        "EMPLOYEE": "403"
+      },
+      "other": {
+        "OWNER": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW",
+        "ADMIN": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW",
+        "MANAGER": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW",
+        "EMPLOYEE": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW"
+      },
+      "notes": "company"
+    },
+    {
+      "method": "POST",
+      "path": "/documents",
+      "policy": "all",
+      "own": {
+        "OWNER": "ALLOW_IF_VALID",
+        "ADMIN": "ALLOW_IF_VALID",
+        "MANAGER": "ALLOW_IF_VALID",
+        "EMPLOYEE": "ALLOW_IF_VALID"
+      },
+      "other": {
+        "OWNER": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW",
+        "ADMIN": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW",
+        "MANAGER": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW",
+        "EMPLOYEE": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW"
+      },
+      "notes": "upload"
+    },
+    {
+      "method": "GET",
+      "path": "/documents",
+      "policy": "all",
+      "own": {
+        "OWNER": "ALLOW_IF_VALID",
+        "ADMIN": "ALLOW_IF_VALID",
+        "MANAGER": "ALLOW_IF_VALID",
+        "EMPLOYEE": "ALLOW_IF_VALID"
+      },
+      "other": {
+        "OWNER": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW",
+        "ADMIN": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW",
+        "MANAGER": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW",
+        "EMPLOYEE": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW"
+      },
+      "notes": "company"
+    },
+    {
+      "method": "GET",
+      "path": "/documents/{document_id}",
+      "policy": "all",
+      "own": {
+        "OWNER": "ALLOW_IF_VALID",
+        "ADMIN": "ALLOW_IF_VALID",
+        "MANAGER": "ALLOW_IF_VALID",
+        "EMPLOYEE": "ALLOW_IF_VALID"
+      },
+      "other": {
+        "OWNER": "NO_DATA_STATUS_REVIEW",
+        "ADMIN": "NO_DATA_STATUS_REVIEW",
+        "MANAGER": "NO_DATA_STATUS_REVIEW",
+        "EMPLOYEE": "NO_DATA_STATUS_REVIEW"
+      },
+      "notes": "Scoped document; business-state preconditions apply"
+    },
+    {
+      "method": "GET",
+      "path": "/documents/{document_id}/file",
+      "policy": "all",
+      "own": {
+        "OWNER": "ALLOW_IF_VALID",
+        "ADMIN": "ALLOW_IF_VALID",
+        "MANAGER": "ALLOW_IF_VALID",
+        "EMPLOYEE": "ALLOW_IF_VALID"
+      },
+      "other": {
+        "OWNER": "NO_DATA_STATUS_REVIEW",
+        "ADMIN": "NO_DATA_STATUS_REVIEW",
+        "MANAGER": "NO_DATA_STATUS_REVIEW",
+        "EMPLOYEE": "NO_DATA_STATUS_REVIEW"
+      },
+      "notes": "Scoped document; business-state preconditions apply"
+    },
+    {
+      "method": "GET",
+      "path": "/documents/{document_id}/preview/{page}",
+      "policy": "all",
+      "own": {
+        "OWNER": "ALLOW_IF_VALID",
+        "ADMIN": "ALLOW_IF_VALID",
+        "MANAGER": "ALLOW_IF_VALID",
+        "EMPLOYEE": "ALLOW_IF_VALID"
+      },
+      "other": {
+        "OWNER": "NO_DATA_STATUS_REVIEW",
+        "ADMIN": "NO_DATA_STATUS_REVIEW",
+        "MANAGER": "NO_DATA_STATUS_REVIEW",
+        "EMPLOYEE": "NO_DATA_STATUS_REVIEW"
+      },
+      "notes": "Scoped document; business-state preconditions apply"
+    },
+    {
+      "method": "GET",
+      "path": "/documents/{document_id}/checks",
+      "policy": "all",
+      "own": {
+        "OWNER": "ALLOW_IF_VALID",
+        "ADMIN": "ALLOW_IF_VALID",
+        "MANAGER": "ALLOW_IF_VALID",
+        "EMPLOYEE": "ALLOW_IF_VALID"
+      },
+      "other": {
+        "OWNER": "NO_DATA_STATUS_REVIEW",
+        "ADMIN": "NO_DATA_STATUS_REVIEW",
+        "MANAGER": "NO_DATA_STATUS_REVIEW",
+        "EMPLOYEE": "NO_DATA_STATUS_REVIEW"
+      },
+      "notes": "Scoped document; business-state preconditions apply"
+    },
+    {
+      "method": "POST",
+      "path": "/documents/{document_id}/checks/refresh",
+      "policy": "all",
+      "own": {
+        "OWNER": "ALLOW_IF_VALID",
+        "ADMIN": "ALLOW_IF_VALID",
+        "MANAGER": "ALLOW_IF_VALID",
+        "EMPLOYEE": "ALLOW_IF_VALID"
+      },
+      "other": {
+        "OWNER": "NO_DATA_STATUS_REVIEW",
+        "ADMIN": "NO_DATA_STATUS_REVIEW",
+        "MANAGER": "NO_DATA_STATUS_REVIEW",
+        "EMPLOYEE": "NO_DATA_STATUS_REVIEW"
+      },
+      "notes": "Scoped document; business-state preconditions apply"
+    },
+    {
+      "method": "GET",
+      "path": "/documents/{document_id}/issues",
+      "policy": "all",
+      "own": {
+        "OWNER": "ALLOW_IF_VALID",
+        "ADMIN": "ALLOW_IF_VALID",
+        "MANAGER": "ALLOW_IF_VALID",
+        "EMPLOYEE": "ALLOW_IF_VALID"
+      },
+      "other": {
+        "OWNER": "NO_DATA_STATUS_REVIEW",
+        "ADMIN": "NO_DATA_STATUS_REVIEW",
+        "MANAGER": "NO_DATA_STATUS_REVIEW",
+        "EMPLOYEE": "NO_DATA_STATUS_REVIEW"
+      },
+      "notes": "Scoped document; business-state preconditions apply"
+    },
+    {
+      "method": "POST",
+      "path": "/issues/{issue_id}/acknowledge",
+      "policy": "all",
+      "own": {
+        "OWNER": "ALLOW_IF_VALID",
+        "ADMIN": "ALLOW_IF_VALID",
+        "MANAGER": "ALLOW_IF_VALID",
+        "EMPLOYEE": "ALLOW_IF_VALID"
+      },
+      "other": {
+        "OWNER": "NO_DATA_STATUS_REVIEW",
+        "ADMIN": "NO_DATA_STATUS_REVIEW",
+        "MANAGER": "NO_DATA_STATUS_REVIEW",
+        "EMPLOYEE": "NO_DATA_STATUS_REVIEW"
+      },
+      "notes": "document edit/review; confirm with M3"
+    },
+    {
+      "method": "GET",
+      "path": "/documents/{document_id}/duplicate-flags",
+      "policy": "all",
+      "own": {
+        "OWNER": "ALLOW_IF_VALID",
+        "ADMIN": "ALLOW_IF_VALID",
+        "MANAGER": "ALLOW_IF_VALID",
+        "EMPLOYEE": "ALLOW_IF_VALID"
+      },
+      "other": {
+        "OWNER": "NO_DATA_STATUS_REVIEW",
+        "ADMIN": "NO_DATA_STATUS_REVIEW",
+        "MANAGER": "NO_DATA_STATUS_REVIEW",
+        "EMPLOYEE": "NO_DATA_STATUS_REVIEW"
+      },
+      "notes": "Scoped document; business-state preconditions apply"
+    },
+    {
+      "method": "POST",
+      "path": "/duplicate-flags/{flag_id}/resolve",
+      "policy": "approver",
+      "own": {
+        "OWNER": "ALLOW_IF_VALID",
+        "ADMIN": "ALLOW_IF_VALID",
+        "MANAGER": "ALLOW_IF_VALID",
+        "EMPLOYEE": "403"
+      },
+      "other": {
+        "OWNER": "NO_DATA_STATUS_REVIEW",
+        "ADMIN": "NO_DATA_STATUS_REVIEW",
+        "MANAGER": "NO_DATA_STATUS_REVIEW",
+        "EMPLOYEE": "403"
+      },
+      "notes": "flags:resolve"
+    },
+    {
+      "method": "GET",
+      "path": "/dashboard",
+      "policy": "all",
+      "own": {
+        "OWNER": "ALLOW_IF_VALID",
+        "ADMIN": "ALLOW_IF_VALID",
+        "MANAGER": "ALLOW_IF_VALID",
+        "EMPLOYEE": "ALLOW_IF_VALID"
+      },
+      "other": {
+        "OWNER": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW",
+        "ADMIN": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW",
+        "MANAGER": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW",
+        "EMPLOYEE": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW"
+      },
+      "notes": "role-filtered; analytics restricted"
+    },
+    {
+      "method": "POST",
+      "path": "/exports",
+      "policy": "approver",
+      "own": {
+        "OWNER": "ALLOW_IF_VALID",
+        "ADMIN": "ALLOW_IF_VALID",
+        "MANAGER": "ALLOW_IF_VALID",
+        "EMPLOYEE": "403"
+      },
+      "other": {
+        "OWNER": "NO_DATA_STATUS_REVIEW",
+        "ADMIN": "NO_DATA_STATUS_REVIEW",
+        "MANAGER": "NO_DATA_STATUS_REVIEW",
+        "EMPLOYEE": "403"
+      },
+      "notes": "company"
+    },
+    {
+      "method": "POST",
+      "path": "/dev/fixtures",
+      "policy": "test-only",
+      "own": {
+        "OWNER": "CONTRACT_REVIEW",
+        "ADMIN": "CONTRACT_REVIEW",
+        "MANAGER": "CONTRACT_REVIEW",
+        "EMPLOYEE": "CONTRACT_REVIEW"
+      },
+      "other": {
+        "OWNER": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW",
+        "ADMIN": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW",
+        "MANAGER": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW",
+        "EMPLOYEE": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW"
+      },
+      "notes": "not production"
+    },
+    {
+      "method": "GET",
+      "path": "/documents/{document_id}/status",
+      "policy": "all",
+      "own": {
+        "OWNER": "ALLOW_IF_VALID",
+        "ADMIN": "ALLOW_IF_VALID",
+        "MANAGER": "ALLOW_IF_VALID",
+        "EMPLOYEE": "ALLOW_IF_VALID"
+      },
+      "other": {
+        "OWNER": "NO_DATA_STATUS_REVIEW",
+        "ADMIN": "NO_DATA_STATUS_REVIEW",
+        "MANAGER": "NO_DATA_STATUS_REVIEW",
+        "EMPLOYEE": "NO_DATA_STATUS_REVIEW"
+      },
+      "notes": "Scoped document; business-state preconditions apply"
+    },
+    {
+      "method": "GET",
+      "path": "/documents/{document_id}/ocr-text",
+      "policy": "all",
+      "own": {
+        "OWNER": "ALLOW_IF_VALID",
+        "ADMIN": "ALLOW_IF_VALID",
+        "MANAGER": "ALLOW_IF_VALID",
+        "EMPLOYEE": "ALLOW_IF_VALID"
+      },
+      "other": {
+        "OWNER": "NO_DATA_STATUS_REVIEW",
+        "ADMIN": "NO_DATA_STATUS_REVIEW",
+        "MANAGER": "NO_DATA_STATUS_REVIEW",
+        "EMPLOYEE": "NO_DATA_STATUS_REVIEW"
+      },
+      "notes": "Scoped document; business-state preconditions apply"
+    },
+    {
+      "method": "POST",
+      "path": "/documents/{document_id}/process",
+      "policy": "all",
+      "own": {
+        "OWNER": "ALLOW_IF_VALID",
+        "ADMIN": "ALLOW_IF_VALID",
+        "MANAGER": "ALLOW_IF_VALID",
+        "EMPLOYEE": "ALLOW_IF_VALID"
+      },
+      "other": {
+        "OWNER": "NO_DATA_STATUS_REVIEW",
+        "ADMIN": "NO_DATA_STATUS_REVIEW",
+        "MANAGER": "NO_DATA_STATUS_REVIEW",
+        "EMPLOYEE": "NO_DATA_STATUS_REVIEW"
+      },
+      "notes": "Scoped document; business-state preconditions apply"
+    },
+    {
+      "method": "POST",
+      "path": "/documents/{document_id}/reprocess",
+      "policy": "all",
+      "own": {
+        "OWNER": "ALLOW_IF_VALID",
+        "ADMIN": "ALLOW_IF_VALID",
+        "MANAGER": "ALLOW_IF_VALID",
+        "EMPLOYEE": "ALLOW_IF_VALID"
+      },
+      "other": {
+        "OWNER": "NO_DATA_STATUS_REVIEW",
+        "ADMIN": "NO_DATA_STATUS_REVIEW",
+        "MANAGER": "NO_DATA_STATUS_REVIEW",
+        "EMPLOYEE": "NO_DATA_STATUS_REVIEW"
+      },
+      "notes": "Scoped document; business-state preconditions apply"
+    },
+    {
+      "method": "PUT",
+      "path": "/documents/{document_id}/data",
+      "policy": "all",
+      "own": {
+        "OWNER": "ALLOW_IF_VALID",
+        "ADMIN": "ALLOW_IF_VALID",
+        "MANAGER": "ALLOW_IF_VALID",
+        "EMPLOYEE": "ALLOW_IF_VALID"
+      },
+      "other": {
+        "OWNER": "NO_DATA_STATUS_REVIEW",
+        "ADMIN": "NO_DATA_STATUS_REVIEW",
+        "MANAGER": "NO_DATA_STATUS_REVIEW",
+        "EMPLOYEE": "NO_DATA_STATUS_REVIEW"
+      },
+      "notes": "Scoped document; business-state preconditions apply"
+    },
+    {
+      "method": "POST",
+      "path": "/documents/{document_id}/review",
+      "policy": "all",
+      "own": {
+        "OWNER": "ALLOW_IF_VALID",
+        "ADMIN": "ALLOW_IF_VALID",
+        "MANAGER": "ALLOW_IF_VALID",
+        "EMPLOYEE": "ALLOW_IF_VALID"
+      },
+      "other": {
+        "OWNER": "NO_DATA_STATUS_REVIEW",
+        "ADMIN": "NO_DATA_STATUS_REVIEW",
+        "MANAGER": "NO_DATA_STATUS_REVIEW",
+        "EMPLOYEE": "NO_DATA_STATUS_REVIEW"
+      },
+      "notes": "Scoped document; business-state preconditions apply"
+    },
+    {
+      "method": "POST",
+      "path": "/documents/{document_id}/approve",
+      "policy": "approver",
+      "own": {
+        "OWNER": "ALLOW_IF_VALID",
+        "ADMIN": "ALLOW_IF_VALID",
+        "MANAGER": "ALLOW_IF_VALID",
+        "EMPLOYEE": "403"
+      },
+      "other": {
+        "OWNER": "NO_DATA_STATUS_REVIEW",
+        "ADMIN": "NO_DATA_STATUS_REVIEW",
+        "MANAGER": "NO_DATA_STATUS_REVIEW",
+        "EMPLOYEE": "403"
+      },
+      "notes": "Scoped document; business-state preconditions apply"
+    },
+    {
+      "method": "GET",
+      "path": "/documents/{document_id}/po-candidates",
+      "policy": "all",
+      "own": {
+        "OWNER": "ALLOW_IF_VALID",
+        "ADMIN": "ALLOW_IF_VALID",
+        "MANAGER": "ALLOW_IF_VALID",
+        "EMPLOYEE": "ALLOW_IF_VALID"
+      },
+      "other": {
+        "OWNER": "NO_DATA_STATUS_REVIEW",
+        "ADMIN": "NO_DATA_STATUS_REVIEW",
+        "MANAGER": "NO_DATA_STATUS_REVIEW",
+        "EMPLOYEE": "NO_DATA_STATUS_REVIEW"
+      },
+      "notes": "Scoped document; business-state preconditions apply"
+    },
+    {
+      "method": "POST",
+      "path": "/matches",
+      "policy": "all",
+      "own": {
+        "OWNER": "ALLOW_IF_VALID",
+        "ADMIN": "ALLOW_IF_VALID",
+        "MANAGER": "ALLOW_IF_VALID",
+        "EMPLOYEE": "ALLOW_IF_VALID"
+      },
+      "other": {
+        "OWNER": "NO_DATA_STATUS_REVIEW",
+        "ADMIN": "NO_DATA_STATUS_REVIEW",
+        "MANAGER": "NO_DATA_STATUS_REVIEW",
+        "EMPLOYEE": "NO_DATA_STATUS_REVIEW"
+      },
+      "notes": "two scoped document IDs"
+    },
+    {
+      "method": "GET",
+      "path": "/documents/{document_id}/matches",
+      "policy": "all",
+      "own": {
+        "OWNER": "ALLOW_IF_VALID",
+        "ADMIN": "ALLOW_IF_VALID",
+        "MANAGER": "ALLOW_IF_VALID",
+        "EMPLOYEE": "ALLOW_IF_VALID"
+      },
+      "other": {
+        "OWNER": "NO_DATA_STATUS_REVIEW",
+        "ADMIN": "NO_DATA_STATUS_REVIEW",
+        "MANAGER": "NO_DATA_STATUS_REVIEW",
+        "EMPLOYEE": "NO_DATA_STATUS_REVIEW"
+      },
+      "notes": "Scoped document; business-state preconditions apply"
+    },
+    {
+      "method": "DELETE",
+      "path": "/documents/{document_id}/matches/{match_id}",
+      "policy": "all",
+      "own": {
+        "OWNER": "ALLOW_IF_VALID",
+        "ADMIN": "ALLOW_IF_VALID",
+        "MANAGER": "ALLOW_IF_VALID",
+        "EMPLOYEE": "ALLOW_IF_VALID"
+      },
+      "other": {
+        "OWNER": "NO_DATA_STATUS_REVIEW",
+        "ADMIN": "NO_DATA_STATUS_REVIEW",
+        "MANAGER": "NO_DATA_STATUS_REVIEW",
+        "EMPLOYEE": "NO_DATA_STATUS_REVIEW"
+      },
+      "notes": "Scoped document; business-state preconditions apply"
+    },
+    {
+      "method": "GET",
+      "path": "/",
+      "policy": "public",
+      "own": {
+        "OWNER": "CONTRACT_REVIEW",
+        "ADMIN": "CONTRACT_REVIEW",
+        "MANAGER": "CONTRACT_REVIEW",
+        "EMPLOYEE": "CONTRACT_REVIEW"
+      },
+      "other": {
+        "OWNER": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW",
+        "ADMIN": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW",
+        "MANAGER": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW",
+        "EMPLOYEE": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW"
+      },
+      "notes": "root"
+    },
+    {
+      "method": "GET",
+      "path": "/health",
+      "policy": "public",
+      "own": {
+        "OWNER": "CONTRACT_REVIEW",
+        "ADMIN": "CONTRACT_REVIEW",
+        "MANAGER": "CONTRACT_REVIEW",
+        "EMPLOYEE": "CONTRACT_REVIEW"
+      },
+      "other": {
+        "OWNER": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW",
+        "ADMIN": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW",
+        "MANAGER": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW",
+        "EMPLOYEE": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW"
+      },
+      "notes": "health"
+    },
+    {
+      "method": "GET",
+      "path": "/ready",
+      "policy": "public",
+      "own": {
+        "OWNER": "CONTRACT_REVIEW",
+        "ADMIN": "CONTRACT_REVIEW",
+        "MANAGER": "CONTRACT_REVIEW",
+        "EMPLOYEE": "CONTRACT_REVIEW"
+      },
+      "other": {
+        "OWNER": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW",
+        "ADMIN": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW",
+        "MANAGER": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW",
+        "EMPLOYEE": "NOT_APPLICABLE_OR_SCOPED_LIST_REVIEW"
+      },
+      "notes": "readiness"
+    }
+  ]
+}
