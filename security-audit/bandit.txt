@@ -1,0 +1,1396 @@
+Run started:2026-12-14 17:19:14.687962+00:00
+
+Test results:
+>> Issue: [B105:hardcoded_password_string] Possible hardcoded password: 'bearer'
+   Severity: Low   Confidence: Medium
+   CWE: CWE-259 (https://cwe.mitre.org/data/definitions/259.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html
+   Location: backend/app\api\auth.py:1055:8
+1054	        "access_token": access,
+1055	        "token_type": "bearer",
+1056	        "user": service._to_user_response(
+1057	            user
+1058	        ),
+1059	    }
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Low
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: backend/app\api\documents.py:420:20
+419	            text(
+420	                f"""
+421	                SELECT COUNT(*)
+422	                FROM documents
+423	                WHERE {where_clause}
+424	                """
+425	            ),
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Low
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: backend/app\api\documents.py:431:20
+430	            text(
+431	                f"""
+432	                SELECT
+433	                    id,
+434	                    company_id,
+435	                    uploaded_by,
+436	                    doc_type,
+437	                    status,
+438	                    original_filename,
+439	                    mime_type,
+440	                    size_bytes,
+441	                    created_at,
+442	                    updated_at
+443	                FROM documents
+444	                WHERE {where_clause}
+445	                ORDER BY created_at DESC, id DESC
+446	                LIMIT :limit
+447	                OFFSET :offset
+448	                """
+449	            ),
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Low
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: backend/app\api\final_business.py:525:12
+524	
+525	    query = """
+526	        WITH orders AS (
+527	
+528	            SELECT
+529	                p.id,
+530	                d.project_id
+531	
+532	            FROM purchase_orders p
+533	
+534	            JOIN documents d
+535	
+536	              ON d.company_id=p.company_id
+537	             AND d.id=p.document_id
+538	
+539	            WHERE p.company_id=:company
+540	
+541	              AND d.archived_at IS NULL
+542	
+543	              AND (
+544	
+545	                  CAST(:ids AS uuid[]) IS NULL
+546	
+547	                  OR p.id=ANY(
+548	                      CAST(:ids AS uuid[])
+549	                  )
+550	
+551	              )
+552	
+553	        ),
+554	
+555	        linked AS (
+556	
+557	            SELECT
+558	                id AS purchase_order_id,
+559	                document_id
+560	
+561	            FROM purchase_orders
+562	
+563	            WHERE company_id=:company
+564	
+565	            UNION
+566	
+567	            SELECT
+568	                purchase_order_id,
+569	                source_document_id
+570	
+571	            FROM po_versions
+572	
+573	            WHERE company_id=:company
+574	
+575	              AND is_effective
+576	
+577	            UNION
+578	
+579	            SELECT DISTINCT
+580	                pv.purchase_order_id,
+581	                i.document_id
+582	
+583	            FROM reconciliation_events e
+584	
+585	            JOIN po_versions pv
+586	
+587	              ON pv.company_id=e.company_id
+588	             AND pv.id=e.po_version_id
+589	
+590	            JOIN invoice_po_line_allocations a
+591	
+592	              ON a.company_id=e.company_id
+593	             AND a.id=e.allocation_id
+594	
+595	            JOIN invoice_items il
+596	
+597	              ON il.company_id=a.company_id
+598	             AND il.id=a.invoice_item_id
+599	
+600	            JOIN invoices i
+601	
+602	              ON i.company_id=il.company_id
+603	             AND i.id=il.invoice_id
+604	
+605	            WHERE e.company_id=:company
+606	
+607	              AND pv.is_effective
+608	
+609	            GROUP BY
+610	                pv.purchase_order_id,
+611	                i.document_id
+612	
+613	            HAVING sum(e.signed_gross)>0
+614	
+615	    """ + explicit + """
+616	
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Low
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: backend/app\api\final_business.py:615:21
+614	
+615	    """ + explicit + """
+616	
+617	        ),
+618	
+619	        evaluated AS (
+620	
+621	            SELECT
+622	                o.id,
+623	
+624	                r.id AS rule_id,
+625	
+626	                r.document_type,
+627	
+628	                r.required_for,
+629	
+630	                count(d.id) FILTER (
+631	                    WHERE d.status='APPROVED'
+632	                ) AS approved,
+633	
+634	                count(d.id) FILTER (
+635	                    WHERE d.status IN (
+636	                        'UPLOADED',
+637	                        'PROCESSING',
+638	                        'PENDING_REVIEW',
+639	                        'REVIEWED'
+640	                    )
+641	                ) AS pending
+642	
+643	            FROM orders o
+644	
+645	            JOIN document_requirements r
+646	
+647	              ON r.company_id=:company
+648	
+649	             AND r.is_required
+650	
+651	             AND (
+652	                 r.project_id IS NULL
+653	
+654	                 OR r.project_id=o.project_id
+655	             )
+656	
+657	            LEFT JOIN linked l
+658	
+659	              ON l.purchase_order_id=o.id
+660	
+661	            LEFT JOIN documents d
+662	
+663	              ON d.company_id=:company
+664	
+665	             AND d.id=l.document_id
+666	
+667	             AND d.doc_type=r.document_type
+668	
+669	             AND d.archived_at IS NULL
+670	
+671	            GROUP BY
+672	                o.id,
+673	                r.id,
+674	                r.document_type,
+675	                r.required_for
+676	
+677	        )
+678	
+679	        SELECT
+680	
+681	            o.id AS order_id,
+682	
+683	            CASE
+684	
+685	                WHEN count(e.rule_id)=0
+686	
+687	                    THEN 'UNDER_REVIEW'
+688	
+689	                WHEN bool_or(
+690	                    e.approved=0
+691	                    AND e.pending=0
+692	                )
+693	
+694	                    THEN 'MISSING_DOCUMENTS'
+695	
+696	                WHEN bool_or(
+697	                    e.approved=0
+698	                )
+699	
+700	                    THEN 'UNDER_REVIEW'
+701	
+702	                ELSE 'COMPLETE'
+703	
+704	            END AS status,
+705	
+706	            count(e.rule_id) AS rule_count
+707	
+708	        FROM orders o
+709	
+710	        LEFT JOIN evaluated e
+711	
+712	          ON e.id=o.id
+713	
+714	        GROUP BY o.id
+715	    """
+716	
+717	    result = session.execute(
+718	        text(query),
+719	        {
+720	            "company": company,
+721	            "ids": order_ids,
+722	        },
+723	    ).mappings()
+724	
+725	    return {
+726	        row["order_id"]: dict(row)
+727	        for row in result
+728	    }
+729	
+730	
+731	# ==========================================
+732	# FINANCIAL ALERT RECONCILIATION
+733	# ==========================================
+734	
+735	def reconcile_alerts(
+736	    session,
+737	    company,
+738	):
+739	
+740	    if has_table(
+741	        session,
+742	        "order_document_links",
+743	    ):
+744	
+745	        states = requirement_states(
+746	            session,
+747	            company,
+748	        )
+749	
+750	        missing = [
+751	            key
+752	            for key, state in states.items()
+753	            if state["status"] == "MISSING_DOCUMENTS"
+754	        ]
+755	
+756	        reconcile_cases(
+757	            session,
+758	            company,
+759	            "purchase_order_id",
+760	            "MISSING_DOCUMENTS",
+761	            missing,
+762	        )
+763	
+764	    if not has_table(
+765	        session,
+766	        "invoice_due_dates",
+767	    ):
+768	
+769	        return
+770	
+771	    overdue = session.execute(
+772	        text("""
+773	            SELECT i.document_id
+774	
+775	            FROM invoice_due_dates t
+776	
+777	            JOIN invoices i
+778	
+779	              ON i.company_id=t.company_id
+780	             AND i.id=t.invoice_id
+781	
+782	            JOIN documents d
+783	
+784	              ON d.company_id=i.company_id
+785	             AND d.id=i.document_id
+786	
+787	            JOIN v_invoice_outstanding v
+788	
+789	              ON v.company_id=i.company_id
+790	             AND v.invoice_id=i.id
+791	
+792	            JOIN documents ev
+793	
+794	              ON ev.company_id=t.company_id
+795	             AND ev.id=t.evidence_document_id
+796	
+797	            WHERE ev.status='APPROVED'
+798	
+799	              AND ev.archived_at IS NULL
+800	
+801	              AND t.company_id=:company
+802	
+803	              AND t.due_date<CURRENT_DATE
+804	
+805	              AND v.outstanding_gross>0
+806	
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Low
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: backend/app\api\final_business.py:863:17
+862	    session.execute(
+863	        text(f"""
+864	            UPDATE exception_cases
+865	
+866	            SET
+867	                status='RESOLVED',
+868	                resolved_at=now()
+869	
+870	            WHERE company_id=:company
+871	
+872	              AND code=:code
+873	
+874	              AND status='OPEN'
+875	
+876	              AND evidence->>'origin'=
+877	                  'backend_lifecycle_v1'
+878	
+879	              AND NOT (
+880	                  {column}=ANY(
+881	                      CAST(:ids AS uuid[])
+882	                  )
+883	              )
+884	        """),
+885	        p,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Low
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: backend/app\api\final_business.py:889:17
+888	    session.execute(
+889	        text(f"""
+890	            INSERT INTO exception_cases(
+891	                company_id,
+892	                {column},
+893	                code,
+894	                severity,
+895	                evidence
+896	            )
+897	
+898	            SELECT
+899	
+900	                :company,
+901	
+902	                s.id,
+903	
+904	                :code,
+905	
+906	                'MEDIUM',
+907	
+908	                jsonb_build_object(
+909	                    'origin',
+910	                    'backend_lifecycle_v1'
+911	                )
+912	
+913	            FROM unnest(
+914	                CAST(:ids AS uuid[])
+915	            ) AS s(id)
+916	
+917	            WHERE NOT EXISTS (
+918	
+919	                SELECT 1
+920	
+921	                FROM exception_cases e
+922	
+923	                WHERE e.company_id=:company
+924	
+925	                  AND e.code=:code
+926	
+927	                  AND e.{column}=s.id
+928	
+929	                  AND e.status IN (
+930	                      'OPEN',
+931	                      'DISMISSED'
+932	                  )
+933	
+934	            )
+935	        """),
+936	        p,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Low
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: backend/app\api\live_audit.py:132:18
+131	            text(
+132	                f"SELECT count(*) FROM audit_logs WHERE {WHERE}"
+133	            ),
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Low
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: backend/app\api\live_audit.py:138:21
+137	        result = session.execute(
+138	            text(f"""
+139	                SELECT {COLUMNS}
+140	                FROM audit_logs
+141	                WHERE {WHERE}
+142	                ORDER BY created_at DESC, audit_logs.id DESC
+143	                LIMIT :size OFFSET :offset
+144	            """),
+145	            p,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Low
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: backend/app\api\live_audit.py:240:21
+239	        result = session.execute(
+240	            text(f"""
+241	                SELECT {COLUMNS}
+242	                FROM audit_logs
+243	                WHERE {WHERE}
+244	                ORDER BY created_at DESC, audit_logs.id DESC
+245	                LIMIT 10001
+246	            """),
+247	            p,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Low
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: backend/app\api\live_copilot.py:600:26
+599	
+600	TOTAL_SQL = LEDGER_BASE + """
+601	SELECT
+602	
+603	    currency,
+604	
+605	    sum(gross) AS gross,
+606	
+607	    count(*) AS posting_count
+608	
+609	FROM posted
+610	
+611	GROUP BY currency
+612	
+613	ORDER BY currency
+614	
+615	LIMIT 101
+616	"""
+617	
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Low
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: backend/app\api\live_copilot.py:619:28
+618	
+619	MONTHLY_SQL = LEDGER_BASE + """
+620	SELECT
+621	
+622	    currency,
+623	
+624	    date_trunc(
+625	        'month',
+626	        posting_date
+627	    )::date AS month,
+628	
+629	    sum(gross) AS gross,
+630	
+631	    count(*) AS posting_count
+632	
+633	FROM posted
+634	
+635	GROUP BY currency,month
+636	
+637	ORDER BY currency,month
+638	
+639	LIMIT 101
+640	"""
+641	
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Low
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: backend/app\api\live_copilot.py:643:29
+642	
+643	SUPPLIER_SQL = LEDGER_BASE + """
+644	SELECT
+645	
+646	    supplier_id,
+647	    supplier,
+648	    currency,
+649	
+650	    sum(gross) AS gross,
+651	
+652	    count(*) AS posting_count,
+653	
+654	    avg(gross) AS average_per_posting,
+655	
+656	    max(posting_date) AS last_posting
+657	
+658	FROM posted
+659	
+660	GROUP BY
+661	
+662	    supplier_id,
+663	    supplier,
+664	    currency
+665	
+666	ORDER BY currency,gross DESC,supplier,supplier_id
+667	
+668	LIMIT 101
+669	"""
+670	
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Low
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: backend/app\api\live_copilot.py:672:24
+671	
+672	TOP_SQL = LEDGER_BASE + """
+673	, totals AS (
+674	
+675	    SELECT
+676	
+677	        supplier_id,
+678	        supplier,
+679	        currency,
+680	
+681	        sum(gross) AS gross,
+682	
+683	        count(*) AS posting_count
+684	
+685	    FROM posted
+686	
+687	    GROUP BY supplier_id,supplier,currency
+688	),
+689	
+690	ranked AS (
+691	
+692	    SELECT
+693	
+694	        totals.*,
+695	
+696	        row_number() OVER (
+697	
+698	            PARTITION BY currency
+699	
+700	            ORDER BY gross DESC,supplier,supplier_id
+701	
+702	        ) AS rank
+703	
+704	    FROM totals
+705	)
+706	
+707	SELECT *
+708	
+709	FROM ranked
+710	
+711	WHERE rank<=:top_n
+712	
+713	ORDER BY currency,rank
+714	
+715	LIMIT 101
+716	"""
+717	
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Low
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: backend/app\api\live_copilot_extensions.py:172:14
+171	    if intent == "payment_outstanding":
+172	        sql = """
+173	            WITH selected AS (
+174	                SELECT i.id AS invoice_id,
+175	                       i.document_id,
+176	                       i.invoice_number AS number,
+177	                       i.supplier_name AS supplier,
+178	                       i.currency
+179	        """ + INVOICE_FILTERS + """
+180	                  AND d.status='APPROVED'
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Low
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: backend/app\api\live_copilot_extensions.py:179:32
+178	                       i.currency
+179	        """ + INVOICE_FILTERS + """
+180	                  AND d.status='APPROVED'
+181	            ),
+182	            outstanding AS (
+183	                SELECT s.*,
+184	                       v.invoice_gross,
+185	                       v.credited_gross,
+186	                       v.paid_gross,
+187	                       v.outstanding_gross
+188	                FROM selected s
+189	                JOIN v_invoice_outstanding v
+190	                  ON v.company_id=:company
+191	                 AND v.invoice_id=s.invoice_id
+192	                WHERE v.outstanding_gross>0
+193	            )
+194	            SELECT *,
+195	                   sum(outstanding_gross) OVER(
+196	                       PARTITION BY currency
+197	                   ) AS currency_total,
+198	                   count(*) OVER() AS result_count
+199	            FROM outstanding
+200	            ORDER BY currency,outstanding_gross DESC,invoice_id
+201	            LIMIT :limit
+202	        """
+203	
+204	        result, total = limited_results(session, sql, params)
+205	
+206	        return (
+207	            result, total,
+208	            "POSTGRESQL_INVOICE_BALANCE",
+209	            "Approved invoice gross minus posted credits and verified "
+210	            "payments. Currency totals are separate. "
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Low
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: backend/app\api\live_features.py:228:16
+227	            session,
+228	            f"""
+229	                SELECT {COMMENT_COLUMNS}
+230	                FROM document_comments
+231	
+232	                WHERE company_id=:company
+233	                  AND document_id=:document
+234	                  AND deleted_at IS NULL
+235	
+236	                ORDER BY created_at DESC, id DESC
+237	
+238	                LIMIT :size OFFSET :offset
+239	            """,
+240	            p,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Low
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: backend/app\api\live_features.py:300:21
+299	        row = session.execute(
+300	            text(f"""
+301	                INSERT INTO document_comments(
+302	                    company_id,
+303	                    document_id,
+304	                    author_id,
+305	                    body
+306	                )
+307	
+308	                VALUES (
+309	                    :company,
+310	                    :document,
+311	                    :actor,
+312	                    :body
+313	                )
+314	
+315	                RETURNING {COMMENT_COLUMNS}
+316	            """),
+317	            p,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Low
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: backend/app\api\live_features.py:386:21
+385	        session.execute(
+386	            text(f"""
+387	                UPDATE document_comments
+388	
+389	                SET {change}
+390	
+391	                WHERE company_id=:company
+392	                  AND id=:id
+393	                  AND author_id=:actor
+394	                  AND deleted_at IS NULL
+395	
+396	                RETURNING {COMMENT_COLUMNS}
+397	            """),
+398	            p,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Low
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: backend/app\api\live_features.py:578:16
+577	            session,
+578	            f"""
+579	                SELECT *
+580	                FROM ({query}) AS timeline
+581	
+582	                ORDER BY at DESC, kind, id DESC
+583	
+584	                LIMIT :size OFFSET :offset
+585	            """,
+586	            p,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Low
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: backend/app\api\live_features.py:590:21
+589	        total = session.execute(
+590	            text(f"""
+591	                SELECT count(*)
+592	                FROM ({query}) AS timeline
+593	            """),
+594	            p,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Low
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: backend/app\api\live_features.py:825:8
+824	
+825	        """
+826	            SELECT
+827	                i.currency,
+828	
+829	                count(*) AS invoice_count,
+830	
+831	                count(*) FILTER (
+832	                    WHERE EXISTS (
+833	                        SELECT 1
+834	                        FROM po_matches m
+835	
+836	                        WHERE m.company_id=i.company_id
+837	                          AND m.invoice_id=i.id
+838	                    )
+839	                ) AS matched_count,
+840	
+841	                round(
+842	
+843	                    count(*) FILTER (
+844	                        WHERE EXISTS (
+845	                            SELECT 1
+846	                            FROM po_matches m
+847	
+848	                            WHERE m.company_id=i.company_id
+849	                              AND m.invoice_id=i.id
+850	                        )
+851	                    )::numeric
+852	
+853	                    / NULLIF(count(*), 0),
+854	
+855	                    4
+856	
+857	                ) AS match_rate
+858	        """
+859	
+860	        + INVOICE_BASE
+861	
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Low
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: backend/app\api\live_features.py:995:25
+994	            total = session.execute(
+995	                text(f"""
+996	                    SELECT count(*)
+997	                    FROM ({sql}) AS report
+998	                """),
+999	                p,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Low
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: backend/app\api\live_ledger.py:285:16
+284	            text(
+285	                "SELECT count(*) FROM ("
+286	                + ORDER_BASE
+287	                + filters
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Low
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: backend/app\api\release_workflow.py:465:21
+464	        total = session.execute(
+465	            text(f"""
+466	                SELECT COUNT(*)
+467	                FROM documents d
+468	                {BUSINESS_JOINS}
+469	                WHERE {where}
+470	            """),
+471	            params,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Low
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: backend/app\api\release_workflow.py:475:21
+474	        rows = session.execute(
+475	            text(f"""
+476	                SELECT
+477	                    {DOCUMENT_COLUMNS},
+478	
+479	                    d.risk_level,
+480	                    d.risk_score,
+481	                    d.language,
+482	
+483	                    d.archived_at,
+484	                    d.archived_by,
+485	
+486	                    {OPEN_FLAGS} AS has_open_flags,
+487	
+488	                    i.invoice_number,
+489	                    p.po_number,
+490	
+491	                    i.invoice_date,
+492	                    p.order_date,
+493	
+494	                    COALESCE(
+495	                        i.supplier_name,
+496	                        p.supplier_name
+497	                    ) AS supplier_name,
+498	
+499	                    COALESCE(
+500	                        i.currency,
+501	                        p.currency
+502	                    ) AS currency,
+503	
+504	                    COALESCE(
+505	                        i.total_amount,
+506	                        p.total_amount
+507	                    ) AS total_amount
+508	
+509	                FROM documents d
+510	
+511	                {BUSINESS_JOINS}
+512	
+513	                WHERE {where}
+514	
+515	                ORDER BY
+516	                    {order_column}
+517	                    {order_direction}
+518	                    NULLS LAST,
+519	                    d.id DESC
+520	
+521	                LIMIT :limit
+522	                OFFSET :offset
+523	            """),
+524	            params,
+
+--------------------------------------------------
+>> Issue: [B105:hardcoded_password_string] Possible hardcoded password: 'SET_RANDOM_SECRET_LOCALLY'
+   Severity: Low   Confidence: Medium
+   CWE: CWE-259 (https://cwe.mitre.org/data/definitions/259.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html
+   Location: backend/app\core\config.py:324:29
+323	                or not secret.strip()
+324	                or secret == "SET_RANDOM_SECRET_LOCALLY"
+325	            ):
+
+--------------------------------------------------
+>> Issue: [B105:hardcoded_password_string] Possible hardcoded password: 'access'
+   Severity: Low   Confidence: Medium
+   CWE: CWE-259 (https://cwe.mitre.org/data/definitions/259.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html
+   Location: backend/app\core\security.py:23:13
+22	
+23	TOKEN_TYPE = "access"
+24	
+
+--------------------------------------------------
+>> Issue: [B105:hardcoded_password_string] Possible hardcoded password: 'SET_RANDOM_SECRET_LOCALLY'
+   Severity: Low   Confidence: Medium
+   CWE: CWE-259 (https://cwe.mitre.org/data/definitions/259.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html
+   Location: backend/app\core\security.py:112:17
+111	
+112	    if secret == "SET_RANDOM_SECRET_LOCALLY":
+113	
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Low
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: backend/app\db\session.py:330:26
+329	                    text(
+330	                        f"SELECT 1 FROM {table} LIMIT 0"
+331	                    )
+
+--------------------------------------------------
+>> Issue: [B110:try_except_pass] Try, Except, Pass detected.
+   Severity: Low   Confidence: High
+   CWE: CWE-703 (https://cwe.mitre.org/data/definitions/703.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b110_try_except_pass.html
+   Location: backend/app\integrations\connector_runtime.py:203:12
+202	
+203	            except Exception:
+204	                pass
+205	
+
+--------------------------------------------------
+>> Issue: [B405:blacklist] Using ElementTree to parse untrusted XML data is known to be vulnerable to XML attacks. Replace ElementTree with the equivalent defusedxml package, or make sure defusedxml.defuse_stdlib() is called.
+   Severity: Low   Confidence: High
+   CWE: CWE-20 (https://cwe.mitre.org/data/definitions/20.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/blacklists/blacklist_imports.html#b405-import-xml-etree
+   Location: backend/app\integrations\extended_sources.py:12:0
+11	from zipfile import ZipFile
+12	from xml.etree import ElementTree
+13	
+
+--------------------------------------------------
+>> Issue: [B314:blacklist] Using xml.etree.ElementTree.fromstring to parse untrusted XML data is known to be vulnerable to XML attacks. Replace xml.etree.ElementTree.fromstring with its defusedxml equivalent function or make sure defusedxml.defuse_stdlib() is called
+   Severity: Medium   Confidence: High
+   CWE: CWE-20 (https://cwe.mitre.org/data/definitions/20.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/blacklists/blacklist_calls.html#b313-b320-xml-bad-elementtree
+   Location: backend/app\integrations\extended_sources.py:105:19
+104	
+105	            root = ElementTree.fromstring(raw)
+106	
+
+--------------------------------------------------
+>> Issue: [B110:try_except_pass] Try, Except, Pass detected.
+   Severity: Low   Confidence: High
+   CWE: CWE-703 (https://cwe.mitre.org/data/definitions/703.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b110_try_except_pass.html
+   Location: backend/app\integrations\imap_runtime.py:380:12
+379	
+380	            except Exception:
+381	                pass
+382	
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Low
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: backend/app\repositories\account_repository.py:268:16
+267	
+268	        query = "UPDATE users SET " + ", ".join(
+269	            f"{k}=:{k}" for k in sorted(values)
+270	        )
+271	
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Low
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: backend/app\repositories\account_repository.py:504:22
+503	                text(
+504	                    f"UPDATE company_settings SET {assignments}, "
+505	                    "updated_by=:actor, updated_at=now() "
+506	                    "WHERE company_id=:cid"
+507	                ),
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Low
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: backend/app\repositories\account_repository.py:1113:25
+1112	            total = session.execute(
+1113	                text(f"""
+1114	                    SELECT COUNT(*)
+1115	                    FROM users
+1116	                    WHERE {where}
+1117	                """),
+1118	                params,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Low
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: backend/app\repositories\account_repository.py:1122:25
+1121	            rows = session.execute(
+1122	                text(f"""
+1123	                    SELECT id, company_id, full_name,
+1124	                           email, role, is_active,
+1125	                           approval_limit, phone,
+1126	                           must_change_password,
+1127	                           created_at
+1128	                    FROM users
+1129	                    WHERE {where}
+1130	                    ORDER BY lower(full_name), id
+1131	                    OFFSET :offset
+1132	                    LIMIT :limit
+1133	                """),
+1134	                {
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Low
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: backend/app\repositories\account_repository.py:1631:25
+1630	            updated = session.execute(
+1631	                text(f"""
+1632	                    UPDATE users
+1633	                    SET {assignments}
+1634	                    WHERE company_id = :cid
+1635	                      AND id = :uid
+1636	                    RETURNING
+1637	                        id,
+1638	                        company_id,
+1639	                        full_name,
+1640	                        email,
+1641	                        role,
+1642	                        approval_limit,
+1643	                        phone,
+1644	                        is_active,
+1645	                        must_change_password,
+1646	                        created_at
+1647	                """),
+1648	                {
+
+--------------------------------------------------
+>> Issue: [B105:hardcoded_password_string] Possible hardcoded password: 'True'
+   Severity: Low   Confidence: Medium
+   CWE: CWE-259 (https://cwe.mitre.org/data/definitions/259.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html
+   Location: backend/app\repositories\account_repository.py:1713:16
+1712	                "password_hash": password_hash,
+1713	                "must_change_password": True,
+1714	            },
+1715	        )
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Low
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: backend/app\repositories\postgres_workflow_repository.py:432:21
+431	        session.execute(
+432	            text(f"""
+433	                INSERT INTO {item_table} (
+434	                    company_id,
+435	                    {parent_column},
+436	                    line_no,
+437	                    description,
+438	                    quantity,
+439	                    unit_price,
+440	                    line_total
+441	                )
+442	                VALUES (
+443	                    :company,
+444	                    :parent,
+445	                    :line_no,
+446	                    :description,
+447	                    :quantity,
+448	                    :unit_price,
+449	                    :line_total
+450	                )
+451	                ON CONFLICT (
+452	                    {parent_column},
+453	                    line_no
+454	                )
+455	                DO UPDATE SET
+456	                    description = EXCLUDED.description,
+457	                    quantity = EXCLUDED.quantity,
+458	                    unit_price = EXCLUDED.unit_price,
+459	                    line_total = EXCLUDED.line_total
+460	                WHERE {item_table}.company_id = EXCLUDED.company_id
+461	            """),
+462	            {
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Low
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: backend/app\repositories\postgres_workflow_repository.py:474:17
+473	    session.execute(
+474	        text(f"""
+475	            DELETE FROM {item_table}
+476	            WHERE company_id = :company
+477	              AND {parent_column} = :parent
+478	              AND line_no > :last_line
+479	        """),
+480	        {
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Low
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: backend/app\repositories\postgres_workflow_repository.py:501:17
+500	    rows = session.execute(
+501	        text(f"""
+502	            SELECT id, line_no
+503	            FROM {table}
+504	            WHERE company_id = :company
+505	              AND {parent_column} = :parent
+506	            ORDER BY line_no
+507	        """),
+508	        {"company": company, "parent": parent_id},
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Low
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: backend/app\repositories\postgres_workspace_repository.py:138:17
+137	    row = session.execute(
+138	        text(f"""
+139	            SELECT {DOCUMENT_COLUMNS}
+140	            FROM documents d
+141	            WHERE d.company_id = :company
+142	              AND d.id = :document
+143	            {suffix}
+144	        """),
+145	        {
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Low
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: backend/app\repositories\postgres_workspace_repository.py:330:17
+329	    items = session.execute(
+330	        text(f"""
+331	            SELECT description,
+332	                   quantity,
+333	                   unit_price,
+334	                   line_total
+335	            FROM {item_table}
+336	            WHERE company_id = :company
+337	              AND {parent_column} = :parent
+338	            ORDER BY line_no
+339	        """),
+340	        {
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Low
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: backend/app\repositories\postgres_workspace_repository.py:1227:25
+1226	            total = session.execute(
+1227	                text(f"""
+1228	                    SELECT COUNT(*)
+1229	                    FROM documents d
+1230	                    {joins}
+1231	                    WHERE {where}
+1232	                """),
+1233	                params,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Low
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: backend/app\repositories\postgres_workspace_repository.py:1237:25
+1236	            rows = session.execute(
+1237	                text(f"""
+1238	                    SELECT {DOCUMENT_COLUMNS}
+1239	                    FROM documents d
+1240	                    {joins}
+1241	                    WHERE {where}
+1242	                    ORDER BY d.created_at DESC, d.id DESC
+1243	                    LIMIT :limit OFFSET :offset
+1244	                """),
+1245	                params,
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Low
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: backend/app\repositories\postgres_workspace_repository.py:1566:25
+1565	            rows = session.execute(
+1566	                text(f"""
+1567	                    SELECT {DOCUMENT_COLUMNS}
+1568	                    FROM documents d
+1569	                    {BUSINESS_JOINS}
+1570	                    WHERE {where}
+1571	                    ORDER BY d.created_at DESC, d.id DESC
+1572	                """),
+1573	                params,
+
+--------------------------------------------------
+>> Issue: [B106:hardcoded_password_funcarg] Possible hardcoded password: 'bearer'
+   Severity: Low   Confidence: Medium
+   CWE: CWE-259 (https://cwe.mitre.org/data/definitions/259.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b106_hardcoded_password_funcarg.html
+   Location: backend/app\services\auth_service.py:284:15
+283	            access_token=access_token,
+284	            token_type="bearer",
+285	            user=self._to_user_response(user),
+286	        )
+287	
+288	    # ======================================
+289	    # USER LOGIN
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Low
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: backend/app\services\live_intelligence.py:93:13
+92	    row = session.execute(
+93	        text("""
+94	            SELECT
+95	                id,
+96	                company_id,
+97	                uploaded_by,
+98	                doc_type,
+99	                status,
+100	                updated_at,
+101	                archived_at,
+102	                risk_score,
+103	                risk_level
+104	
+105	            FROM documents
+106	
+107	            WHERE company_id=:company
+108	              AND id=:document
+109	        """ + suffix),
+110	
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Low
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: backend/app\services\live_intelligence.py:449:17
+448	    session.execute(
+449	        text(f"""
+450	            UPDATE {table}
+451	
+452	            SET supplier_id=:supplier
+453	
+454	            WHERE company_id=:company
+455	              AND document_id=:document
+456	        """),
+457	        {
+
+--------------------------------------------------
+>> Issue: [B104:hardcoded_bind_all_interfaces] Possible binding to all interfaces.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-605 (https://cwe.mitre.org/data/definitions/605.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b104_hardcoded_bind_all_interfaces.html
+   Location: backend/app\services\persistent_auth.py:192:15
+191	        # No trust in arbitrary X-Forwarded-For values.
+192	        return "0.0.0.0"
+193	
+
+--------------------------------------------------
+>> Issue: [B105:hardcoded_password_string] Possible hardcoded password: 'bearer'
+   Severity: Low   Confidence: Medium
+   CWE: CWE-259 (https://cwe.mitre.org/data/definitions/259.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html
+   Location: backend/app\services\persistent_auth.py:657:8
+656	        "access_token": access,
+657	        "token_type": "bearer",
+658	        "user": user_response(user),
+659	    }, absolute
+660	
+661	
+662	def revoke_family(session, company, user, family, reason):
+
+--------------------------------------------------
+>> Issue: [B105:hardcoded_password_string] Possible hardcoded password: 'False'
+   Severity: Low   Confidence: Medium
+   CWE: CWE-259 (https://cwe.mitre.org/data/definitions/259.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html
+   Location: backend/app\services\step_up.py:264:16
+263	
+264	                "must_change_password": False,
+265	            }
+266	
+267	            result = session.execute(
+268	                text("""
+269	                    UPDATE users
+270	
+271	                    SET
+
+--------------------------------------------------
+>> Issue: [B104:hardcoded_bind_all_interfaces] Possible binding to all interfaces.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-605 (https://cwe.mitre.org/data/definitions/605.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b104_hardcoded_bind_all_interfaces.html
+   Location: backend/app\services\trusted_devices.py:105:17
+104	        not eligible(user, settings)
+105	        or ip == "0.0.0.0"
+106	    ):
+
+--------------------------------------------------
+>> Issue: [B104:hardcoded_bind_all_interfaces] Possible binding to all interfaces.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-605 (https://cwe.mitre.org/data/definitions/605.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b104_hardcoded_bind_all_interfaces.html
+   Location: backend/app\services\trusted_devices.py:163:17
+162	        not eligible(user, settings)
+163	        or ip == "0.0.0.0"
+164	    ):
+
+--------------------------------------------------
+
+Code scanned:
+	Total lines of code: 43998
+	Total lines skipped (#nosec): 0
+	Total potential issues skipped due to specifically being disabled (e.g., #nosec BXXX): 0
+
+Run metrics:
+	Total issues (by severity):
+		Undefined: 0
+		Low: 11
+		Medium: 45
+		High: 0
+	Total issues (by confidence):
+		Undefined: 0
+		Low: 41
+		Medium: 11
+		High: 4
+Files skipped (0):

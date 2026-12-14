@@ -1,0 +1,32 @@
+WARNING:pip_audit._cli:--no-deps is supported, but users are encouraged to fully hash their pinned dependencies
+WARNING:pip_audit._cli:Consider using a tool like `pip-compile`: https://pip-tools.readthedocs.io/en/latest/#using-hashes
+Found 27 known vulnerabilities in 4 packages
+Name              Version   ID                  Fix Versions
+----------------- --------- ------------------- ------------
+certifi           2026.7.22 PYSEC-2026-4320     2026.10.18
+certifi           2026.7.22 PYSEC-2026-4320     2026.10.18
+cryptography      46.0.7    PYSEC-2026-3554     49.0.0
+cryptography      46.0.7    PYSEC-2026-3552     50.0.0
+cryptography      46.0.7    PYSEC-2026-3553     49.0.0
+cryptography      46.0.7    PYSEC-2026-3552     50.0.0
+cryptography      46.0.7    PYSEC-2026-3553     49.0.0
+cryptography      46.0.7    PYSEC-2026-3554     49.0.0
+cryptography      46.0.7    GHSA-537c-gmf6-5ccf 48.0.1
+opentelemetry-api 1.45.1    CVE-2026-126360     1.45.2
+tornado           6.5.5     PYSEC-2026-3388     6.5.6
+tornado           6.5.5     PYSEC-2026-3387     6.5.6
+tornado           6.5.5     PYSEC-2026-3389     6.5.6
+tornado           6.5.5     PYSEC-2026-3387     6.5.6
+tornado           6.5.5     PYSEC-2026-3388     6.5.6
+tornado           6.5.5     PYSEC-2026-3389     6.5.6
+tornado           6.5.5     PYSEC-2026-3928     6.5.8
+tornado           6.5.5     GHSA-pw6j-qg29-8w7f 6.5.7
+tornado           6.5.5     GHSA-chx6-46f5-w4vp 6.5.9
+tornado           6.5.5     GHSA-c2m8-h5v5-343r 6.5.9
+tornado           6.5.5     GHSA-3hv7-mjh2-fv65 6.5.9
+tornado           6.5.5     GHSA-wwv5-g3v4-889x 6.5.8
+tornado           6.5.5     GHSA-8423-8fgw-73vq 6.5.8
+tornado           6.5.5     CVE-2026-116577     6.6
+tornado           6.5.5     CVE-2026-115927     6.6
+tornado           6.5.5     CVE-2026-116578     6.6
+tornado           6.5.5     CVE-2026-126347     6.6.1

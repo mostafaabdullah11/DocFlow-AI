@@ -1,13 +1,37 @@
-"""BE-02-E employee management API."""
 
+"""BE-02-E employee management and administration API."""
+
+from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Query, Response, status
+from pydantic import BaseModel
 
-from app.api.auth import AuthRepositoryDep, AuthServiceDep
-from app.core.dependencies import BearerTokenDep, PaginationDep
-from app.repositories.account_repository import AccountRepository
+from app.api import email_change, legal, profile_avatar
+
+from app.api.auth import (
+    AuthRepositoryDep,
+    AuthServiceDep,
+)
+
+from app.core.dependencies import (
+    BearerTokenDep,
+    PaginationDep,
+)
+
+from app.core.permissions import (
+    check_permission,
+    get_permissions,
+)
+
+from app.repositories.account_repository import (
+    AccountRepository,
+)
+
+from app.schemas.accounts import CompanyInfo
+
 from app.schemas.auth import APIError, UserRole
+
 from app.schemas.employee_management import (
     EmployeeCreate,
     EmployeeCreated,
@@ -16,12 +40,13 @@ from app.schemas.employee_management import (
     EmployeeStatus,
     EmployeeUpdate,
 )
+
 from app.services.employee_management_service import (
     EmployeeManagementService,
 )
 
 
-router = APIRouter(
+employee_router = APIRouter(
     prefix="/users",
     tags=["User Management"],
     responses={
@@ -29,11 +54,20 @@ router = APIRouter(
         403: {"model": APIError},
         404: {"model": APIError},
         409: {"model": APIError},
-        # An explicit description keeps the exported OpenAPI contract
-        # independent of the Starlette version (whose default phrase for
-        # 422 changed from "Unprocessable Entity" to "Unprocessable Content").
-        422: {"model": APIError, "description": "Validation Error"},
+        422: {
+            "model": APIError,
+            "description": "Validation Error",
+        },
     },
+)
+
+
+employee_router.include_router(
+    profile_avatar.router,
+)
+
+employee_router.include_router(
+    email_change.router,
 )
 
 
@@ -52,7 +86,7 @@ def _context(token, auth, repo):
 # CREATE EMPLOYEE
 # ==========================================
 
-@router.post(
+@employee_router.post(
     "",
     response_model=EmployeeCreated,
     status_code=status.HTTP_201_CREATED,
@@ -66,7 +100,11 @@ def create_employee(
     repo: AuthRepositoryDep,
 ):
 
-    actor, service = _context(token, auth, repo)
+    actor, service = _context(
+        token,
+        auth,
+        repo,
+    )
 
     response.headers["Cache-Control"] = "no-store"
 
@@ -80,7 +118,7 @@ def create_employee(
 # LIST COMPANY EMPLOYEES
 # ==========================================
 
-@router.get(
+@employee_router.get(
     "",
     response_model=EmployeeList,
     summary="List Company Employees",
@@ -98,7 +136,11 @@ def list_company_users(
     status: EmployeeStatus | None = None,
 ):
 
-    actor, service = _context(token, auth, repo)
+    actor, service = _context(
+        token,
+        auth,
+        repo,
+    )
 
     return service.list_employees(
         actor=actor,
@@ -113,7 +155,7 @@ def list_company_users(
 # GET EMPLOYEE DETAILS
 # ==========================================
 
-@router.get(
+@employee_router.get(
     "/{user_id}",
     response_model=EmployeeDetails,
     summary="Get Employee Details",
@@ -125,7 +167,11 @@ def get_employee(
     repo: AuthRepositoryDep,
 ):
 
-    actor, service = _context(token, auth, repo)
+    actor, service = _context(
+        token,
+        auth,
+        repo,
+    )
 
     return service.get_employee(
         actor,
@@ -137,7 +183,7 @@ def get_employee(
 # UPDATE EMPLOYEE
 # ==========================================
 
-@router.patch(
+@employee_router.patch(
     "/{user_id}",
     response_model=EmployeeDetails,
     summary="Update Employee",
@@ -150,10 +196,98 @@ def update_employee(
     repo: AuthRepositoryDep,
 ):
 
-    actor, service = _context(token, auth, repo)
+    actor, service = _context(
+        token,
+        auth,
+        repo,
+    )
 
     return service.update_employee(
         actor,
         user_id,
         request,
+    )
+
+
+# ==========================================
+# ROUTER REGISTRATION
+# ==========================================
+
+router = APIRouter()
+
+router.include_router(employee_router)
+
+router.include_router(legal.router)
+
+
+# ==========================================
+# ADMIN DASHBOARD RESPONSE
+# ==========================================
+
+class AdminDashboardResponse(BaseModel):
+
+    scope: Literal["COMPANY"] = "COMPANY"
+
+    page_path: Literal[
+        "/admin/users"
+    ] = "/admin/users"
+
+    company: CompanyInfo
+
+    role: UserRole
+
+    permissions: list[str]
+
+    users: EmployeeList
+
+
+# ==========================================
+# ADMIN DASHBOARD
+# ==========================================
+
+@router.get(
+    "/admin/dashboard",
+    response_model=AdminDashboardResponse,
+    tags=["Company Administration"],
+    summary="Company administration dashboard",
+)
+def admin_dashboard(
+    token: BearerTokenDep,
+    pagination: PaginationDep,
+    auth: AuthServiceDep,
+    repo: AuthRepositoryDep,
+    response: Response,
+):
+
+    actor = auth.get_current_user_record(token)
+
+    check_permission(
+        actor.role,
+        "users:manage",
+    )
+
+    store = AccountRepository(repo)
+
+    company = CompanyInfo.model_validate(
+        store.company(actor.company_id)
+    )
+
+    users = EmployeeManagementService(
+        store
+    ).list_employees(
+        actor=actor,
+        pagination=pagination,
+    )
+
+    response.headers[
+        "Cache-Control"
+    ] = "private, no-store"
+
+    return AdminDashboardResponse(
+        company=company,
+        role=actor.role,
+        permissions=get_permissions(
+            actor.role
+        ),
+        users=users,
     )

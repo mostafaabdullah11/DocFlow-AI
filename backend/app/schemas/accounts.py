@@ -99,6 +99,8 @@ class ProfileResponse(StrictModel):
 
 class PasswordChange(StrictModel):
 
+    mfa_code: SecretStr | None = None
+
     current_password: SecretStr
 
     new_password: SecretStr
