@@ -182,6 +182,11 @@ def is_label_only(words) -> bool:
 
 
 _YEAR = re.compile(r"^(?:19|20)\d{2}$")
+# Two number words form one amount only when the space is a thousands
+# separator ('1 234.56'). Otherwise they are two numbers side by side: on
+# Arabic scans the currency marker beside the total is often read as digits
+# ('٢٠٠٤ ٧٥٬٣٤٣٫١٥' is not 200475343.15; AI-02-C, measured on train/dev only).
+_SPACED_AMOUNT = re.compile(r"\d{1,3} \d{3}(?:[.,]\d{1,2})?")
 
 
 def _tokens(line: Line) -> list[tuple[str, int]]:
@@ -281,6 +286,10 @@ def _value_of(kind: str, words: list[Word]) -> str | None:
         return None
     if kind == "money":
         if len(words) > 2:
+            return None
+        tokens = text.split()
+        if (len(tokens) == 2 and all(any(ch.isdigit() for ch in t) for t in tokens)
+                and any(t.isdigit() for t in tokens) and not _SPACED_AMOUNT.fullmatch(text)):
             return None
         value = parse_amount(text)
         if value is None:

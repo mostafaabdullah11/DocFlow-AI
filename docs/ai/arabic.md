@@ -19,9 +19,24 @@
 
 ## OCR language selection
 
-`ai/ocr_engine.ocr_languages_for(text_hint)`: Latin or unknown → `eng`. Arabic → `ara+eng` when the `ara` model is installed, otherwise `eng`, with `missing_ocr_languages = ["ara"]` recorded in `extraction` and in the v2 sample `ar_scan.json`. Nothing fails silently: an Arabic scan without the model is reported as such, its unreadable fields are `MISSING`, and no value is guessed.
+`ai/ocr_engine.ocr_languages_for(script)`: Latin or unknown → `eng`. Arabic (Tesseract OSD) → `ara+eng` when the system Tesseract has the `ara` model, otherwise `eng`, with `missing_ocr_languages = ["ara"]` recorded in `extraction` and in the v2 sample `ar_scan.json`. Nothing fails silently: an Arabic scan without the model is reported as such, its unreadable fields are `MISSING`, and no value is guessed.
+
+When `ara` is available, the Arabic pass (`ai/text_extraction._arabic_pass`, AI-02-C) reads the page with **`ara+eng+arnum`** from a private tessdata folder (`ai/arabic_ocr.arabic_tessdata_dir`, see [`ai/models/tessdata/README.md`](../../ai/models/tessdata/README.md)):
+
+* `ara`: the repository's pinned standard `tessdata` model (`best2int20180322`) in place of the system's variant;
+* `eng`: the system model;
+* `arnum`: the repository's numeral model for Arabic-Indic and ASCII digits.
+
+The recognized words are then corrected by `ai/arabic_ocr.correct_arabic_page`:
+
+* split Arabic-digit amounts are joined;
+* Latin numbers the Arabic models truncated, or whose letters they replaced by digits, are taken from the English pass of the same box.
+
+If the folder cannot be built (temp directory unwritable, or on Windows a temp path containing a space), the page is read with the system's `ara+eng` as before.
 
 ## Measured with `ara` installed (2026-12-11, final audit)
+
+*Historical: the single held-out re-run allowed by the protocol (§5), made before the AI-02-C fix. It is not repeated after the fix (see the next section).*
 
 `ara.traineddata` (standard `tessdata`) was placed in a local tessdata folder together with `eng` and `osd`, and selected with `TESSDATA_PREFIX`. No code was changed and nothing was re-tuned on the held-out set. `python ai-eval/evaluate_final.py` was re-run once, with output in `ai-eval/results/final_with_ara/`. The committed `ai-eval/results/evaluation_*` files were not overwritten.
 
@@ -34,34 +49,51 @@
 
 The gate is **not met**. Most remaining errors (34 of 53) are `VALUE_NOT_IN_TEXT`: the OCR text of the scan does not contain the correct value, so no ranker change can recover it. The `d2_22` and `d2_02` scans now read the header correctly, which the test `ai/tests/test_extraction_v2.py::test_arabic_scan_with_ara_reads_arabic_header` checks. That test is skipped when `ara` is missing.
 
-The Docker, worker and CI images still lack `tesseract-ocr-ara` (below). The `tessdata` vs `tessdata_best` comparison has still not been run.
+The Docker, worker and CI images still lack `tesseract-ocr-ara` (below).
 
-## Blocked: Arabic OCR in images and the tessdata comparison
+## AI-02-C final fix (2026-12-12)
 
-The development machine has **Tesseract 5.5.3 with `eng` and `osd` only**. `ara.traineddata` is not installed (checked with `ai.ocr_engine.installed_languages()`). As a result:
+Full report: [ARABIC_OCR_AI_02_C_FINAL_FIX_REPORT.md](../ARABIC_OCR_AI_02_C_FINAL_FIX_REPORT.md).
 
-* Arabic **scanned** documents in D2 (13 scanned PDFs and 2 JPG) are read with `eng` only. Their Arabic labels are lost. The final evaluation reports them separately (`D2_raster`), and the error cause `OCR_LANGUAGE_MISSING` accounts for most D2 errors. See the [evaluation report](../research/ai-evaluation-report.md).
-* The planned **`tessdata` vs `tessdata_best` comparison** for Arabic (accuracy and time) **could not be run**. The decision is therefore open. The code reads the choice from `DOCFLOW_TESSDATA_MODEL` (recorded in `extraction.ocr_engine.model`, default `tessdata`).
-* Real-OCR tests on Arabic scans (testing requirement 3) cannot run here.
+Every diagnosis and every choice was made on the D2 **train/dev** scans and on a separate synthetic development pool of 49 scans. The pool was generated with fresh seeds from the train/dev templates (0–6) only. The D2 test split was never read, and `evaluate_final.py` was not run.
 
-**Needed from M5** (status BLOCKED, re-checked 2026-12-06):
+Defects found and fixed:
 
-* **Docker.** In `backend/Dockerfile`, the `apt-get install` list has `tesseract-ocr` and `tesseract-ocr-eng`. Add one line after them:
-  ```dockerfile
-          tesseract-ocr-ara \
-  ```
-  Do the same in the worker and ai-tests images, and in CI if it installs Tesseract. M2 did not edit the Dockerfile: the image could not be built and verified here, and the file is owned by M5.
-* **Windows / local.** Put `ara.traineddata` from the official `tesseract-ocr/tessdata` (or `tessdata_best`) repository into the Tesseract `tessdata` folder, for example `C:\Program Files\Tesseract-OCR\tessdata\`. M2 was not allowed to download it from GitHub in this session.
-* **Check.** `tesseract --list-langs` lists `ara`, and `python -c "from ai.ocr_engine import installed_languages; print(sorted(installed_languages()))"` includes `'ara'`.
-* **No code change is needed.** `ocr_languages_for` switches to `ara+eng` automatically, and the `OCR_LANGUAGE_MISSING:ara` flag disappears.
-* **Then** rerun `python ai-eval/evaluate_final.py` once and report `heldout_ar` against the ≥ 85% gate without re-tuning (protocol: [independent-evaluation-protocol.md §5](../research/independent-evaluation-protocol.md)). To compare both models:
+1. **Arabic-Indic digits.** The official `ara` models (`tessdata_fast`, `tessdata`, and therefore `tessdata_best`, which shares the character set) contain only `٠` and `١` of the ten Arabic-Indic digits. Amounts such as `٣٦٬٩٩٥٫٢٧` could not be read at all. The fix is the numeral model `arnum`, trained on synthetic number lines (`ai-eval/train_arnum.py`).
+2. **Split amounts.** Arabic-digit amounts are cut into several words at wide glyph gaps.
+3. **Dropped digits and replaced letters in Latin numbers.** `2026-11-19` was read as `2026-11-9`, and `PO-2026-6085` as `20-2026-6085`, often at high confidence.
+4. **Bidi marks.** The marks Tesseract attaches to RTL words broke the OCR-confidence lookup, so such values were never capped (`ai/ocr_engine.build_confidence_index`).
+5. **Currency marker read as digits beside the total.** The ranker joined `٢٠٠٤ ٧٥٬٣٤٣٫١٥` into 200475343.15. Two number words now form one amount only when the space is a thousands separator (`ai/ranker._SPACED_AMOUNT`).
+6. **Arabic model variant.** Standard `tessdata` `ara` scores higher than `tessdata_fast`. The repository now pins it (`ai/models/tessdata/ara.traineddata`).
 
-```bash
-TESSDATA_PREFIX=/path/to/tessdata      DOCFLOW_TESSDATA_MODEL=tessdata      python ai-eval/evaluate_final.py
-TESSDATA_PREFIX=/path/to/tessdata_best DOCFLOW_TESSDATA_MODEL=tessdata_best python ai-eval/evaluate_final.py
-```
+Header-field accuracy, full profile, scans only (D2 train/dev: 10 Arabic and bilingual scans; pool: 49 scans):
 
-Compare the `D2_raster` rows of `rq1_extraction.json` and the `read_scan` times in `performance.json`, then record the decision here.
+| configuration | D2 train (50) | D2 dev (21) | pool train (259) | pool dev (100) | wrong values at confidence ≥ 0.80 (all groups) |
+|---|---|---|---|---|---|
+| before (system `ara` = Debian `tessdata_fast`) | 58.0% | 38.1% | 49.8% | 41.0% | 23 |
+| confidence-lookup fix (4) only | 58.0% | 38.1% | 49.8% | 41.0% | 15 |
+| standard `tessdata` `ara` + fix (4) | 62.0% | 42.9% | 51.4% | 43.0% | 12 |
+| all fixes with `tessdata_fast` `ara` | 80.0% | 71.4% | 78.4% | 67.0% | 4 |
+| **all fixes with pinned standard `ara` (shipped)** | **80.0%** | **81.0%** | **79.5%** | **68.0%** | **2** |
+
+Arabic-only scans: train 81.7% (188/230), dev 72.8% (67/92). Before the fix: 49.6% and 33.7%.
+
+**Model decision (`tessdata` vs `tessdata_fast` vs `tessdata_best`):**
+
+* Standard `tessdata` is used.
+* `tessdata_best` was not available from an approved source; it is distributed only through GitHub.
+* `tessdata_best` has the same character set as the standard model, which is its integer build (`best2int`), so it cannot read `٢`–`٩` either.
+* Persian (`fas`) and Urdu (`urd`) models misread the Arabic-Indic amounts on train-split crops and were not pursued.
+
+**Runtime** (`extract_document_text` on the 10 D2 train/dev scans, 3 runs each, mean of the per-document medians): 2.69 s before, 2.83 s after (+5%); slowest document 3.3 s → 3.6 s.
+
+**Held-out status:** the protocol's single re-run (§5) was used before the fix (79.7%, above). The fixed pipeline's held-out result must come from the independent verification ([protocol §6](../research/independent-evaluation-protocol.md)). Until then the Arabic gate is **pending independent verification**.
+
+## Deployment (M5)
+
+* **Still required:** `tesseract-ocr-ara` in the Docker, worker and CI images (in `backend/Dockerfile`, next to `tesseract-ocr-eng`), or `ara.traineddata` in the Tesseract `tessdata` folder on Windows. It switches Arabic OCR on. Without it, Arabic scans keep `OCR_LANGUAGE_MISSING:ara`, as before. M2 did not edit the Dockerfile; it is owned by M5.
+* **Nothing else to install:** `ai/models/tessdata/` ships `ara.traineddata` (pinned standard model, Apache-2.0) and `arnum.traineddata`. At run time they are linked into `<temp>/docflow-tessdata-<hash>/`. On a read-only temp directory the pipeline falls back to the system's `ara+eng`, which loses the numeral model.
+* **Check:** `tesseract --list-langs` lists `ara`. A processed Arabic scan reports `extraction.ocr_languages == ["ara+eng+arnum"]`.
 
 ## Results on Arabic text PDFs
 
@@ -77,11 +109,11 @@ The dataset renderer no longer needs a system font. The default `v2` render prof
 
 Arabic, English and bilingual layouts are unchanged: the same templates, RTL direction and digit styles. The `legacy` profile (system Arial) is kept only to rebuild the frozen D1/D2 sets exactly. Tests: `ai/tests/test_render_v2.py`.
 
-What this does **not** change: the Tesseract `ara` model is still not installed, so Arabic **scans** remain blocked on M5 as described above. No `ara` result has been produced or estimated.
+What this does **not** change: Arabic **scans** still need `tesseract-ocr-ara` in the images (see "Deployment (M5)").
 
 **M5 / CI requirements.**
 
 * Nothing to install for the renderer: the font is in the repository and PyMuPDF is already a dependency.
 * CI may run `python -m pytest ai/tests/test_render_v2.py`. Its legacy-reproduction test skips automatically where Arial is absent, as on Linux CI.
-* For Arabic OCR, add `tesseract-ocr-ara` (see "Needed from M5").
+* For Arabic OCR, add `tesseract-ocr-ara` (see "Deployment (M5)").
 

@@ -16,7 +16,11 @@ integers) drawn in 11 Windows system fonts and the committed Noto Naskh
 Arabic font, with generic scan degradation (tilt, blur, noise, JPEG) and,
 for 70% of the lines, the production preprocessing (upscale, median, Otsu).
 No dataset document, layout, ground-truth label or value is used: the
-model never sees D0-D3. Fully determined by the seeds below.
+model never sees D0-D3. The line images and texts are fully determined by
+the seeds below; ``lstmtraining`` itself is not guaranteed to be bit-for-bit
+reproducible. The shipped model (SHA-256 in docs/ai/arabic.md) was trained
+on these lines in segments continued from checkpoints (6k, 30k, 60k, 100k
+iterations), so a fresh run gives an equivalent, not byte-identical, model.
 
 Steps (all local, no network):
 1. render the lines and their ground-truth text;
@@ -24,7 +28,8 @@ Steps (all local, no network):
    traineddata container (``combine_lang_model`` is not needed);
 3. convert each line to Tesseract's ``.lstmf`` training format
    (``tesseract <png> <base> --psm 13 lstm.train``);
-4. ``lstmtraining`` from scratch, then ``--stop_training --convert_to_int``.
+4. ``lstmtraining`` from scratch, then ``--stop_training --convert_to_int``;
+5. the version component is set to VERSION.
 
 Requires the Tesseract training tool ``lstmtraining`` (shipped with the
 Windows installer and the ``tesseract-ocr`` Debian/Ubuntu packages).
@@ -186,6 +191,29 @@ def pack_traineddata(parts: dict[str, bytes], target: Path) -> None:
     target.write_bytes(struct.pack("<i", 24) + struct.pack("<24q", *offsets) + b"".join(blobs))
 
 
+def unpack_traineddata(source: Path) -> dict[str, bytes]:
+    data = source.read_bytes()
+    (count,) = struct.unpack_from("<i", data, 0)
+    offsets = struct.unpack_from(f"<{count}q", data, 4)
+    present = sorted((offset, index) for index, offset in enumerate(offsets) if offset >= 0)
+    names = {index: name for name, index in COMPONENTS.items()}
+    parts = {}
+    for position, (offset, index) in enumerate(present):
+        end = present[position + 1][0] if position + 1 < len(present) else len(data)
+        if index not in names:
+            raise ValueError(f"unexpected component {index} in {source}")
+        parts[names[index]] = data[offset:end]
+    return parts
+
+
+def stamp_version(model: Path) -> None:
+    """Replace the version component ('...:starter', inherited from the starter) by VERSION."""
+
+    parts = unpack_traineddata(model)
+    parts["version"] = VERSION.encode()
+    pack_traineddata(parts, model)
+
+
 def starter(folder: Path) -> tuple[Path, int]:
     charset = unicharset()
     size = int(charset.split("\n", 1)[0])
@@ -226,7 +254,7 @@ def to_lstmf(stems: list[Path], workers: int) -> list[Path]:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--work", required=True, help="scratch folder for images and checkpoints")
-    parser.add_argument("--iterations", type=int, default=30000)
+    parser.add_argument("--iterations", type=int, default=100000)   # the shipped model: 100k
     parser.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) - 2))
     parser.add_argument("--install", action="store_true", help=f"copy the result to {TARGET}")
     args = parser.parse_args(argv)
@@ -249,6 +277,7 @@ def main(argv: list[str] | None = None) -> int:
     subprocess.run([trainer, "--stop_training", "--convert_to_int", "--continue_from",
                     str(work / "ckpt" / "arnum_checkpoint"), "--traineddata", str(traineddata),
                     "--model_output", str(result)], check=True)
+    stamp_version(result)
     print(f"model written to {result}")
     if args.install:
         TARGET.parent.mkdir(parents=True, exist_ok=True)

@@ -351,6 +351,13 @@ def ocr_languages_for(script: str | None, installed: frozenset[str] | None = Non
     return "eng", None
 
 
+# Bidi control marks (LRM, RLM, embeddings, isolates).
+_BIDI_MARKS = re.compile("[\u200e\u200f\u202a-\u202e\u2066-\u2069]")
+
+# Arabic-Indic digits and the Arabic decimal and thousands separators.
+_ARABIC_NUMBER_CHARS = frozenset("٠١٢٣٤٥٦٧٨٩٫٬")
+
+
 def build_confidence_index(words: list[tuple[str, float]]) -> dict[str, float]:
     """word -> best confidence among its occurrences.
 
@@ -359,6 +366,7 @@ def build_confidence_index(words: list[tuple[str, float]]) -> dict[str, float]:
     indexed under their canonical form, so '1.234,50' is found as '1234.50'.
     """
 
+    from ai.intelligence.normalize import normalize_text
     from ai.rules_extractor import canonical_date, canonical_money
 
     index: dict[str, float] = {}
@@ -368,9 +376,20 @@ def build_confidence_index(words: list[tuple[str, float]]) -> dict[str, float]:
             index[key] = max(score, index.get(key, -1.0))
 
     for word, score in words:
+        # Bidi marks Tesseract attaches to words on right-to-left lines are
+        # not part of the value ('INV-1' plus a right-to-left mark is the word 'INV-1').
+        word = _BIDI_MARKS.sub("", word)
         put(word, score)
         put(canonical_money(word), score)
         put(canonical_date(word), score)
+
+        # AI-02-C: a value printed in Arabic-Indic digits ('٣٦٬٩٩٥٫٢٧') is
+        # extracted in ASCII ('36995.27'); without this its OCR confidence was
+        # never found, so an unsure read of such a value was not flagged.
+        if _ARABIC_NUMBER_CHARS.intersection(word):
+            ascii_word = normalize_text(word)
+            put(canonical_money(ascii_word), score)
+            put(canonical_date(ascii_word), score)
 
     return index
 
@@ -394,7 +413,7 @@ _WORD_EDGE = ".,;:_-|'\"`~()[]{}"
 
 
 def _bare(word: str) -> str:
-    return word.strip(_WORD_EDGE)
+    return _BIDI_MARKS.sub("", word).strip(_WORD_EDGE)
 
 
 def sequence_ocr_confidence(
