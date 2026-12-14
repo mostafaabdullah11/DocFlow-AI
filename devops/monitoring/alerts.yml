@@ -1,0 +1,10 @@
+groups:
+  - name: docflow-local-availability
+    rules:
+      - alert: LocalTestBackendDown
+        expr: probe_success{job="blackbox-local-dev"} == 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Local isolated backend readiness is unavailable'

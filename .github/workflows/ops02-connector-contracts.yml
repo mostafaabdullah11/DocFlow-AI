@@ -1,0 +1,23 @@
+name: OPS-02 Connector Offline Contracts
+on:
+  push:
+    branches: [dev, development, feature/ops-02-ugrf-final]
+  pull_request:
+    branches: [dev, main, development]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline-connector-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r backend/requirements.txt
+      - name: Exercise existing OAuth and sync contracts plus synthetic replay
+        env:
+          PYTHONPATH: backend
+        run: python -m pytest backend/tests/test_ops02_connector_offline.py backend/tests/test_mail_oauth.py backend/tests/test_email_sync_completion.py -q --tb=short

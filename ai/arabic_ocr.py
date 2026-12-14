@@ -10,7 +10,10 @@ never on the D2 test split; see docs/ARABIC_OCR_AI_02_C_FINAL_FIX_REPORT.md.
    set) contain only ``٠`` and ``١`` of the ten Arabic-Indic digits, so
    amounts printed as ``٣٦٬٩٩٥٫٢٧`` cannot be recognised at all. The numeral
    model ``arnum`` (``ai/models/tessdata/arnum.traineddata``, trained on
+
+=======
    synthetic number lines only, see ``ai/models/tessdata/README.md``) recognises
+
    both digit sets and the separators. It is added to the language set of
    Arabic pages (``ara+eng+arnum``) so Tesseract can choose it per word.
 

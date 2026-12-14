@@ -1,0 +1,9 @@
+
+services:
+  backend:
+    environment:
+      DOCFLOW_ENABLE_LLM: "0"
+
+  worker:
+    environment:
+      DOCFLOW_ENABLE_LLM: "0"

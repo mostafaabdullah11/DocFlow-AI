@@ -1,0 +1,71 @@
+name: Local Foundation CI
+on:
+  pull_request:
+    branches: [dev, main, development]
+  push:
+    branches: [dev, development, feature/ops-02-ugrf-final]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  security-contracts:
+    name: Security and Mock Contracts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'PyYAML==6.0.3'
+      - run: python -m unittest discover -s devops/tests -p 'test_local_security.py' -v
+      - name: Shell script syntax
+        run: |
+          bash -n devops/scripts/backup.sh devops/scripts/restore.sh
+          bash -n devops/scripts/backup-encrypted.sh
+          bash -n devops/scripts/deploy-cloud.sh devops/scripts/prepare-cloud-edge.sh
+          bash -n devops/scripts/publish-cloud-images.sh devops/scripts/verify-cloud.sh
+      - name: Secret files are not committed
+        shell: bash
+        run: |
+          if git ls-files | grep -E '(^|/)(\.env|\.env\.production\.local)$|\.pem$|\.key$'; then
+            echo 'Tracked private files detected' >&2; exit 1
+          fi
+  full-stack:
+    name: Compose Integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      POSTGRES_DB: docflow_ci
+      POSTGRES_USER: docflow_ci
+      POSTGRES_PASSWORD: ci-only-password
+      JWT_SECRET: ci-only-secret-for-tests-not-production
+      MFA_ENCRYPTION_KEY: ci-only-placeholder
+      BACKEND_PORT: '18000'
+      FRONTEND_PORT: '18080'
+      POSTGRES_PORT: '15432'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate development Compose
+        run: docker compose config --quiet
+      - name: Build and start isolated stack
+        run: docker compose -p docflow-ci-foundation up -d --build db migrate backend worker frontend
+      - name: Run existing integration tests
+        env:
+          DOCFLOW_TEST_PROJECT: docflow-ci-foundation
+          DOCFLOW_TEST_BACKEND_URL: http://127.0.0.1:18000
+          DOCFLOW_TEST_FRONTEND_URL: http://127.0.0.1:18080
+        run: python -m unittest discover -s devops/tests -p 'test_infrastructure.py' -v
+      - name: OCR languages
+        run: |
+          docker compose -p docflow-ci-foundation exec -T backend tesseract --list-langs | tee /tmp/ocr-langs.txt
+          grep -qx eng /tmp/ocr-langs.txt
+          grep -qx ara /tmp/ocr-langs.txt
+      - name: Failure diagnostics
+        if: failure()
+        run: docker compose -p docflow-ci-foundation logs --tail=120 backend worker frontend migrate db
+      - name: Remove disposable containers (preserve volumes by default)
+        if: always()
+        run: docker compose -p docflow-ci-foundation down

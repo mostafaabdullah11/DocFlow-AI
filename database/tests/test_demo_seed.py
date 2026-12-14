@@ -50,8 +50,14 @@ def doc(j):
 
 def test_demo_volumes_languages_and_d11(seeded):
     db, company = seeded
-    assert db.execute("SELECT count(*) FROM invoices WHERE invoice_number LIKE 'INV-%%'").fetchone()[0] == 400
-    assert db.execute("SELECT count(*) FROM purchase_orders WHERE po_number LIKE 'PO-%%'").fetchone()[0] == 120
+    assert db.execute(
+        "SELECT count(*) FROM invoices WHERE invoice_number LIKE 'INV-%%' AND company_id IN (%s,%s)",
+        (company, demo.sid(SEED, 'company', 1))
+    ).fetchone()[0] == 400
+    assert db.execute(
+        "SELECT count(*) FROM purchase_orders WHERE po_number LIKE 'PO-%%' AND company_id IN (%s,%s)",
+        (company, demo.sid(SEED, 'company', 1))
+    ).fetchone()[0] == 120
     names = [r[0] for r in db.execute('SELECT display_name FROM suppliers WHERE company_id IN (%s,%s)',
                                       (company, demo.sid(SEED, 'company', 1)))]
     arabic = [n for n in names if demo.is_arabic(n)]
