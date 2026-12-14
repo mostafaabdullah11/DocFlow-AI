@@ -189,10 +189,17 @@ def _arabic_retry(image: Image.Image, words) -> tuple[str | None, str | None]:
     return (languages if languages != "eng" else None), missing
 
 
-# AI-02-C (docs/ARABIC_OCR_AI_02_C_FINAL_FIX_REPORT.md): on Arabic pages the
-# numeral model is added to the languages, and Latin numbers the Arabic model
-# truncated are restored from the English pass. Both measured on train/dev.
+# AI-02-C (docs/ARABIC_OCR_AI_02_C_FINAL_FIX_REPORT.md), each measured on
+# train/dev and a development pool, never on the held-out split:
+# * the Arabic pass reads with the repository's standard tessdata 'ara'
+#   (arabic_ocr.ARABIC_MODEL) in place of the system's variant;
+# * USE_NUMERAL_MODEL: the numeral model reads Arabic-Indic digits;
+# * MERGE_SPLIT_NUMBERS: Arabic-digit amounts split into several words are
+#   joined and their separators regrouped;
+# * FUSE_LATIN_NUMBERS: digits the Arabic model dropped from Latin numbers are
+#   restored from the English pass of the same page.
 USE_NUMERAL_MODEL = True
+MERGE_SPLIT_NUMBERS = True
 FUSE_LATIN_NUMBERS = True
 
 
@@ -213,13 +220,14 @@ def _arabic_pass(image: Image.Image, text: str, words, boxes):
     if not retry:
         return text, language, words, boxes, missing
 
-    folder = None
-    if USE_NUMERAL_MODEL:
-        from ai.ocr_engine import pytesseract
+    from ai.ocr_engine import pytesseract
 
-        folder = arabic_ocr.numeral_tessdata_dir(str(pytesseract.pytesseract.tesseract_cmd),
-                                                 tuple(retry.split("+")))
-        if folder is not None:
+    choice = arabic_ocr.arabic_tessdata_dir(str(pytesseract.pytesseract.tesseract_cmd),
+                                            tuple(retry.split("+")), numeral=USE_NUMERAL_MODEL)
+    folder = ""
+    if choice is not None:
+        folder, numeral = choice
+        if numeral:
             retry = f"{retry}+{arabic_ocr.NUMERAL_LANGUAGE}"
     options = {"tessdata_dir": folder} if folder else {}
 
@@ -233,13 +241,10 @@ def _arabic_pass(image: Image.Image, text: str, words, boxes):
 
     arabic_words, arabic_boxes = _ocr_words(image, language=retry, tessdata_dir=folder or "")
 
-    if FUSE_LATIN_NUMBERS and arabic_boxes and len(arabic_boxes) == len(arabic_words):
-        replacements = arabic_ocr.fuse_latin_numbers(arabic_boxes, boxes)
-        if replacements:
-            arabic_text = arabic_ocr.apply_replacements(arabic_text, arabic_words, replacements)
-            arabic_words = tuple(replacements.get(i, pair) for i, pair in enumerate(arabic_words))
-            arabic_boxes = tuple({**box, "text": replacements[i][0], "conf": replacements[i][1]}
-                                 if i in replacements else box for i, box in enumerate(arabic_boxes))
+    arabic_text, arabic_words, arabic_boxes = arabic_ocr.correct_arabic_page(
+        arabic_text, arabic_words, arabic_boxes, boxes,
+        fuse=FUSE_LATIN_NUMBERS, merge=MERGE_SPLIT_NUMBERS,
+    )
 
     return arabic_text, retry, arabic_words, arabic_boxes, missing
 
