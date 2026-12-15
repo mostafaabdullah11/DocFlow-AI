@@ -1,0 +1,73 @@
+{
+  "provider": "gmail",
+  "verification": "MOCK_VERIFIED",
+  "network_required": false,
+  "scenarios": {
+    "page_1": {
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "gmail-synthetic-001",
+            "subject": "Synthetic invoice example",
+            "amount": 125.0
+          }
+        ],
+        "next_cursor": "fixture-page-2"
+      }
+    },
+    "page_2": {
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "gmail-synthetic-002",
+            "subject": "Synthetic credit note",
+            "amount": -25.0
+          }
+        ],
+        "next_cursor": null
+      }
+    },
+    "rate_limited": {
+      "status": 429,
+      "body": {
+        "error": "rate_limit",
+        "retry_after_seconds": 2
+      }
+    },
+    "revoked": {
+      "status": 401,
+      "body": {
+        "error": "consent_revoked"
+      }
+    },
+    "timeout": {
+      "status": 504,
+      "body": {
+        "error": "simulated_timeout"
+      }
+    },
+    "cursor_invalid": {
+      "status": 410,
+      "body": {
+        "error": "cursor_expired"
+      }
+    },
+    "malformed": {
+      "status": 422,
+      "body": {
+        "error": "attachment_malformed",
+        "filename": "synthetic-bad-file.pdf"
+      }
+    },
+    "status_change": {
+      "status": 200,
+      "body": {
+        "id": "gmail-synthetic-001",
+        "previous": "PENDING",
+        "current": "CONFIRMED"
+      }
+    }
+  }
+}

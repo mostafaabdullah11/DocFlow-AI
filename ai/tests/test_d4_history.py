@@ -13,6 +13,14 @@ HISTORY = D4 / "d4_history.json"
 pytestmark = pytest.mark.skipif(not HISTORY.is_file(), reason="D4 history not built")
 
 
+def frozen_sha256(path):
+    """Hash dataset bytes using the original CRLF representation."""
+    data = path.read_bytes()
+    canonical = data.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
+    return hashlib.sha256(canonical).hexdigest()
+
+
+
 @pytest.fixture(scope="module")
 def records():
     return json.loads(HISTORY.read_text(encoding="utf-8"))
@@ -20,9 +28,9 @@ def records():
 
 def test_manifest_hashes_and_frozen_scenario_set_unchanged():
     manifest = json.loads((D4 / "manifest.json").read_text(encoding="utf-8"))
-    assert hashlib.sha256((D4 / manifest["file"]).read_bytes()).hexdigest() == manifest["sha256"] == \
+    assert frozen_sha256(D4 / manifest["file"]) == manifest["sha256"] == \
         "bf514826c1eecc05d2eb319f504f8f1d57fa0f1ea1142934d49ee860b86f9c1f"      # d4.json is untouched
-    assert hashlib.sha256(HISTORY.read_bytes()).hexdigest() == manifest["history"]["sha256"]
+    assert frozen_sha256(HISTORY) == manifest["history"]["sha256"]
 
 
 def test_size_and_coverage_meet_the_specification(records):

@@ -1,0 +1,41 @@
+{
+    email {$ACME_EMAIL}
+}
+
+{$DOCFLOW_PROD_DOMAIN} {
+    encode zstd gzip
+    header {
+        X-Content-Type-Options nosniff
+        X-Frame-Options SAMEORIGIN
+        Referrer-Policy strict-origin-when-cross-origin
+        Strict-Transport-Security "max-age=31536000"
+        -Server
+    }
+    request_body {
+        max_size 12MB
+    }
+    reverse_proxy docflow-prod-frontend:80
+    log {
+        output stdout
+        format json
+    }
+}
+
+{$DOCFLOW_STAGE_DOMAIN} {
+    encode zstd gzip
+    header {
+        X-Content-Type-Options nosniff
+        X-Frame-Options SAMEORIGIN
+        Referrer-Policy strict-origin-when-cross-origin
+        Strict-Transport-Security "max-age=31536000"
+        -Server
+    }
+    request_body {
+        max_size 12MB
+    }
+    reverse_proxy docflow-staging-frontend:80
+    log {
+        output stdout
+        format json
+    }
+}

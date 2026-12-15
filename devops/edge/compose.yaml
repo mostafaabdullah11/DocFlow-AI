@@ -1,0 +1,41 @@
+name: docflow-edge
+services:
+  caddy:
+    image: caddy:2
+    user: "1000:1000"
+    restart: unless-stopped
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=64m,mode=1777
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      ACME_EMAIL: ${ACME_EMAIL:?Set ACME_EMAIL}
+      DOCFLOW_PROD_DOMAIN: ${DOCFLOW_PROD_DOMAIN:?Set DOCFLOW_PROD_DOMAIN}
+      DOCFLOW_STAGE_DOMAIN: ${DOCFLOW_STAGE_DOMAIN:?Set DOCFLOW_STAGE_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - edge_network
+    mem_limit: 256m
+    cpus: 0.5
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+volumes:
+  caddy_data:
+  caddy_config:
+networks:
+  edge_network:
+    external: true
+    name: docflow-edge

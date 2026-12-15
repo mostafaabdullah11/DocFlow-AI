@@ -92,8 +92,17 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Install database test dependencies
-        run: python -m pip install -r requirements-dev.txt
+      - name: Install database and AI integration test dependencies
+        run: |
+          python -m pip install -r requirements-dev.txt
+          python -m pip install -r ai/requirements.txt
+
+      - name: Install Tesseract OCR languages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y tesseract-ocr tesseract-ocr-eng tesseract-ocr-ara
+          tesseract --version
+          tesseract --list-langs
 
       - name: Resolve PostgreSQL bridge connectivity
         run: |

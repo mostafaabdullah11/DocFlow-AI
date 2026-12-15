@@ -1,0 +1,382 @@
+
+name: docflow-prod
+
+# ==========================================
+# DOCFLOW AI - PRODUCTION DOCKER COMPOSE
+# OPS-02-A
+# ==========================================
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-backend-environment: &backend-environment
+  APP_NAME: ${APP_NAME:-DocFlow AI}
+  APP_VERSION: ${APP_VERSION:-0.1.0}
+  APP_ENV: production
+  DEBUG: "false"
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+
+  AUTH_STORAGE: postgres
+
+  JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
+  JWT_ALGORITHM: HS256
+  JWT_EXPIRATION_HOURS: ${JWT_EXPIRATION_HOURS:-8}
+
+  MFA_ENCRYPTION_KEY: ${MFA_ENCRYPTION_KEY:?Set MFA_ENCRYPTION_KEY}
+  COOKIE_SECURE: "true"
+
+  ALLOWED_ORIGINS: "https://${DOCFLOW_DOMAIN:?Set DOCFLOW_DOMAIN}"
+
+  MAX_UPLOAD_SIZE: ${MAX_UPLOAD_SIZE:-10485760}
+  MAX_PDF_PAGES: ${MAX_PDF_PAGES:-10}
+
+  AI_PROCESSING_MODE: real
+  DOCFLOW_ENABLE_LLM: "0"
+
+services:
+
+  # ========================================
+  # 1. PostgreSQL Database
+  # ========================================
+
+  db:
+    image: postgres:16
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+    networks:
+      - database_network
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'
+      interval: 5s
+      timeout: 5s
+      retries: 15
+      start_period: 10s
+
+    security_opt:
+      - no-new-privileges:true
+
+    shm_size: 256mb
+    mem_limit: 1g
+    cpus: 1.5
+
+    logging: *default-logging
+
+  # ========================================
+  # 2. Database Migrations
+  # ========================================
+
+  migrate:
+    image: ghcr.io/amacneil/dbmate:2.37.0
+    restart: "no"
+
+    environment:
+      DATABASE_URL: "postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}?sslmode=disable"
+
+    volumes:
+      - ./database/migrations:/db/migrations:ro
+
+    command:
+      - --wait
+      - --migrations-dir
+      - /db/migrations
+      - --no-dump-schema
+      - up
+
+    depends_on:
+      db:
+        condition: service_healthy
+
+    networks:
+      - database_network
+
+    security_opt:
+      - no-new-privileges:true
+
+    logging: *default-logging
+
+  # ========================================
+  # 3. Production Database Role Provisioning
+  # ========================================
+
+  db-setup:
+    image: postgres:16
+    restart: "no"
+
+    environment:
+      PGHOST: db
+      PGPORT: "5432"
+      PGDATABASE: ${POSTGRES_DB:?Set POSTGRES_DB}
+      PGUSER: ${POSTGRES_USER:?Set POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+
+      POSTGRES_BACKEND_PASSWORD: ${POSTGRES_BACKEND_PASSWORD:?Set POSTGRES_BACKEND_PASSWORD}
+      POSTGRES_WORKER_PASSWORD: ${POSTGRES_WORKER_PASSWORD:?Set POSTGRES_WORKER_PASSWORD}
+
+    volumes:
+      - ./devops/scripts/setup-production-roles.sql:/scripts/setup-production-roles.sql:ro
+
+    entrypoint:
+      - psql
+      - -X
+      - -v
+      - ON_ERROR_STOP=1
+      - -f
+      - /scripts/setup-production-roles.sql
+
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+    networks:
+      - database_network
+
+    security_opt:
+      - no-new-privileges:true
+
+    logging: *default-logging
+
+  # ========================================
+  # 4. FastAPI Backend + AI/OCR
+  # ========================================
+
+  backend:
+    image: ${DOCFLOW_BACKEND_IMAGE:-docflow-backend:dev}
+    restart: unless-stopped
+
+    environment:
+      <<: *backend-environment
+
+      DATABASE_URL: "postgresql+psycopg://${POSTGRES_BACKEND_USER:?Set POSTGRES_BACKEND_USER}:${POSTGRES_BACKEND_PASSWORD:?Set POSTGRES_BACKEND_PASSWORD}@db:5432/${POSTGRES_DB}"
+
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+      db-setup:
+        condition: service_completed_successfully
+
+    networks:
+      - application_network
+      - database_network
+
+    healthcheck:
+      test:
+        - CMD
+        - curl
+        - --fail
+        - --silent
+        - http://127.0.0.1:8000/ready
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 45s
+
+    # Verified production hardening
+    read_only: true
+
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=256m,mode=1777
+
+    security_opt:
+      - no-new-privileges:true
+
+    cap_drop:
+      - ALL
+
+    mem_limit: 2g
+    cpus: 2.0
+
+    logging: *default-logging
+
+  # ========================================
+  # 5. Background Document Processing Worker
+  # ========================================
+
+  worker:
+    image: ${DOCFLOW_BACKEND_IMAGE:-docflow-backend:dev}
+    restart: unless-stopped
+
+    command:
+      - python
+      - -m
+      - app.worker
+      - --concurrency
+      - "${WORKER_CONCURRENCY:-1}"
+
+    environment:
+      <<: *backend-environment
+
+      DATABASE_URL: "postgresql+psycopg://${POSTGRES_WORKER_USER:?Set POSTGRES_WORKER_USER}:${POSTGRES_WORKER_PASSWORD:?Set POSTGRES_WORKER_PASSWORD}@db:5432/${POSTGRES_DB}"
+
+      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-1}
+      WORKER_TIMEOUT_SECONDS: ${WORKER_TIMEOUT_SECONDS:-120}
+
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+      db-setup:
+        condition: service_completed_successfully
+
+    networks:
+      - database_network
+
+    # Worker does not expose an HTTP endpoint.
+    # Dedicated worker health monitoring belongs to OPS-02-D.
+    healthcheck:
+      disable: true
+
+    # Verified production hardening
+    read_only: true
+
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=512m,mode=1777
+
+    security_opt:
+      - no-new-privileges:true
+
+    cap_drop:
+      - ALL
+
+    mem_limit: 2g
+    cpus: 2.0
+
+    logging: *default-logging
+
+  # ========================================
+  # 6. React Frontend + Nginx
+  # ========================================
+
+  frontend:
+    user: "101:101"
+    read_only: true
+
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=64m,mode=1777
+      - /var/cache/nginx:rw,nosuid,nodev,size=64m,uid=101,gid=101,mode=0750
+      - /var/run:rw,nosuid,nodev,size=16m,uid=101,gid=101,mode=0750
+
+    cap_drop:
+      - ALL
+
+    image: ${DOCFLOW_FRONTEND_IMAGE:-docflow-frontend:dev}
+    restart: unless-stopped
+
+    depends_on:
+      backend:
+        condition: service_healthy
+
+    networks:
+      - application_network
+
+    healthcheck:
+      test:
+        - CMD
+        - wget
+        - -q
+        - --spider
+        - http://127.0.0.1/health
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+    security_opt:
+      - no-new-privileges:true
+
+    mem_limit: 256m
+    cpus: 0.5
+
+    logging: *default-logging
+
+  # ========================================
+  # 7. Caddy HTTPS Reverse Proxy
+  # ========================================
+
+  caddy:
+
+    user: "1000:1000"
+    read_only: true
+
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=64m,mode=1777
+
+    image: caddy:2
+    restart: unless-stopped
+
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+
+    environment:
+      DOCFLOW_DOMAIN: ${DOCFLOW_DOMAIN:?Set DOCFLOW_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL:?Set ACME_EMAIL}
+
+    volumes:
+      # Public production TLS configuration.
+      # Do not use 'tls internal' here.
+      - ./devops/caddy/Caddyfile.production:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+    depends_on:
+      frontend:
+        condition: service_healthy
+
+    networks:
+      - application_network
+
+    security_opt:
+      - no-new-privileges:true
+
+    cap_drop:
+      - ALL
+
+    cap_add:
+      - NET_BIND_SERVICE
+
+    mem_limit: 256m
+    cpus: 0.5
+
+    logging: *default-logging
+
+# ========================================
+# Persistent Volumes
+# ========================================
+
+volumes:
+  postgres_data:
+  caddy_data:
+  caddy_config:
+
+# ========================================
+# Private Networks
+# ========================================
+
+networks:
+
+  application_network:
+    driver: bridge
+
+  database_network:
+    driver: bridge
+    internal: true
