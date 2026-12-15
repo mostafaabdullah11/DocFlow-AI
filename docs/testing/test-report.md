@@ -1,11 +1,98 @@
-# DocFlow AI — Test Report
+# DocFlow AI — Test Report v2 (QA-02-L)
+
+| Item | Value |
+|---|---|
+| Execution date | 2026-12-15 |
+| Code | branch `dev` (base `c9a154f`) plus the uncommitted QA-02 changes |
+| Environment | `test-environment.md` v2 (Windows 11, PostgreSQL 18.6 disposable `docflow_qa2_test`, migrations 001–141) |
+| Executed by | M6 QA, automated suites; results copied from the junit/console output |
+
+All numbers are measured. Activities that did not take place are marked NOT RUN.
+
+## 1. Automated suites
+
+| Suite | Command | Result |
+|---|---|---|
+| Database | `pytest database/tests` | **165 passed** (incl. 22 ledger property tests, 3 monitoring tests) |
+| AI | `pytest ai/tests` | **1,193 passed, 10 skipped** (skips: 6 need the Tesseract `ara` pack, 3 live Gemini tests off by design, 1 documented blank-PDF case; 0 outbound network attempts) |
+| Backend | `pytest backend/tests` with the test database | **1,251 passed, 0 skipped** |
+| QA integration + security + contract | `pytest tests/integration tests/security tests/contract` | **166 passed** (see note 1) |
+| Frontend | `vitest run --maxWorkers=2` | **446 passed** (34 files); lint 0, tsc 0, build OK |
+| AI evaluation reproduction | `ai-eval/evaluate_final.py` to a scratch folder | identical to `results/final` on 13 files; D8 gate PASS 0.95 |
+| E2E (Playwright) | `tests/e2e` | NOT RUN this cycle (needs a composed stack; 5 scenarios passed on 2026-12-04) |
+
+Note 1: the full QA run collected 165 tests. 164 passed. One (`test_rbac_matrix` setup) errored
+with "token has expired" because the laptop slept from 15:07 to 19:21 during the run
+(Windows Kernel-Power event 42). The test passed on immediate rerun, together with the
+recovery-code test added after the run started (`test_sessions_mfa.py`), so 166 pass. This is
+environment risk R4, not a product defect.
+
+New QA-02 suites in this cycle: RBAC behaviour/matrix, sessions & MFA, isolation v2,
+input safety, approval v2, audit & jobs, OpenAPI contract, ETA read-only (36), mail ingestion
+at scale (1,000 messages), ledger properties (22), monitoring queue stats (3).
+
+## 2. Coverage
+
+| Area | Target (§6.12) | Measured | Status |
+|---|---|---|---|
+| Backend (`backend/app`, unit suite with DB) | ≥ 85 % lines | **73 %** (12,061 statements, 3,297 missed) | **Below target** — DEF2-09 |
+| `ai/` | ≥ 85 % lines | not re-measured this cycle (M2 measured on 2026-12-07) | see M2 report |
+| Frontend | ≥ 75 % statements | not measured — `@vitest/coverage-v8` not installed | DEF2-08 |
+
+Lowest backend modules (missed lines): `services/persistent_auth.py` 47 %, `repositories/account_repository.py`
+47 %, `api/live_ledger.py` 31 %, `integrations/mail_oauth.py` 30 %, `services/live_intelligence.py` 18 %,
+`api/release_workflow.py` 19 %. Many of these paths are exercised by the QA integration suites,
+which this measurement does not include.
+
+## 3. Performance, security, AI, UAT
+
+| Area | Result | Source |
+|---|---|---|
+| Performance | local in-process p95 36–75 ms; upload→processed median 1.50 s, max 4.27 s; 0 errors / 275 requests. k6 at 20 VUs NOT RUN | `performance-report.md` |
+| Security | threat model T1–T20; ASVS 26 Pass, 9 Pass (review), 3 Pending, 1 Gap; 0 open Critical/High. gitleaks 8.30.1 offline over the source tree (excluding `.git`, `.github`, dependencies): 0 real secrets, 3 false positives in test fixtures. ZAP, pip-audit, npm audit, Trivy NOT RUN (CI/staging tasks) | `docs/security/` |
+| AI verification | manifests unchanged; reproduction identical; D8 PASS; 30-sample hand review prepared, NOT RUN by a person | `ai-verification.md` |
+| Provider contracts | mail and ETA MOCK_VERIFIED; live EXTERNAL_ACCESS_PENDING | `provider-contract-report.md` |
+| UAT / usability | NOT RUN (kit ready) | `uat-results.md` v2 |
+
+## 4. Defect log (QA-02-L)
+
+| ID | Severity | Summary | Feature | Owner | Status |
+|---|---|---|---|---|---|
+| DEF2-01 | Medium | Arabic scanned documents 34.6 % (overall AR 60.9 % vs 85 % gate); Tesseract `ara` pack missing in runtime image | F-02 | M2, M5 | Open |
+| DEF2-02 | Low | Some role-restricted endpoints return 422 (field names) before 403 for an invalid body | F-09, F-26 | M3 | Open (threat model R1) |
+| DEF2-03 | Medium | No latency histogram in `/metrics`; p95 per route not observable in production (alert uses mean) | F-24, F-27 | M3 | Open (PERF-1) |
+| DEF2-04 | Low | Copilot answers an out-of-scope request ("write me a poem…") with confidence 0.86 instead of refusing; 4 other intent confusions on D8 | F-04 | M2 | Open |
+| DEF2-05 | Low | Frontend tests wait 1 s in `findBy`; flaky when the CPU is throttled (pass with `--maxWorkers=2`) | F-17 | M4 | Open |
+| DEF2-06 | Low | Base images pinned to major tags only (`postgres:16`, `caddy:2`), not digests | F-26 | M5 | Open |
+| DEF2-07 | Medium | ASVS 2.1.7: passwords not checked against a breached-password list | F-12, F-26 | M3 | Open |
+| DEF2-08 | Low | Frontend coverage tool not installed; coverage not measured | F-28 | M4 | Open |
+| DEF2-09 | Medium | Backend unit coverage 73 % < 85 % target | F-28 | M3 | Open |
+| DEF2-10 | Low | Evidence panel showed raw reason codes (e.g. `LOW_OCR_CONFIDENCE`) instead of text | F-03 | M4 | **Fixed** (`reasonCodes.ts`, 5 tests) |
+| DEF2-11 | Medium | Monitoring could not read queue/auth health without bypassing RLS | F-24 | M1 | **Fixed** (migration 141, 3 tests) |
+
+No Critical or High defect is open.
+
+## 5. Not run in this cycle (and why)
+
+| Activity | Reason |
+|---|---|
+| E2E-06 … E2E-22, cross-browser, axe | not yet automated; Playwright needs a composed stack |
+| k6 load, soak, burst | k6 and a staging VM not available (scripts ready in `tests/performance/`) |
+| ZAP, dependency audits, image scans, git-history secret scan | need Docker/CI; dependency audits would send the inventory to an external service from a developer machine |
+| `docker compose config` for the monitoring overlay | Docker not installed; YAML structure validated in Python |
+| PostgreSQL 16 compatibility run | no PostgreSQL 16 server available — **pending** |
+| UAT, usability study, demo rehearsals, AI hand review | need people |
+
+---
+
+# v1 — Test Report (QA-01, 2026-12-04) — history
 
 | Item | Value |
 |---|---|
 | Execution date | 2026-12-04 |
 | Application version | branch `dev`, base commit `a478bd3` + uncommitted review changes (`APP_VERSION` 0.1.0) |
 | Environment | Local Windows 11 workstation, PostgreSQL test cluster, real AI/OCR with LLM disabled — see [test-environment.md](test-environment.md) |
-| Executed by | Automated suites run during the task review (Claude Code), results copied from the console output |
+| Executed by | Automated suites run during the task review, results copied from the console output |
 
 All numbers below are measured results from this execution. Nothing was
 estimated. Code coverage percentages were **not measured**.

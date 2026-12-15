@@ -27,6 +27,8 @@ Run 2 changed no header value, no copilot or forecasting result, and no test spl
 | RQ10 | Mail macro-F1 ≥ 0.85 | 0.976 (baseline 0.806) | **yes** |
 | RQ11 | Bilingual matching; no unsafe auto-association | cross-language recall@1 98.7% (rules 94.7%); auto precision 100%; 37/37 no-answer groups not auto-associated | **yes** (measured; see §2.9) |
 
+> **Update 2026-12-15 (QA-02-I):** the independent D8 held-out set now exists (`ai-eval/datasets/D8_independent/`, 100 questions). Intent accuracy 0.95 (EN 0.96, AR 0.94): the RQ8 intent gate passes. Answer/citation correctness on D8 is still open. See [ai-verification.md](../testing/ai-verification.md) §4.
+
 ## 2. Results
 
 ### 2.1 RQ1: extraction (header fields, 95% bootstrap CI over documents)

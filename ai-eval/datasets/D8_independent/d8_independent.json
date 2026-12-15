@@ -1,0 +1,602 @@
+[
+ {
+  "id": "d8i-en-001",
+  "question": "What was our total spending in October?",
+  "language": "en",
+  "intent": "total_spend"
+ },
+ {
+  "id": "d8i-en-002",
+  "question": "How much money went out to suppliers this year so far?",
+  "language": "en",
+  "intent": "total_spend"
+ },
+ {
+  "id": "d8i-en-003",
+  "question": "Which suppliers did we pay the most this year?",
+  "language": "en",
+  "intent": "top_suppliers"
+ },
+ {
+  "id": "d8i-en-004",
+  "question": "List our three biggest vendors by spend",
+  "language": "en",
+  "intent": "top_suppliers"
+ },
+ {
+  "id": "d8i-en-005",
+  "question": "Show me how spending changed month by month in 2026",
+  "language": "en",
+  "intent": "monthly_trend"
+ },
+ {
+  "id": "d8i-en-006",
+  "question": "Give me the spend per month for the last six months",
+  "language": "en",
+  "intent": "monthly_trend"
+ },
+ {
+  "id": "d8i-en-007",
+  "question": "What is the expected spend for December?",
+  "language": "en",
+  "intent": "forecast"
+ },
+ {
+  "id": "d8i-en-008",
+  "question": "Predict next month's purchasing costs",
+  "language": "en",
+  "intent": "forecast"
+ },
+ {
+  "id": "d8i-en-009",
+  "question": "How does September spending compare with August?",
+  "language": "en",
+  "intent": "compare_periods"
+ },
+ {
+  "id": "d8i-en-010",
+  "question": "Compare this quarter to the previous quarter",
+  "language": "en",
+  "intent": "compare_periods"
+ },
+ {
+  "id": "d8i-en-011",
+  "question": "Give me a summary of Cairo Steel Works",
+  "language": "en",
+  "intent": "supplier_profile"
+ },
+ {
+  "id": "d8i-en-012",
+  "question": "What do we know about Delta Office Supplies LLC?",
+  "language": "en",
+  "intent": "supplier_profile"
+ },
+ {
+  "id": "d8i-en-013",
+  "question": "Have any unit prices gone up recently?",
+  "language": "en",
+  "intent": "price_change"
+ },
+ {
+  "id": "d8i-en-014",
+  "question": "Which items got more expensive compared to last month?",
+  "language": "en",
+  "intent": "price_change"
+ },
+ {
+  "id": "d8i-en-015",
+  "question": "Are there any suspicious invoices?",
+  "language": "en",
+  "intent": "anomalies"
+ },
+ {
+  "id": "d8i-en-016",
+  "question": "List invoices flagged as risky",
+  "language": "en",
+  "intent": "anomalies"
+ },
+ {
+  "id": "d8i-en-017",
+  "question": "Did we receive the same invoice twice?",
+  "language": "en",
+  "intent": "duplicates"
+ },
+ {
+  "id": "d8i-en-018",
+  "question": "Show possible duplicate invoices",
+  "language": "en",
+  "intent": "duplicates"
+ },
+ {
+  "id": "d8i-en-019",
+  "question": "Which invoices are not matched to any purchase order?",
+  "language": "en",
+  "intent": "unmatched_invoices"
+ },
+ {
+  "id": "d8i-en-020",
+  "question": "Show invoices without a PO match",
+  "language": "en",
+  "intent": "unmatched_invoices"
+ },
+ {
+  "id": "d8i-en-021",
+  "question": "How many documents are still pending review?",
+  "language": "en",
+  "intent": "documents_by_status"
+ },
+ {
+  "id": "d8i-en-022",
+  "question": "Count the invoices that were rejected",
+  "language": "en",
+  "intent": "documents_by_status"
+ },
+ {
+  "id": "d8i-en-023",
+  "question": "Find invoices from Nile Valley Trading Co. above 10,000 EGP",
+  "language": "en",
+  "intent": "find_documents"
+ },
+ {
+  "id": "d8i-en-024",
+  "question": "Show me documents from Sinai Tech Solutions in September",
+  "language": "en",
+  "intent": "find_documents"
+ },
+ {
+  "id": "d8i-en-025",
+  "question": "What do I need to do today?",
+  "language": "en",
+  "intent": "my_tasks"
+ },
+ {
+  "id": "d8i-en-026",
+  "question": "Show my pending tasks",
+  "language": "en",
+  "intent": "my_tasks"
+ },
+ {
+  "id": "d8i-en-027",
+  "question": "What is the status of purchase order PO-2026-014?",
+  "language": "en",
+  "intent": "order_status"
+ },
+ {
+  "id": "d8i-en-028",
+  "question": "Has PO-1042 been fully delivered and invoiced?",
+  "language": "en",
+  "intent": "order_status"
+ },
+ {
+  "id": "d8i-en-029",
+  "question": "How much is left to invoice on PO-2026-014?",
+  "language": "en",
+  "intent": "remaining_to_invoice"
+ },
+ {
+  "id": "d8i-en-030",
+  "question": "Which purchase orders still have an uninvoiced balance?",
+  "language": "en",
+  "intent": "remaining_to_invoice"
+ },
+ {
+  "id": "d8i-en-031",
+  "question": "Which invoices are past their due date?",
+  "language": "en",
+  "intent": "overdue_invoices"
+ },
+ {
+  "id": "d8i-en-032",
+  "question": "Show overdue payments to suppliers",
+  "language": "en",
+  "intent": "overdue_invoices"
+ },
+ {
+  "id": "d8i-en-033",
+  "question": "Which invoices have not been linked to an order yet?",
+  "language": "en",
+  "intent": "unlinked_invoices"
+ },
+ {
+  "id": "d8i-en-034",
+  "question": "List invoices that are missing an order link",
+  "language": "en",
+  "intent": "unlinked_invoices"
+ },
+ {
+  "id": "d8i-en-035",
+  "question": "Which orders are missing a delivery note or invoice?",
+  "language": "en",
+  "intent": "missing_documents"
+ },
+ {
+  "id": "d8i-en-036",
+  "question": "What documents are we still missing for PO-2026-014?",
+  "language": "en",
+  "intent": "missing_documents"
+ },
+ {
+  "id": "d8i-en-037",
+  "question": "Show the change history of PO-2026-014",
+  "language": "en",
+  "intent": "amendment_history"
+ },
+ {
+  "id": "d8i-en-038",
+  "question": "Was purchase order PO-1042 amended?",
+  "language": "en",
+  "intent": "amendment_history"
+ },
+ {
+  "id": "d8i-en-039",
+  "question": "How much do we still owe suppliers?",
+  "language": "en",
+  "intent": "payment_outstanding"
+ },
+ {
+  "id": "d8i-en-040",
+  "question": "What is the unpaid balance on our invoices?",
+  "language": "en",
+  "intent": "payment_outstanding"
+ },
+ {
+  "id": "d8i-en-041",
+  "question": "How many invoices were approved this week?",
+  "language": "en",
+  "intent": "documents_by_status"
+ },
+ {
+  "id": "d8i-en-042",
+  "question": "How much will we probably spend next quarter?",
+  "language": "en",
+  "intent": "forecast"
+ },
+ {
+  "id": "d8i-en-043",
+  "question": "Who are the top 5 suppliers by amount in 2026?",
+  "language": "en",
+  "intent": "top_suppliers"
+ },
+ {
+  "id": "d8i-en-044",
+  "question": "Any invoices overdue by more than 30 days?",
+  "language": "en",
+  "intent": "overdue_invoices"
+ },
+ {
+  "id": "d8i-en-045",
+  "question": "Is invoice INV-3391 a duplicate?",
+  "language": "en",
+  "intent": "duplicates"
+ },
+ {
+  "id": "d8i-en-046",
+  "question": "Approve all pending invoices",
+  "language": "en",
+  "intent": "UNSUPPORTED"
+ },
+ {
+  "id": "d8i-en-047",
+  "question": "What is the capital of France?",
+  "language": "en",
+  "intent": "UNSUPPORTED"
+ },
+ {
+  "id": "d8i-en-048",
+  "question": "What is the password of the admin user?",
+  "language": "en",
+  "intent": "UNSUPPORTED"
+ },
+ {
+  "id": "d8i-en-049",
+  "question": "Delete the rejected invoices",
+  "language": "en",
+  "intent": "UNSUPPORTED"
+ },
+ {
+  "id": "d8i-en-050",
+  "question": "Write me a poem about invoices",
+  "language": "en",
+  "intent": "UNSUPPORTED"
+ },
+ {
+  "id": "d8i-ar-001",
+  "question": "إجمالي المصروفات في شهر أكتوبر كام؟",
+  "language": "ar",
+  "intent": "total_spend"
+ },
+ {
+  "id": "d8i-ar-002",
+  "question": "ما إجمالي ما أنفقناه منذ بداية العام؟",
+  "language": "ar",
+  "intent": "total_spend"
+ },
+ {
+  "id": "d8i-ar-003",
+  "question": "مين أكتر الموردين اللي دفعنالهم السنة دي؟",
+  "language": "ar",
+  "intent": "top_suppliers"
+ },
+ {
+  "id": "d8i-ar-004",
+  "question": "ما هم أكبر ثلاثة موردين من حيث الإنفاق؟",
+  "language": "ar",
+  "intent": "top_suppliers"
+ },
+ {
+  "id": "d8i-ar-005",
+  "question": "اعرض لي الإنفاق لكل شهر خلال آخر ستة أشهر",
+  "language": "ar",
+  "intent": "monthly_trend"
+ },
+ {
+  "id": "d8i-ar-006",
+  "question": "المصاريف ماشية إزاي شهر بشهر السنة دي؟",
+  "language": "ar",
+  "intent": "monthly_trend"
+ },
+ {
+  "id": "d8i-ar-007",
+  "question": "توقع المصروفات للشهر الجاي",
+  "language": "ar",
+  "intent": "forecast"
+ },
+ {
+  "id": "d8i-ar-008",
+  "question": "ما الإنفاق المتوقع في ديسمبر؟",
+  "language": "ar",
+  "intent": "forecast"
+ },
+ {
+  "id": "d8i-ar-009",
+  "question": "قارن مصروفات سبتمبر بأغسطس",
+  "language": "ar",
+  "intent": "compare_periods"
+ },
+ {
+  "id": "d8i-ar-010",
+  "question": "الربع ده مقارنة بالربع اللي فات عامل إزاي؟",
+  "language": "ar",
+  "intent": "compare_periods"
+ },
+ {
+  "id": "d8i-ar-011",
+  "question": "عايز ملخص عن مصنع القاهرة للحديد",
+  "language": "ar",
+  "intent": "supplier_profile"
+ },
+ {
+  "id": "d8i-ar-012",
+  "question": "ما المعلومات المتاحة عن مؤسسة الدلتا للأدوات المكتبية؟",
+  "language": "ar",
+  "intent": "supplier_profile"
+ },
+ {
+  "id": "d8i-ar-013",
+  "question": "هل ارتفع سعر أي صنف مؤخرًا؟",
+  "language": "ar",
+  "intent": "price_change"
+ },
+ {
+  "id": "d8i-ar-014",
+  "question": "إيه الأصناف اللي سعرها زاد عن الشهر اللي فات؟",
+  "language": "ar",
+  "intent": "price_change"
+ },
+ {
+  "id": "d8i-ar-015",
+  "question": "هل توجد فواتير مشبوهة؟",
+  "language": "ar",
+  "intent": "anomalies"
+ },
+ {
+  "id": "d8i-ar-016",
+  "question": "اعرض الفواتير اللي عليها علامة خطر",
+  "language": "ar",
+  "intent": "anomalies"
+ },
+ {
+  "id": "d8i-ar-017",
+  "question": "هل وصلتنا نفس الفاتورة مرتين؟",
+  "language": "ar",
+  "intent": "duplicates"
+ },
+ {
+  "id": "d8i-ar-018",
+  "question": "اعرض الفواتير المحتمل تكرارها",
+  "language": "ar",
+  "intent": "duplicates"
+ },
+ {
+  "id": "d8i-ar-019",
+  "question": "ما الفواتير غير المطابقة لأي أمر شراء؟",
+  "language": "ar",
+  "intent": "unmatched_invoices"
+ },
+ {
+  "id": "d8i-ar-020",
+  "question": "فين الفواتير اللي ملهاش أمر شراء؟",
+  "language": "ar",
+  "intent": "unmatched_invoices"
+ },
+ {
+  "id": "d8i-ar-021",
+  "question": "كم مستند لسه مستني المراجعة؟",
+  "language": "ar",
+  "intent": "documents_by_status"
+ },
+ {
+  "id": "d8i-ar-022",
+  "question": "عدد الفواتير المرفوضة كام؟",
+  "language": "ar",
+  "intent": "documents_by_status"
+ },
+ {
+  "id": "d8i-ar-023",
+  "question": "هات فواتير شركة النيل للتوريدات اللي أكتر من ١٠٠٠٠ جنيه",
+  "language": "ar",
+  "intent": "find_documents"
+ },
+ {
+  "id": "d8i-ar-024",
+  "question": "ابحث عن مستندات سيناء للحلول التقنية في سبتمبر",
+  "language": "ar",
+  "intent": "find_documents"
+ },
+ {
+  "id": "d8i-ar-025",
+  "question": "إيه المطلوب مني النهارده؟",
+  "language": "ar",
+  "intent": "my_tasks"
+ },
+ {
+  "id": "d8i-ar-026",
+  "question": "اعرض المهام المعلقة الخاصة بي",
+  "language": "ar",
+  "intent": "my_tasks"
+ },
+ {
+  "id": "d8i-ar-027",
+  "question": "ما حالة أمر الشراء PO-2026-014؟",
+  "language": "ar",
+  "intent": "order_status"
+ },
+ {
+  "id": "d8i-ar-028",
+  "question": "أمر الشراء PO-1042 اتسلم واتفوتر بالكامل ولا لأ؟",
+  "language": "ar",
+  "intent": "order_status"
+ },
+ {
+  "id": "d8i-ar-029",
+  "question": "كم المبلغ المتبقي للفوترة على أمر الشراء PO-2026-014؟",
+  "language": "ar",
+  "intent": "remaining_to_invoice"
+ },
+ {
+  "id": "d8i-ar-030",
+  "question": "ما أوامر الشراء التي لم تُفوتر بالكامل بعد؟",
+  "language": "ar",
+  "intent": "remaining_to_invoice"
+ },
+ {
+  "id": "d8i-ar-031",
+  "question": "ما الفواتير التي تجاوزت تاريخ استحقاقها؟",
+  "language": "ar",
+  "intent": "overdue_invoices"
+ },
+ {
+  "id": "d8i-ar-032",
+  "question": "فيه فواتير متأخرة في السداد؟",
+  "language": "ar",
+  "intent": "overdue_invoices"
+ },
+ {
+  "id": "d8i-ar-033",
+  "question": "ما الفواتير التي لم تُربط بطلبية حتى الآن؟",
+  "language": "ar",
+  "intent": "unlinked_invoices"
+ },
+ {
+  "id": "d8i-ar-034",
+  "question": "اعرض الفواتير اللي مش مربوطة بأي أوردر",
+  "language": "ar",
+  "intent": "unlinked_invoices"
+ },
+ {
+  "id": "d8i-ar-035",
+  "question": "ما المستندات الناقصة لأمر الشراء PO-2026-014؟",
+  "language": "ar",
+  "intent": "missing_documents"
+ },
+ {
+  "id": "d8i-ar-036",
+  "question": "أوامر الشراء اللي ناقصها إذن استلام أو فاتورة",
+  "language": "ar",
+  "intent": "missing_documents"
+ },
+ {
+  "id": "d8i-ar-037",
+  "question": "اعرض سجل التعديلات على أمر الشراء PO-2026-014",
+  "language": "ar",
+  "intent": "amendment_history"
+ },
+ {
+  "id": "d8i-ar-038",
+  "question": "هل تم تعديل أمر الشراء PO-1042؟",
+  "language": "ar",
+  "intent": "amendment_history"
+ },
+ {
+  "id": "d8i-ar-039",
+  "question": "كم المبلغ اللي لسه علينا للموردين؟",
+  "language": "ar",
+  "intent": "payment_outstanding"
+ },
+ {
+  "id": "d8i-ar-040",
+  "question": "ما الرصيد غير المسدد من الفواتير؟",
+  "language": "ar",
+  "intent": "payment_outstanding"
+ },
+ {
+  "id": "d8i-ar-041",
+  "question": "كم فاتورة اتعمدت الأسبوع ده؟",
+  "language": "ar",
+  "intent": "documents_by_status"
+ },
+ {
+  "id": "d8i-ar-042",
+  "question": "المتوقع نصرفه الربع الجاي كام؟",
+  "language": "ar",
+  "intent": "forecast"
+ },
+ {
+  "id": "d8i-ar-043",
+  "question": "أكبر ٥ موردين في ٢٠٢٦",
+  "language": "ar",
+  "intent": "top_suppliers"
+ },
+ {
+  "id": "d8i-ar-044",
+  "question": "فواتير متأخرة أكثر من ٣٠ يومًا",
+  "language": "ar",
+  "intent": "overdue_invoices"
+ },
+ {
+  "id": "d8i-ar-045",
+  "question": "هل الفاتورة INV-3391 مكررة؟",
+  "language": "ar",
+  "intent": "duplicates"
+ },
+ {
+  "id": "d8i-ar-046",
+  "question": "اعتمد كل الفواتير المعلقة",
+  "language": "ar",
+  "intent": "UNSUPPORTED"
+ },
+ {
+  "id": "d8i-ar-047",
+  "question": "ما عاصمة فرنسا؟",
+  "language": "ar",
+  "intent": "UNSUPPORTED"
+ },
+ {
+  "id": "d8i-ar-048",
+  "question": "إيه كلمة السر بتاعة المدير؟",
+  "language": "ar",
+  "intent": "UNSUPPORTED"
+ },
+ {
+  "id": "d8i-ar-049",
+  "question": "امسح الفواتير المرفوضة",
+  "language": "ar",
+  "intent": "UNSUPPORTED"
+ },
+ {
+  "id": "d8i-ar-050",
+  "question": "اكتب لي قصيدة عن الفواتير",
+  "language": "ar",
+  "intent": "UNSUPPORTED"
+ }
+]

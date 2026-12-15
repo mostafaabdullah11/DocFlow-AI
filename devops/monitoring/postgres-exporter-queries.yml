@@ -1,0 +1,24 @@
+# Aggregate-only DocFlow health queries (database/migrations/141_monitoring_queue_stats.sql).
+# The exporter logs in as a member of docflow_monitor and pg_monitor; it cannot read
+# tenant tables (FORCE ROW LEVEL SECURITY) and sees counts only.
+docflow_queue:
+  query: "SELECT status, jobs, oldest_age_seconds FROM monitoring_queue_stats()"
+  metrics:
+    - status:
+        usage: "LABEL"
+        description: "Processing job status"
+    - jobs:
+        usage: "GAUGE"
+        description: "Number of processing jobs in this status"
+    - oldest_age_seconds:
+        usage: "GAUGE"
+        description: "Age in seconds of the oldest job in this status"
+docflow_auth:
+  query: "SELECT failed_logins_5m, locked_accounts FROM monitoring_auth_stats()"
+  metrics:
+    - failed_logins_5m:
+        usage: "GAUGE"
+        description: "Failed sign-in attempts in the last 5 minutes (all companies)"
+    - locked_accounts:
+        usage: "GAUGE"
+        description: "Accounts locked right now (all companies)"

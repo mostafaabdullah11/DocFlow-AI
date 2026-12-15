@@ -1,0 +1,58 @@
+# OPS-02-D production scrape configuration (used by compose.monitoring.production.yaml).
+# The local starter (prometheus.yml / alerts.yml) is unchanged and still used for
+# developer machines.
+global:
+  scrape_interval: 30s
+  evaluation_interval: 30s
+  external_labels:
+    environment: production
+
+rule_files:
+  - /etc/prometheus/alerts.production.yml
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ['alertmanager:9093']
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ['localhost:9090']
+
+  # Backend /metrics needs the INTERNAL_METRICS_TOKEN bearer token; it is read
+  # from a Docker secret file, never written into this configuration.
+  - job_name: docflow-backend
+    metrics_path: /metrics
+    authorization:
+      type: Bearer
+      credentials_file: /run/secrets/internal_metrics_token
+    static_configs:
+      - targets: ['backend:8000']
+
+  - job_name: node
+    static_configs:
+      - targets: ['node-exporter:9100']
+
+  - job_name: containers
+    static_configs:
+      - targets: ['cadvisor:8080']
+
+  - job_name: postgres
+    static_configs:
+      - targets: ['postgres-exporter:9187']
+
+  # External availability and certificate expiry of the public sites.
+  - job_name: blackbox-https
+    metrics_path: /probe
+    params:
+      module: [https_2xx]
+    file_sd_configs:
+      - files: ['/etc/prometheus/probe-targets.yml']
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox:9115

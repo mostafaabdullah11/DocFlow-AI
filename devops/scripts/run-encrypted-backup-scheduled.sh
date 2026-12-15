@@ -37,5 +37,19 @@ while IFS= read -r -d '' file; do
   [[ -f "$file.sha256" ]] || continue
   rm -f -- "$file" "$file.sha256"
 done < <(find "$out_abs" -maxdepth 1 -type f -name 'docflow-*.dump.age' -mtime +"$BACKUP_RETENTION_DAYS" -print0)
+# OPS-02-D: report success to the node-exporter textfile collector (optional).
+# Written only after the checksum was verified; atomic rename so a scrape never
+# sees a partial file. Alert "BackupTooOld" fires when this is older than 26 h.
+if [[ -n "${BACKUP_METRICS_DIR:-}" ]]; then
+  [[ -d "$BACKUP_METRICS_DIR" ]] || { echo 'BACKUP_METRICS_DIR must exist' >&2; exit 2; }
+  metric_tmp="$(mktemp "$BACKUP_METRICS_DIR/.docflow_backup.XXXXXX")"
+  {
+    echo '# HELP docflow_backup_last_success_timestamp_seconds Unix time of the last verified encrypted backup.'
+    echo '# TYPE docflow_backup_last_success_timestamp_seconds gauge'
+    echo "docflow_backup_last_success_timestamp_seconds $(date +%s)"
+  } > "$metric_tmp"
+  chmod 0644 "$metric_tmp"
+  mv -f "$metric_tmp" "$BACKUP_METRICS_DIR/docflow_backup.prom"
+fi
 echo 'Encrypted backup verified; local retention completed.'
 echo 'OFF-SITE COPY AND ISOLATED RESTORE ARE STILL REQUIRED.'

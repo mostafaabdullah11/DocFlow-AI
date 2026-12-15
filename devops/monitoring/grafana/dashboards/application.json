@@ -1,0 +1,164 @@
+{
+  "uid": "docflow-application",
+  "title": "DocFlow — Application",
+  "description": "API request rate, errors and latency (backend /metrics); authentication health (database). Route-level p95 needs a latency histogram (BE-02-O).",
+  "tags": [
+    "docflow"
+  ],
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": false,
+  "refresh": "30s",
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "timezone": "browser",
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Request rate by outcome",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "docflow-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "docflow-prometheus"
+          },
+          "expr": "sum by (operation) (rate(docflow_operations_total{operation=~\"http\\..*\"}[5m]))",
+          "legendFormat": "{{operation}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "5xx ratio",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "docflow-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "docflow-prometheus"
+          },
+          "expr": "sum(rate(docflow_operations_total{operation=\"http.5xx\"}[5m])) / clamp_min(sum(rate(docflow_operations_total{operation=~\"http\\..*\"}[5m])), 1e-9)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      }
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Mean latency (p95 proxy) and max",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "docflow-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "docflow-prometheus"
+          },
+          "expr": "sum(rate(docflow_operation_seconds_total{operation=~\"http\\..*\"}[5m])) / clamp_min(sum(rate(docflow_operations_total{operation=~\"http\\..*\"}[5m])), 1e-9)",
+          "legendFormat": "mean"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "docflow-prometheus"
+          },
+          "expr": "max(docflow_operation_seconds_max{operation=~\"http\\..*\"})",
+          "legendFormat": "max since start"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 8
+      }
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Failed sign-ins (5 min) and locked accounts",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "docflow-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "docflow-prometheus"
+          },
+          "expr": "docflow_auth_failed_logins_5m",
+          "legendFormat": "failed sign-ins"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "docflow-prometheus"
+          },
+          "expr": "docflow_auth_locked_accounts",
+          "legendFormat": "locked accounts"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 8
+      }
+    }
+  ]
+}

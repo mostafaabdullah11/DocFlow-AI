@@ -1,0 +1,11 @@
+# Copy to probe-targets.yml on the server and replace the hostnames.
+# The real file is host-specific and is not committed.
+- targets:
+    - https://docflow.example.com/
+    - https://docflow.example.com/api/ready
+  labels:
+    site: production
+- targets:
+    - https://staging.docflow.example.com/api/ready
+  labels:
+    site: staging

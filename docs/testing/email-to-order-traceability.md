@@ -1,0 +1,37 @@
+# Email-to-order traceability (F-31 … F-45, QA-02-U)
+
+Each expansion feature, with its automated proof, the result measured on
+2026-12-15, and what is still open. Suite totals for the same day:
+backend 1,251 (all pass with the disposable database), database 165, AI 1,193 passed / 10 skipped,
+QA 128 + 37 new, frontend 446.
+
+Legend: **Pass** = automated proof passes. **Mock** = passes against fakes only;
+provider access is `EXTERNAL_ACCESS_PENDING`. **NOT RUN** = a human or external
+activity that has not happened; nothing is claimed for it.
+
+| ID | Feature | Automated proof (file → focus) | Result | Open |
+|---|---|---|---|---|
+| F-31 | Gmail, Microsoft 365, IMAP connection | `backend/tests/test_mail_oauth.py` (PKCE, state binding, envelope, URL allow-list); `test_email_ingestion.py` (Gmail/Graph read-only); `test_email_sync_completion.py` (IMAP `PEEK`, `UIDVALIDITY`); `frontend/src/pages/EmailInboxPage.test.tsx` | Pass / Mock | Live consent with real providers (EXTERNAL_ACCESS_PENDING) |
+| F-32 | Historical/incremental ingestion, attachments, dedup, retry, user controls | `tests/integration/test_mail_ingestion_scale_qa02.py` (1,000 messages / 100 threads, restart, retry, replay, disconnect); `test_email_ingestion.py`; `database/tests/test_intelligence_provenance_v2.py::test_email_message_retry_deduplicated`; `test_final_integrity_v2.py::test_connection_purge_removes_content_keeps_identity_and_audits` | Pass | — |
+| F-33 | Context-aware multilingual classification | `ai/tests/test_intel_mail_copilot.py` (labels + evidence, reply subject does not decide, injection reported not obeyed, review threshold); RQ10 macro-F1 0.976 vs keyword baseline 0.806 (`ai-eval/results/final/rq10_mail.json`); `test_final_integrity_v2.py::test_classification_results_stored_and_review_enforced` | Pass | D9 is small (63 test messages); see the limits in `docs/research/ai-evaluation-report.md` §2.9 |
+| F-34 | Extraction from bodies, PDF/scan/photo, XLSX with evidence and missing markers | `backend/tests/test_extended_sources.py` (XLSX values, macros refused, formulas not evaluated); `ai/tests/test_extraction_v2.py`, `test_line_items_*`; `test_final_integrity_v2.py::test_invalid_evidence_is_counted_never_stored_as_box`; RQ3 evidence 100 % | Pass | Arabic raster scans 34.6 % (Tesseract `ara` pack, RQ1) |
+| F-35 | Read-only ETA integration | `tests/integration/test_eta_readonly_qa02.py` (36: no write path, window, pagination, duplicate UUID, cancel/reject/credit, tax-ID mismatch, Valid ≠ payment); `backend/tests/test_eta_connector.py`; `database/tests/test_intelligence_provenance_v2.py::test_eta_external_status_idempotency`; `frontend/src/pages/EtaPanel.test.tsx` | Mock | ETA preproduction (EXTERNAL_ACCESS_PENDING) |
+| F-36 | Explainable hybrid PO↔invoice matching | `ai/tests/test_intel_signals.py` (hybrid rank/decide, hard conflicts, calibration); RQ11 cross-language recall@1 98.7 %, auto-association precision 100 %, 37/37 no-answer groups not auto-associated; `test_final_integrity_v2.py::test_ai_candidates_never_create_decisions_or_postings`; `backend/tests/test_business_completion.py::test_matching_preview_decision_and_idempotency`, `test_match_rejection_conflicts_and_stale_decision` | Pass | Embedder is a built-in lexicon; the cross-language gain is optimistic (disclosed) |
+| F-37 | Partial / many-to-many invoicing, tax, discount, credit notes | `docs/testing/reconciliation-invariants.md` I-1…I-11; `database/tests/test_ledger_properties_qa02.py` (22), `test_finance_ledger_v2.py`; `test_final_integrity_v2.py::test_invoice_line_cannot_be_allocated_twice`, `test_reversal_mirrors_posting_once_…`; `backend/tests/test_live_ledger_api.py` (26), `test_order_views.py` | Pass | Generator lacks variable UOM / multi-PO split (listed in the invariants doc) |
+| F-38 | Four independent lifecycles | `test_final_integrity_v2.py::test_four_independent_po_lifecycles`, `test_cancelled_po_execution_status`, `test_payments_require_approval_and_never_exceed_outstanding`; `ai/tests/test_intel_signals.py::test_lifecycle_signals_require_verification` | Pass | — |
+| F-39 | Duplicate, amendment, revision, cancellation history | `backend/tests/test_order_intelligence.py` (14), `test_order_provenance.py` (3), `test_order_views.py::test_multiline_tax_amendment_and_history`, `test_cancellation_is_atomic`; `database/tests/test_intelligence_provenance_v2.py::test_po_effective_version_is_unique` | Pass | — |
+| F-40 | Unified order workspace, dashboards, search, exceptions inbox | `frontend/src/pages/OrderIntelligencePage.test.tsx`, `OrderLedgerDetails.test.tsx`, `LedgerActionsPanel.test.tsx`, `BusinessWorkspacePage.test.tsx`; `backend/tests/test_business_completion.py::test_filtered_work_queue_and_report_boundaries` | Pass (component level) | Browser E2E (QA-02-S) NOT RUN |
+| F-41 | Business events, due-date and balance alerts, missing-document notices | `backend/tests/test_order_views.py::test_overdue_and_distinct_currency_groups`; `test_business_completion.py::test_notifications_preferences_and_security`, `test_risk_alerts_are_deduplicated`, `test_notification_contract_and_rate_expiry` | Pass | Time-zone boundary with a controlled clock is covered only for overdue dates |
+| F-42 | Connector permissions, encryption, retention, audit, injection, isolation | `test_mail_oauth.py::test_encrypted_envelope`, `test_binding_rejects_cross_tenant_or_provider`; `tests/security/test_input_safety.py` (9); `tests/security/test_isolation_v2.py` (5); `test_mail_ingestion_scale_qa02.py` (isolation + disconnect); `test_final_integrity_v2.py::test_new_ai_tables_are_tenant_isolated_and_append_only_for_app`; threat model T12, T17, T18 (`docs/security/threat-model.md`) | Pass | Key rotation drill NOT RUN |
+| F-43 | Reproducible integration tests, invariants, readiness, resilience | This document; `provider-contract-report.md`; `reconciliation-invariants.md`; `external-access-readiness.md`; every suite runnable offline with one command | Pass | — |
+| F-44 | UGRF evaluation of classification, matching, allocation, workload | RQ10, RQ11 (measured and reproduced; `docs/testing/ai-verification.md`); **RQ12** allocation/balance correctness: 0 invariant failures across 20 seeded property sequences + deterministic ledger suites (`reconciliation-invariants.md`); **RQ14** connector reliability (mock): 0 duplicated or lost messages/documents after a crash, restarts, 429 retries and a full replay (`provider-contract-report.md` §4) | Partial | **RQ13** workload reduction needs the ≥ 6-user study (`ugrf-expanded-uat.md`) — NOT RUN; RQ14 against real providers EXTERNAL_ACCESS_PENDING |
+| F-45 | Ledger + provenance trace + change-impact preview + exception queue | `test_live_ledger_api.py` (preview digest, stale preview refused, human verification); `test_order_provenance.py::test_credit_on_second_order_invalidates_first_order_preview`; `test_business_completion.py::test_work_queue_comments_and_bulk` | Pass | — |
+
+## Release acceptance check (QA-02-U)
+
+| Criterion | State |
+|---|---|
+| Every F-31…F-45 linked to a passing automated proof | Yes, except F-44 RQ13 (needs UAT) and browser-level F-40 |
+| No bank or write action to providers | Yes: mail scopes are read-only, ETA has no write path (tested), no bank connector exists |
+| No inflation of integration readiness | Readiness is MOCK_VERIFIED / EXTERNAL_ACCESS_PENDING everywhere; see `external-access-readiness.md` |
+| No known Critical/High defect | None open; see the defect log in `docs/testing/test-report.md` |

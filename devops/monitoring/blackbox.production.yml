@@ -1,0 +1,10 @@
+# OPS-02-D blackbox modules for the production/staging probes.
+modules:
+  https_2xx:
+    prober: http
+    timeout: 10s
+    http:
+      valid_status_codes: [200]
+      method: GET
+      fail_if_not_ssl: true
+      preferred_ip_protocol: ip4

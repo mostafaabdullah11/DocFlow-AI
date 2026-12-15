@@ -47,12 +47,12 @@ payments and order balances. The database is the system of record for all of it:
 |---|---:|---|
 | Application tables | 56 | plus `schema_migrations` (dbmate bookkeeping); 642 columns |
 | Views | 18 | all `security_invoker=true`, so RLS applies to the caller |
-| Functions | 47 | 10 SECURITY DEFINER with a pinned `search_path` |
+| Functions | 49 | 12 SECURITY DEFINER with a pinned `search_path` (2 added by migration 141) |
 | Foreign keys | 151 | 99 composite `(company_id, x)` + 52 to `companies(id)` |
 | CHECK / UNIQUE | 177 / 81 | unique count includes partial unique indexes |
 | Indexes / triggers | 219 / 31 | |
 | RLS | 55 tables | ENABLE + FORCE, one policy per table |
-| Database roles | 4 | `docflow_app`, `docflow_readonly`, `docflow_worker`, `docflow_owner` |
+| Database roles | 5 | `docflow_app`, `docflow_readonly`, `docflow_worker`, `docflow_owner`, `docflow_monitor` (migration 141) |
 
 Conventions: plural snake_case table names; prefixes `ck_` (check), `fk_` (foreign key), `uq_` (unique), `ix_` (index),
 `ux_` (unique index), `trg_` (trigger), `docflow_` (internal functions). Primary keys are UUIDs from `gen_random_uuid()`,
@@ -3402,7 +3402,7 @@ Observed behaviour on the disposable database:
 
 ### F.3 Privileged entry points
 
-The 10 SECURITY DEFINER functions, each with `search_path=pg_catalog,public` and fixed output columns:
+The 12 SECURITY DEFINER functions, each with `search_path=pg_catalog,public` and fixed output columns:
 
 | Function | Owner | Purpose |
 |---|---|---|
@@ -3416,6 +3416,8 @@ The 10 SECURITY DEFINER functions, each with `search_path=pg_catalog,public` and
 | `jobs_requeue_stuck` | docflow_owner | Returns jobs whose lease expired to the queue. |
 | `login_attempts_recent` | docflow_owner | Per-e-mail throttling count from the global `login_attempts` table. |
 | `login_attempts_record` | docflow_owner | Records an attempt without granting table access. |
+| `monitoring_auth_stats` | docflow_owner | Failed sign-ins in the last 5 minutes and currently locked accounts, as two counts; EXECUTE only for `docflow_monitor` (migration 141). |
+| `monitoring_queue_stats` | docflow_owner | Processing-job count and oldest age per status, counts only; EXECUTE only for `docflow_monitor` (migration 141). |
 
 No application-supplied dynamic SQL identifiers are accepted. Review permissions on `public` and ownership of extension
 objects in each deployment.
@@ -3540,6 +3542,10 @@ the migrations.
 The schema was built from the `database.zip` baseline of 2026-12-09: the original 20 migrations `001` to `102` were kept
 unchanged, 25 new migrations were added from `103` to `138` (unused numbers left vacant on purpose), and `139` and `140`
 were added in the full-stack integration audit of 2026-12-12 to create objects the backend already required.
+`141_monitoring_queue_stats.sql` (2026-12-15, OPS-02-D) is additive: it creates the NOLOGIN role `docflow_monitor` and
+the two aggregate monitoring functions above for postgres-exporter (`docs/devops/monitoring.md`); its down block drops
+them again. Verified up → down → up on a disposable PostgreSQL 18 database; tests in
+`database/tests/test_monitoring_queue_stats.py`.
 Migration-by-migration contents are in [D.1](#d1-migrations-migrations).
 
 ### G.5 Rollback

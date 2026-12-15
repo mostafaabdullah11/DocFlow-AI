@@ -30,6 +30,8 @@ import {
 
 import IntelligencePanel from "./IntelligencePanel";
 
+import { describeReason } from "../../utils/reasonCodes";
+
 import "../../styles/evidence.css";
 
 import "../../styles/intelligence.css";
@@ -159,13 +161,7 @@ function ReasonList({
 
                     {" — "}
 
-                    {
-
-                        reasons[code]
-
-                        ?? code.replaceAll("_", " ")
-
-                    }
+                    {describeReason(code, reasons)}
 
                 </li>
 

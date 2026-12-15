@@ -1,0 +1,86 @@
+# OPS-02-D alert rules (the ten conditions required by the assignment).
+groups:
+  - name: docflow-availability
+    rules:
+      - alert: SiteDown
+        expr: probe_success{job="blackbox-https"} == 0
+        for: 2m
+        labels: {severity: critical}
+        annotations:
+          summary: '{{ $labels.instance }} has failed its HTTPS probe for 2 minutes.'
+      - alert: CertificateExpiresSoon
+        expr: (probe_ssl_earliest_cert_expiry{job="blackbox-https"} - time()) < 14 * 86400
+        for: 1h
+        labels: {severity: warning}
+        annotations:
+          summary: 'TLS certificate of {{ $labels.instance }} expires in less than 14 days.'
+
+  - name: docflow-application
+    rules:
+      - alert: High5xxRate
+        expr: |
+          sum(rate(docflow_operations_total{operation="http.5xx"}[5m]))
+            / clamp_min(sum(rate(docflow_operations_total{operation=~"http\..*"}[5m])), 1e-9) > 0.05
+        for: 5m
+        labels: {severity: critical}
+        annotations:
+          summary: 'More than 5% of API responses are 5xx.'
+      # The backend exports counters, not latency histograms, so this rule uses the
+      # mean response time as a proxy for the required "p95 > 1 s" condition. It is
+      # replaced by histogram_quantile once BE-02-O adds a histogram.
+      - alert: SlowApi
+        expr: |
+          sum(rate(docflow_operation_seconds_total{operation=~"http\..*"}[10m]))
+            / clamp_min(sum(rate(docflow_operations_total{operation=~"http\..*"}[10m])), 1e-9) > 1
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: 'Mean API latency has been above 1 s for 10 minutes (p95 proxy).'
+      - alert: ProcessingQueueStuck
+        expr: docflow_queue_oldest_age_seconds{status="QUEUED"} > 600 and docflow_queue_jobs{status="QUEUED"} > 0
+        for: 2m
+        labels: {severity: critical}
+        annotations:
+          summary: 'The oldest queued document job has waited more than 10 minutes.'
+
+  - name: docflow-host
+    rules:
+      - alert: HighCpu
+        expr: 100 * (1 - avg(rate(node_cpu_seconds_total{mode="idle"}[5m]))) > 85
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: 'Host CPU above 85% for 10 minutes.'
+      - alert: HighMemory
+        expr: 100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) > 90
+        for: 5m
+        labels: {severity: critical}
+        annotations:
+          summary: 'Host memory use above 90%.'
+      - alert: DiskFilling
+        expr: |
+          100 * (1 - node_filesystem_avail_bytes{fstype!~"tmpfs|overlay"}
+                   / node_filesystem_size_bytes{fstype!~"tmpfs|overlay"}) > 80
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: 'Filesystem {{ $labels.mountpoint }} is more than 80% full.'
+      - alert: ContainerRestartLoop
+        expr: changes(container_start_time_seconds{name=~"docflow-prod-.*"}[15m]) > 3
+        labels: {severity: critical}
+        annotations:
+          summary: 'Container {{ $labels.name }} restarted more than 3 times in 15 minutes.'
+
+  - name: docflow-backup
+    rules:
+      - alert: BackupTooOld
+        expr: time() - docflow_backup_last_success_timestamp_seconds > 26 * 3600
+        labels: {severity: critical}
+        annotations:
+          summary: 'No verified encrypted backup in the last 26 hours.'
+      - alert: BackupMetricMissing
+        expr: absent(docflow_backup_last_success_timestamp_seconds)
+        for: 26h
+        labels: {severity: warning}
+        annotations:
+          summary: 'The backup job has never reported success to the textfile collector.'

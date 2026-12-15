@@ -2,7 +2,7 @@
 
 The v1 documents in this folder (`data-dictionary.md`, `erd-source.mmd`,
 `erd-source.drawio`, `erd.png`) describe migrations `001`–`019`. The current schema
-(migrations `001`–`140`) is documented in one guide next to the SQL:
+(migrations `001`–`141`) is documented in one guide next to the SQL:
 [database/README.md](../../database/README.md).
 
 | Topic | Where |

@@ -1,4 +1,43 @@
-# DocFlow AI — Release Readiness Assessment
+# DocFlow AI — Release Readiness v2 (QA-02-L)
+
+Date: 2026-12-15. Candidate: branch `dev` (`c9a154f`) plus the uncommitted QA-02 changes.
+Evidence: `test-report.md` v2, `traceability.md` v2, `final-acceptance.md`.
+
+## Evidence summary
+
+| Area | Result |
+|---|---|
+| Automated suites | Pass: DB 165, AI 1,193 (+10 justified skips), backend 1,251, QA 166, frontend 446 |
+| AI research | every measured gate met except RQ1 Arabic; RQ8 answer check, RQ9 and RQ13 open; reproduction identical |
+| Ledger correctness | 0 invariant failures (property + deterministic suites) |
+| Providers | mail and ETA mock-verified; live access pending |
+| Security and defects | 0 open Critical/High; 4 open Medium (DEF2-01, -03, -07, -09) and 5 open Low; ZAP/audits NOT RUN |
+| Coverage | backend 73 % (target 85 %); frontend not measured |
+| Performance | local baseline well inside targets; production load NOT RUN |
+| Deployment / monitoring / backups | configured; VM evidence NOT RUN |
+| E2E | 5 scenarios (2026-12-04); E2E-06 … E2E-22 not automated |
+| UAT / usability / rehearsals | NOT RUN |
+
+## Recommendation
+
+* **`v1.0.0` production release: NO-GO.** Required before GO:
+  1. staging and production VM with HTTPS, CD from a tag, smoke test and one rollback (M5);
+  2. ZAP baseline + API scan, dependency/image audits and secret scan in CI with 0 High (M5/M6);
+  3. k6 mixed/burst/soak on staging against §6.12 (M5/M6);
+  4. UAT with ≥ 6 participants meeting the exit criteria (M6, all);
+  5. Arabic OCR pack in all images and RQ1-AR re-run (M5/M2) — or a documented, approved exception;
+  6. backend coverage raised to 85 % or an approved exception (M3);
+  7. E2E-06 … E2E-22 automated and 3 consecutive green runs (M6/M4).
+* **UGRF demonstration: CONDITIONAL GO** on the offline kit, provided that
+  (a) three rehearsals are completed (`docs/ugrf/demo-script.md` §5),
+  (b) every connector is presented as simulated (`external-access-readiness.md`), and
+  (c) the paper states RQ9/RQ13 as planned unless UAT has run.
+
+This is QA's recommendation; the release decision belongs to the whole team.
+
+---
+
+# v1 — Release Readiness Assessment (2026-12-04) — history
 
 Date: 2026-12-04. Candidate: branch `dev` (`a478bd3`) plus the uncommitted
 changes from the task review.
