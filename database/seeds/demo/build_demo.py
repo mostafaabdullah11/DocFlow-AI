@@ -67,7 +67,7 @@ PANEL = ('PANEL', 'Solar panel 550W', 'لوح طاقة شمسية 550 وات', D
 # Q4 peak, summer low (monthly quantity factor).
 SEASON = {7: Decimal('0.6'), 8: Decimal('0.6'), 10: Decimal('1.4'), 11: Decimal('1.6'), 12: Decimal('1.8')}
 DEMO_HASH = '$argon2id$v=19$m=19456,t=2,p=1$ZG9jZmxvd19kZW1vX3YyIQ$U0eMAa3JYSvP9+hdmkH4V2OTlxCDsT3Pi+TWQ+HPuhY'
-# DEMO-ONLY credential is published in database/docs/demo-accounts.md.
+# DEMO-ONLY credential is published in database/README.md (section H.6).
 # Never use this credential or its hash in production.
 
 

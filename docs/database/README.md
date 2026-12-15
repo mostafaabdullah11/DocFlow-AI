@@ -1,17 +1,20 @@
 # Database documentation index
 
 The v1 documents in this folder (`data-dictionary.md`, `erd-source.mmd`,
-`erd-source.drawio`, `erd.png`) describe migrations `001`–`019`. Schema v2
-(migrations `100`–`138`) is documented next to the SQL in `database/docs/`:
+`erd-source.drawio`, `erd.png`) describe migrations `001`–`019`. The current schema
+(migrations `001`–`140`) is documented in one guide next to the SQL:
+[database/README.md](../../database/README.md).
 
-| Topic | Document |
+| Topic | Where |
 |---|---|
-| ERD v2 (rendered) | [erd-v2.png](erd-v2.png), source [database/docs/erd-source-v2.mmd](../../database/docs/erd-source-v2.mmd) |
-| Data dictionary v2 + migration 138 | [data-dictionary-v2.md](../../database/docs/data-dictionary-v2.md) |
-| Row-level security design | [rls-design.md](../../database/docs/rls-design.md) |
-| Audit hash chain design | [audit-design.md](../../database/docs/audit-design.md) |
-| Reconciliation ledger | [reconciliation-design.md](../../database/docs/reconciliation-design.md) |
-| Measured performance | [performance.md](../../database/docs/performance.md) |
-| Migration guide v2 | [migration-guide-v2.md](../../database/docs/migration-guide-v2.md) |
-| Verified / open gates | [known-gaps-and-gates.md](../../database/docs/known-gaps-and-gates.md) |
-| Demo accounts and reset | [demo-accounts.md](../../database/docs/demo-accounts.md) |
+| ERD v2 (rendered picture) | [erd-v2.png](erd-v2.png); its source is kept verbatim in [database/README.md, section E.9](../../database/README.md#e9-legacy-erd-source-superseded) |
+| Current ERDs (high-level, domain map, 18 detailed diagrams) | [database/README.md, sections E.3–E.4](../../database/README.md#e3-high-level-erd) |
+| Relationship summary and relational mapping of every table | [database/README.md, sections E.5–E.6](../../database/README.md#e5-relationship-summary) |
+| Schema v2 objects by migration (former data dictionary v2, migrations 138–140) | [database/README.md, section E.8](../../database/README.md#e8-schema-v2-objects-by-migration-former-data-dictionary) |
+| Row-level security, roles, privileged functions, integrity rules | [database/README.md, section F](../../database/README.md#f-constraints-security-and-rls) |
+| Audit hash chain design | [database/README.md, section F.5](../../database/README.md#f5-tamper-evident-audit-log-migrations-105-and-137) |
+| Reconciliation ledger | [database/README.md, section F.6](../../database/README.md#f6-matching-and-the-reconciliation-ledger-migrations-132-to-136) |
+| Migration guide and rollback | [database/README.md, section G](../../database/README.md#g-migration-guide) |
+| Tested setup, acceptance review, measured performance | [database/README.md, section H](../../database/README.md#h-tested-setup-and-testing) |
+| Demo accounts and reset | [database/README.md, section H.6](../../database/README.md#h6-demo-data-and-demo-accounts-synthetic-never-production) |
+| Verified / open gates | [database/README.md, sections J–K](../../database/README.md#j-phase-1-checklist) |
