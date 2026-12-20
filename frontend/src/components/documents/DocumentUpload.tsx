@@ -1,3 +1,4 @@
+import { useUiText } from "../../context/LanguageContext";
 
 import { useRef, useState } from "react";
 import type { ChangeEvent, DragEvent } from "react";
@@ -14,6 +15,8 @@ const ALLOWED_TYPES = [
 ];
 
 export default function DocumentUpload() {
+  const uiText = useUiText();
+
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     const [file, setFile] = useState<File | null>(null);
@@ -88,20 +91,15 @@ export default function DocumentUpload() {
         <section className="aries-panel">
             <div className="aries-panel-header">
                 <div>
-                    <span className="aries-eyebrow">
-                        DOCUMENT UPLOAD
-                    </span>
-                    <h3>Select a document</h3>
-                    <p>
-                        Choose an invoice or purchase order to prepare
-                        for processing.
-                    </p>
+                    <span className="aries-eyebrow">{uiText("DOCUMENT UPLOAD")}</span>
+                    <h3>{uiText("Select a document")}</h3>
+                    <p>{uiText("Choose an invoice or purchase order to prepare for processing.")}</p>
                 </div>
             </div>
 
             <div style={{ display: "grid", gap: 20 }}>
                 <label>
-                    <strong>Document type</strong>
+                    <strong>{uiText("Document type")}</strong>
                     <select
                         value={documentType}
                         onChange={(event) => {
@@ -121,8 +119,8 @@ export default function DocumentUpload() {
                             color: "#243247",
                         }}
                     >
-                        <option value="INVOICE">Invoice</option>
-                        <option value="PO">Purchase Order</option>
+                        <option value="INVOICE">{uiText("Invoice")}</option>
+                        <option value="PO">{uiText("Purchase Order")}</option>
                     </select>
                 </label>
 
@@ -148,42 +146,32 @@ export default function DocumentUpload() {
                         accept=".pdf,.jpg,.jpeg,.png"
                         onChange={handleChange}
                         style={{ display: "none" }}
-                        aria-label="Choose document"
+                        aria-label={uiText("Choose document")}
                     />
 
-                    <p style={{ fontWeight: 600 }}>
-                        Drag and drop your document here
-                    </p>
-                    <p>or select a file from your computer</p>
+                    <p style={{ fontWeight: 600 }}>{uiText("Drag and drop your document here")}</p>
+                    <p>{uiText("or select a file from your computer")}</p>
 
                     <button
                         type="button"
                         className="aries-btn aries-btn--primary"
                         onClick={() => fileInputRef.current?.click()}
-                    >
-                        Browse files
-                    </button>
+                    >{uiText("Browse files")}</button>
 
-                    <p style={{ marginTop: 14, fontSize: 13 }}>
-                        PDF, JPG, JPEG, PNG · Maximum 10 MB
-                    </p>
+                    <p style={{ marginTop: 14, fontSize: 13 }}>{uiText("PDF, JPG, JPEG, PNG · Maximum 10 MB")}</p>
                 </div>
 
                 {file && (
                     <div role="status">
-                        <strong>Selected file:</strong> {file.name}
-                        <p>
-                            Size: {(file.size / 1024 / 1024).toFixed(2)} MB
-                        </p>
+                        <strong>{uiText("Selected file:")}</strong> {file.name}
+                        <p>{uiText("Size: ")}{(file.size / 1024 / 1024).toFixed(2)}{uiText(" MB")}</p>
                         <button
                             type="button"
                             onClick={() => {
                                 setFile(null);
                                 setSubmitted(false);
                             }}
-                        >
-                            Remove file
-                        </button>
+                        >{uiText("Remove file")}</button>
                     </div>
                 )}
 
@@ -198,13 +186,11 @@ export default function DocumentUpload() {
                     className="aries-btn aries-btn--primary"
                     onClick={handleSubmit}
                     disabled={!file}
-                >
-                    Prepare document
-                </button>
+                >{uiText("Prepare document")}</button>
 
                 {submitted && file && (
                     <div role="status">
-                        <strong>Document ready for integration.</strong>
+                        <strong>{uiText("Document ready for integration.")}</strong>
                         <p>
                             {file.name} ({documentType}) passed local
                             validation. No file has been uploaded to the

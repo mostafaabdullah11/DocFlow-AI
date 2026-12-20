@@ -1,3 +1,4 @@
+import { useUiText } from "../context/LanguageContext";
 
 import {
   useCallback,
@@ -79,6 +80,8 @@ function DocumentTypeIcon({
 }
 
 export default function LocalUploadPage() {
+  const uiText = useUiText();
+
   const input = useRef<HTMLInputElement>(null);
 
   const [type, setType] =
@@ -208,7 +211,7 @@ export default function LocalUploadPage() {
   return (
     <AriesWorkspace
       active="upload"
-      title="Upload Documents"
+      title={uiText("Upload Documents")}
       description="Upload financial documents."
     >
 
@@ -234,7 +237,7 @@ export default function LocalUploadPage() {
               <div
                 className="df-upload-switch"
                 role="group"
-                aria-label="Document type"
+                aria-label={uiText("Document type")}
               >
 
                 <button
@@ -244,9 +247,7 @@ export default function LocalUploadPage() {
                   disabled={busy}
                   onClick={() => changeType("INVOICE")}
                 >
-                  <DocumentTypeIcon type="INVOICE" />
-                  Invoice
-                </button>
+                  <DocumentTypeIcon type="INVOICE" />{uiText("Invoice")}</button>
 
                 <button
                   type="button"
@@ -255,9 +256,7 @@ export default function LocalUploadPage() {
                   disabled={busy}
                   onClick={() => changeType("PO")}
                 >
-                  <DocumentTypeIcon type="PO" />
-                  Purchase Order
-                </button>
+                  <DocumentTypeIcon type="PO" />{uiText("Purchase Order")}</button>
 
               </div>
             </div>
@@ -304,7 +303,7 @@ export default function LocalUploadPage() {
                 ref={input}
                 type="file"
                 accept=".pdf,.jpg,.jpeg,.png"
-                aria-label="Choose document"
+                aria-label={uiText("Choose document")}
                 disabled={busy}
                 className="local-file-input"
                 onChange={event => {
@@ -338,8 +337,8 @@ export default function LocalUploadPage() {
                     {sizeLabel(file.size)}
                     {" · "}
                     {type === "INVOICE"
-                      ? "Invoice"
-                      : "Purchase Order"}
+                      ? uiText("Invoice")
+                      : uiText("Purchase Order")}
                   </small>
 
                 </div>
@@ -353,8 +352,8 @@ export default function LocalUploadPage() {
                   className="df-icon-button"
                   disabled={busy}
                   onClick={remove}
-                  aria-label="Remove file"
-                  title="Remove file"
+                  aria-label={uiText("Remove file")}
+                  title={uiText("Remove file")}
                 >
                   <Icon name="x" size={19} />
                 </button>
@@ -436,9 +435,7 @@ export default function LocalUploadPage() {
                   <Link
                     className="df-button"
                     to={`/documents/${result.document_id}`}
-                  >
-                    Open document
-                  </Link>
+                  >{uiText("Open document")}</Link>
 
                   {isLiveWorkspace && (
                     <Link
@@ -465,9 +462,7 @@ export default function LocalUploadPage() {
               <p>Latest 10 visible documents</p>
             </div>
 
-            <Link className="df-text-link" to="/documents">
-              View all
-            </Link>
+            <Link className="df-text-link" to="/documents">{uiText("View all")}</Link>
 
           </div>
 

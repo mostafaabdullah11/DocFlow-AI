@@ -1,3 +1,4 @@
+import { useUiText } from "../context/LanguageContext";
 import { useCallback, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { Link } from "react-router-dom";
@@ -201,6 +202,8 @@ const date = (value: string) =>
   new Date(value).toLocaleString();
 
 function OrdersTable({ orders }: { orders: Order[] }) {
+  const uiText = useUiText();
+
   return (
     <div className="operations-scroll">
       <table>
@@ -211,7 +214,7 @@ function OrdersTable({ orders }: { orders: Order[] }) {
             <th>Gross</th>
             <th>Invoiced</th>
             <th>Remaining</th>
-            <th>Status</th>
+            <th>{uiText("Status")}</th>
           </tr>
         </thead>
 
@@ -233,6 +236,8 @@ function OrdersTable({ orders }: { orders: Order[] }) {
 }
 
 export default function FinancialOperationsPage() {
+  const uiText = useUiText();
+
   const { isAdmin } = useAuth();
 
   const load = useCallback(
@@ -561,10 +566,7 @@ export default function FinancialOperationsPage() {
                 </p>
 
                 <div className="operations-controls">
-                  <label>
-                    Search
-
-                    <input
+                  <label>{uiText("Search")}<input
                       value={search}
                       onChange={(e) =>
                         setSearch(e.target.value)
@@ -581,40 +583,32 @@ export default function FinancialOperationsPage() {
                         setFilter(e.target.value)
                       }
                     >
-                      <option value="ACTIVE">
-                        Active
-                      </option>
+                      <option value="ACTIVE">{uiText("Active")}</option>
 
                       <option value="APPROVALS">
                         My approval queue
                       </option>
 
-                      <option value="ARCHIVED">
-                        Archived
-                      </option>
+                      <option value="ARCHIVED">{uiText("Archived")}</option>
 
-                      <option value="ALL">
-                        All
-                      </option>
+                      <option value="ALL">{uiText("All")}</option>
                     </select>
                   </label>
 
                   <Link
                     className="aries-btn aries-btn--outline"
                     to="/upload"
-                  >
-                    Upload
-                  </Link>
+                  >{uiText("Upload")}</Link>
                 </div>
 
                 <div className="operations-scroll">
                   <table>
                     <thead>
                       <tr>
-                        <th>Document</th>
-                        <th>Status</th>
-                        <th>Supplier</th>
-                        <th>Amount</th>
+                        <th>{uiText("Document")}</th>
+                        <th>{uiText("Status")}</th>
+                        <th>{uiText("Supplier")}</th>
+                        <th>{uiText("Amount")}</th>
                         <th>Validation errors</th>
                         <th>Low confidence</th>
                         <th>Steps</th>
@@ -713,9 +707,7 @@ export default function FinancialOperationsPage() {
                       <button
                         disabled={busy || !doc.can_review}
                         onClick={() => action("review")}
-                      >
-                        Mark reviewed
-                      </button>
+                      >{uiText("Mark reviewed")}</button>
 
                       <button
                         disabled={busy || !doc.can_approve}
@@ -860,12 +852,10 @@ export default function FinancialOperationsPage() {
                       request("/notifications/read-all", {}),
                     )
                   }
-                >
-                  Mark all read
-                </button>
+                >{uiText("Mark all read")}</button>
 
                 {!data.notifications.length && (
-                  <p>No notifications.</p>
+                  <p>{uiText("No notifications.")}</p>
                 )}
 
                 {data.notifications.map((note) => (
@@ -890,9 +880,7 @@ export default function FinancialOperationsPage() {
                         setSearch("");
                         setTab("Documents");
                       }}
-                    >
-                      Open document
-                    </button>
+                    >{uiText("Open document")}</button>
 
                     {" "}
 
@@ -906,9 +894,7 @@ export default function FinancialOperationsPage() {
                           ),
                         )
                       }
-                    >
-                      Mark read
-                    </button>
+                    >{uiText("Mark read")}</button>
                   </article>
                 ))}
               </section>
@@ -1235,7 +1221,7 @@ export default function FinancialOperationsPage() {
                             <tr>
                               <th>Reference</th>
                               <th>Type</th>
-                              <th>Invoice</th>
+                              <th>{uiText("Invoice")}</th>
                               <th>Order</th>
                               <th>Gross</th>
                               <th>Reason</th>

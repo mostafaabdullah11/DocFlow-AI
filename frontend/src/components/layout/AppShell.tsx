@@ -1,3 +1,4 @@
+import { useUiText } from "../../context/LanguageContext";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
@@ -37,6 +38,8 @@ export default function AppShell({
   subtitle,
   action,
 }: ShellProps) {
+  const uiText = useUiText();
+
   const { user, isAdmin, logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const navigate = useNavigate();
@@ -67,7 +70,7 @@ export default function AppShell({
         <button
           type="button"
           className="df-menu-backdrop"
-          aria-label="Close navigation"
+          aria-label={uiText("Close navigation")}
           onClick={() => setMenuOpen(false)}
         />
       )}
@@ -83,7 +86,7 @@ export default function AppShell({
           <button
             type="button"
             className="df-sidebar-mobile-close df-icon-button"
-            aria-label="Close navigation"
+            aria-label={uiText("Close navigation")}
             onClick={() => setMenuOpen(false)}
           >
             <Icon name="x" size={18} />
@@ -139,12 +142,12 @@ export default function AppShell({
           <button
             className="df-nav-item df-rail-signout"
             type="button"
-            title="Sign out"
-            aria-label="Sign out"
+            title={uiText("Sign out")}
+            aria-label={uiText("Sign out")}
             onClick={signOut}
           >
             <Icon name="log-out" size={20} />
-            <span className="df-rail-label">Sign out</span>
+            <span className="df-rail-label">{uiText("Sign out")}</span>
           </button>
         </div>
       </aside>
@@ -155,7 +158,7 @@ export default function AppShell({
             <button
               className="df-mobile-menu df-icon-button"
               type="button"
-              aria-label="Open navigation"
+              aria-label={uiText("Open navigation")}
               onClick={() => setMenuOpen(true)}
             >
               <Icon name="menu" />
@@ -170,7 +173,7 @@ export default function AppShell({
             <div className="df-topbar-user">
               <strong>{user?.full_name ?? "Team member"}</strong>
               <small>
-                {isAdmin ? "Administrator" : "Team member"}
+                {isAdmin ? uiText("Administrator") : "Team member"}
               </small>
             </div>
 
@@ -211,7 +214,7 @@ export default function AppShell({
 
             <span>A clearer place to work.</span>
 
-            <Link to="/dashboard">Overview</Link>
+            <Link to="/dashboard">{uiText("Overview")}</Link>
           </footer>
         </main>
       </div>

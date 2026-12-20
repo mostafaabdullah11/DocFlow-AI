@@ -87,7 +87,7 @@ describe("LoginPage", () => {
 });
 
 describe("RegisterPage", () => {
-  async function fill(confirm = "Secret-Passw0rd") {
+  async function fill(confirm = "Secret-Passw0rd", accept = true) {
     const user = userEvent.setup();
     renderAt(<RegisterPage />);
     await user.type(screen.getByLabelText("Company name"), "Acme Trading");
@@ -95,8 +95,15 @@ describe("RegisterPage", () => {
     await user.type(screen.getByLabelText("Email address"), "mona@example.com");
     await user.type(screen.getByLabelText("Password"), "Secret-Passw0rd");
     await user.type(screen.getByLabelText("Confirm password"), confirm);
+    if (accept) await user.click(screen.getByRole("checkbox", { name: /I have read and agree/i }));
     await user.click(screen.getByRole("button", { name: /create company/i }));
   }
+
+  it("requires policy consent even when all registration fields are valid", async () => {
+    await fill("Secret-Passw0rd", false);
+    expect(screen.getByText("You must accept the terms and privacy policy.")).toBeInTheDocument();
+    expect(auth.registerCompany).not.toHaveBeenCalled();
+  });
 
   it("requires every field", async () => {
     const user = userEvent.setup();

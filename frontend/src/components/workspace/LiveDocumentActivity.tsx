@@ -1,3 +1,4 @@
+import { useUiText } from "../../context/LanguageContext";
 import { useCallback, useState } from "react";
 import type { FormEvent } from "react";
 
@@ -44,6 +45,8 @@ export default function LiveDocumentActivity({
 }: {
   id: string;
 }) {
+  const uiText = useUiText();
+
 
   const { user } = useAuth();
 
@@ -267,9 +270,7 @@ export default function LiveDocumentActivity({
           type="button"
           className={button}
           onClick={refresh}
-        >
-          Refresh
-        </button>
+        >{uiText("Refresh")}</button>
 
       </div>
 
@@ -349,9 +350,7 @@ export default function LiveDocumentActivity({
                 setDraft("");
 
               }}
-            >
-              Cancel
-            </button>
+            >{uiText("Cancel")}</button>
 
           )}
 
@@ -466,8 +465,7 @@ export default function LiveDocumentActivity({
                 Previous comments
               </button>
 
-              <span>
-                Page {commentPage}
+              <span>{uiText("Page ")}{commentPage}
               </span>
 
               <button
@@ -566,8 +564,7 @@ export default function LiveDocumentActivity({
                 Previous events
               </button>
 
-              <span>
-                Page {eventPage}
+              <span>{uiText("Page ")}{eventPage}
               </span>
 
               <button

@@ -1,3 +1,4 @@
+import { useUiText } from "../context/LanguageContext";
 import { useCallback, useState } from "react";
 import { Link } from "react-router-dom";
 
@@ -84,6 +85,8 @@ function Timeline({
 }: {
     record: EtaRecord;
 }) {
+  const uiText = useUiText();
+
 
     const [page, setPage] = useState(1);
 
@@ -108,27 +111,24 @@ function Timeline({
     return (
         <section className="email-card">
 
-            <h2>
-                Status history: {record.official_uuid}
+            <h2>{uiText("Status history: ")}{record.official_uuid}
             </h2>
 
             {resource.loading && (
-                <p role="status">Loading history…</p>
+                <p role="status">{uiText("Loading history…")}</p>
             )}
 
             {resource.error && (
                 <p role="alert">
                     {resource.error}
-                    <button onClick={resource.refresh}>
-                        Retry history
-                    </button>
+                    <button onClick={resource.refresh}>{uiText("Retry history")}</button>
                 </p>
             )}
 
             {resource.data && (
                 <>
                     {!resource.data.items.length && (
-                        <p>No recorded status changes.</p>
+                        <p>{uiText("No recorded status changes.")}</p>
                     )}
 
                     {resource.data.items.map(event => (
@@ -145,18 +145,14 @@ function Timeline({
                         <button
                             disabled={page === 1}
                             onClick={() => setPage(p => p - 1)}
-                        >
-                            Previous history
-                        </button>
+                        >{uiText("Previous history")}</button>
 
-                        <span>Page {page}</span>
+                        <span>{uiText("Page ")}{page}</span>
 
                         <button
                             disabled={resource.data.items.length < 50}
                             onClick={() => setPage(p => p + 1)}
-                        >
-                            Next history
-                        </button>
+                        >{uiText("Next history")}</button>
 
                     </div>
                 </>
@@ -168,6 +164,8 @@ function Timeline({
 
 
 export default function EtaPanel() {
+  const uiText = useUiText();
+
 
     const loadStatus = useCallback(
         (signal: AbortSignal) =>
@@ -312,49 +310,35 @@ export default function EtaPanel() {
     return (
         <section
             className="email-inbox"
-            aria-label="ETA eInvoicing"
+            aria-label={uiText("ETA eInvoicing")}
         >
 
             <div className="email-card">
 
-                <h2>ETA eInvoicing — read only</h2>
+                <h2>{uiText("ETA eInvoicing — read only")}</h2>
 
-                <p>
-                    External tax status is not local approval
-                    or proof of payment. No issuing,
-                    cancellation, rejection or payment
-                    operations are available.
-                </p>
+                <p>{uiText("External tax status is not local approval or proof of payment. No issuing, cancellation, rejection or payment operations are available.")}</p>
 
                 {status.loading && (
-                    <p role="status">
-                        Loading ETA connections…
-                    </p>
+                    <p role="status">{uiText("Loading ETA connections…")}</p>
                 )}
 
                 {status.error && (
                     <p role="alert">
                         {status.error}
-                        <button onClick={status.refresh}>
-                            Retry ETA connections
-                        </button>
+                        <button onClick={status.refresh}>{uiText("Retry ETA connections")}</button>
                     </p>
                 )}
 
                 {status.data && (
                     <>
-                        <p>
-                            Latest observed record:{" "}
+                        <p>{uiText("Latest observed record:")}{" "}
                             {status.data.last_record_checked_at ?? "None"}
                         </p>
 
                         {!connection ? (
 
-                            <p>
-                                EXTERNAL_ACCESS_PENDING — contact
-                                the authorized integration administrator
-                                to provision tenant credentials.
-                            </p>
+                            <p>{uiText("EXTERNAL_ACCESS_PENDING — contact the authorized integration administrator to provision tenant credentials.")}</p>
 
                         ) : (
 
@@ -365,9 +349,7 @@ export default function EtaPanel() {
                                 }}
                             >
 
-                                <label>
-                                    ETA account
-                                    <select
+                                <label>{uiText("ETA account")}<select
                                         value={connection.id}
                                         onChange={e => setAccount(e.target.value)}
                                     >
@@ -382,16 +364,13 @@ export default function EtaPanel() {
                                     </select>
                                 </label>
 
-                                <p>
-                                    Readiness:{" "}
+                                <p>{uiText("Readiness:")}{" "}
                                     <strong>{connection.readiness}</strong>
                                     {connection.last_error_category &&
                                         ` · ${connection.last_error_category}`}
                                 </p>
 
-                                <label>
-                                    Sync direction
-                                    <select
+                                <label>{uiText("Sync direction")}<select
                                         value={direction}
                                         onChange={e =>
                                             setDirection(
@@ -399,14 +378,12 @@ export default function EtaPanel() {
                                             )
                                         }
                                     >
-                                        <option value="Sent">Issued</option>
-                                        <option value="Received">Received</option>
+                                        <option value="Sent">{uiText("Issued")}</option>
+                                        <option value="Received">{uiText("Received")}</option>
                                     </select>
                                 </label>
 
-                                <label>
-                                    From UTC
-                                    <input
+                                <label>{uiText("From UTC")}<input
                                         type="date"
                                         required
                                         value={start}
@@ -414,9 +391,7 @@ export default function EtaPanel() {
                                     />
                                 </label>
 
-                                <label>
-                                    To UTC
-                                    <input
+                                <label>{uiText("To UTC")}<input
                                         type="date"
                                         required
                                         value={end}
@@ -433,11 +408,7 @@ export default function EtaPanel() {
                                         : "Sync ETA records"}
                                 </button>
 
-                                <small>
-                                    Requires deployment-provisioned
-                                    read-only authorization.
-                                    Never enter a normal account password here.
-                                </small>
+                                <small>{uiText("Requires deployment-provisioned read-only authorization. Never enter a normal account password here.")}</small>
 
                             </form>
 
@@ -451,7 +422,7 @@ export default function EtaPanel() {
 
             <div className="email-card">
 
-                <h2>Stored ETA documents</h2>
+                <h2>{uiText("Stored ETA documents")}</h2>
 
                 <form
                     onSubmit={e => {
@@ -463,9 +434,7 @@ export default function EtaPanel() {
                     }}
                 >
 
-                    <label>
-                        UUID or internal ID
-                        <input
+                    <label>{uiText("UUID or internal ID")}<input
                             value={draft.q}
                             maxLength={128}
                             onChange={e =>
@@ -477,9 +446,7 @@ export default function EtaPanel() {
                         />
                     </label>
 
-                    <label>
-                        External status
-                        <select
+                    <label>{uiText("External status")}<select
                             value={draft.status}
                             onChange={e =>
                                 setDraft(p => ({
@@ -488,16 +455,14 @@ export default function EtaPanel() {
                                 }))
                             }
                         >
-                            <option value="">All statuses</option>
+                            <option value="">{uiText("All statuses")}</option>
                             {states.map(s => (
                                 <option key={s}>{s}</option>
                             ))}
                         </select>
                     </label>
 
-                    <label>
-                        Document direction
-                        <select
+                    <label>{uiText("Document direction")}<select
                             value={draft.direction}
                             onChange={e =>
                                 setDraft(p => ({
@@ -506,15 +471,13 @@ export default function EtaPanel() {
                                 }))
                             }
                         >
-                            <option value="">All documents</option>
-                            <option value="Sent">Issued</option>
-                            <option value="Received">Received</option>
+                            <option value="">{uiText("All documents")}</option>
+                            <option value="Sent">{uiText("Issued")}</option>
+                            <option value="Received">{uiText("Received")}</option>
                         </select>
                     </label>
 
-                    <label>
-                        Tax ID for direction filter
-                        <input
+                    <label>{uiText("Tax ID for direction filter")}<input
                             value={draft.tax_id}
                             required={!!draft.direction}
                             maxLength={256}
@@ -527,31 +490,25 @@ export default function EtaPanel() {
                         />
                     </label>
 
-                    <button type="submit">
-                        Apply ETA filters
-                    </button>
+                    <button type="submit">{uiText("Apply ETA filters")}</button>
 
                 </form>
 
                 {records.loading && (
-                    <p role="status">Loading ETA documents…</p>
+                    <p role="status">{uiText("Loading ETA documents…")}</p>
                 )}
 
                 {records.error && (
                     <p role="alert">
                         {records.error}
-                        <button onClick={records.refresh}>
-                            Retry ETA documents
-                        </button>
+                        <button onClick={records.refresh}>{uiText("Retry ETA documents")}</button>
                     </p>
                 )}
 
                 {records.data && (
                     <>
                         {!records.data.items.length && (
-                            <p>
-                                No stored ETA records match these filters.
-                            </p>
+                            <p>{uiText("No stored ETA records match these filters.")}</p>
                         )}
 
                         {records.data.items.map(r => (
@@ -561,51 +518,42 @@ export default function EtaPanel() {
                                     {r.internal_id ?? r.official_uuid}
                                 </h3>
 
-                                <p>Official UUID: {r.official_uuid}</p>
+                                <p>{uiText("Official UUID: ")}{r.official_uuid}</p>
 
                                 <p>
-                                    {r.record_type} · External status:{" "}
+                                    {r.record_type}{uiText(" · External status:")}{" "}
                                     <strong>{r.external_status}</strong>
                                 </p>
 
-                                <p>
-                                    Issuer: {r.issuer_tax_id ?? "Unknown"}
-                                    {" · "}
-                                    Receiver: {r.receiver_tax_id ?? "Unknown"}
+                                <p>{uiText("Issuer: ")}{r.issuer_tax_id ?? "Unknown"}
+                                    {" · "}{uiText("Receiver: ")}{r.receiver_tax_id ?? "Unknown"}
                                 </p>
 
-                                <p>
-                                    Reported amount:{" "}
+                                <p>{uiText("Reported amount:")}{" "}
                                     {r.reported_total ?? "Unknown"}
                                     {" "}{r.reported_currency}
                                 </p>
 
-                                <p>
-                                    Last checked:{" "}
+                                <p>{uiText("Last checked:")}{" "}
                                     {r.status_checked_at ?? "Unknown"}
                                 </p>
 
-                                <p>
-                                    Local approval:{" "}
+                                <p>{uiText("Local approval:")}{" "}
                                     {r.local_approval_status ?? "Not linked"}
                                     {r.archived_at && " · Archived"}
                                 </p>
 
-                                <p>Payment: not established by ETA.</p>
+                                <p>{uiText("Payment: not established by ETA.")}</p>
 
                                 {r.canonical_document_id ? (
 
                                     <Link
                                         to={`/documents/${encodeURIComponent(r.canonical_document_id)}`}
-                                    >
-                                        Open linked internal document
-                                    </Link>
+                                    >{uiText("Open linked internal document")}</Link>
 
                                 ) : (
 
-                                    <p>
-                                        Canonical linkage requires human review.
-                                    </p>
+                                    <p>{uiText("Canonical linkage requires human review.")}</p>
 
                                 )}
 
@@ -613,9 +561,7 @@ export default function EtaPanel() {
                                     <button
                                         aria-pressed={selected === r.id}
                                         onClick={() => setSelected(r.id)}
-                                    >
-                                        View status history
-                                    </button>
+                                    >{uiText("View status history")}</button>
                                 </p>
 
                             </article>
@@ -629,11 +575,9 @@ export default function EtaPanel() {
                                     setSelected(null);
                                     setPage(p => p - 1);
                                 }}
-                            >
-                                Previous ETA page
-                            </button>
+                            >{uiText("Previous ETA page")}</button>
 
-                            <span>Page {page}</span>
+                            <span>{uiText("Page ")}{page}</span>
 
                             <button
                                 disabled={records.data.items.length < 20}
@@ -641,9 +585,7 @@ export default function EtaPanel() {
                                     setSelected(null);
                                     setPage(p => p + 1);
                                 }}
-                            >
-                                Next ETA page
-                            </button>
+                            >{uiText("Next ETA page")}</button>
 
                         </div>
                     </>

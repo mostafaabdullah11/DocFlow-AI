@@ -1,3 +1,4 @@
+import { useUiText } from "../context/LanguageContext";
 import { useEffect, useRef, useState } from "react";
 
 import type {
@@ -144,6 +145,8 @@ function TeamModal({
   onClose: () => void;
   busy?: boolean;
 }) {
+  const uiText = useUiText();
+
   const dialogRef =
     useRef<HTMLDialogElement | null>(null);
 
@@ -181,7 +184,7 @@ function TeamModal({
           <button
             type="button"
             className="df-team-close"
-            aria-label="Close dialog"
+            aria-label={uiText("Close dialog")}
             disabled={busy}
             onClick={onClose}
           >
@@ -221,6 +224,8 @@ function TeamMetric({
 }
 
 export default function UsersPage() {
+  const uiText = useUiText();
+
 
   const {
     user,
@@ -1127,11 +1132,7 @@ export default function UsersPage() {
         role="status"
       >
 
-        <span className="aries-spinner" />
-
-        Checking your account...
-
-      </div>
+        <span className="aries-spinner" />{uiText("Checking your account...")}</div>
     );
   }
 
@@ -1204,8 +1205,8 @@ export default function UsersPage() {
 
       active="users"
 
-      title="Team Management"
-      description="Manage your company team directory."
+      title={uiText("Team Management")}
+      description={uiText("Manage your company team directory.")}
     >
       <div className="df-team">
 
@@ -1226,9 +1227,7 @@ export default function UsersPage() {
               onClick={() =>
                 setSuccess(null)
               }
-            >
-              Dismiss
-            </button>
+            >{uiText("Dismiss")}</button>
           </div>
         )}
 
@@ -1236,30 +1235,30 @@ export default function UsersPage() {
 
         <section
           className="df-team-metrics"
-          aria-label="Company user information"
+          aria-label={uiText("Company user information")}
         >
           <TeamMetric
-            label="Team members"
+            label={uiText("Team members")}
             value={metricValue(total)}
-            description="Company accounts"
+            description={uiText("Company accounts")}
           />
 
           <TeamMetric
-            label="Administrators"
+            label={uiText("Administrators")}
             value={metricValue(countAdmins)}
-            description="Admins on this page"
+            description={uiText("Admins on this page")}
           />
 
           <TeamMetric
-            label="Inactive"
+            label={uiText("Inactive")}
             value={metricValue(inactiveOnPage)}
-            description="Sign-in disabled · current page"
+            description={uiText("Sign-in disabled · current page")}
           />
 
           <TeamMetric
-            label="Active"
+            label={uiText("Active")}
             value={metricValue(activeOnPage)}
-            description="Active accounts · current page"
+            description={uiText("Active accounts · current page")}
           />
         </section>
 
@@ -1268,14 +1267,9 @@ export default function UsersPage() {
         <section className="df-team-directory">
           <header className="df-team-directory-header">
             <div>
-              <h2>
-                Company Team Directory
-              </h2>
+              <h2>{uiText("Company Team Directory")}</h2>
 
-              <p>
-                Manage employees and view
-                role-based account permissions.
-              </p>
+              <p>{uiText("Manage employees and view role-based account permissions.")}</p>
 
             </div>
 
@@ -1292,10 +1286,7 @@ export default function UsersPage() {
               <AriesIcon
                 name="plus"
                 size={16}
-              />
-
-              Add Employee
-            </button>
+              />{uiText("Add Employee")}</button>
           </header>
 
           {/* Search and filters */}
@@ -1309,8 +1300,8 @@ export default function UsersPage() {
 
               <input
                 id="team-search"
-                aria-label="Search company users"
-                placeholder="Search name or email"
+                aria-label={uiText("Search company users")}
+                placeholder={uiText("Search name or email")}
                 value={search}
 
                 disabled={busy}
@@ -1327,7 +1318,7 @@ export default function UsersPage() {
 
             <select
               id="team-status-filter"
-              aria-label="Account status"
+              aria-label={uiText("Account status")}
               value={filter}
               disabled={busy}
               onChange={(event) => {
@@ -1336,25 +1327,19 @@ export default function UsersPage() {
                 setSelectedId(null);
               }}
             >
-              <option value="ALL">
-                All account states
-              </option>
+              <option value="ALL">{uiText("All account states")}</option>
 
-              <option value="ACTIVE">
-                Active
-              </option>
+              <option value="ACTIVE">{uiText("Active")}</option>
 
-              <option value="INACTIVE">
-                Inactive
-              </option>
+              <option value="INACTIVE">{uiText("Inactive")}</option>
             </select>
-            <select aria-label="Account role" value={roleFilter} disabled={busy}
+            <select aria-label={uiText("Account role")} value={roleFilter} disabled={busy}
               onChange={(event) => {
                 setRoleFilter(event.target.value as "ALL" | UserRole);
                 setPage(1);
                 setSelectedId(null);
               }}>
-              <option value="ALL">All roles</option>
+              <option value="ALL">{uiText("All roles")}</option>
               {Object.entries(ROLE_LABELS).map(([role, label]) => (
                 <option key={role} value={role}>{label}</option>
               ))}
@@ -1387,11 +1372,7 @@ export default function UsersPage() {
                     (value) => value + 1,
                   )
                 }
-              >
-
-                Retry
-
-              </button>
+              >{uiText("Retry")}</button>
 
             </div>
 
@@ -1403,14 +1384,12 @@ export default function UsersPage() {
             <table className="df-team-table">
               <thead>
                 <tr>
-                  <th>User</th>
-                  <th>Role</th>
-                  <th>Account status</th>
-                  <th>Joined</th>
+                  <th>{uiText("User")}</th>
+                  <th>{uiText("Role")}</th>
+                  <th>{uiText("Account status")}</th>
+                  <th>{uiText("Joined")}</th>
 
-                  <th className="df-team-actions-cell">
-                    Actions
-                  </th>
+                  <th className="df-team-actions-cell">{uiText("Actions")}</th>
                 </tr>
               </thead>
 
@@ -1420,27 +1399,21 @@ export default function UsersPage() {
                     <td
                       colSpan={5}
                       className="df-team-empty"
-                    >
-                      Loading company users...
-                    </td>
+                    >{uiText("Loading company users...")}</td>
                   </tr>
                 ) : error ? (
                   <tr>
                     <td
                       colSpan={5}
                       className="df-team-empty"
-                    >
-                      Unable to load company users.
-                    </td>
+                    >{uiText("Unable to load company users.")}</td>
                   </tr>
                 ) : users.length === 0 ? (
                   <tr>
                     <td
                       colSpan={5}
                       className="df-team-empty"
-                    >
-                      No users match these filters.
-                    </td>
+                    >{uiText("No users match these filters.")}</td>
                   </tr>
                 ) : (
                   users.map((member) => (
@@ -1460,8 +1433,7 @@ export default function UsersPage() {
                               {member.id ===
                                 user.id && (
                                 <span className="df-team-you">
-                                  {" "}(You)
-                                </span>
+                                  {" "}{uiText("(You)")}</span>
                               )}
                             </strong>
 
@@ -1496,8 +1468,8 @@ export default function UsersPage() {
                           />
 
                           {member.is_active
-                            ? "Active"
-                            : "Inactive"}
+                            ? uiText("Active")
+                            : uiText("Inactive")}
                         </span>
                       </td>
 
@@ -1519,10 +1491,7 @@ export default function UsersPage() {
                           <AriesIcon
                             name="eye"
                             size={15}
-                          />
-
-                          View
-                        </button>
+                          />{uiText("View")}</button>
                       </td>
                     </tr>
                   ))
@@ -1534,14 +1503,13 @@ export default function UsersPage() {
           {/* Pagination */}
 
           <footer className="df-team-pagination">
-            <span>
-              Showing {start}–{end} of {total}
+            <span>{uiText("Showing ")}{start}–{end}{uiText(" of ")}{total}
             </span>
 
             <div className="df-team-pagination-actions">
               <select
 
-                aria-label="Users per page"
+                aria-label={uiText("Users per page")}
 
                 value={pageSize}
 
@@ -1561,23 +1529,17 @@ export default function UsersPage() {
                 }}
 
               >
-                <option value="5">
-                  5 / page
-                </option>
+                <option value="5">{uiText("5 / page")}</option>
 
-                <option value="10">
-                  10 / page
-                </option>
+                <option value="10">{uiText("10 / page")}</option>
 
-                <option value="20">
-                  20 / page
-                </option>
+                <option value="20">{uiText("20 / page")}</option>
               </select>
 
               <button
 
                 type="button"
-                aria-label="Previous page"
+                aria-label={uiText("Previous page")}
                 disabled={
                   loading || busy || page <= 1
                 }
@@ -1603,7 +1565,7 @@ export default function UsersPage() {
               <button
 
                 type="button"
-                aria-label="Next page"
+                aria-label={uiText("Next page")}
                 disabled={
                   loading ||
                   busy ||
@@ -1629,25 +1591,18 @@ export default function UsersPage() {
             <AriesIcon
               name="shield"
               size={16}
-            />
-
-            Account permissions are enforced by
-            the backend. Search and filters apply to the company directory.
-          </div>
+            />{uiText("Account permissions are enforced by the backend. Search and filters apply to the company directory.")}</div>
         </section>
 
         {/* Create employee modal */}
 
         {showForm && (
           <TeamModal
-            title="Create Employee Account"
+            title={uiText("Create Employee Account")}
             onClose={closeForm}
             busy={creating}
           >
-            <p className="df-team-modal-description">
-              Create a new employee account
-              within your company workspace.
-            </p>
+            <p className="df-team-modal-description">{uiText("Create a new employee account within your company workspace.")}</p>
 
             {createError && (
               <div
@@ -1669,15 +1624,13 @@ export default function UsersPage() {
               noValidate
             >
               <div className="df-team-field">
-                <label htmlFor="emp-name">
-                  Full Name
-                </label>
+                <label htmlFor="emp-name">{uiText("Full Name")}</label>
 
                 <input
                   id="emp-name"
                   autoComplete="off"
                   maxLength={150}
-                  placeholder="Employee name"
+                  placeholder={uiText("Employee name")}
                   value={form.full_name}
                   disabled={creating}
                   aria-invalid={
@@ -1699,9 +1652,7 @@ export default function UsersPage() {
               </div>
 
               <div className="df-team-field">
-                <label htmlFor="emp-email">
-                  Email Address
-                </label>
+                <label htmlFor="emp-email">{uiText("Email Address")}</label>
 
                 <input
                   id="emp-email"
@@ -1729,28 +1680,26 @@ export default function UsersPage() {
               </div>
 
               <div className="df-team-field">
-                <label htmlFor="emp-role">Role</label>
+                <label htmlFor="emp-role">{uiText("Role")}</label>
                 <select id="emp-role" className="df-team-btn" value={form.role} disabled={creating}
                   aria-invalid={!!fieldErrors.role}
                   onChange={(event) => update("role", event.target.value as AssignableUserRole)}>
-                  <option value="EMPLOYEE">Employee</option>
-                  <option value="MANAGER">Manager</option>
-                  {manageAdmins && <option value="ADMIN">Company Administrator</option>}
+                  <option value="EMPLOYEE">{uiText("Employee")}</option>
+                  <option value="MANAGER">{uiText("Manager")}</option>
+                  {manageAdmins && <option value="ADMIN">{uiText("Company Administrator")}</option>}
                 </select>
                 {fieldErrors.role && <small>{fieldErrors.role}</small>}
               </div>
               {form.role === "MANAGER" && (
                 <div className="df-team-field">
-                  <label htmlFor="emp-limit">Approval limit</label>
+                  <label htmlFor="emp-limit">{uiText("Approval limit")}</label>
                   <input id="emp-limit" inputMode="decimal" value={form.approval_limit}
                     disabled={creating} aria-invalid={!!fieldErrors.approval_limit}
                     onChange={(event) => update("approval_limit", event.target.value)} />
                   {fieldErrors.approval_limit && <small>{fieldErrors.approval_limit}</small>}
                 </div>
               )}
-              <p className="df-team-modal-description">
-                A temporary password is generated by the server and shown once after creation.
-              </p>
+              <p className="df-team-modal-description">{uiText("A temporary password is generated by the server and shown once after creation.")}</p>
 
               <div className="df-team-modal-actions">
                 <button
@@ -1758,9 +1707,7 @@ export default function UsersPage() {
                   className="df-team-btn"
                   onClick={closeForm}
                   disabled={creating}
-                >
-                  Cancel
-                </button>
+                >{uiText("Cancel")}</button>
 
                 <button
                   type="submit"
@@ -1780,7 +1727,7 @@ export default function UsersPage() {
 
         {selected && !credential && !showForm && (
           <TeamModal
-            title="Account Information"
+            title={uiText("Account Information")}
             onClose={() => setSelectedId(null)}
             busy={actionBusy}
           >
@@ -1802,24 +1749,24 @@ export default function UsersPage() {
 
             <dl className="df-team-details">
               <div>
-                <dt>Full name</dt>
+                <dt>{uiText("Full name")}</dt>
                 <dd>{selected.full_name}</dd>
               </div>
 
               <div>
-                <dt>Email address</dt>
+                <dt>{uiText("Email address")}</dt>
                 <dd>{selected.email}</dd>
               </div>
 
               <div>
-                <dt>Role</dt>
+                <dt>{uiText("Role")}</dt>
                 <dd>
                   {ROLE_LABELS[selected.role]}
                 </dd>
               </div>
 
               <div>
-                <dt>Account status</dt>
+                <dt>{uiText("Account status")}</dt>
 
                 <dd>
                   <span
@@ -1830,81 +1777,77 @@ export default function UsersPage() {
                     }`}
                   >
                     {selected.is_active
-                      ? "Active"
-                      : "Inactive"}
+                      ? uiText("Active")
+                      : uiText("Inactive")}
                   </span>
                 </dd>
               </div>
 
               <div>
-                <dt>Joined</dt>
+                <dt>{uiText("Joined")}</dt>
                 <dd>
                   {date(selected.created_at)}
                 </dd>
               </div>
 
               <div>
-                <dt>Company ID</dt>
+                <dt>{uiText("Company ID")}</dt>
                 <dd>{selected.company_id}</dd>
               </div>
             </dl>
 
             {selected.role === "MANAGER" && (
-              <dl className="df-team-details"><div><dt>Approval limit</dt><dd>{selected.approval_limit ?? "Not set"}</dd></div></dl>
+              <dl className="df-team-details"><div><dt>{uiText("Approval limit")}</dt><dd>{selected.approval_limit ?? "Not set"}</dd></div></dl>
             )}
             {actionError && <div className="aries-alert aries-alert--error" role="alert">{actionError}</div>}
             {success && <div className="aries-alert aries-alert--success" role="status">{success}</div>}
             {canManageSelected && editing ? (
               <form className="df-team-form" onSubmit={saveEmployee} noValidate>
                 <div className="df-team-field">
-                  <label htmlFor="edit-name">Full name</label>
+                  <label htmlFor="edit-name">{uiText("Full name")}</label>
                   <input id="edit-name" value={editForm.full_name} maxLength={150} disabled={actionBusy}
                     onChange={(event) => setEditForm(previous => ({ ...previous, full_name: event.target.value }))} />
                 </div>
                 <div className="df-team-field">
-                  <label htmlFor="edit-role">Role</label>
+                  <label htmlFor="edit-role">{uiText("Role")}</label>
                   <select id="edit-role" className="df-team-btn" value={editForm.role} disabled={actionBusy}
                     onChange={(event) => {
                       const role = event.target.value as AssignableUserRole;
                       setEditForm(previous => ({ ...previous, role, approval_limit: role === "MANAGER" ? previous.approval_limit : "" }));
                     }}>
-                    <option value="EMPLOYEE">Employee</option>
-                    <option value="MANAGER">Manager</option>
-                    {manageAdmins && <option value="ADMIN">Company Administrator</option>}
+                    <option value="EMPLOYEE">{uiText("Employee")}</option>
+                    <option value="MANAGER">{uiText("Manager")}</option>
+                    {manageAdmins && <option value="ADMIN">{uiText("Company Administrator")}</option>}
                   </select>
                 </div>
                 {editForm.role === "MANAGER" && (
                   <div className="df-team-field">
-                    <label htmlFor="edit-limit">Approval limit</label>
+                    <label htmlFor="edit-limit">{uiText("Approval limit")}</label>
                     <input id="edit-limit" inputMode="decimal" value={editForm.approval_limit} disabled={actionBusy}
                       onChange={(event) => setEditForm(previous => ({ ...previous, approval_limit: event.target.value }))} />
                   </div>
                 )}
                 <div className="df-team-modal-actions">
-                  <button type="button" className="df-team-btn" disabled={actionBusy} onClick={() => setEditing(false)}>Cancel edit</button>
+                  <button type="button" className="df-team-btn" disabled={actionBusy} onClick={() => setEditing(false)}>{uiText("Cancel edit")}</button>
                   <button type="submit" className="df-team-btn df-team-btn-primary" disabled={actionBusy}>{actionBusy ? "Saving..." : "Save changes"}</button>
                 </div>
               </form>
             ) : canManageSelected ? (
               <div className="df-team-form">
-                <button type="button" className="df-team-btn" disabled={managementDisabled} onClick={beginEditing}>Edit account</button>
+                <button type="button" className="df-team-btn" disabled={managementDisabled} onClick={beginEditing}>{uiText("Edit account")}</button>
                 <button type="button" className="df-team-btn" disabled={managementDisabled} onClick={() => void toggleEmployeeStatus()}>{selected.is_active ? "Deactivate account" : "Activate account"}</button>
-                <button type="button" className="df-team-btn" disabled={managementDisabled} onClick={() => void resetPassword()}>Reset password</button>
-                <button type="button" className="df-team-btn" disabled={managementDisabled} onClick={() => void revokeSessions()}>Revoke all sessions</button>
+                <button type="button" className="df-team-btn" disabled={managementDisabled} onClick={() => void resetPassword()}>{uiText("Reset password")}</button>
+                <button type="button" className="df-team-btn" disabled={managementDisabled} onClick={() => void revokeSessions()}>{uiText("Revoke all sessions")}</button>
               </div>
             ) : (
-              <p className="df-team-modal-description">You do not have permission to manage this account.</p>
+              <p className="df-team-modal-description">{uiText("You do not have permission to manage this account.")}</p>
             )}
 
             <div className="df-team-detail-note">
               <AriesIcon
                 name="shield"
                 size={17}
-              />
-
-              Account permissions are enforced
-              by the backend.
-            </div>
+              />{uiText("Account permissions are enforced by the backend.")}</div>
 
             <div className="df-team-modal-actions">
               <button
@@ -1914,22 +1857,20 @@ export default function UsersPage() {
                 onClick={() =>
                   setSelectedId(null)
                 }
-              >
-                Close
-              </button>
+              >{uiText("Close")}</button>
             </div>
           </TeamModal>
         )}
         {credential && (
-          <TeamModal title="Temporary password" onClose={dismissCredential}>
-            <p className="df-team-modal-description">Share this password securely with the employee. It will not be shown again after closing.</p>
+          <TeamModal title={uiText("Temporary password")} onClose={dismissCredential}>
+            <p className="df-team-modal-description">{uiText("Share this password securely with the employee. It will not be shown again after closing.")}</p>
             <div className="df-team-form">
-              <div className="df-team-field"><label htmlFor="credential-email">Email</label><input id="credential-email" readOnly value={credential.email} /></div>
-              <div className="df-team-field"><label htmlFor="credential-password">Temporary password</label><input id="credential-password" autoComplete="off" readOnly value={credential.password} /></div>
+              <div className="df-team-field"><label htmlFor="credential-email">{uiText("Email")}</label><input id="credential-email" readOnly value={credential.email} /></div>
+              <div className="df-team-field"><label htmlFor="credential-password">{uiText("Temporary password")}</label><input id="credential-password" autoComplete="off" readOnly value={credential.password} /></div>
               {copyError && <p role="alert">{copyError}</p>}
               <div className="df-team-modal-actions">
                 <button type="button" className="df-team-btn" onClick={() => void copyPassword()}>{copied ? "Copied" : "Copy password"}</button>
-                <button type="button" className="df-team-btn df-team-btn-primary" onClick={dismissCredential}>Done</button>
+                <button type="button" className="df-team-btn df-team-btn-primary" onClick={dismissCredential}>{uiText("Done")}</button>
               </div>
             </div>
           </TeamModal>

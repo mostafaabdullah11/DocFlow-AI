@@ -24,3 +24,4 @@ createRoot(rootElement).render(
     <App />
   </StrictMode>
 );
+import "./styles/product-polish.css";

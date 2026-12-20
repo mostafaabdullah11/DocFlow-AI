@@ -1,3 +1,4 @@
+import { useUiText } from "../context/LanguageContext";
 import { useState } from "react";
 import type { FormEvent } from "react";
 
@@ -8,6 +9,7 @@ import type { RegisterCompanyResponse } from "../types/auth";
 
 import AriesAuth from "../components/layout/AriesAuth";
 import AriesIcon from "../components/common/AriesIcon";
+import { useLanguage } from "../context/LanguageContext";
 
 type RegistrationForm = {
   company_name: string;
@@ -30,6 +32,9 @@ const empty: RegistrationForm = {
 };
 
 export default function RegisterPage() {
+  const uiText = useUiText();
+
+  const { language, t } = useLanguage();
   const {
     registerCompany,
     isLoading,
@@ -46,6 +51,10 @@ export default function RegisterPage() {
     useState<Errors>({});
 
   const [showPassword, setShowPassword] =
+    useState(false);
+
+  const [policyError, setPolicyError] = useState(false);
+  const [acceptedPolicies, setAcceptedPolicies] =
     useState(false);
 
   const [created, setCreated] =
@@ -123,13 +132,10 @@ export default function RegisterPage() {
   ) {
     event.preventDefault();
 
-    if (
-      isLoading ||
-      isInitializing ||
-      !validate()
-    ) {
-      return;
-    }
+    if (isLoading || isInitializing) return;
+    const valid = validate();
+    setPolicyError(!acceptedPolicies);
+    if (!valid || !acceptedPolicies) return;
 
     try {
       const result = await registerCompany({
@@ -154,9 +160,7 @@ export default function RegisterPage() {
   if (isInitializing) {
     return (
       <div className="aries-full-loading" role="status">
-        <span className="aries-spinner" />
-        Checking your session...
-      </div>
+        <span className="aries-spinner" />{uiText("Checking your session...")}</div>
     );
   }
 
@@ -171,31 +175,25 @@ export default function RegisterPage() {
           <AriesIcon name="check" size={35} />
         </div>
 
-        <h1 className="aries-auth-title">
-          Your company is ready.
-        </h1>
+        <h1 className="aries-auth-title">{uiText("Your company is ready.")}</h1>
 
-        <p className="aries-auth-description">
-          Your workspace and administrator account
-          were created successfully.
-          You can now sign in.
-        </p>
+        <p className="aries-auth-description">{uiText("Your workspace and administrator account were created successfully. You can now sign in.")}</p>
 
         <div className="aries-summary">
           <div>
-            <span>Company</span>
+            <span>{uiText("Company")}</span>
             <strong>{created.company.name}</strong>
           </div>
 
           <div>
-            <span>Administrator</span>
+            <span>{uiText("Administrator")}</span>
             <strong>
               {created.admin_user.full_name}
             </strong>
           </div>
 
           <div>
-            <span>Email</span>
+            <span>{uiText("Email")}</span>
             <strong>
               {created.admin_user.email}
             </strong>
@@ -205,9 +203,7 @@ export default function RegisterPage() {
         <Link
           to="/login"
           className="aries-btn aries-btn--primary aries-btn--full"
-        >
-          Continue to login
-          <AriesIcon name="arrow" size={17} />
+        >{uiText("Continue to login")}<AriesIcon name="arrow" size={17} />
         </Link>
       </AriesAuth>
     );
@@ -215,14 +211,9 @@ export default function RegisterPage() {
 
   return (
     <AriesAuth kind="register">
-      <h1 className="aries-auth-title">
-        Create your company workspace
-      </h1>
+      <h1 className="aries-auth-title">{uiText("Create your company workspace")}</h1>
 
-      <p className="aries-auth-description">
-        Set up your company financial automation
-        workspace and its first administrator.
-      </p>
+      <p className="aries-auth-description">{uiText("Set up your company financial automation workspace and its first administrator.")}</p>
 
       {error && (
         <div
@@ -240,10 +231,7 @@ export default function RegisterPage() {
         noValidate
       >
         <div className="aries-field">
-          <label htmlFor="reg-company">
-            Company name
-          </label>
-
+          <label htmlFor="reg-company">{uiText("Company name")}</label>
           <div className="aries-input-icon">
             <AriesIcon name="building" size={18} />
 
@@ -251,7 +239,7 @@ export default function RegisterPage() {
               id="reg-company"
               value={form.company_name}
               maxLength={150}
-              placeholder="Your company name"
+              placeholder={uiText("Your company name")}
               autoComplete="organization"
               aria-invalid={!!errors.company_name}
               onChange={(event) =>
@@ -268,9 +256,7 @@ export default function RegisterPage() {
         </div>
 
         <div className="aries-field">
-          <label htmlFor="reg-name">
-            Administrator full name
-          </label>
+          <label htmlFor="reg-name">{uiText("Administrator full name")}</label>
 
           <div className="aries-input-icon">
             <AriesIcon name="user" size={18} />
@@ -279,7 +265,7 @@ export default function RegisterPage() {
               id="reg-name"
               value={form.admin_full_name}
               maxLength={150}
-              placeholder="Your full name"
+              placeholder={uiText("Your full name")}
               autoComplete="name"
               aria-invalid={!!errors.admin_full_name}
               onChange={(event) =>
@@ -296,9 +282,7 @@ export default function RegisterPage() {
         </div>
 
         <div className="aries-field">
-          <label htmlFor="reg-email">
-            Administrator work email
-          </label>
+          <label htmlFor="reg-email">{uiText("Administrator work email")}</label>
 
           <div className="aries-input-icon">
             <AriesIcon name="mail" size={18} />
@@ -306,7 +290,7 @@ export default function RegisterPage() {
             <input
               id="reg-email"
               type="email"
-              aria-label="Email address"
+              aria-label={uiText("Email address")}
               value={form.email}
               placeholder="admin@company.com"
               autoComplete="email"
@@ -325,9 +309,7 @@ export default function RegisterPage() {
         </div>
 
         <div className="aries-field">
-          <label htmlFor="reg-password">
-            Password
-          </label>
+          <label htmlFor="reg-password">{uiText("Password")}</label>
 
           <div className="aries-input-icon">
             <AriesIcon name="lock" size={18} />
@@ -337,7 +319,7 @@ export default function RegisterPage() {
               type={showPassword ? "text" : "password"}
               value={form.password}
               maxLength={128}
-              placeholder="Create a strong password"
+              placeholder={uiText("Create a strong password")}
               autoComplete="new-password"
               aria-invalid={!!errors.password}
               onChange={(event) =>
@@ -353,8 +335,8 @@ export default function RegisterPage() {
               }
               aria-label={
                 showPassword
-                  ? "Hide password"
-                  : "Show password"
+                  ? uiText("Hide password")
+                  : uiText("Show password")
               }
             >
               <AriesIcon
@@ -371,9 +353,7 @@ export default function RegisterPage() {
         </div>
 
         <div className="aries-field">
-          <label htmlFor="reg-confirm">
-            Confirm password
-          </label>
+          <label htmlFor="reg-confirm">{uiText("Confirm password")}</label>
 
           <div className="aries-input-icon">
             <AriesIcon name="lock" size={18} />
@@ -383,7 +363,7 @@ export default function RegisterPage() {
               type="password"
               value={form.confirmPassword}
               maxLength={128}
-              placeholder="Re-enter your password"
+              placeholder={uiText("Re-enter your password")}
               autoComplete="new-password"
               aria-invalid={!!errors.confirmPassword}
               onChange={(event) =>
@@ -399,20 +379,33 @@ export default function RegisterPage() {
           )}
         </div>
 
+        <label className="df-policy-consent">
+          <input
+            type="checkbox"
+            checked={acceptedPolicies}
+            onChange={(event) => { setAcceptedPolicies(event.target.checked); setPolicyError(false); }}
+            aria-invalid={policyError}
+            aria-describedby="policy-note"
+            required
+          />
+          <span>{t("acceptPolicies")} <Link to="/terms" target="_blank" rel="noopener noreferrer">{t("terms")}</Link> · <Link to="/privacy" target="_blank" rel="noopener noreferrer">{t("privacy")}</Link></span>
+        </label>
+        <p id="policy-note" className="df-policy-api-note">{t("policyNotPersisted")}</p>
+        {policyError && <p className="aries-field-error" role="alert">{language === "ar" ? "يجب الموافقة على الشروط وسياسة الخصوصية." : "You must accept the terms and privacy policy."}</p>}
+
         <button
           className="aries-btn aries-btn--primary aries-btn--full"
           type="submit"
-          disabled={isLoading}
+          disabled={isLoading || isInitializing}
         >
           {isLoading
-            ? "Creating company..."
-            : "Create Company Account"}
+            ? (language === "ar" ? "جارٍ إنشاء الشركة..." : "Creating company...")
+            : (language === "ar" ? "إنشاء حساب الشركة" : "Create Company Account")}
         </button>
       </form>
 
-      <p className="aries-auth-alt">
-        Already have an account?{" "}
-        <Link to="/login">Sign in</Link>
+      <p className="aries-auth-alt">{uiText("Already have an account?")}{" "}
+        <Link to="/login">{uiText("Sign in")}</Link>
       </p>
     </AriesAuth>
   );

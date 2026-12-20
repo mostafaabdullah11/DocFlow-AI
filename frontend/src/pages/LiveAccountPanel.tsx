@@ -1,3 +1,4 @@
+import { useUiText } from "../context/LanguageContext";
 import { useCallback, useState } from "react";
 import type { FormEvent } from "react";
 
@@ -114,6 +115,8 @@ function ProfileForm({
 }: {
   profile: Profile;
 }) {
+  const uiText = useUiText();
+
 
   const {
     refreshCurrentUser,
@@ -264,9 +267,7 @@ function ProfileForm({
 
     <section className={panel}>
 
-      <h2 className="font-semibold text-lg mb-4">
-        My profile
-      </h2>
+      <h2 className="font-semibold text-lg mb-4">{uiText("My profile")}</h2>
 
       <p className="local-muted mb-4">
         {profile.email} · {profile.role}
@@ -284,7 +285,7 @@ function ProfileForm({
 
         <label className="local-field">
 
-          <span>Full name</span>
+          <span>{uiText("Full name")}</span>
 
           <input
             required
@@ -300,7 +301,7 @@ function ProfileForm({
 
         <label className="local-field">
 
-          <span>Phone</span>
+          <span>{uiText("Phone")}</span>
 
           <input
             type="tel"
@@ -315,7 +316,7 @@ function ProfileForm({
 
         <label className="local-field">
 
-          <span>Preferred theme</span>
+          <span>{uiText("Preferred theme")}</span>
 
           <select
             value={theme}
@@ -326,36 +327,29 @@ function ProfileForm({
             }
           >
 
-            <option>LIGHT</option>
-            <option>DARK</option>
-            <option>SYSTEM</option>
+            <option>{uiText("LIGHT")}</option>
+            <option>{uiText("DARK")}</option>
+            <option>{uiText("SYSTEM")}</option>
 
           </select>
 
         </label>
 
-        <p className="local-muted">
-          Theme preference is saved to your profile.
-          Changes apply after saving.
-        </p>
+        <p className="local-muted">{uiText("Theme preference is saved to your profile. Changes apply after saving.")}</p>
 
         <div>
 
           <button
             className={primary}
             disabled={busy}
-          >
-            Save profile
-          </button>
+          >{uiText("Save profile")}</button>
 
         </div>
 
       </form>
 
 
-      <h2 className="font-semibold text-lg mt-8 mb-4">
-        Change password
-      </h2>
+      <h2 className="font-semibold text-lg mt-8 mb-4">{uiText("Change password")}</h2>
 
       <form
         className="local-form"
@@ -364,7 +358,7 @@ function ProfileForm({
 
         <label className="local-field">
 
-          <span>Current password</span>
+          <span>{uiText("Current password")}</span>
 
           <input
             required
@@ -380,9 +374,7 @@ function ProfileForm({
 
         <label className="local-field">
 
-          <span>
-            New password (at least 12 characters)
-          </span>
+          <span>{uiText("New password (at least 12 characters)")}</span>
 
           <input
             required
@@ -400,7 +392,7 @@ function ProfileForm({
 
         <label className="local-field">
 
-          <span>Confirm new password</span>
+          <span>{uiText("Confirm new password")}</span>
 
           <input
             required
@@ -419,9 +411,7 @@ function ProfileForm({
           <button
             className={primary}
             disabled={busy}
-          >
-            Change password and sign out
-          </button>
+          >{uiText("Change password and sign out")}</button>
 
         </div>
 
@@ -439,6 +429,8 @@ function PreferencesForm({
 }: {
   initial: Preference[];
 }) {
+  const uiText = useUiText();
+
 
   const [prefs, setPrefs] =
     useState(initial);
@@ -507,9 +499,7 @@ function PreferencesForm({
 
     <section className={panel}>
 
-      <h2 className="font-semibold text-lg mb-4">
-        Notification preferences
-      </h2>
+      <h2 className="font-semibold text-lg mb-4">{uiText("Notification preferences")}</h2>
 
       <Result
         error={error}
@@ -523,7 +513,7 @@ function PreferencesForm({
           key={code}
         >
 
-          <span>{label}</span>
+          <span>{uiText(label)}</span>
 
           <input
             type="checkbox"
@@ -564,6 +554,8 @@ function CompanyForm({
   company: Company;
   policy: Policy;
 }) {
+  const uiText = useUiText();
+
 
   const [name, setName] =
     useState(company.name);
@@ -665,9 +657,7 @@ function CompanyForm({
 
     <section className={panel}>
 
-      <h2 className="font-semibold text-lg mb-4">
-        Company settings
-      </h2>
+      <h2 className="font-semibold text-lg mb-4">{uiText("Company settings")}</h2>
 
       <Result
         error={error}
@@ -681,7 +671,7 @@ function CompanyForm({
 
         <label className="local-field">
 
-          <span>Company name</span>
+          <span>{uiText("Company name")}</span>
 
           <input
             required
@@ -700,9 +690,7 @@ function CompanyForm({
           <button
             className={primary}
             disabled={busy}
-          >
-            Save company name
-          </button>
+          >{uiText("Save company name")}</button>
 
         </div>
 
@@ -716,9 +704,7 @@ function CompanyForm({
 
         <label className="local-field">
 
-          <span>
-            Default currency (ISO code)
-          </span>
+          <span>{uiText("Default currency (ISO code)")}</span>
 
           <input
             required
@@ -737,7 +723,7 @@ function CompanyForm({
 
         <label className="local-field">
 
-          <span>Dual approval threshold</span>
+          <span>{uiText("Dual approval threshold")}</span>
 
           <input
             required
@@ -762,18 +748,12 @@ function CompanyForm({
             onChange={e =>
               setSeparation(e.target.checked)
             }
-          />
-
-          Separation of duties
-
-        </label>
+          />{uiText("Separation of duties")}</label>
 
 
         <label className="local-field">
 
-          <span>
-            Duplicate detection window (days)
-          </span>
+          <span>{uiText("Duplicate detection window (days)")}</span>
 
           <input
             required
@@ -789,11 +769,7 @@ function CompanyForm({
         </label>
 
 
-        <p className="local-muted">
-          These are stored policy settings.
-          Full PostgreSQL approval and MFA enforcement
-          still requires backend integration.
-        </p>
+        <p className="local-muted">{uiText("These are stored policy settings. Full PostgreSQL approval and MFA enforcement still requires backend integration.")}</p>
 
 
         <div>
@@ -801,9 +777,7 @@ function CompanyForm({
           <button
             className={primary}
             disabled={busy}
-          >
-            Save policy settings
-          </button>
+          >{uiText("Save policy settings")}</button>
 
         </div>
 
@@ -816,7 +790,7 @@ function CompanyForm({
 }
 
 
-function CompanySettings() {
+export function CompanySettings() {
 
   const load = useCallback(
 
@@ -874,7 +848,7 @@ function CompanySettings() {
 }
 
 
-export function AccountPanel() {
+export function AccountPanel({ section = "all" }: { section?: "all" | "profile" | "notifications" }) {
 
   const { user } = useAuth();
 
@@ -929,15 +903,11 @@ export function AccountPanel() {
 
           <>
 
-            <ProfileForm
-              profile={resource.data.profile}
-            />
+            {(section === "all" || section === "profile") && <ProfileForm profile={resource.data.profile} />}
 
-            <PreferencesForm
-              initial={resource.data.prefs}
-            />
+            {(section === "all" || section === "notifications") && <PreferencesForm initial={resource.data.prefs} />}
 
-            <SecurityPanel />
+            {section === "all" && <SecurityPanel />}
 
           </>
 
@@ -945,7 +915,7 @@ export function AccountPanel() {
 
       </ResourceMessage>
 
-      {(
+      {section === "all" && (
         user?.role === "OWNER"
         || user?.role === "ADMIN"
       ) && (
@@ -1002,6 +972,8 @@ const blank = {
 
 
 export function AuditPanel() {
+  const uiText = useUiText();
+
 
   const [draft, setDraft] =
     useState(blank);
@@ -1171,9 +1143,7 @@ export function AuditPanel() {
 
     <section className={panel}>
 
-      <h2 className="font-semibold text-lg mb-4">
-        Company activity log
-      </h2>
+      <h2 className="font-semibold text-lg mb-4">{uiText("Company activity log")}</h2>
 
 
       <form
@@ -1233,7 +1203,7 @@ export function AuditPanel() {
 
           <label className="local-field">
 
-            <span>Outcome</span>
+            <span>{uiText("Outcome")}</span>
 
             <select
               value={draft.outcome}
@@ -1245,13 +1215,11 @@ export function AuditPanel() {
               }
             >
 
-              <option value="">
-                All
-              </option>
+              <option value="">{uiText("All")}</option>
 
-              <option>SUCCESS</option>
-              <option>DENIED</option>
-              <option>FAILURE</option>
+              <option>{uiText("SUCCESS")}</option>
+              <option>{uiText("DENIED")}</option>
+              <option>{uiText("FAILURE")}</option>
 
             </select>
 
@@ -1290,9 +1258,7 @@ export function AuditPanel() {
 
         <div className="local-actions">
 
-          <button className={primary}>
-            Apply filters
-          </button>
+          <button className={primary}>{uiText("Apply filters")}</button>
 
           <button
             className={button}
@@ -1305,27 +1271,21 @@ export function AuditPanel() {
               setSelected(null);
 
             }}
-          >
-            Reset
-          </button>
+          >{uiText("Reset")}</button>
 
           <button
             className={button}
             type="button"
             disabled={busy}
             onClick={() => void download()}
-          >
-            Export CSV
-          </button>
+          >{uiText("Export CSV")}</button>
 
           <button
             className={button}
             type="button"
             disabled={busy}
             onClick={() => void verify()}
-          >
-            Verify integrity
-          </button>
+          >{uiText("Verify integrity")}</button>
 
         </div>
 
@@ -1444,9 +1404,7 @@ export function AuditPanel() {
                           onClick={() =>
                             setSelected(row)
                           }
-                        >
-                          View
-                        </button>
+                        >{uiText("View")}</button>
 
                       </td>
 
@@ -1463,9 +1421,7 @@ export function AuditPanel() {
 
             {!resource.data.items.length && (
 
-              <p className="local-empty">
-                No audit entries found.
-              </p>
+              <p className="local-empty">{uiText("No audit entries found.")}</p>
 
             )}
 
@@ -1482,15 +1438,9 @@ export function AuditPanel() {
                   setSelected(null);
 
                 }}
-              >
-                Previous
-              </button>
+              >{uiText("Previous")}</button>
 
-              <span>
-
-                Page {page} · {resource.data.total} records
-
-              </span>
+              <span>{uiText("Page ")}{page} · {resource.data.total}{uiText(" records")}</span>
 
               <button
                 className={button}
@@ -1504,9 +1454,7 @@ export function AuditPanel() {
                   setSelected(null);
 
                 }}
-              >
-                Next
-              </button>
+              >{uiText("Next")}</button>
 
             </div>
 
@@ -1523,9 +1471,7 @@ export function AuditPanel() {
 
           <div className="local-actions">
 
-            <h3 className="font-semibold">
-
-              Audit entry {selected.id}
+            <h3 className="font-semibold">{uiText("Audit entry ")}{selected.id}
 
             </h3>
 
@@ -1535,9 +1481,7 @@ export function AuditPanel() {
               onClick={() =>
                 setSelected(null)
               }
-            >
-              Close details
-            </button>
+            >{uiText("Close details")}</button>
 
           </div>
 

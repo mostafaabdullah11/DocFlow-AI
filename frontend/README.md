@@ -60,3 +60,14 @@ npm run typecheck      # TypeScript only
 Component/page tests live next to the code (`src/**/*.test.tsx`) and use the
 setup in `src/tests/setup.ts`. Browser end-to-end tests against the real
 backend are in [`tests/e2e`](../tests/e2e) (Playwright, owned by QA).
+
+## Frontend review release — 2026-12-20
+
+- Live dashboard uses the existing `GET /dashboard/v2` endpoint, scoped to the authenticated company and user. Owner/admin/manager analytics depend on `analytics:view`; employees see their own work. Financial values are grouped by currency and must be reconciled before accounting sign-off.
+- Settings sections can be linked directly using `/settings?section=appearance|language|profile|security|notifications|company|legal`. Company settings depend on permission. Account and security controls use the existing live APIs.
+- Language preference persists locally, with RTL direction for Arabic. Core UI copy and navigation are localized; some legacy/dynamic labels and service messages may still be English.
+- Signup requires acceptance of the draft privacy and terms pages in the browser. The current registration API has no consent-history field; the checkbox does not create server-side proof of consent.
+- Keep frontend and API on the same hostname in local development (both `127.0.0.1` or both `localhost`) for cookie-backed session refresh. Do not store access tokens in browser storage. Session time limits and MFA policy are enforced by the existing backend; this release does not alter them.
+- The owner role is **company owner**, not platform super-admin. No backend, database, AI, or infrastructure changes are included.
+
+For the release verification and remaining boundaries, see the accompanying IMPLEMENTATION_REPORT.md.

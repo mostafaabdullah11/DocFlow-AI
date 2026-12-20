@@ -1,3 +1,4 @@
+import { useUiText } from "../context/LanguageContext";
 import {
   useState,
   useCallback,
@@ -73,6 +74,8 @@ function EvidenceForm({
   refresh,
   mode,
 }: Props) {
+  const uiText = useUiText();
+
 
   const [invoice, setInvoice] =
     useState("");
@@ -484,16 +487,10 @@ function EvidenceForm({
               setDocumentId("");
 
             }}
-          >
-
-            Previous
-
-          </button>
+          >{uiText("Previous")}</button>
 
 
-          <span>
-
-            Page {page}
+          <span>{uiText("Page ")}{page}
 
           </span>
 
@@ -517,11 +514,7 @@ function EvidenceForm({
               setDocumentId("");
 
             }}
-          >
-
-            Next
-
-          </button>
+          >{uiText("Next")}</button>
 
         </div>
 

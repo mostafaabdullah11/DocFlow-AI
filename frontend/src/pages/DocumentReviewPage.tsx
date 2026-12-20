@@ -1,3 +1,4 @@
+import { useUiText } from "../context/LanguageContext";
 import type { Evidence } from "../services/extractionEvidence";
 import {
   useCallback,
@@ -173,6 +174,8 @@ function ComparisonTable({
 }: {
   match: SavedMatch;
 }) {
+  const uiText = useUiText();
+
 
   const payload =
     match.differences as Partial<ComparisonResult> | null;
@@ -199,12 +202,9 @@ function ComparisonTable({
 
         <div className="local-notice">
 
-          <strong>Outdated comparison</strong>
+          <strong>{uiText("Outdated comparison")}</strong>
 
-          <span>
-            Document data has changed.
-            Run matching again.
-          </span>
+          <span>{uiText("Document data has changed. Run matching again.")}</span>
 
         </div>
 
@@ -219,10 +219,10 @@ function ComparisonTable({
             <thead>
 
               <tr>
-                <th>Field</th>
-                <th>Invoice</th>
-                <th>Purchase Order</th>
-                <th>Difference</th>
+                <th>{uiText("Field")}</th>
+                <th>{uiText("Invoice")}</th>
+                <th>{uiText("Purchase Order")}</th>
+                <th>{uiText("Difference")}</th>
               </tr>
 
             </thead>
@@ -260,9 +260,7 @@ function ComparisonTable({
 
       ) : (
 
-        <p className="local-muted">
-          This comparison was stored using a previous database format.
-        </p>
+        <p className="local-muted">{uiText("This comparison was stored using a previous database format.")}</p>
 
       )}
 
@@ -280,6 +278,8 @@ function ReviewWorkspace({
   value: WorkspaceData;
   refresh: () => void;
 }) {
+  const uiText = useUiText();
+
 
   const {
     document,
@@ -708,9 +708,7 @@ function ReviewWorkspace({
 
         <div>
 
-          <span className="aries-eyebrow">
-            PROCESSING STATUS
-          </span>
+          <span className="aries-eyebrow">{uiText("PROCESSING STATUS")}</span>
 
           <h3>{document.file_name}</h3>
 
@@ -744,9 +742,7 @@ function ReviewWorkspace({
             onClick={() => {
               if (discard()) refresh();
             }}
-          >
-            Refresh
-          </button>
+          >{uiText("Refresh")}</button>
 
           {document.status === "UPLOADED" && (
 
@@ -755,9 +751,7 @@ function ReviewWorkspace({
               className="aries-btn aries-btn--primary"
               disabled={!!busy}
               onClick={() => startProcessing(false)}
-            >
-              Start extraction
-            </button>
+            >{uiText("Start extraction")}</button>
 
           )}
 
@@ -787,12 +781,7 @@ function ReviewWorkspace({
 
           <div className="local-notice" role="status">
 
-            <span className="local-spinner" />
-
-            Extraction in progress.
-            Status refreshes automatically.
-
-          </div>
+            <span className="local-spinner" />{uiText("Extraction in progress. Status refreshes automatically.")}</div>
 
         )}
 
@@ -811,13 +800,9 @@ function ReviewWorkspace({
 
           <div className="local-notice">
 
-            <strong>Mock extraction</strong>
+            <strong>{uiText("Mock extraction")}</strong>
 
-            <span>
-              These values are development data,
-              not real OCR results. Verify against
-              the original file and save before approval.
-            </span>
+            <span>{uiText("These values are development data, not real OCR results. Verify against the original file and save before approval.")}</span>
 
           </div>
 
@@ -827,7 +812,7 @@ function ReviewWorkspace({
 
           <div className="local-notice">
 
-            <strong>Extraction failed</strong>
+            <strong>{uiText("Extraction failed")}</strong>
 
             <span>
               {status.message
@@ -842,7 +827,7 @@ function ReviewWorkspace({
 
           <div className="local-notice">
 
-            <strong>Human-verified data</strong>
+            <strong>{uiText("Human-verified data")}</strong>
 
             <span>
               {status.manual_edit.note}
@@ -854,8 +839,7 @@ function ReviewWorkspace({
 
         {status.approved_at && (
 
-          <p className="local-muted">
-            Approved at{" "}
+          <p className="local-muted">{uiText("Approved at")}{" "}
             {new Date(status.approved_at).toLocaleString()}
           </p>
 
@@ -895,19 +879,16 @@ function ReviewWorkspace({
 
             <SectionTitle
               eyebrow="EXTRACTED INFORMATION"
-              title="Review and correct fields"
+              title={uiText("Review and correct fields")}
             />
 
             {locked && (
 
               <div className="local-notice">
 
-                <strong>Read-only document</strong>
+                <strong>{uiText("Read-only document")}</strong>
 
-                <span>
-                  Approved and confirmed duplicate
-                  documents cannot be edited.
-                </span>
+                <span>{uiText("Approved and confirmed duplicate documents cannot be edited.")}</span>
 
               </div>
 
@@ -915,10 +896,7 @@ function ReviewWorkspace({
 
             {dirty && (
 
-              <div className="local-notice">
-                Unsaved changes. Validation highlights refer
-                to the last saved data; save to recalculate.
-              </div>
+              <div className="local-notice">{uiText("Unsaved changes. Validation highlights refer to the last saved data; save to recalculate.")}</div>
 
             )}
 
@@ -1003,15 +981,12 @@ function ReviewWorkspace({
 
             <SectionTitle
               eyebrow="ITEM DETAILS"
-              title="Line items"
+              title={uiText("Line items")}
             />
 
             {itemsStructureChanged && (
 
-              <p className="local-muted">
-                Save the changed item list to
-                recalculate row-specific validation highlights.
-              </p>
+              <p className="local-muted">{uiText("Save the changed item list to recalculate row-specific validation highlights.")}</p>
 
             )}
 
@@ -1033,7 +1008,7 @@ function ReviewWorkspace({
 
                   <div className="wf-item-header">
 
-                    <strong>Item {index + 1}</strong>
+                    <strong>{uiText("Item ")}{index + 1}</strong>
 
                     <button
                       type="button"
@@ -1056,9 +1031,7 @@ function ReviewWorkspace({
                         setItemsStructureChanged(true);
 
                       }}
-                    >
-                      Remove
-                    </button>
+                    >{uiText("Remove")}</button>
 
                   </div>
 
@@ -1136,9 +1109,7 @@ function ReviewWorkspace({
 
               {!draft.items.length && (
 
-                <div className="local-empty">
-                  No line items available.
-                </div>
+                <div className="local-empty">{uiText("No line items available.")}</div>
 
               )}
 
@@ -1170,16 +1141,14 @@ function ReviewWorkspace({
                 setItemsStructureChanged(true);
 
               }}
-            >
-              + Add line item
-            </button>
+            >{uiText("+ Add line item")}</button>
 
 
             <div className="local-form">
 
               <label className="local-field">
 
-                <span>Manual verification note</span>
+                <span>{uiText("Manual verification note")}</span>
 
                 <textarea
                   rows={3}
@@ -1187,7 +1156,7 @@ function ReviewWorkspace({
                   maxLength={500}
                   disabled={!canEdit}
                   onChange={event => setNote(event.target.value)}
-                  placeholder="Describe the correction or confirm that you verified the data..."
+                  placeholder={uiText("Describe the correction or confirm that you verified the data...")}
                 />
 
               </label>
@@ -1216,7 +1185,7 @@ function ReviewWorkspace({
 
               <SectionTitle
                 eyebrow="AI OUTPUT"
-                title="Extraction warnings"
+                title={uiText("Extraction warnings")}
               />
 
               <div className="local-check-list">
@@ -1255,12 +1224,12 @@ function ReviewWorkspace({
 
         <SectionTitle
           eyebrow="FINANCIAL VALIDATION"
-          title="Validation issues and duplicate decisions"
+          title={uiText("Validation issues and duplicate decisions")}
         />
 
         <label className="local-field">
 
-          <span>Decision note</span>
+          <span>{uiText("Decision note")}</span>
 
           <textarea
             value={decisionNote}
@@ -1289,9 +1258,7 @@ function ReviewWorkspace({
             "checks",
             () => workspaceApi.refreshChecks(id),
           )}
-        >
-          Run financial checks
-        </button>
+        >{uiText("Run financial checks")}</button>
 
 
         <div className="local-check-list">
@@ -1319,11 +1286,7 @@ function ReviewWorkspace({
 
               {issue.acknowledged ? (
 
-                <p className="local-muted">
-
-                  Acknowledged
-
-                  {issue.note
+                <p className="local-muted">{uiText("Acknowledged")}{issue.note
                     ? `: ${issue.note}`
                     : ""}
 
@@ -1339,9 +1302,7 @@ function ReviewWorkspace({
                     issue.id,
                     issue.severity,
                   )}
-                >
-                  Acknowledge
-                </button>
+                >{uiText("Acknowledge")}</button>
 
               )}
 
@@ -1351,11 +1312,7 @@ function ReviewWorkspace({
 
           {!checks.issues.length && (
 
-            <p className="local-muted">
-              No stored validation issues.
-              Complete the document data and run
-              checks before approval.
-            </p>
+            <p className="local-muted">{uiText("No stored validation issues. Complete the document data and run checks before approval.")}</p>
 
           )}
 
@@ -1369,7 +1326,7 @@ function ReviewWorkspace({
 
               <div className="local-check-heading">
 
-                <strong>Potential duplicate</strong>
+                <strong>{uiText("Potential duplicate")}</strong>
 
                 <StatusPill status={flag.resolution} />
 
@@ -1384,9 +1341,7 @@ function ReviewWorkspace({
               <Link
                 className="local-document-link"
                 to={`/documents/${flag.matched_document_id}`}
-              >
-                View matched document
-              </Link>
+              >{uiText("View matched document")}</Link>
 
               <p>
                 {flag.basis.map(statusLabel).join(", ")}
@@ -1404,9 +1359,7 @@ function ReviewWorkspace({
                       flag.id,
                       "DISMISSED",
                     )}
-                  >
-                    Dismiss
-                  </button>
+                  >{uiText("Dismiss")}</button>
 
                   <button
                     type="button"
@@ -1416,9 +1369,7 @@ function ReviewWorkspace({
                       flag.id,
                       "CONFIRMED",
                     )}
-                  >
-                    Confirm duplicate
-                  </button>
+                  >{uiText("Confirm duplicate")}</button>
 
                 </div>
 
@@ -1447,7 +1398,7 @@ function ReviewWorkspace({
 
           <SectionTitle
             eyebrow="INVOICE–PO MATCHING"
-            title="Compare with a purchase order"
+            title={uiText("Compare with a purchase order")}
           />
 
           {!locked && (
@@ -1456,9 +1407,7 @@ function ReviewWorkspace({
 
               <label className="local-field">
 
-                <span>
-                  Purchase order from same supplier
-                </span>
+                <span>{uiText("Purchase order from same supplier")}</span>
 
                 <select
                   value={selectedPO}
@@ -1472,9 +1421,7 @@ function ReviewWorkspace({
                   }
                 >
 
-                  <option value="">
-                    Select purchase order
-                  </option>
+                  <option value="">{uiText("Select purchase order")}</option>
 
                   {candidates.map(po => (
 
@@ -1518,9 +1465,7 @@ function ReviewWorkspace({
                     revision,
                   ),
                 )}
-              >
-                Compare documents
-              </button>
+              >{uiText("Compare documents")}</button>
 
             </div>
 
@@ -1528,10 +1473,7 @@ function ReviewWorkspace({
 
           {!candidates.length && !locked && (
 
-            <p className="local-muted">
-              No eligible purchase orders were found
-              for the current saved supplier.
-            </p>
+            <p className="local-muted">{uiText("No eligible purchase orders were found for the current saved supplier.")}</p>
 
           )}
 
@@ -1547,9 +1489,7 @@ function ReviewWorkspace({
                 <Link
                   className="aries-btn aries-btn--outline"
                   to={`/documents/${match.po_document_id}`}
-                >
-                  Open purchase order
-                </Link>
+                >{uiText("Open purchase order")}</Link>
 
                 {!locked && (
 
@@ -1581,9 +1521,7 @@ function ReviewWorkspace({
                       }
 
                     }}
-                  >
-                    Remove comparison
-                  </button>
+                  >{uiText("Remove comparison")}</button>
 
                 )}
 
@@ -1602,21 +1540,14 @@ function ReviewWorkspace({
 
         <SectionTitle
           eyebrow="HUMAN REVIEW"
-          title="Review and approval"
+          title={uiText("Review and approval")}
         />
 
-        <p className="local-muted">
-          Required fields must be complete.
-          Unacknowledged financial errors and unresolved
-          duplicate flags prevent approval.
-        </p>
+        <p className="local-muted">{uiText("Required fields must be complete. Unacknowledged financial errors and unresolved duplicate flags prevent approval.")}</p>
 
         {unsaved && (
 
-          <div className="local-notice">
-            Save your changes or clear unused notes
-            before review or approval.
-          </div>
+          <div className="local-notice">{uiText("Save your changes or clear unused notes before review or approval.")}</div>
 
         )}
 
@@ -1637,9 +1568,7 @@ function ReviewWorkspace({
                 revision,
               ),
             )}
-          >
-            Mark reviewed
-          </button>
+          >{uiText("Mark reviewed")}</button>
 
           {isAdmin && (
 
@@ -1670,9 +1599,7 @@ function ReviewWorkspace({
                 }
 
               }}
-            >
-              Approve document
-            </button>
+            >{uiText("Approve document")}</button>
 
           )}
 
@@ -1680,19 +1607,13 @@ function ReviewWorkspace({
 
         {!isAdmin && (
 
-          <p className="local-muted">
-            Only a company administrator
-            can approve documents.
-          </p>
+          <p className="local-muted">{uiText("Only a company administrator can approve documents.")}</p>
 
         )}
 
         {document.status === "APPROVED" && (
 
-          <div className="local-message local-message--success">
-            Document approved successfully.
-            It is now available for export.
-          </div>
+          <div className="local-message local-message--success">{uiText("Document approved successfully. It is now available for export.")}</div>
 
         )}
 
@@ -1714,6 +1635,8 @@ function ReviewWorkspace({
 
 
 export default function DocumentReviewPage() {
+  const uiText = useUiText();
+
 
   const {
     id = "",
@@ -1779,8 +1702,8 @@ export default function DocumentReviewPage() {
 
     <AriesWorkspace
       active="documents"
-      title="AI Processing & Review"
-      description="Verify extraction, compare purchase orders and approve documents."
+      title={uiText("AI Processing & Review")}
+      description={uiText("Verify extraction, compare purchase orders and approve documents.")}
       action={
 
         <Link
@@ -1816,9 +1739,7 @@ export default function DocumentReviewPage() {
           type="button"
           className="aries-btn aries-btn--outline"
           onClick={resource.refresh}
-        >
-          Retry
-        </button>
+        >{uiText("Retry")}</button>
 
       )}
 

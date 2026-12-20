@@ -1,3 +1,4 @@
+import { useUiText } from "../../context/LanguageContext";
 import {
     useEffect,
     useRef,
@@ -225,6 +226,8 @@ function ResultTable({
     total: number;
 
 }) {
+  const uiText = useUiText();
+
 
     if (!rows.length) {
 
@@ -272,9 +275,7 @@ function ResultTable({
 
             </summary>
 
-            <p className="df-copilot-muted">
-
-                Showing {rows.length} of {total} matching records.
+            <p className="df-copilot-muted">{uiText("Showing ")}{rows.length}{uiText(" of ")}{total} matching records.
 
             </p>
 
@@ -772,6 +773,8 @@ function Answer({
 
 
 export default function FinancialCopilot() {
+  const uiText = useUiText();
+
 
     const [open, setOpen] = useState(false);
 
@@ -1180,7 +1183,7 @@ export default function FinancialCopilot() {
 
                 className="df-copilot-launcher"
 
-                aria-label="Open Financial Copilot"
+                aria-label={uiText("Open Financial Copilot")}
 
                 aria-expanded={open}
 
@@ -1204,7 +1207,7 @@ export default function FinancialCopilot() {
 
                 <Sparkles />
 
-                <span>AI Copilot</span>
+                <span>{uiText("AI Copilot")}</span>
 
             </button>
 
@@ -1488,11 +1491,7 @@ export default function FinancialCopilot() {
 
                                     }
 
-                                >
-
-                                    Retry
-
-                                </button>
+                                >{uiText("Retry")}</button>
 
                             </div>
 
