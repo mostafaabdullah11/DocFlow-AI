@@ -10,29 +10,14 @@ from fastapi import (
 
 from sqlalchemy import text
 
-from app.api.live_business import (
-    private,
-    scoped,
-)
-
+from app.api.live_business import private, scoped
 from app.api.live_features import audit
-
 from app.api.workflow import CurrentUser
-
 from app.core.permissions import check_permission
-
-from app.repositories.postgres_workspace_repository import (
-    lock_company,
-)
-
-from app.services.persistent_auth import (
-    revoke_all,
-    user_row,
-)
-
-from app.services.workflow_integration import (
-    active_actor,
-)
+from app.repositories.postgres_workspace_repository import lock_company
+from app.services import step_up
+from app.services.persistent_auth import revoke_all, user_row
+from app.services.workflow_integration import active_actor
 
 
 router = APIRouter(
@@ -56,7 +41,6 @@ def reset_user_mfa(
     )
 
     if user.id == user_id:
-
         raise HTTPException(
             403,
             "Use your account security settings to manage your own MFA.",
@@ -87,14 +71,12 @@ def reset_user_mfa(
         )
 
         if target is None:
-
             raise HTTPException(
                 404,
                 "User not found.",
             )
 
         if target["role"] == "OWNER":
-
             raise HTTPException(
                 403,
                 "Owner MFA cannot be reset through employee management.",
@@ -114,20 +96,13 @@ def reset_user_mfa(
 
         session.execute(
             text("""
-                UPDATE users
-
-                SET mfa_enabled = FALSE,
-
+                UPDATE users SET
+                    mfa_enabled = FALSE,
                     mfa_secret_encrypted = NULL,
-
                     mfa_enrolled_at = NULL,
-
                     mfa_setup_expires_at = NULL,
-
                     mfa_last_step = -1
-
                 WHERE company_id = :company
-
                   AND id = :target
             """),
             params,
@@ -136,9 +111,7 @@ def reset_user_mfa(
         session.execute(
             text("""
                 DELETE FROM user_recovery_codes
-
                 WHERE company_id = :company
-
                   AND user_id = :target
             """),
             params,
@@ -146,16 +119,11 @@ def reset_user_mfa(
 
         session.execute(
             text("""
-                UPDATE auth_mfa_challenges
-
-                SET consumed_at = clock_timestamp(),
-
+                UPDATE auth_mfa_challenges SET
+                    consumed_at = clock_timestamp(),
                     pending_secret_encrypted = NULL
-
                 WHERE company_id = :company
-
                   AND user_id = :target
-
                   AND consumed_at IS NULL
             """),
             params,
@@ -165,6 +133,11 @@ def reset_user_mfa(
             session,
             target,
             "administrative_mfa_reset",
+        )
+
+        step_up.revoke_trust(
+            session,
+            target,
         )
 
         session.execute(
@@ -178,7 +151,6 @@ def reset_user_mfa(
                     entity_type,
                     entity_id
                 )
-
                 VALUES (
                     :company,
                     :target,
@@ -211,18 +183,14 @@ def reset_user_mfa(
             user_id,
         )
 
-    response = Response(
-        status_code=204
-    )
+    response = Response(status_code=204)
 
     private(response)
 
     return response
 
 
-@router.get(
-    "/users/{user_id}/security-status"
-)
+@router.get("/users/{user_id}/security-status")
 def user_security_status(
     user_id: UUID,
     user: CurrentUser,
@@ -253,25 +221,15 @@ def user_security_status(
             text("""
                 SELECT
                     id,
-
                     role,
-
                     is_active,
-
                     mfa_enabled,
-
                     mfa_enrolled_at,
-
                     last_login_at,
-
                     locked_until,
-
                     must_change_password
-
                 FROM users
-
                 WHERE company_id = :company
-
                   AND id = :target
             """),
             {
@@ -281,7 +239,6 @@ def user_security_status(
         ).mappings().one_or_none()
 
         if row is None:
-
             raise HTTPException(
                 404,
                 "User not found.",
@@ -292,7 +249,6 @@ def user_security_status(
             and actor.role != "OWNER"
             and user.id != user_id
         ):
-
             raise HTTPException(
                 403,
                 "This account requires owner authorization.",

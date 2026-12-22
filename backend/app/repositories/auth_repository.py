@@ -225,7 +225,7 @@ class FakeAuthRepository:
                 full_name=admin_full_name,
                 email=normalized_email,
                 password_hash=password_hash,
-                role=UserRole.ADMIN,
+                role=UserRole.OWNER,
                 is_active=True,
                 created_at=created_at
             )

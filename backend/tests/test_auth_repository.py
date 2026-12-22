@@ -135,7 +135,7 @@ def test_create_company_and_admin(
 
     assert admin.email == "admin@abc.com"
 
-    assert admin.role == UserRole.ADMIN
+    assert admin.role == UserRole.OWNER
 
     assert admin.is_active is True
 

@@ -1,4 +1,6 @@
 import { useUiText } from "../context/LanguageContext";
+import { useAuth } from "../context/AuthContext";
+import { hasPermission } from "../types/auth";
 import { useCallback, useState } from "react";
 
 import { Link, useParams } from "react-router-dom";
@@ -343,6 +345,8 @@ function ChecksPanel({
   refresh: () => void;
 }) {
   const uiText = useUiText();
+  const { user } = useAuth();
+  const canResolve = hasPermission(user, "flags:resolve");
 
 
   const [note, setNote] = useState("");
@@ -746,7 +750,7 @@ function ChecksPanel({
                 >{uiText("View matched document")}</Link>
 
 
-                {flag.resolution === "UNRESOLVED" ? (
+                {flag.resolution === "UNRESOLVED" && canResolve ? (
 
                   <div className="local-actions">
 

@@ -269,7 +269,7 @@ def test_register_company_success(
 ) -> None:
     """
     A valid request should register a company
-    and create its first ADMIN user.
+    and create its first OWNER user.
     """
 
     response = register_company(client)
@@ -288,7 +288,7 @@ def test_register_company_success(
 
     assert admin["full_name"] == "Ahmed Admin"
     assert admin["email"] == "admin@abc.com"
-    assert admin["role"] == "ADMIN"
+    assert admin["role"] == "OWNER"
     assert admin["is_active"] is True
 
     assert admin["company_id"] == company["id"]
@@ -434,7 +434,7 @@ def test_admin_login_success(
 
     assert len(data["access_token"]) > 20
 
-    assert data["user"]["role"] == "ADMIN"
+    assert data["user"]["role"] == "OWNER"
 
     assert data["user"]["company_id"] == (
         registered_admin["company_id"]
@@ -552,11 +552,12 @@ def test_get_current_user_success(
         registered_admin["company_id"]
     )
 
-    assert data["role"] == "ADMIN"
+    assert data["role"] == "OWNER"
 
     assert isinstance(data["permissions"], list)
     assert "profile:self" in data["permissions"]
     assert "users:manage" in data["permissions"]
+    assert "users:manage_admins" in data["permissions"]
 
     assert "password_hash" not in data
     assert "password" not in data
@@ -706,16 +707,30 @@ def test_admin_cannot_assign_role_from_request(
     registered_admin: dict[str, str],
 ) -> None:
     """
-    An ADMIN must not be able to create another ADMIN.
-
-    Sprint 2 permits role selection subject to authorization.
+    An OWNER can create an ADMIN; an ADMIN cannot create another ADMIN.
     """
+
+    created = client.post(
+        "/users",
+        headers=authorization_header(registered_admin["admin_token"]),
+        json={
+            "full_name": "Company Administrator",
+            "email": "second-admin@abc.com",
+            "role": "ADMIN",
+        },
+    )
+    assert created.status_code == 201, created.text
+    assert created.json()["role"] == "ADMIN"
+
+    complete_employee_password(client, created)
+
+    admin_token = get_access_token(
+        client, "second-admin@abc.com", DEFAULT_EMPLOYEE_PASSWORD,
+    )
 
     response = client.post(
         "/users",
-        headers=authorization_header(
-            registered_admin["admin_token"]
-        ),
+        headers=authorization_header(admin_token),
         json={
             "full_name": "Hacker User",
             "email": "hacker@abc.com",

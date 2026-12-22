@@ -176,6 +176,7 @@ class AccountService:
     def company_settings(self, actor):
 
         self._active(actor)
+        check_permission(actor.role, "company:settings")
 
         return self.store.company_settings(
             actor.company_id

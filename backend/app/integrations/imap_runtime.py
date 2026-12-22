@@ -26,9 +26,9 @@ from app.integrations.mail_oauth import (
     transaction,
 )
 
-from app.schemas.email_contracts import (
-    EmailProviderError,
-)
+from app.core.observability import record_connector_cleanup_failure
+
+from app.schemas.email_contracts import EmailProviderError
 
 
 def fail(category):
@@ -69,17 +69,11 @@ def configuration(connection):
     }
 
     host = setting("HOST").lower()
-
     username = setting("USERNAME")
-
     endpoint = setting("TOKEN_URL")
-
     client_id = setting("CLIENT_ID")
-
     client_secret = setting("CLIENT_SECRET")
-
     refresh_token = setting("REFRESH_TOKEN")
-
     scope = setting("SCOPE")
 
     try:
@@ -378,7 +372,7 @@ def build_imap(connection):
                 client.logout()
 
             except Exception:
-                pass
+                record_connector_cleanup_failure()
 
         fail("PROVIDER_AUTHORIZATION_REQUIRED")
 

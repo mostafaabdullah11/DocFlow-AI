@@ -47,6 +47,7 @@ import type {
 
 import { apiRequest } from "../services/api";
 import { useAuth } from "../context/AuthContext";
+import { hasPermission } from "../types/auth";
 
 
 type AdvancedDocument = LocalDocument & {
@@ -93,6 +94,7 @@ export default function LocalDocumentsPage() {
 
 
   const { user } = useAuth();
+  const canExport = hasPermission(user, "exports:create");
 
   const [params, setParams] = useSearchParams();
 
@@ -147,19 +149,7 @@ export default function LocalDocumentsPage() {
     ),
   );
 
-  const permissionList =
-    user && "permissions" in user
-      ? user.permissions
-      : undefined;
-
-  const canApprove =
-    Array.isArray(permissionList)
-      ? permissionList.includes("documents:approve")
-      : !!user && [
-          "OWNER",
-          "ADMIN",
-          "MANAGER",
-        ].includes(user.role);
+  const canApprove = hasPermission(user, "documents:approve");
 
 
   function update(key: string, value: string) {
@@ -448,11 +438,11 @@ export default function LocalDocumentsPage() {
             >
               <Icon name="refresh" size={15} />{uiText("Refresh")}</button>
 
-            <Link
-              to="/export"
-              className="df-button"
-            >
-              <Icon name="arrow-down" size={15} />{uiText("Export")}</Link>
+            {canExport && (
+              <Link to="/export" className="df-button">
+                <Icon name="arrow-down" size={15} />{uiText("Export")}
+              </Link>
+            )}
 
           </div>
 

@@ -1,4 +1,125 @@
+
+## Final Backend Release Documentation
+
+- [Final Acceptance Report](FINAL_ACCEPTANCE_REPORT.md)
+- [Final Backend Handoff](FINAL_BACKEND_HANDOFF.md)
+- [Security Release Checklist](SECURITY_RELEASE_CHECKLIST.md)
+- [OpenAPI Contract](../docs/openapi.json)
+
+The final handoff documents the current production configuration
+requirements and supersedes earlier staged configuration guidance.
+
+Local backend regression has passed.
+Integrated acceptance and production approval remain pending.
+
+
+
+
 # Final release runtime notes
+
+## Staged step-up and recovery
+
+
+
+When AUTH_EMAIL_VERIFICATION_REQUIRED=true, password changes require
+mfa_code from the authenticator as well as the current password.
+
+POST /auth/mfa/reset/setup returns a five-minute encrypted setup token
+bound to the authenticated session and current factor.
+
+The old factor remains active until POST /auth/mfa/reset confirms
+password, current_code (TOTP or unused recovery code),
+new_code and reset_token.
+
+Reset revokes prior sessions, challenges and trusted devices and returns
+replacement recovery codes. Store them securely; they are returned once.
+
+Recovery sign-in revokes older sessions in the staged flow.
+
+Loss of both authenticator and recovery codes requires a separate approved
+identity-proofing process; email alone must not reset MFA.
+
+Do not enable the staged flags before PostgreSQL and security integration tests.
+
+## Staged trusted devices
+
+Migration 144 stores hashes of browser credentials.
+
+Keep AUTH_TRUSTED_DEVICES_ENABLED=false until step-up authentication,
+frontend and PostgreSQL security tests are complete.
+
+Requires AUTH_EMAIL_VERIFICATION_REQUIRED=true and secure cookies over HTTPS.
+
+After password and successful TOTP, POST /auth/login/mfa accepts
+trust_device=true.
+
+Trust expires after 30 days without extension.
+
+A changed client IP or User-Agent requires MFA.
+
+Recovery codes cannot enroll trusted devices.
+
+GET /auth/devices lists devices.
+
+DELETE /auth/devices/{id} revokes trust, not sessions.
+
+Existing session revocation endpoints remain available.
+
+Account security changes invalidate trust in the database.
+
+## Staged company registration
+
+Apply migrations 142 and 143 on an isolated test database before testing.
+
+Keep AUTH_EMAIL_VERIFICATION_REQUIRED=false until the frontend and security
+integration tests are ready.
+
+Publish approved terms and privacy text into legal_documents as separate
+versioned rows; exactly one current row per kind.
+
+Never reuse a version for changed content.
+No policy text is seeded automatically.
+
+GET /auth/legal/documents returns the current policies when the feature is on.
+
+POST /auth/register-company then requires consent with terms_version,
+privacy_version and accepted=true.
+
+The company and owner remain pending.
+
+Log in with the registered password to receive an email challenge; finish
+email verification and MFA through the existing challenge routes.
+
+Successful MFA activates the company and owner in the token transaction.
+
+Legacy accounts are not backfilled as consented.
+
+Consent renewals, incomplete registration cleanup and trusted devices are
+separate work items.
+
+## Staged email verification
+
+Migration 142 adds verification state and single-use email challenges.
+
+The feature is disabled by default to preserve existing login clients.
+
+When enabled with PostgreSQL and SMTP over implicit TLS, `/auth/login`
+issues a password-bound email challenge for unverified users.
+
+Repeat login with valid credentials after 60 seconds to replace the code.
+
+Submit `challenge_token` and `code` to `POST /auth/email/verify`, then
+complete the existing MFA challenge through `POST /auth/login/mfa`.
+
+No access JWT is issued by the email endpoint.
+
+Existing sessions are revoked on verification.
+
+Do not enable this feature in production before PostgreSQL, SMTP,
+frontend and legacy-account recovery tests, and before the remaining security requirements are implemented.
+
+Existing users are not auto-verified.
+
 
 The backend supports persistent authentication,
 tenant isolation and durable processing workers.

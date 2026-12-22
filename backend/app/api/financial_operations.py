@@ -93,7 +93,7 @@ def company(user):
 
 
 def admin(user):
-    if user.role != UserRole.ADMIN:
+    if user.role not in (UserRole.OWNER, UserRole.ADMIN):
         fail(
             "PERMISSION_DENIED",
             "Administrator access is required.",
@@ -441,7 +441,7 @@ def overview(
             "financial": (
                 state.ledger.snapshot()
                 if state.ledger is not None
-                and user.role == UserRole.ADMIN
+                and user.role in (UserRole.OWNER, UserRole.ADMIN)
                 else None
             ),
         })

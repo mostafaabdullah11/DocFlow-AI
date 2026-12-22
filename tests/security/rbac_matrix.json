@@ -1,4 +1,11 @@
 {
+ "DELETE /auth/devices/{device_id}": {
+  "ADMIN": "disabled",
+  "EMPLOYEE": "disabled",
+  "MANAGER": "disabled",
+  "OWNER": "disabled",
+  "anonymous": "401"
+ },
  "DELETE /auth/sessions/{session_id}": {
   "ADMIN": "pass",
   "EMPLOYEE": "pass",
@@ -20,6 +27,13 @@
   "OWNER": "422",
   "anonymous": "401"
  },
+ "DELETE /users/me/avatar": {
+  "ADMIN": "disabled",
+  "EMPLOYEE": "disabled",
+  "MANAGER": "disabled",
+  "OWNER": "disabled",
+  "anonymous": "401"
+ },
  "GET /": {
   "ADMIN": "pass",
   "EMPLOYEE": "pass",
@@ -38,6 +52,13 @@
   "ADMIN": "pass",
   "EMPLOYEE": "pass",
   "MANAGER": "pass",
+  "OWNER": "pass",
+  "anonymous": "401"
+ },
+ "GET /admin/dashboard": {
+  "ADMIN": "pass",
+  "EMPLOYEE": "403",
+  "MANAGER": "403",
   "OWNER": "pass",
   "anonymous": "401"
  },
@@ -118,6 +139,20 @@
   "OWNER": "pass",
   "anonymous": "401"
  },
+ "GET /auth/devices": {
+  "ADMIN": "disabled",
+  "EMPLOYEE": "disabled",
+  "MANAGER": "disabled",
+  "OWNER": "disabled",
+  "anonymous": "401"
+ },
+ "GET /auth/legal/documents": {
+  "ADMIN": "disabled",
+  "EMPLOYEE": "disabled",
+  "MANAGER": "disabled",
+  "OWNER": "disabled",
+  "anonymous": "disabled"
+ },
  "GET /auth/me": {
   "ADMIN": "pass",
   "EMPLOYEE": "pass",
@@ -126,6 +161,13 @@
   "anonymous": "401"
  },
  "GET /auth/mfa/status": {
+  "ADMIN": "pass",
+  "EMPLOYEE": "pass",
+  "MANAGER": "pass",
+  "OWNER": "pass",
+  "anonymous": "401"
+ },
+ "GET /auth/session": {
   "ADMIN": "pass",
   "EMPLOYEE": "pass",
   "MANAGER": "pass",
@@ -148,8 +190,8 @@
  },
  "GET /company/settings": {
   "ADMIN": "pass",
-  "EMPLOYEE": "pass",
-  "MANAGER": "pass",
+  "EMPLOYEE": "403",
+  "MANAGER": "403",
   "OWNER": "pass",
   "anonymous": "401"
  },
@@ -440,6 +482,27 @@
   "OWNER": "pass",
   "anonymous": "401"
  },
+ "GET /legal/consent-status": {
+  "ADMIN": "disabled",
+  "EMPLOYEE": "disabled",
+  "MANAGER": "disabled",
+  "OWNER": "disabled",
+  "anonymous": "401"
+ },
+ "GET /legal/privacy-policy": {
+  "ADMIN": "disabled",
+  "EMPLOYEE": "disabled",
+  "MANAGER": "disabled",
+  "OWNER": "disabled",
+  "anonymous": "disabled"
+ },
+ "GET /legal/terms": {
+  "ADMIN": "disabled",
+  "EMPLOYEE": "disabled",
+  "MANAGER": "disabled",
+  "OWNER": "disabled",
+  "anonymous": "disabled"
+ },
  "GET /me/notification-preferences": {
   "ADMIN": "pass",
   "EMPLOYEE": "pass",
@@ -477,7 +540,7 @@
  },
  "GET /operations/live/dashboard": {
   "ADMIN": "pass",
-  "EMPLOYEE": "pass",
+  "EMPLOYEE": "403",
   "MANAGER": "pass",
   "OWNER": "pass",
   "anonymous": "401"
@@ -587,6 +650,13 @@
   "OWNER": "pass",
   "anonymous": "401"
  },
+ "GET /users/me/avatar": {
+  "ADMIN": "disabled",
+  "EMPLOYEE": "disabled",
+  "MANAGER": "disabled",
+  "OWNER": "disabled",
+  "anonymous": "401"
+ },
  "GET /users/{user_id}": {
   "ADMIN": "pass",
   "EMPLOYEE": "403",
@@ -630,6 +700,20 @@
   "anonymous": "401"
  },
  "PATCH /me/profile": {
+  "ADMIN": "pass",
+  "EMPLOYEE": "pass",
+  "MANAGER": "pass",
+  "OWNER": "pass",
+  "anonymous": "401"
+ },
+ "PATCH /notifications/read-all": {
+  "ADMIN": "pass",
+  "EMPLOYEE": "pass",
+  "MANAGER": "pass",
+  "OWNER": "pass",
+  "anonymous": "401"
+ },
+ "PATCH /notifications/{notification_id}/read": {
   "ADMIN": "pass",
   "EMPLOYEE": "pass",
   "MANAGER": "pass",
@@ -692,6 +776,13 @@
   "OWNER": "422",
   "anonymous": "422"
  },
+ "POST /auth/email/verify": {
+  "ADMIN": "422",
+  "EMPLOYEE": "422",
+  "MANAGER": "422",
+  "OWNER": "422",
+  "anonymous": "422"
+ },
  "POST /auth/login": {
   "ADMIN": "422",
   "EMPLOYEE": "422",
@@ -741,6 +832,27 @@
   "OWNER": "422",
   "anonymous": "401"
  },
+ "POST /auth/mfa/recovery/regenerate": {
+  "ADMIN": "422",
+  "EMPLOYEE": "422",
+  "MANAGER": "422",
+  "OWNER": "422",
+  "anonymous": "401"
+ },
+ "POST /auth/mfa/reset": {
+  "ADMIN": "422",
+  "EMPLOYEE": "422",
+  "MANAGER": "422",
+  "OWNER": "422",
+  "anonymous": "401"
+ },
+ "POST /auth/mfa/reset/setup": {
+  "ADMIN": "disabled",
+  "EMPLOYEE": "disabled",
+  "MANAGER": "disabled",
+  "OWNER": "disabled",
+  "anonymous": "401"
+ },
  "POST /auth/mfa/setup": {
   "ADMIN": "pass",
   "EMPLOYEE": "pass",
@@ -775,6 +887,13 @@
   "MANAGER": "422",
   "OWNER": "422",
   "anonymous": "422"
+ },
+ "POST /auth/sessions/revoke-others": {
+  "ADMIN": "pass",
+  "EMPLOYEE": "pass",
+  "MANAGER": "pass",
+  "OWNER": "pass",
+  "anonymous": "401"
  },
  "POST /company/transfer-ownership": {
   "ADMIN": "422",
@@ -1042,6 +1161,13 @@
   "OWNER": "422",
   "anonymous": "401"
  },
+ "POST /legal/accept": {
+  "ADMIN": "422",
+  "EMPLOYEE": "422",
+  "MANAGER": "422",
+  "OWNER": "422",
+  "anonymous": "401"
+ },
  "POST /matches": {
   "ADMIN": "422",
   "EMPLOYEE": "422",
@@ -1099,6 +1225,27 @@
   "anonymous": "401"
  },
  "POST /users/invite": {
+  "ADMIN": "422",
+  "EMPLOYEE": "422",
+  "MANAGER": "422",
+  "OWNER": "422",
+  "anonymous": "401"
+ },
+ "POST /users/me/avatar": {
+  "ADMIN": "422",
+  "EMPLOYEE": "422",
+  "MANAGER": "422",
+  "OWNER": "422",
+  "anonymous": "401"
+ },
+ "POST /users/me/email/change": {
+  "ADMIN": "422",
+  "EMPLOYEE": "422",
+  "MANAGER": "422",
+  "OWNER": "422",
+  "anonymous": "401"
+ },
+ "POST /users/me/email/confirm": {
   "ADMIN": "422",
   "EMPLOYEE": "422",
   "MANAGER": "422",

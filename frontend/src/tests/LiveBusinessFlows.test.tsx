@@ -309,6 +309,10 @@ beforeEach(() => {
         };
       }
 
+      if (path === "/dashboard/v2") {
+        return { my_work: { processing: 17, awaiting_review: 3, approved: 4, rejected: 1 } };
+      }
+
       if (path === "/analytics/overview") {
         return analytics;
       }
@@ -433,7 +437,7 @@ describe("Live Business Workspace", () => {
 
       business();
 
-      await screen.findByText("12");
+      await screen.findByText(role === "EMPLOYEE" ? "17" : "12");
 
       const navigation = within(
         screen.getByRole("navigation", {
@@ -536,10 +540,10 @@ describe("Live Business Workspace", () => {
 
       business();
 
-      await screen.findByText("12");
+      await screen.findByText("17");
 
       expect(api).toHaveBeenCalledWith(
-        "/operations/live/dashboard",
+        "/dashboard/v2",
 
         expect.objectContaining({
           requiresAuth: true,
@@ -551,6 +555,7 @@ describe("Live Business Workspace", () => {
       ).not.toContain(
         "/analytics/overview",
       );
+      expect(api.mock.calls.map(([path]) => path)).not.toContain("/operations/live/dashboard");
 
       expect(
         screen.queryByText(

@@ -4,6 +4,7 @@ from uuid import UUID
 
 from fastapi import (
     APIRouter,
+    Request,
     HTTPException,
     Response,
     status,
@@ -15,6 +16,10 @@ from app.api.auth import (
 )
 
 from app.core.dependencies import BearerTokenDep
+from app.core.security import decode_access_token
+from app.services import persistent_auth as live
+from app.services import email_verification as email_gate
+from app.services import step_up
 
 from app.repositories.account_repository import (
     AccountRepository,
@@ -146,6 +151,7 @@ def update_profile(
 )
 def change_password(
     body: PasswordChange,
+    request: Request,
     token: BearerTokenDep,
     auth: AuthServiceDep,
     repo: AuthRepositoryDep,
@@ -167,11 +173,20 @@ def change_password(
             detail=str(exc),
         ) from exc
 
-    svc.change_password(
-        actor,
-        body.current_password.get_secret_value(),
-        body.new_password.get_secret_value(),
-    )
+    if email_gate.enabled(live.get_settings()):
+        step_up.change_password(
+            decode_access_token(token),
+            body,
+            request,
+            live,
+            validate_password_value,
+        )
+    else:
+        svc.change_password(
+            actor,
+            body.current_password.get_secret_value(),
+            body.new_password.get_secret_value(),
+        )
 
     response = Response(status_code=204)
 

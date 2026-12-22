@@ -60,6 +60,16 @@ class Company(Identity, Created, Base):
         String(3),
     )
 
+    # Registration state
+    registration_pending: Mapped[bool] = mapped_column(
+        Boolean,
+        server_default=FetchedValue()
+    )
+
+    registration_activated_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True)
+    )
+
 
 class User(CompanyOwned, Created, Base):
     __tablename__ = "users"
@@ -104,6 +114,20 @@ class User(CompanyOwned, Created, Base):
     locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    # Email verification
+    email_verified_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True)
+    )
+
+    email_verified_address: Mapped[str | None] = mapped_column(
+        Text
+    )
+
+    registration_pending: Mapped[bool] = mapped_column(
+        Boolean,
+        server_default=FetchedValue()
+    )
 
 
 class Document(CompanyOwned, Created, Base):

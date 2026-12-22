@@ -34,7 +34,7 @@ import {
 } from "../../services/workspaceService";
 
 import { canManageEmail } from "../../services/emailService";
-import { canManageUsers } from "../../types/auth";
+import { canManageUsers, hasPermission } from "../../types/auth";
 import { confirmSignOut } from "../../hooks/useUnsavedChanges";
 import { useLanguage } from "../../context/LanguageContext";
 
@@ -152,6 +152,7 @@ function buildNavigation(
   emailAllowed: boolean,
   teamAllowed: boolean,
   financialAdmin: boolean,
+  exportAllowed: boolean,
 ): NavigationItem[] {
   const integrated =
     workspaceMode !== "demo";
@@ -239,7 +240,7 @@ function buildNavigation(
     );
   }
 
-  if (integrated) {
+  if (integrated && exportAllowed) {
     items.push({
       id: "export",
       label: "Export Center",
@@ -489,7 +490,8 @@ export default function AriesWorkspace({
     isAdmin,
     isLiveWorkspace && canManageEmail(user?.role),
     canManageUsers(user),
-    user?.role === "ADMIN",
+    isAdmin,
+    hasPermission(user, "exports:create"),
   );
 
   const local =

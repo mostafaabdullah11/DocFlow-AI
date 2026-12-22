@@ -41,6 +41,11 @@ def test_employee_cannot_read_forecast_reports_or_export(client, org, role):
     _denied(client.get("/reports/monthly-spend",
                        params={"from": "2026-01-01", "to": "2026-12-31"}, headers=headers))
     _denied(client.post("/exports", json={"format": "csv"}, headers=headers))
+    _denied(client.get("/operations/live/dashboard", headers=headers))
+    own = client.get("/dashboard/v2", headers=headers)
+    assert own.status_code == 200, own.text
+    assert "my_work" in own.json()
+    assert "company_counts" not in own.json()
 
 
 @pytest.mark.parametrize("role", ["MANAGER", "EMPLOYEE"])
@@ -61,6 +66,7 @@ def test_only_owner_and_admin_change_company_settings(client, org, role):
     body = {"default_currency": "USD", "dual_approval_threshold": "1.00",
             "enforce_separation_of_duties": False, "require_2fa_for_privileged": False,
             "duplicate_window_days": 30}
+    _denied(client.get("/company/settings", headers=users[role]["headers"]))
     _denied(client.patch("/company/settings", json=body, headers=users[role]["headers"]))
     _denied(client.put("/company/settings", json=body, headers=users[role]["headers"]))
     assert client.get("/company/settings", headers=tenant.headers).json() == before
