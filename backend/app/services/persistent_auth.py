@@ -441,6 +441,9 @@ def new_opaque_token(company, identifier):
 
 
 def put_cookies(response, refresh, csrf=None, *, expires_at=None):
+    from datetime import timezone as _docflow_cookie_utc
+    if expires_at is not None:
+        expires_at = expires_at.astimezone(_docflow_cookie_utc.utc)
     secure = get_settings().secure_cookies
     if expires_at is None:
         if get_settings().AUTH_STORAGE == "postgres":
