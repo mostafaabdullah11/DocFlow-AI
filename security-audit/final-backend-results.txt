@@ -1,0 +1,164 @@
+........................................................................ [  5%]
+........................................................................ [ 10%]
+........................................................................ [ 15%]
+........................................................................ [ 20%]
+........................................................................ [ 25%]
+........................................................................ [ 30%]
+........................................................................ [ 35%]
+........................................................................ [ 40%]
+........................................................................ [ 45%]
+........................................................................ [ 50%]
+........................................................................ [ 55%]
+........................................................................ [ 60%]
+........................................................................ [ 65%]
+........................................................................ [ 70%]
+........................................................................ [ 76%]
+........................................................................ [ 81%]
+..........................................................ssssssssssssss [ 86%]
+ssssss.................................................................. [ 91%]
+........................................................................ [ 96%]
+...............................................sssss                     [100%]
+============================== warnings summary ===============================
+..\..\..\AppData\Local\Temp\docflow-backend-verify\Lib\site-packages\fastapi\testclient.py:1
+  C:\Users\mahmo\AppData\Local\Temp\docflow-backend-verify\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=============================== tests coverage ================================
+_______________ coverage: platform win32, python 3.14.5-final-0 _______________
+
+Name                                                Stmts   Miss  Cover   Missing
+---------------------------------------------------------------------------------
+app\__init__.py                                         0      0   100%
+app\api\accounts.py                                   118     14    88%   169-171, 177, 214-216, 230-232, 252-254, 428-434, 452-458, 552
+app\api\admin_security.py                              51     36    29%   53-220, 232-301
+app\api\auth.py                                       287    122    57%   93, 133, 138, 212-225, 241, 249, 272, 329, 394, 401, 424-426, 472-478, 501-521, 530-547, 562-577, 591-612, 622-641, 652-681, 693-721, 748, 761-763, 788-796, 812-814, 833-872, 883-891, 904-929, 941-969, 991, 995, 1014-1016, 1032
+app\api\business_completion.py                        442      5    99%   114, 416, 437-439
+app\api\business_extensions.py                        388     88    77%   72, 77, 82, 87, 92, 97-98, 112, 121, 124-127, 144, 160, 164, 167-168, 170, 173, 179, 208, 218, 220, 231, 240-241, 255-258, 272, 281, 283, 285-287, 290, 303-306, 309, 312, 324-334, 339-347, 451-461, 479-482, 487-490, 495-498, 503-504
+app\api\email_change.py                               118     17    86%   173, 377, 550, 574-587, 601-630
+app\api\email_connections.py                          104     53    49%   99, 104, 121, 129-152, 172-192, 202-208, 223-236, 252-275, 299-305, 325-331, 364-394, 423-439, 452-470
+app\api\extended_sources.py                            50     35    30%   55-114, 131-229
+app\api\final_business.py                              90     65    28%   64, 76-78, 90-106, 119-179, 198-369, 390-491, 506-725, 740-816, 837-888
+app\api\financial_operations.py                       273      0   100%
+app\api\legal.py                                       66     10    85%   57-61, 69-83
+app\api\live_approval.py                              168     28    83%   187-221, 249, 284, 293, 298, 332, 346, 366-387, 423, 451, 473
+app\api\live_audit.py                                  61      1    98%   251
+app\api\live_business.py                              122     13    89%   83-164
+app\api\live_completion.py                            111     82    26%   49-55, 91-132, 165-249, 265-316, 333-626, 644-729
+app\api\live_copilot.py                               207     40    81%   132, 147-154, 214, 820, 890, 916, 1063-1103, 1136, 1202-1287
+app\api\live_copilot_extensions.py                     43     35    19%   18-29, 68-75, 79-283
+app\api\live_features.py                              133     40    70%   221-255, 366, 378-384, 432-441, 458-480, 501-597, 980-1051
+app\api\live_intelligence.py                          149    110    26%   85, 97, 148, 226-319, 328-353, 365-377, 433-474, 486-498, 526-656, 680-692, 709-740, 750-817, 831-892, 909-1100
+app\api\live_ledger.py                                258    181    30%   59-67, 71, 86, 185-206, 221-327, 337, 351, 375, 413, 473, 599, 622-713, 746-760, 769-828, 848-980, 1049-1102, 1110-1467, 1489-1499, 1513-1556, 1572-1742
+app\api\live_ledger_actions.py                        282    114    60%   266, 308, 350-417, 422-462, 752-968, 990-1223, 1240-1251, 1281, 1330-1339, 1347-1381, 1389, 1426, 1473-1544, 1559-1709, 1722-1767, 1944-1993, 2006-2066, 2078-2169
+app\api\order_intelligence.py                         174      0   100%
+app\api\profile_avatar.py                              74      8    89%   113, 134, 157-170
+app\api\release_connections.py                        158    106    33%   103, 117-150, 159, 184-234, 251-360, 378-427, 442-526, 544, 564, 582-660, 675-751, 764-811, 832-885, 926-1024, 1046-1185
+app\api\release_copilot.py                            115     90    22%   76-82, 87, 101-138, 146-277, 296-398, 412-439, 454-541, 555-564, 578-748
+app\api\release_insights.py                            62     44    29%   45-175, 216-330, 344-497, 508-572, 581-712
+app\api\release_workflow.py                           166     98    41%   123-158, 236, 247, 320, 328, 334, 340, 352, 358, 371, 384, 395, 406, 414, 422, 430, 438, 450-452, 550-684, 705-714, 734-743, 755-860, 885-967
+app\api\users.py                                       52      0   100%
+app\api\workflow.py                                   126     55    56%   60-69, 79, 95-100, 116-144, 157-167, 184-189, 206-211, 230-235, 254-259, 278-283, 298-303, 323-328, 342-347, 366-371, 408, 444-539, 576-578, 616-640, 655-660
+app\api\workspace.py                                  148     37    75%   87-98, 112-118, 216, 232-245, 306, 365-380, 410, 436-447, 462-483, 498-509, 522-527, 545-556, 570-594, 692
+app\core\config.py                                    113      2    98%   237, 296
+app\core\dependencies.py                               37      3    92%   52, 86, 91
+app\core\exceptions.py                                 73      7    90%   141, 152, 163, 174, 188, 203, 278
+app\core\final_contract.py                             78      1    99%   316
+app\core\observability.py                             125      7    94%   186, 210, 305, 377-378, 395, 434
+app\core\permissions.py                                23      5    78%   106-117
+app\core\release_support.py                           139      1    99%   302
+app\core\security.py                                   85     24    72%   43, 57, 66-68, 96-127, 145, 156, 163, 244, 252, 299-309
+app\db\models.py                                      138      0   100%
+app\db\session.py                                      68      3    96%   75, 135-139
+app\integrations\ai_adapter.py                          5      0   100%
+app\integrations\connector_runtime.py                 171     83    51%   41, 50-54, 80-87, 92-193, 200-222, 291-358, 453-454, 486, 501-506, 516-537, 542-601
+app\integrations\email_classifier.py                   73     32    56%   25, 30-46, 51-62, 73-80, 105-140, 149-201, 233
+app\integrations\email_providers.py                   184     30    84%   58, 70-72, 178-180, 196, 211-213, 233, 252-259, 358, 454, 519, 538-586, 724, 786, 816, 833, 843, 859
+app\integrations\eta_connector.py                      76     11    86%   74, 109-117, 223-225, 233, 241, 276, 292-298
+app\integrations\extended_sources.py                  173     46    73%   46, 56, 66, 71, 76, 91, 136, 151, 170, 179, 187, 233, 240-275, 300-317, 377-401, 407
+app\integrations\fake_ai_adapter.py                    24      0   100%
+app\integrations\imap_runtime.py                      120      3    98%   92-93, 115
+app\integrations\mail_oauth.py                        247    161    35%   59, 88-90, 96, 109-111, 142, 169, 175-183, 188-220, 225, 265-332, 364, 369-379, 388-500, 517-519, 563, 570-572, 576-647, 655-698, 709-816, 826-908
+app\integrations\offline_fixture_provider.py           45      4    91%   36, 38, 42, 57
+app\integrations\real_ai_adapter.py                   136     40    71%   49, 53, 55, 81, 117, 154-160, 232-288, 301-348
+app\main.py                                           200     60    70%   123, 218-251, 342, 349, 376-378, 395-427, 455, 465, 469, 473, 505-543, 570-592, 652, 665-711
+app\repositories\account_repository.py                367    171    53%   127-148, 171, 185-206, 232, 263-316, 337, 344-360, 373-410, 447-467, 481, 493-518, 555-572, 596-600, 628, 659-663, 683, 706, 738-853, 873-943, 985-1006, 1023, 1026, 1048-1050, 1058, 1065, 1094-1096, 1102-1104, 1151, 1159, 1170, 1186, 1192, 1195, 1203, 1270-1362, 1370-1411, 1433, 1452-1453, 1507, 1565-1674, 1708
+app\repositories\auth_repository.py                    67      1    99%   430
+app\repositories\email_connections_repository.py       43      0   100%
+app\repositories\email_ingestion_repository.py        135     36    73%   112-133, 139-140, 163, 212-227, 230-232, 236-259
+app\repositories\extraction_v2_repository.py           38      0   100%
+app\repositories\field_corrections_repository.py       49      6    88%   69-92
+app\repositories\postgres_auth_repository.py          108     19    82%   84, 127-129, 293-360, 454, 503, 529, 543
+app\repositories\postgres_workflow_repository.py      316    249    21%   50, 59-60, 68-75, 83-103, 108-121, 127, 139-147, 160-163, 184-287, 302-487, 492-493, 495-496, 500-510, 515, 549-566, 578, 600, 624, 662, 678-752, 764-911, 915-947, 969-1065, 1082-1133, 1150-1262, 1277-1325, 1333-1445, 1457-1474, 1500-1555
+app\repositories\postgres_workspace_repository.py     313    242    23%   113-124, 135-154, 159, 185-210, 215-235, 240-386, 391-398, 403, 420-425, 444-482, 490-541, 594-688, 725-898, 919-951, 968, 983-1051, 1061-1101, 1105-1126, 1156-1173, 1176-1177, 1181, 1187, 1193-1195, 1218, 1260-1268, 1276-1278, 1292-1353, 1364-1471, 1475-1491, 1502-1576
+app\repositories\processing_jobs_repository.py         94     16    83%   171-218, 239-243, 348, 423, 528
+app\repositories\release_email_ingestion.py           101     85    16%   50-197, 213-356, 367-533, 582-602
+app\repositories\release_workflow_repository.py       105     76    28%   39, 43, 47, 55-68, 73, 84-97, 106, 125-171, 183-229, 239-323, 337-398, 412-431, 446-491, 502-541, 546
+app\repositories\tenant_scope.py                       37      5    86%   101-107
+app\schemas\accounts.py                                66      3    95%   164, 253, 274
+app\schemas\auth.py                                    90      5    94%   47, 108, 114, 120, 126
+app\schemas\documents.py                               93      2    98%   212, 222
+app\schemas\email_contracts.py                         29      1    97%   105
+app\schemas\employee_management.py                     55      4    93%   81, 116, 125, 134
+app\schemas\extraction_v2.py                           40      0   100%
+app\schemas\workflow.py                                39      1    97%   92
+app\schemas\workspace.py                              107     13    88%   287, 306-320, 350-364
+app\services\account_service.py                       144     50    65%   71, 149-151, 157-170, 242-283, 300-352, 393, 399, 457-481, 497-527, 556-578, 636
+app\services\approval_policy.py                        47      0   100%
+app\services\audit_service.py                          63      5    92%   82, 85, 88, 135, 167
+app\services\auth_service.py                          100      6    94%   266, 272, 323, 338, 413, 442
+app\services\business_reporting.py                     98      1    99%   126
+app\services\duplicate_service.py                      44      2    95%   105, 108
+app\services\email_sync_service.py                     87      7    92%   113, 275, 283, 305, 332-341
+app\services\email_sync_worker.py                      95     39    59%   113-115, 188-306, 312
+app\services\email_verification.py                     99     46    54%   158-256, 297-492
+app\services\employee_management_service.py            82     11    87%   40, 68, 99, 246, 260, 299, 335-353
+app\services\export_service.py                         65      3    95%   87, 135, 160
+app\services\file_service.py                          132     17    87%   51, 89, 104, 128, 131, 290, 349, 378-398, 405-407
+app\services\financial_ledger.py                      296      2    99%   870, 916
+app\services\live_intelligence.py                     188    155    18%   30-53, 74, 90-125, 299-317, 327-363, 373-464, 473-522, 534-703, 713-731, 816-1023, 1037-1097, 1108-1260, 1276-1329, 1383-1564
+app\services\matching_service.py                       72      6    92%   17, 35, 40, 53, 158, 185
+app\services\mfa_service.py                           124     10    92%   43, 69, 80, 95, 105, 110-111, 117, 131-132
+app\services\notification_service.py                   15      0   100%
+app\services\order_views.py                           142     15    89%   90, 102, 299, 363, 369, 388, 444, 467, 510, 515, 527, 573, 576, 590-602
+app\services\persistent_auth.py                       463    250    46%   103, 117-125, 129, 163, 190-192, 203-277, 341, 413, 447, 538, 556, 639, 663, 684, 847, 924-990, 994, 1032-1116, 1129-1169, 1173-1199, 1275-1305, 1313-1511, 1522-1793, 1797-1840, 1850-1926, 1936-2071, 2075-2103, 2110-2128, 2137-2160, 2165-2214
+app\services\processing_service.py                     66     21    68%   140-146, 178, 189-197, 211-225, 259-285
+app\services\processing_worker.py                     109     44    60%   53, 72-76, 94-102, 193-207, 221, 239, 252, 340-415, 419
+app\services\registration.py                           99      9    91%   265, 301, 337-349, 371, 428, 447
+app\services\session_service.py                        67      3    96%   75-76, 96
+app\services\step_up.py                               108      8    93%   83, 237-239, 246, 292, 404, 442, 450
+app\services\trusted_devices.py                        60      9    85%   108, 166, 175, 183, 281-316, 355-359
+app\services\validation_service.py                     73      9    88%   92, 101, 122, 134, 146, 177, 190, 256, 280
+app\services\workflow_integration.py                  175     92    47%   29-36, 55, 82-96, 100-127, 131, 190-211, 226, 250, 263-303, 380-422, 426-431, 536-540, 546-589, 596-637
+app\services\workspace_service.py                     202     20    90%   116, 148, 226, 236, 342, 349, 361, 380, 407, 414, 429, 436, 551, 554, 560, 563, 680, 685, 691, 697
+app\worker.py                                         139     48    65%   121-133, 225-250, 340-432, 439-441
+---------------------------------------------------------------------------------
+TOTAL                                               12675   3873    69%
+Coverage HTML written to dir htmlcov
+=========================== short test summary info ===========================
+SKIPPED [1] tests\test_postgres_notifications.py:15: DOCFLOW_TEST_DATABASE_URL is not configured.
+SKIPPED [1] tests\test_postgres_notifications.py:214: DOCFLOW_TEST_DATABASE_URL is not configured.
+SKIPPED [1] tests\test_postgres_workflow.py:117: DOCFLOW_TEST_DATABASE_URL is not configured.
+SKIPPED [1] tests\test_postgres_workflow.py:176: DOCFLOW_TEST_DATABASE_URL is not configured.
+SKIPPED [1] tests\test_postgres_workflow.py:247: DOCFLOW_TEST_DATABASE_URL is not configured.
+SKIPPED [1] tests\test_postgres_workflow.py:304: DOCFLOW_TEST_DATABASE_URL is not configured.
+SKIPPED [1] tests\test_postgres_workflow.py:329: DOCFLOW_TEST_DATABASE_URL is not configured.
+SKIPPED [1] tests\test_postgres_workflow.py:408: DOCFLOW_TEST_DATABASE_URL is not configured.
+SKIPPED [1] tests\test_postgres_workflow.py:498: DOCFLOW_TEST_DATABASE_URL is not configured.
+SKIPPED [1] tests\test_postgres_workflow.py:534: DOCFLOW_TEST_DATABASE_URL is not configured.
+SKIPPED [1] tests\test_postgres_workflow.py:578: DOCFLOW_TEST_DATABASE_URL is not configured.
+SKIPPED [1] tests\test_postgres_workspace.py:417: DOCFLOW_TEST_DATABASE_URL is not configured.
+SKIPPED [1] tests\test_postgres_workspace.py:444: DOCFLOW_TEST_DATABASE_URL is not configured.
+SKIPPED [1] tests\test_postgres_workspace.py:473: DOCFLOW_TEST_DATABASE_URL is not configured.
+SKIPPED [1] tests\test_postgres_workspace.py:508: DOCFLOW_TEST_DATABASE_URL is not configured.
+SKIPPED [1] tests\test_postgres_workspace.py:571: DOCFLOW_TEST_DATABASE_URL is not configured.
+SKIPPED [1] tests\test_postgres_workspace.py:644: DOCFLOW_TEST_DATABASE_URL is not configured.
+SKIPPED [1] tests\test_postgres_workspace.py:686: DOCFLOW_TEST_DATABASE_URL is not configured.
+SKIPPED [1] tests\test_postgres_workspace.py:723: DOCFLOW_TEST_DATABASE_URL is not configured.
+SKIPPED [1] tests\test_postgres_workspace.py:839: DOCFLOW_TEST_DATABASE_URL is not configured.
+SKIPPED [1] tests\test_workflow_release.py:57: DOCFLOW_TEST_DATABASE_URL is not configured.
+SKIPPED [1] tests\test_workflow_release.py:75: DOCFLOW_TEST_DATABASE_URL is not configured.
+SKIPPED [1] tests\test_workflow_release.py:241: DOCFLOW_TEST_DATABASE_URL is not configured.
+SKIPPED [1] tests\test_workflow_release.py:354: DOCFLOW_TEST_DATABASE_URL is not configured.
+SKIPPED [1] tests\test_workflow_release.py:423: DOCFLOW_TEST_DATABASE_URL is not configured.
+1395 passed, 25 skipped, 1 warning in 32.48s

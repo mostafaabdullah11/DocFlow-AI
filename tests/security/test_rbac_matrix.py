@@ -93,6 +93,13 @@ def role_headers(client):
     return tenant, tokens, emails
 
 
+def _checked_outcome(key, role, status):
+    if status >= 500:
+        return f"SERVER_ERROR_{status}"
+    return _outcome(status)
+
+
+
 def _observe(client, role_headers) -> dict:
     tenant, tokens, emails = role_headers
     observed = {}
@@ -103,15 +110,25 @@ def _observe(client, role_headers) -> dict:
     for key in keys:
         if key in SKIPPED:
             continue
-        row = {"anonymous": _outcome(_call(client, key, None))}
+        row = {"anonymous": _checked_outcome(key, "anonymous", _call(client, key, None))}
         for role in ROLES:
             if key in SELF_REVOKING:
                 token = login(client, emails[role])
             else:
                 token = tokens[role]
             peer = client_from_new_address(client)
-            row[role] = _outcome(_call(peer, key, {"Authorization": f"Bearer {token}"}))
+            row[role] = _checked_outcome(key, role, _call(peer, key, {"Authorization": f"Bearer {token}"}))
         observed[key] = row
+    errors = {
+        key: {role: outcome for role, outcome in row.items()
+              if outcome.startswith("SERVER_ERROR_")}
+        for key, row in observed.items()
+    }
+    errors = {key: row for key, row in errors.items() if row}
+    assert not errors, (
+        "ALL RBAC SERVER ERRORS (fix together):\\n"
+        + "\\n".join(f"{key}: {row}" for key, row in errors.items())
+    )
     return observed
 
 

@@ -38,14 +38,20 @@ def test_tc_sec_02_expired_token_is_401(client, tenant):
     assert client.get("/auth/me", headers={"Authorization": f"Bearer {expired}"}).status_code == 401
 
 
-def test_tc_sec_03_access_token_lifetime_is_fifteen_minutes(tenant):
-    # F-13 / Section 6.5: 15-minute access JWT carrying a session id; the
-    # 8-hour bound is the absolute session lifetime enforced server-side.
+def test_tc_sec_03_access_token_lifetime_is_seven_days(tenant):
+    # Access tokens must expire seven days after successful login.
+    # Every access token must be bound to a server-side session.
     claims = _claims(tenant.token)
-    # iat carries sub-second precision while exp is whole seconds.
-    assert abs(claims["exp"] - claims["iat"] - 15 * 60) < 1
-    assert claims.get("sid")
 
+    expected_lifetime = 7 * 24 * 60 * 60
+    actual_lifetime = claims["exp"] - claims["iat"]
+
+    assert abs(actual_lifetime - expected_lifetime) < 1, (
+        f"Expected a lifetime of {expected_lifetime} seconds, "
+        f"but received {actual_lifetime} seconds."
+    )
+
+    assert claims.get("sid"), "Access token must contain a session ID."
 
 def test_tc_sec_04_tampered_role_and_foreign_key_signature_are_401(client, tenant):
     header, payload, signature = tenant.token.split(".")

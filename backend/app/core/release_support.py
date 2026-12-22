@@ -162,6 +162,21 @@ def record_audit(
 
 SECURITY_MESSAGES = {
 
+    "mfa_reset": (
+        "Authenticator reset",
+        "Your authenticator was replaced and previous sessions revoked.",
+    ),
+
+    "recovery_regenerated": (
+        "Recovery codes replaced",
+        "Your previous recovery codes and trusted devices were revoked.",
+    ),
+
+    "recovery_used": (
+        "Recovery code used",
+        "A recovery code was used to sign in. Previous sessions were revoked.",
+    ),
+
     "password_changed": (
         "Password changed",
         "Your account password was changed.",

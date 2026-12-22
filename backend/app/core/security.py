@@ -132,6 +132,8 @@ def create_access_token(
     company_id: UUID | str,
     role: str,
     session_id: UUID | str | None = None,
+    *,
+    expires_at: datetime | None = None,
 ) -> str:
 
     settings = get_settings()
@@ -148,21 +150,18 @@ def create_access_token(
 
     if settings.AUTH_STORAGE == "postgres":
 
-        duration = timedelta(
-            minutes=settings.ACCESS_TOKEN_MINUTES
-        )
-
-        if session_id is None:
-
-            raise ValueError(
-                "A persistent session is required."
-            )
+        if session_id is None or expires_at is None:
+            raise ValueError("A persistent session and expiry are required.")
+        if expires_at.utcoffset() is None:
+            raise ValueError("Expiry must be timezone-aware.")
+        if not now < expires_at <= now + timedelta(days=7):
+            raise ValueError("Invalid persistent session expiry.")
 
     else:
 
-        duration = timedelta(
-            hours=settings.JWT_EXPIRATION_HOURS
-        )
+        if expires_at is not None:
+            raise ValueError("Explicit expiry is only for persistent sessions.")
+        expires_at = now + timedelta(hours=settings.JWT_EXPIRATION_HOURS)
 
     claims = {
         "sub": str(UUID(str(user_id))),
@@ -174,7 +173,7 @@ def create_access_token(
         "aud": JWT_AUDIENCE,
         "iat": now.timestamp(),
         "nbf": now,
-        "exp": now + duration,
+        "exp": expires_at,
     }
 
     if session_id is not None:

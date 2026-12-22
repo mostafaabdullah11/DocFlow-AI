@@ -16,25 +16,12 @@ import httpx
 from sqlalchemy import text
 
 from app.db.session import get_session_factory
-
 from app.integrations.email_providers import IMAPProvider
-
-from app.integrations.eta_connector import (
-    EtaConnector,
-    EtaError,
-)
-
-from app.integrations.mail_oauth import (
-    authorized_provider,
-)
-
-from app.repositories.processing_jobs_repository import (
-    tenant,
-)
-
-from app.schemas.email_contracts import (
-    EmailProviderError,
-)
+from app.integrations.eta_connector import EtaConnector, EtaError
+from app.integrations.mail_oauth import authorized_provider
+from app.repositories.processing_jobs_repository import tenant
+from app.core.observability import record_connector_cleanup_failure
+from app.schemas.email_contracts import EmailProviderError
 
 
 MAX_RESPONSE_BYTES = 25 * 1024 * 1024
@@ -201,7 +188,7 @@ def build_imap_provider(connection):
                 client.logout()
 
             except Exception:
-                pass
+                record_connector_cleanup_failure()
 
         raise EmailProviderError(
             "PROVIDER_AUTHORIZATION_REQUIRED"
@@ -285,24 +272,18 @@ class EtaReadTransport:
 
         self.api_host = (
             "api.preprod.invoicing.eta.gov.eg"
-
             if sandbox
-
             else "api.invoicing.eta.gov.eg"
         )
 
         self.identity_url = (
             "https://id.preprod.eta.gov.eg/connect/token"
-
             if sandbox
-
             else "https://id.eta.gov.eg/connect/token"
         )
 
         self._access_token = None
-
         self._expires_at = 0.0
-
         self._last_request = 0.0
 
     def token(self):
@@ -324,12 +305,10 @@ class EtaReadTransport:
                 with client.stream(
                     "POST",
                     self.identity_url,
-
                     auth=(
                         self.client_id,
                         self.client_secret,
                     ),
-
                     data={
                         "grant_type": "client_credentials",
                     },
@@ -544,11 +523,8 @@ class TenantEtaConnector(EtaConnector):
         for record in records:
 
             identity = (
-
                 record.issuer_tax_id
-
                 if direction == "Sent"
-
                 else record.receiver_tax_id
             )
 
@@ -623,14 +599,11 @@ def build_eta_connector(connection):
     sandbox = environment == "sandbox"
 
     return TenantEtaConnector(
-
         EtaReadTransport(
             client_id,
             client_secret,
             sandbox=sandbox,
         ),
-
         sandbox=sandbox,
-
         tax_id=tax_id,
     )

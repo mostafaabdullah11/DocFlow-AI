@@ -1,0 +1,1033 @@
+S608 Possible SQL injection vector through string-based query construction
+   --> app\api\documents.py:420:17
+    |
+418 |           total = session.execute(
+419 |               text(
+420 | /                 f"""
+421 | |                 SELECT COUNT(*)
+422 | |                 FROM documents
+423 | |                 WHERE {where_clause}
+424 | |                 """
+    | |___________________^
+425 |               ),
+426 |               params,
+    |
+
+S608 Possible SQL injection vector through string-based query construction
+   --> app\api\documents.py:431:17
+    |
+429 |           rows = session.execute(
+430 |               text(
+431 | /                 f"""
+432 | |                 SELECT
+433 | |                     id,
+434 | |                     company_id,
+435 | |                     uploaded_by,
+436 | |                     doc_type,
+437 | |                     status,
+438 | |                     original_filename,
+439 | |                     mime_type,
+440 | |                     size_bytes,
+441 | |                     created_at,
+442 | |                     updated_at
+443 | |                 FROM documents
+444 | |                 WHERE {where_clause}
+445 | |                 ORDER BY created_at DESC, id DESC
+446 | |                 LIMIT :limit
+447 | |                 OFFSET :offset
+448 | |                 """
+    | |___________________^
+449 |               ),
+450 |               params,
+    |
+
+S608 Possible SQL injection vector through string-based query construction
+   --> app\api\final_business.py:525:13
+    |
+523 |       """
+524 |
+525 |       query = """
+    |  _____________^
+526 | |         WITH orders AS (
+527 | |
+528 | |             SELECT
+529 | |                 p.id,
+530 | |                 d.project_id
+531 | |
+532 | |             FROM purchase_orders p
+533 | |
+534 | |             JOIN documents d
+535 | |
+536 | |               ON d.company_id=p.company_id
+537 | |              AND d.id=p.document_id
+538 | |
+539 | |             WHERE p.company_id=:company
+540 | |
+541 | |               AND d.archived_at IS NULL
+542 | |
+543 | |               AND (
+544 | |
+545 | |                   CAST(:ids AS uuid[]) IS NULL
+546 | |
+547 | |                   OR p.id=ANY(
+548 | |                       CAST(:ids AS uuid[])
+549 | |                   )
+550 | |
+551 | |               )
+552 | |
+553 | |         ),
+554 | |
+555 | |         linked AS (
+556 | |
+557 | |             SELECT
+558 | |                 id AS purchase_order_id,
+559 | |                 document_id
+560 | |
+561 | |             FROM purchase_orders
+562 | |
+563 | |             WHERE company_id=:company
+564 | |
+565 | |             UNION
+566 | |
+567 | |             SELECT
+568 | |                 purchase_order_id,
+569 | |                 source_document_id
+570 | |
+571 | |             FROM po_versions
+572 | |
+573 | |             WHERE company_id=:company
+574 | |
+575 | |               AND is_effective
+576 | |
+577 | |             UNION
+578 | |
+579 | |             SELECT DISTINCT
+580 | |                 pv.purchase_order_id,
+581 | |                 i.document_id
+582 | |
+583 | |             FROM reconciliation_events e
+584 | |
+585 | |             JOIN po_versions pv
+586 | |
+587 | |               ON pv.company_id=e.company_id
+588 | |              AND pv.id=e.po_version_id
+589 | |
+590 | |             JOIN invoice_po_line_allocations a
+591 | |
+592 | |               ON a.company_id=e.company_id
+593 | |              AND a.id=e.allocation_id
+594 | |
+595 | |             JOIN invoice_items il
+596 | |
+597 | |               ON il.company_id=a.company_id
+598 | |              AND il.id=a.invoice_item_id
+599 | |
+600 | |             JOIN invoices i
+601 | |
+602 | |               ON i.company_id=il.company_id
+603 | |              AND i.id=il.invoice_id
+604 | |
+605 | |             WHERE e.company_id=:company
+606 | |
+607 | |               AND pv.is_effective
+608 | |
+609 | |             GROUP BY
+610 | |                 pv.purchase_order_id,
+611 | |                 i.document_id
+612 | |
+613 | |             HAVING sum(e.signed_gross)>0
+614 | |
+615 | |     """ + explicit + """
+616 | |
+617 | |         ),
+618 | |
+619 | |         evaluated AS (
+620 | |
+621 | |             SELECT
+622 | |                 o.id,
+623 | |
+624 | |                 r.id AS rule_id,
+625 | |
+626 | |                 r.document_type,
+627 | |
+628 | |                 r.required_for,
+629 | |
+630 | |                 count(d.id) FILTER (
+631 | |                     WHERE d.status='APPROVED'
+632 | |                 ) AS approved,
+633 | |
+634 | |                 count(d.id) FILTER (
+635 | |                     WHERE d.status IN (
+636 | |                         'UPLOADED',
+637 | |                         'PROCESSING',
+638 | |                         'PENDING_REVIEW',
+639 | |                         'REVIEWED'
+640 | |                     )
+641 | |                 ) AS pending
+642 | |
+643 | |             FROM orders o
+644 | |
+645 | |             JOIN document_requirements r
+646 | |
+647 | |               ON r.company_id=:company
+648 | |
+649 | |              AND r.is_required
+650 | |
+651 | |              AND (
+652 | |                  r.project_id IS NULL
+653 | |
+654 | |                  OR r.project_id=o.project_id
+655 | |              )
+656 | |
+657 | |             LEFT JOIN linked l
+658 | |
+659 | |               ON l.purchase_order_id=o.id
+660 | |
+661 | |             LEFT JOIN documents d
+662 | |
+663 | |               ON d.company_id=:company
+664 | |
+665 | |              AND d.id=l.document_id
+666 | |
+667 | |              AND d.doc_type=r.document_type
+668 | |
+669 | |              AND d.archived_at IS NULL
+670 | |
+671 | |             GROUP BY
+672 | |                 o.id,
+673 | |                 r.id,
+674 | |                 r.document_type,
+675 | |                 r.required_for
+676 | |
+677 | |         )
+678 | |
+679 | |         SELECT
+680 | |
+681 | |             o.id AS order_id,
+682 | |
+683 | |             CASE
+684 | |
+685 | |                 WHEN count(e.rule_id)=0
+686 | |
+687 | |                     THEN 'UNDER_REVIEW'
+688 | |
+689 | |                 WHEN bool_or(
+690 | |                     e.approved=0
+691 | |                     AND e.pending=0
+692 | |                 )
+693 | |
+694 | |                     THEN 'MISSING_DOCUMENTS'
+695 | |
+696 | |                 WHEN bool_or(
+697 | |                     e.approved=0
+698 | |                 )
+699 | |
+700 | |                     THEN 'UNDER_REVIEW'
+701 | |
+702 | |                 ELSE 'COMPLETE'
+703 | |
+704 | |             END AS status,
+705 | |
+706 | |             count(e.rule_id) AS rule_count
+707 | |
+708 | |         FROM orders o
+709 | |
+710 | |         LEFT JOIN evaluated e
+711 | |
+712 | |           ON e.id=o.id
+713 | |
+714 | |         GROUP BY o.id
+715 | |     """
+    | |_______^
+716 |
+717 |       result = session.execute(
+    |
+
+S608 Possible SQL injection vector through string-based query construction
+   --> app\api\final_business.py:863:14
+    |
+862 |       session.execute(
+863 |           text(f"""
+    |  ______________^
+864 | |             UPDATE exception_cases
+865 | |
+866 | |             SET
+867 | |                 status='RESOLVED',
+868 | |                 resolved_at=now()
+869 | |
+870 | |             WHERE company_id=:company
+871 | |
+872 | |               AND code=:code
+873 | |
+874 | |               AND status='OPEN'
+875 | |
+876 | |               AND evidence->>'origin'=
+877 | |                   'backend_lifecycle_v1'
+878 | |
+879 | |               AND NOT (
+880 | |                   {column}=ANY(
+881 | |                       CAST(:ids AS uuid[])
+882 | |                   )
+883 | |               )
+884 | |         """),
+    | |___________^
+885 |           p,
+886 |       )
+    |
+
+S608 Possible SQL injection vector through string-based query construction
+   --> app\api\final_business.py:889:14
+    |
+888 |       session.execute(
+889 |           text(f"""
+    |  ______________^
+890 | |             INSERT INTO exception_cases(
+891 | |                 company_id,
+892 | |                 {column},
+893 | |                 code,
+894 | |                 severity,
+895 | |                 evidence
+896 | |             )
+897 | |
+898 | |             SELECT
+899 | |
+900 | |                 :company,
+901 | |
+902 | |                 s.id,
+903 | |
+904 | |                 :code,
+905 | |
+906 | |                 'MEDIUM',
+907 | |
+908 | |                 jsonb_build_object(
+909 | |                     'origin',
+910 | |                     'backend_lifecycle_v1'
+911 | |                 )
+912 | |
+913 | |             FROM unnest(
+914 | |                 CAST(:ids AS uuid[])
+915 | |             ) AS s(id)
+916 | |
+917 | |             WHERE NOT EXISTS (
+918 | |
+919 | |                 SELECT 1
+920 | |
+921 | |                 FROM exception_cases e
+922 | |
+923 | |                 WHERE e.company_id=:company
+924 | |
+925 | |                   AND e.code=:code
+926 | |
+927 | |                   AND e.{column}=s.id
+928 | |
+929 | |                   AND e.status IN (
+930 | |                       'OPEN',
+931 | |                       'DISMISSED'
+932 | |                   )
+933 | |
+934 | |             )
+935 | |         """),
+    | |___________^
+936 |           p,
+937 |       )
+    |
+
+S608 Possible SQL injection vector through string-based query construction
+   --> app\api\live_audit.py:132:17
+    |
+130 |         total = session.execute(
+131 |             text(
+132 |                 f"SELECT count(*) FROM audit_logs WHERE {WHERE}"
+    |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+133 |             ),
+134 |             p,
+    |
+
+S608 Possible SQL injection vector through string-based query construction
+   --> app\api\live_audit.py:138:18
+    |
+137 |           result = session.execute(
+138 |               text(f"""
+    |  __________________^
+139 | |                 SELECT {COLUMNS}
+140 | |                 FROM audit_logs
+141 | |                 WHERE {WHERE}
+142 | |                 ORDER BY created_at DESC, audit_logs.id DESC
+143 | |                 LIMIT :size OFFSET :offset
+144 | |             """),
+    | |_______________^
+145 |               p,
+146 |           ).mappings().all()
+    |
+
+S608 Possible SQL injection vector through string-based query construction
+   --> app\api\live_audit.py:240:18
+    |
+239 |           result = session.execute(
+240 |               text(f"""
+    |  __________________^
+241 | |                 SELECT {COLUMNS}
+242 | |                 FROM audit_logs
+243 | |                 WHERE {WHERE}
+244 | |                 ORDER BY created_at DESC, audit_logs.id DESC
+245 | |                 LIMIT 10001
+246 | |             """),
+    | |_______________^
+247 |               p,
+248 |           ).mappings().all()
+    |
+
+S608 Possible SQL injection vector through string-based query construction
+   --> app\api\live_copilot_extensions.py:172:15
+    |
+171 |       if intent == "payment_outstanding":
+172 |           sql = """
+    |  _______________^
+173 | |             WITH selected AS (
+174 | |                 SELECT i.id AS invoice_id,
+175 | |                        i.document_id,
+176 | |                        i.invoice_number AS number,
+177 | |                        i.supplier_name AS supplier,
+178 | |                        i.currency
+179 | |         """ + INVOICE_FILTERS + """
+180 | |                   AND d.status='APPROVED'
+181 | |             ),
+182 | |             outstanding AS (
+183 | |                 SELECT s.*,
+184 | |                        v.invoice_gross,
+185 | |                        v.credited_gross,
+186 | |                        v.paid_gross,
+187 | |                        v.outstanding_gross
+188 | |                 FROM selected s
+189 | |                 JOIN v_invoice_outstanding v
+190 | |                   ON v.company_id=:company
+191 | |                  AND v.invoice_id=s.invoice_id
+192 | |                 WHERE v.outstanding_gross>0
+193 | |             )
+194 | |             SELECT *,
+195 | |                    sum(outstanding_gross) OVER(
+196 | |                        PARTITION BY currency
+197 | |                    ) AS currency_total,
+198 | |                    count(*) OVER() AS result_count
+199 | |             FROM outstanding
+200 | |             ORDER BY currency,outstanding_gross DESC,invoice_id
+201 | |             LIMIT :limit
+202 | |         """
+    | |___________^
+203 |
+204 |           result, total = limited_results(session, sql, params)
+    |
+
+S608 Possible SQL injection vector through string-based query construction
+   --> app\api\live_features.py:228:13
+    |
+226 |           result = rows(
+227 |               session,
+228 | /             f"""
+229 | |                 SELECT {COMMENT_COLUMNS}
+230 | |                 FROM document_comments
+231 | |
+232 | |                 WHERE company_id=:company
+233 | |                   AND document_id=:document
+234 | |                   AND deleted_at IS NULL
+235 | |
+236 | |                 ORDER BY created_at DESC, id DESC
+237 | |
+238 | |                 LIMIT :size OFFSET :offset
+239 | |             """,
+    | |_______________^
+240 |               p,
+241 |           )
+    |
+
+S608 Possible SQL injection vector through string-based query construction
+   --> app\api\live_features.py:300:18
+    |
+299 |           row = session.execute(
+300 |               text(f"""
+    |  __________________^
+301 | |                 INSERT INTO document_comments(
+302 | |                     company_id,
+303 | |                     document_id,
+304 | |                     author_id,
+305 | |                     body
+306 | |                 )
+307 | |
+308 | |                 VALUES (
+309 | |                     :company,
+310 | |                     :document,
+311 | |                     :actor,
+312 | |                     :body
+313 | |                 )
+314 | |
+315 | |                 RETURNING {COMMENT_COLUMNS}
+316 | |             """),
+    | |_______________^
+317 |               p,
+318 |           ).mappings().one()
+    |
+
+S608 Possible SQL injection vector through string-based query construction
+   --> app\api\live_features.py:386:18
+    |
+384 |       return dict(
+385 |           session.execute(
+386 |               text(f"""
+    |  __________________^
+387 | |                 UPDATE document_comments
+388 | |
+389 | |                 SET {change}
+390 | |
+391 | |                 WHERE company_id=:company
+392 | |                   AND id=:id
+393 | |                   AND author_id=:actor
+394 | |                   AND deleted_at IS NULL
+395 | |
+396 | |                 RETURNING {COMMENT_COLUMNS}
+397 | |             """),
+    | |_______________^
+398 |               p,
+399 |           ).mappings().one()
+    |
+
+S608 Possible SQL injection vector through string-based query construction
+   --> app\api\live_features.py:578:13
+    |
+576 |           result = rows(
+577 |               session,
+578 | /             f"""
+579 | |                 SELECT *
+580 | |                 FROM ({query}) AS timeline
+581 | |
+582 | |                 ORDER BY at DESC, kind, id DESC
+583 | |
+584 | |                 LIMIT :size OFFSET :offset
+585 | |             """,
+    | |_______________^
+586 |               p,
+587 |           )
+    |
+
+S608 Possible SQL injection vector through string-based query construction
+   --> app\api\live_features.py:590:18
+    |
+589 |           total = session.execute(
+590 |               text(f"""
+    |  __________________^
+591 | |                 SELECT count(*)
+592 | |                 FROM ({query}) AS timeline
+593 | |             """),
+    | |_______________^
+594 |               p,
+595 |           ).scalar_one()
+    |
+
+S608 Possible SQL injection vector through string-based query construction
+   --> app\api\live_features.py:825:9
+    |
+823 |           "currency invoice_count matched_count match_rate",
+824 |
+825 | /         """
+826 | |             SELECT
+827 | |                 i.currency,
+828 | |
+829 | |                 count(*) AS invoice_count,
+830 | |
+831 | |                 count(*) FILTER (
+832 | |                     WHERE EXISTS (
+833 | |                         SELECT 1
+834 | |                         FROM po_matches m
+835 | |
+836 | |                         WHERE m.company_id=i.company_id
+837 | |                           AND m.invoice_id=i.id
+838 | |                     )
+839 | |                 ) AS matched_count,
+840 | |
+841 | |                 round(
+842 | |
+843 | |                     count(*) FILTER (
+844 | |                         WHERE EXISTS (
+845 | |                             SELECT 1
+846 | |                             FROM po_matches m
+847 | |
+848 | |                             WHERE m.company_id=i.company_id
+849 | |                               AND m.invoice_id=i.id
+850 | |                         )
+851 | |                     )::numeric
+852 | |
+853 | |                     / NULLIF(count(*), 0),
+854 | |
+855 | |                     4
+856 | |
+857 | |                 ) AS match_rate
+858 | |         """
+859 | |
+860 | |         + INVOICE_BASE
+861 | |
+862 | |         + """
+863 | |             GROUP BY i.currency
+864 | |
+865 | |             ORDER BY i.currency
+866 | |         """,
+    | |___________^
+867 |
+868 |       ),
+    |
+
+S608 Possible SQL injection vector through string-based query construction
+    --> app\api\live_features.py:995:22
+     |
+ 994 |               total = session.execute(
+ 995 |                   text(f"""
+     |  ______________________^
+ 996 | |                     SELECT count(*)
+ 997 | |                     FROM ({sql}) AS report
+ 998 | |                 """),
+     | |___________________^
+ 999 |                   p,
+1000 |               ).scalar_one()
+     |
+
+S608 Possible SQL injection vector through string-based query construction
+   --> app\api\live_ledger.py:285:17
+    |
+283 |           total = session.execute(
+284 |               text(
+285 | /                 "SELECT count(*) FROM ("
+286 | |                 + ORDER_BASE
+287 | |                 + filters
+288 | |                 + ") orders"
+    | |____________________________^
+289 |               ),
+290 |               params,
+    |
+
+S608 Possible SQL injection vector through string-based query construction
+   --> app\api\release_workflow.py:465:18
+    |
+464 |           total = session.execute(
+465 |               text(f"""
+    |  __________________^
+466 | |                 SELECT COUNT(*)
+467 | |                 FROM documents d
+468 | |                 {BUSINESS_JOINS}
+469 | |                 WHERE {where}
+470 | |             """),
+    | |_______________^
+471 |               params,
+472 |           ).scalar_one()
+    |
+
+S608 Possible SQL injection vector through string-based query construction
+   --> app\api\release_workflow.py:475:18
+    |
+474 |           rows = session.execute(
+475 |               text(f"""
+    |  __________________^
+476 | |                 SELECT
+477 | |                     {DOCUMENT_COLUMNS},
+478 | |
+479 | |                     d.risk_level,
+480 | |                     d.risk_score,
+481 | |                     d.language,
+482 | |
+483 | |                     d.archived_at,
+484 | |                     d.archived_by,
+485 | |
+486 | |                     {OPEN_FLAGS} AS has_open_flags,
+487 | |
+488 | |                     i.invoice_number,
+489 | |                     p.po_number,
+490 | |
+491 | |                     i.invoice_date,
+492 | |                     p.order_date,
+493 | |
+494 | |                     COALESCE(
+495 | |                         i.supplier_name,
+496 | |                         p.supplier_name
+497 | |                     ) AS supplier_name,
+498 | |
+499 | |                     COALESCE(
+500 | |                         i.currency,
+501 | |                         p.currency
+502 | |                     ) AS currency,
+503 | |
+504 | |                     COALESCE(
+505 | |                         i.total_amount,
+506 | |                         p.total_amount
+507 | |                     ) AS total_amount
+508 | |
+509 | |                 FROM documents d
+510 | |
+511 | |                 {BUSINESS_JOINS}
+512 | |
+513 | |                 WHERE {where}
+514 | |
+515 | |                 ORDER BY
+516 | |                     {order_column}
+517 | |                     {order_direction}
+518 | |                     NULLS LAST,
+519 | |                     d.id DESC
+520 | |
+521 | |                 LIMIT :limit
+522 | |                 OFFSET :offset
+523 | |             """),
+    | |_______________^
+524 |               params,
+525 |           ).mappings().all()
+    |
+
+S105 Possible hardcoded password assigned to: "secret"
+   --> app\core\config.py:325:30
+    |
+323 |                 len(secret.encode("utf-8")) < 32
+324 |                 or not secret.strip()
+325 |                 or secret == "SET_RANDOM_SECRET_LOCALLY"
+    |                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+326 |             ):
+    |
+
+S105 Possible hardcoded password assigned to: "TOKEN_TYPE"
+  --> app\core\security.py:23:14
+   |
+21 | JWT_AUDIENCE = "docflow-ai-api"
+22 |
+23 | TOKEN_TYPE = "access"
+   |              ^^^^^^^^
+24 |
+25 | SUPPORTED_JWT_ALGORITHM = "HS256"
+   |
+
+S105 Possible hardcoded password assigned to: "secret"
+   --> app\core\security.py:112:18
+    |
+110 |     secret = settings.JWT_SECRET.get_secret_value()
+111 |
+112 |     if secret == "SET_RANDOM_SECRET_LOCALLY":
+    |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+113 |
+114 |         raise RuntimeError(
+    |
+
+S608 Possible SQL injection vector through string-based query construction
+   --> app\db\session.py:330:25
+    |
+328 |                 connection.execute(
+329 |                     text(
+330 |                         f"SELECT 1 FROM {table} LIMIT 0"
+    |                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+331 |                     )
+332 |                 )
+    |
+
+S608 Possible SQL injection vector through string-based query construction
+   --> app\repositories\account_repository.py:268:17
+    |
+266 |           }
+267 |
+268 |           query = "UPDATE users SET " + ", ".join(
+    |  _________________^
+269 | |             f"{k}=:{k}" for k in sorted(values)
+270 | |         )
+    | |_________^
+271 |
+272 |           query += " WHERE company_id=:cid AND id=:uid"
+    |
+
+S608 Possible SQL injection vector through string-based query construction
+   --> app\repositories\account_repository.py:504:21
+    |
+502 |               result = session.execute(
+503 |                   text(
+504 | /                     f"UPDATE company_settings SET {assignments}, "
+505 | |                     "updated_by=:actor, updated_at=now() "
+506 | |                     "WHERE company_id=:cid"
+    | |___________________________________________^
+507 |                   ),
+508 |                   {
+    |
+
+S608 Possible SQL injection vector through string-based query construction
+    --> app\repositories\account_repository.py:1113:22
+     |
+1112 |               total = session.execute(
+1113 |                   text(f"""
+     |  ______________________^
+1114 | |                     SELECT COUNT(*)
+1115 | |                     FROM users
+1116 | |                     WHERE {where}
+1117 | |                 """),
+     | |___________________^
+1118 |                   params,
+1119 |               ).scalar_one()
+     |
+
+S608 Possible SQL injection vector through string-based query construction
+    --> app\repositories\account_repository.py:1122:22
+     |
+1121 |               rows = session.execute(
+1122 |                   text(f"""
+     |  ______________________^
+1123 | |                     SELECT id, company_id, full_name,
+1124 | |                            email, role, is_active,
+1125 | |                            approval_limit, phone,
+1126 | |                            must_change_password,
+1127 | |                            created_at
+1128 | |                     FROM users
+1129 | |                     WHERE {where}
+1130 | |                     ORDER BY lower(full_name), id
+1131 | |                     OFFSET :offset
+1132 | |                     LIMIT :limit
+1133 | |                 """),
+     | |___________________^
+1134 |                   {
+1135 |                       **params,
+     |
+
+S608 Possible SQL injection vector through string-based query construction
+    --> app\repositories\account_repository.py:1631:22
+     |
+1630 |               updated = session.execute(
+1631 |                   text(f"""
+     |  ______________________^
+1632 | |                     UPDATE users
+1633 | |                     SET {assignments}
+1634 | |                     WHERE company_id = :cid
+1635 | |                       AND id = :uid
+1636 | |                     RETURNING
+1637 | |                         id,
+1638 | |                         company_id,
+1639 | |                         full_name,
+1640 | |                         email,
+1641 | |                         role,
+1642 | |                         approval_limit,
+1643 | |                         phone,
+1644 | |                         is_active,
+1645 | |                         must_change_password,
+1646 | |                         created_at
+1647 | |                 """),
+     | |___________________^
+1648 |                   {
+1649 |                       **values,
+     |
+
+S608 Possible SQL injection vector through string-based query construction
+   --> app\repositories\postgres_workflow_repository.py:432:18
+    |
+431 |           session.execute(
+432 |               text(f"""
+    |  __________________^
+433 | |                 INSERT INTO {item_table} (
+434 | |                     company_id,
+435 | |                     {parent_column},
+436 | |                     line_no,
+437 | |                     description,
+438 | |                     quantity,
+439 | |                     unit_price,
+440 | |                     line_total
+441 | |                 )
+442 | |                 VALUES (
+443 | |                     :company,
+444 | |                     :parent,
+445 | |                     :line_no,
+446 | |                     :description,
+447 | |                     :quantity,
+448 | |                     :unit_price,
+449 | |                     :line_total
+450 | |                 )
+451 | |                 ON CONFLICT (
+452 | |                     {parent_column},
+453 | |                     line_no
+454 | |                 )
+455 | |                 DO UPDATE SET
+456 | |                     description = EXCLUDED.description,
+457 | |                     quantity = EXCLUDED.quantity,
+458 | |                     unit_price = EXCLUDED.unit_price,
+459 | |                     line_total = EXCLUDED.line_total
+460 | |                 WHERE {item_table}.company_id = EXCLUDED.company_id
+461 | |             """),
+    | |_______________^
+462 |               {
+463 |                   "company": company,
+    |
+
+S608 Possible SQL injection vector through string-based query construction
+   --> app\repositories\postgres_workflow_repository.py:474:14
+    |
+473 |       session.execute(
+474 |           text(f"""
+    |  ______________^
+475 | |             DELETE FROM {item_table}
+476 | |             WHERE company_id = :company
+477 | |               AND {parent_column} = :parent
+478 | |               AND line_no > :last_line
+479 | |         """),
+    | |___________^
+480 |           {
+481 |               "company": company,
+    |
+
+S608 Possible SQL injection vector through string-based query construction
+   --> app\repositories\postgres_workflow_repository.py:501:14
+    |
+500 |       rows = session.execute(
+501 |           text(f"""
+    |  ______________^
+502 | |             SELECT id, line_no
+503 | |             FROM {table}
+504 | |             WHERE company_id = :company
+505 | |               AND {parent_column} = :parent
+506 | |             ORDER BY line_no
+507 | |         """),
+    | |___________^
+508 |           {"company": company, "parent": parent_id},
+509 |       ).mappings().all()
+    |
+
+S608 Possible SQL injection vector through string-based query construction
+   --> app\repositories\postgres_workspace_repository.py:138:14
+    |
+137 |       row = session.execute(
+138 |           text(f"""
+    |  ______________^
+139 | |             SELECT {DOCUMENT_COLUMNS}
+140 | |             FROM documents d
+141 | |             WHERE d.company_id = :company
+142 | |               AND d.id = :document
+143 | |             {suffix}
+144 | |         """),
+    | |___________^
+145 |           {
+146 |               "company": company_id,
+    |
+
+S608 Possible SQL injection vector through string-based query construction
+   --> app\repositories\postgres_workspace_repository.py:330:14
+    |
+329 |       items = session.execute(
+330 |           text(f"""
+    |  ______________^
+331 | |             SELECT description,
+332 | |                    quantity,
+333 | |                    unit_price,
+334 | |                    line_total
+335 | |             FROM {item_table}
+336 | |             WHERE company_id = :company
+337 | |               AND {parent_column} = :parent
+338 | |             ORDER BY line_no
+339 | |         """),
+    | |___________^
+340 |           {
+341 |               "company": company_id,
+    |
+
+S608 Possible SQL injection vector through string-based query construction
+    --> app\repositories\postgres_workspace_repository.py:1227:22
+     |
+1225 |               tenant(session, company)
+1226 |               total = session.execute(
+1227 |                   text(f"""
+     |  ______________________^
+1228 | |                     SELECT COUNT(*)
+1229 | |                     FROM documents d
+1230 | |                     {joins}
+1231 | |                     WHERE {where}
+1232 | |                 """),
+     | |___________________^
+1233 |                   params,
+1234 |               ).scalar_one()
+     |
+
+S608 Possible SQL injection vector through string-based query construction
+    --> app\repositories\postgres_workspace_repository.py:1237:22
+     |
+1236 |               rows = session.execute(
+1237 |                   text(f"""
+     |  ______________________^
+1238 | |                     SELECT {DOCUMENT_COLUMNS}
+1239 | |                     FROM documents d
+1240 | |                     {joins}
+1241 | |                     WHERE {where}
+1242 | |                     ORDER BY d.created_at DESC, d.id DESC
+1243 | |                     LIMIT :limit OFFSET :offset
+1244 | |                 """),
+     | |___________________^
+1245 |                   params,
+1246 |               ).mappings().all()
+     |
+
+S608 Possible SQL injection vector through string-based query construction
+    --> app\repositories\postgres_workspace_repository.py:1566:22
+     |
+1565 |               rows = session.execute(
+1566 |                   text(f"""
+     |  ______________________^
+1567 | |                     SELECT {DOCUMENT_COLUMNS}
+1568 | |                     FROM documents d
+1569 | |                     {BUSINESS_JOINS}
+1570 | |                     WHERE {where}
+1571 | |                     ORDER BY d.created_at DESC, d.id DESC
+1572 | |                 """),
+     | |___________________^
+1573 |                   params,
+1574 |               ).mappings().all()
+     |
+
+S106 Possible hardcoded password assigned to argument: "token_type"
+   --> app\services\auth_service.py:284:13
+    |
+282 |         return TokenResponse(
+283 |             access_token=access_token,
+284 |             token_type="bearer",
+    |             ^^^^^^^^^^^^^^^^^^^
+285 |             user=self._to_user_response(user),
+286 |         )
+    |
+
+S608 Possible SQL injection vector through string-based query construction
+   --> app\services\live_intelligence.py:449:14
+    |
+448 |       session.execute(
+449 |           text(f"""
+    |  ______________^
+450 | |             UPDATE {table}
+451 | |
+452 | |             SET supplier_id=:supplier
+453 | |
+454 | |             WHERE company_id=:company
+455 | |               AND document_id=:document
+456 | |         """),
+    | |___________^
+457 |           {
+458 |               "company": company_id,
+    |
+
+S104 Possible binding to all interfaces
+   --> app\services\persistent_auth.py:192:16
+    |
+190 |     except (ValueError, AttributeError):
+191 |         # No trust in arbitrary X-Forwarded-For values.
+192 |         return "0.0.0.0"
+    |                ^^^^^^^^^
+
+S104 Possible binding to all interfaces
+   --> app\services\trusted_devices.py:105:18
+    |
+103 |     if (
+104 |         not eligible(user, settings)
+105 |         or ip == "0.0.0.0"
+    |                  ^^^^^^^^^
+106 |     ):
+    |
+
+S104 Possible binding to all interfaces
+   --> app\services\trusted_devices.py:163:18
+    |
+161 |     if (
+162 |         not eligible(user, settings)
+163 |         or ip == "0.0.0.0"
+    |                  ^^^^^^^^^
+164 |     ):
+    |
+
+Found 41 errors.
