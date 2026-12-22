@@ -1,3 +1,4 @@
+import { useUiText } from "../context/LanguageContext";
 import { useState } from "react";
 
 import { apiRequest } from "../services/api";
@@ -30,6 +31,8 @@ type Forecast = {
 
 
 export default function LiveForecastPanel() {
+  const uiText = useUiText();
+
 
     const [currency, setCurrency] = useState("EGP");
 
@@ -77,14 +80,9 @@ export default function LiveForecastPanel() {
     return (
         <section className="rounded-2xl border border-[#EAECF0] bg-white p-5 mb-5">
 
-            <h2 className="font-semibold text-lg mb-4">
-                Posted-ledger forecast
-            </h2>
+            <h2 className="font-semibold text-lg mb-4">{uiText("Posted-ledger forecast")}</h2>
 
-            <p className="local-muted">
-                Historical net postings, grouped by currency.
-                This is not a cash flow or payment forecast.
-            </p>
+            <p className="local-muted">{uiText("Historical net postings, grouped by currency. This is not a cash flow or payment forecast.")}</p>
 
             <form
                 className="local-form"
@@ -94,11 +92,7 @@ export default function LiveForecastPanel() {
                 }}
             >
 
-                <label className="local-field">
-
-                    Currency (ISO code)
-
-                    <input
+                <label className="local-field">{uiText("Currency (ISO code)")}<input
                         required
                         pattern="[A-Z]{3}"
                         maxLength={3}
@@ -138,8 +132,7 @@ export default function LiveForecastPanel() {
                     <p>{result.basis}</p>
 
                     {result.method && (
-                        <p>
-                            Method: {result.method}
+                        <p>{uiText("Method: ")}{result.method}
                             {" · Backtest sMAPE: "}
                             {result.backtest_smape}%
                         </p>
@@ -149,14 +142,13 @@ export default function LiveForecastPanel() {
 
                         <table className="local-table">
 
-                            <caption>
-                                Historical posted amounts ({result.currency})
+                            <caption>{uiText("Historical posted amounts (")}{result.currency})
                             </caption>
 
                             <thead>
                                 <tr>
-                                    <th scope="col">Month</th>
-                                    <th scope="col">Net posted gross</th>
+                                    <th scope="col">{uiText("Month")}</th>
+                                    <th scope="col">{uiText("Net posted gross")}</th>
                                 </tr>
                             </thead>
 
@@ -181,16 +173,15 @@ export default function LiveForecastPanel() {
 
                             <table className="local-table">
 
-                                <caption>
-                                    Three-month forecast ({result.currency})
+                                <caption>{uiText("Three-month forecast (")}{result.currency})
                                 </caption>
 
                                 <thead>
                                     <tr>
-                                        <th scope="col">Month</th>
-                                        <th scope="col">Forecast</th>
-                                        <th scope="col">Lower 80%</th>
-                                        <th scope="col">Upper 80%</th>
+                                        <th scope="col">{uiText("Month")}</th>
+                                        <th scope="col">{uiText("Forecast")}</th>
+                                        <th scope="col">{uiText("Lower 80%")}</th>
+                                        <th scope="col">{uiText("Upper 80%")}</th>
                                     </tr>
                                 </thead>
 

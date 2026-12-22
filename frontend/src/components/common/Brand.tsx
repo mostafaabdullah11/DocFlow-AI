@@ -1,3 +1,4 @@
+import { useUiText } from "../../context/LanguageContext";
 import { Link } from "react-router-dom";
 
 import {
@@ -69,11 +70,13 @@ export default function Brand({
   compact = false,
   light = false,
 }: BrandProps) {
+  const uiText = useUiText();
+
   return (
     <Link
       to={to}
       className="flex items-center min-w-0"
-      aria-label="DocFlow AI home"
+      aria-label={uiText("DocFlow AI home")}
     >
       <BrandImage
         compact={compact}

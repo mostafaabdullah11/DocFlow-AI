@@ -1,3 +1,4 @@
+import { useUiText } from "../context/LanguageContext";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -373,6 +374,8 @@ function Approval({
   doc: Document;
   refresh: () => void;
 }) {
+  const uiText = useUiText();
+
 
   const state = useWrite(refresh);
 
@@ -386,8 +389,7 @@ function Approval({
         {doc.name}
       </h3>
 
-      <p>
-        Approval {doc.completed_steps} of {doc.required_steps};
+      <p>{uiText("Approval ")}{doc.completed_steps}{uiText(" of ")}{doc.required_steps};
         next roles: {doc.next_step_roles.join(", ")}
       </p>
 
@@ -427,9 +429,7 @@ function Approval({
           className={button}
           disabled={state.busy || !doc.can_review}
           onClick={() => setConfirm("review")}
-        >
-          Mark reviewed
-        </button>
+        >{uiText("Mark reviewed")}</button>
 
         <button
           className={primary}
@@ -499,9 +499,7 @@ function Approval({
           <button
             className={button}
             onClick={() => setConfirm("")}
-          >
-            Cancel
-          </button>
+          >{uiText("Cancel")}</button>
         </div>
       )}
 
@@ -517,6 +515,8 @@ function Documents({
   params: URLSearchParams;
   set: (key: string, value: string) => void;
 }) {
+  const uiText = useUiText();
+
 
   const { isAdmin } = useAuth();
 
@@ -801,11 +801,11 @@ function Documents({
                 <thead>
                   <tr>
                     {isAdmin && <th>Select</th>}
-                    <th>Document</th>
-                    <th>Status</th>
-                    <th>Risk</th>
-                    <th>Language</th>
-                    <th>Amount</th>
+                    <th>{uiText("Document")}</th>
+                    <th>{uiText("Status")}</th>
+                    <th>{uiText("Risk")}</th>
+                    <th>{uiText("Language")}</th>
+                    <th>{uiText("Amount")}</th>
                   </tr>
                 </thead>
 
@@ -866,12 +866,9 @@ function Documents({
                 onClick={() =>
                   filter("page", String(page - 1))
                 }
-              >
-                Previous
-              </button>
+              >{uiText("Previous")}</button>
 
-              <span>
-                Page {page} · {resource.data.total}
+              <span>{uiText("Page ")}{page} · {resource.data.total}
               </span>
 
               <button
@@ -881,9 +878,7 @@ function Documents({
                 onClick={() =>
                   filter("page", String(page + 1))
                 }
-              >
-                Next
-              </button>
+              >{uiText("Next")}</button>
             </div>
 
             {isAdmin && (
@@ -1094,6 +1089,8 @@ function CandidateReview({
 }: {
   id: string;
 }) {
+  const uiText = useUiText();
+
 
   const load = useCallback(
     (signal: AbortSignal) =>
@@ -1246,9 +1243,7 @@ function CandidateReview({
                         "DISMISS",
                       )
                     }
-                  >
-                    Dismiss
-                  </button>
+                  >{uiText("Dismiss")}</button>
 
                 </div>
               </article>
@@ -1318,9 +1313,7 @@ function CandidateReview({
                     "DISMISS",
                   )
                 }
-              >
-                Dismiss
-              </button>
+              >{uiText("Dismiss")}</button>
 
             </article>
 
@@ -1362,6 +1355,8 @@ function CandidateReview({
 
 
 function Matching() {
+  const uiText = useUiText();
+
 
   const [id, setId] = useState("");
 
@@ -1391,10 +1386,7 @@ function Matching() {
 
         {resource.data && (
           <>
-            <label>
-              Invoice
-
-              <select
+            <label>{uiText("Invoice")}<select
                 value={id}
                 onChange={e => setId(e.target.value)}
               >
@@ -1748,6 +1740,8 @@ function Orders({
   params: URLSearchParams;
   set: (key: string, value: string) => void;
 }) {
+  const uiText = useUiText();
+
 
   const query = params.toString();
 
@@ -1875,9 +1869,9 @@ function Orders({
                 <thead>
                   <tr>
                     <th>PO</th>
-                    <th>Supplier</th>
+                    <th>{uiText("Supplier")}</th>
                     <th>Remaining</th>
-                    <th>Status</th>
+                    <th>{uiText("Status")}</th>
                   </tr>
                 </thead>
 
@@ -1924,9 +1918,7 @@ function Orders({
                 onClick={() =>
                   set("page", String(page - 1))
                 }
-              >
-                Previous
-              </button>
+              >{uiText("Previous")}</button>
 
               <span>{page}</span>
 
@@ -1935,9 +1927,7 @@ function Orders({
                 onClick={() =>
                   set("page", String(page + 1))
                 }
-              >
-                Next
-              </button>
+              >{uiText("Next")}</button>
 
             </div>
 
@@ -2151,6 +2141,8 @@ function Insights() {
 
 
 export default function BusinessExtendedPage() {
+  const uiText = useUiText();
+
 
   const { isAdmin } = useAuth();
 
@@ -2193,7 +2185,7 @@ export default function BusinessExtendedPage() {
   return (
     <AriesWorkspace
       active="business"
-      title="Business Workspace"
+      title={uiText("Business Workspace")}
       description="Advanced document and financial operations"
     >
 

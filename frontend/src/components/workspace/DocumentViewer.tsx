@@ -1,3 +1,4 @@
+import { useUiText } from "../../context/LanguageContext";
 import ExtractionEvidencePanel from "./ExtractionEvidencePanel";
 import { boxStyle } from "../../services/extractionEvidence";
 import type { Evidence } from "../../services/extractionEvidence";
@@ -119,6 +120,8 @@ export default function DocumentViewer({
   showEvidence?: boolean;
   onEvidenceSelect?: (item: Evidence | null) => void;
 }) {
+  const uiText = useUiText();
+
 
   const [evidence, setEvidence] = useState<Evidence[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
@@ -236,7 +239,7 @@ export default function DocumentViewer({
           <button
             type="button"
             className="local-icon-button"
-            aria-label="Previous page"
+            aria-label={uiText("Previous page")}
             disabled={currentPage <= 1}
             onClick={() =>
               setPage(
@@ -250,14 +253,13 @@ export default function DocumentViewer({
             ‹
           </button>
 
-          <span>
-            Page {currentPage} of {count}
+          <span>{uiText("Page ")}{currentPage}{uiText(" of ")}{count}
           </span>
 
           <button
             type="button"
             className="local-icon-button"
-            aria-label="Next page"
+            aria-label={uiText("Next page")}
             disabled={currentPage >= count}
             onClick={() =>
               setPage(

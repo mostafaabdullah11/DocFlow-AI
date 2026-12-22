@@ -1,3 +1,4 @@
+import { useUiText } from "../context/LanguageContext";
 import {
   useState,
 } from "react";
@@ -29,6 +30,8 @@ import type {
 
 
 export default function LocalExportPage() {
+  const uiText = useUiText();
+
 
   const [format, setFormat] =
     useState<"csv" | "xlsx">("xlsx");
@@ -134,8 +137,8 @@ export default function LocalExportPage() {
   return (
     <AriesWorkspace
       active="dashboard"
-      title="Export Documents"
-      description="Download approved business documents in CSV or Excel format."
+      title={uiText("Export Documents")}
+      description={uiText("Download approved business documents in CSV or Excel format.")}
       action={
         <Link
           to="/dashboard"
@@ -154,18 +157,11 @@ export default function LocalExportPage() {
 
           <div>
 
-            <span className="aries-eyebrow">
-              DATA EXPORT
-            </span>
+            <span className="aries-eyebrow">{uiText("DATA EXPORT")}</span>
 
-            <h3>Export configuration</h3>
+            <h3>{uiText("Export configuration")}</h3>
 
-            <p>
-
-              Only approved documents belonging
-              to your company are eligible.
-
-            </p>
+            <p>{uiText("Only approved documents belonging to your company are eligible.")}</p>
 
           </div>
 
@@ -198,9 +194,7 @@ export default function LocalExportPage() {
 
               <span>.xlsx</span>
 
-              <small>
-                Documents and Line Items sheets.
-              </small>
+              <small>{uiText("Documents and Line Items sheets.")}</small>
 
             </button>
 
@@ -224,9 +218,7 @@ export default function LocalExportPage() {
 
               <span>.csv</span>
 
-              <small>
-                One row for each line item.
-              </small>
+              <small>{uiText("One row for each line item.")}</small>
 
             </button>
 
@@ -236,7 +228,7 @@ export default function LocalExportPage() {
 
             <label className="local-field">
 
-              <span>Document type</span>
+              <span>{uiText("Document type")}</span>
 
               <select
                 value={type}
@@ -249,17 +241,11 @@ export default function LocalExportPage() {
                 }
               >
 
-                <option value="">
-                  All types
-                </option>
+                <option value="">{uiText("All types")}</option>
 
-                <option value="INVOICE">
-                  Invoices
-                </option>
+                <option value="INVOICE">{uiText("Invoices")}</option>
 
-                <option value="PO">
-                  Purchase Orders
-                </option>
+                <option value="PO">{uiText("Purchase Orders")}</option>
 
               </select>
 
@@ -267,13 +253,13 @@ export default function LocalExportPage() {
 
             <label className="local-field">
 
-              <span>Supplier</span>
+              <span>{uiText("Supplier")}</span>
 
               <input
                 value={supplier}
                 maxLength={255}
                 disabled={busy}
-                placeholder="All suppliers"
+                placeholder={uiText("All suppliers")}
                 onChange={event =>
                   setSupplier(
                     event.target.value,
@@ -285,7 +271,7 @@ export default function LocalExportPage() {
 
             <label className="local-field">
 
-              <span>Document date from</span>
+              <span>{uiText("Document date from")}</span>
 
               <input
                 type="date"
@@ -303,7 +289,7 @@ export default function LocalExportPage() {
 
             <label className="local-field">
 
-              <span>Document date to</span>
+              <span>{uiText("Document date to")}</span>
 
               <input
                 type="date"
@@ -323,9 +309,7 @@ export default function LocalExportPage() {
 
           <div className="local-notice">
 
-            <strong>
-              Approved documents only
-            </strong>
+            <strong>{uiText("Approved documents only")}</strong>
 
             <span>
 

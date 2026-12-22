@@ -1,3 +1,4 @@
+import { useUiText } from "../../context/LanguageContext";
 import {
     useCallback,
     useEffect,
@@ -269,6 +270,8 @@ function DocumentPreview({
     id: string;
     title: string;
 }) {
+  const uiText = useUiText();
+
     const [url, setUrl] = useState("");
 
     const load = useCallback(
@@ -307,9 +310,7 @@ function DocumentPreview({
                         type="button"
                         className="df-intel-link-button"
                         onClick={resource.refresh}
-                    >
-                        Retry
-                    </button>
+                    >{uiText("Retry")}</button>
                 </p>
             )}
 
@@ -339,6 +340,8 @@ function DuplicateComparison({
     invoice: Invoice | null;
     flag: Duplicate;
 }) {
+  const uiText = useUiText();
+
     const fields = [
         ["Invoice number", invoice?.number, flag.matched_number],
         ["Supplier", invoice?.supplier, flag.matched_supplier],
@@ -368,7 +371,7 @@ function DuplicateComparison({
                 <table className="df-intel-table">
                     <thead>
                         <tr>
-                            <th scope="col">Field</th>
+                            <th scope="col">{uiText("Field")}</th>
                             <th scope="col">Current</th>
                             <th scope="col">Candidate</th>
                         </tr>
@@ -433,6 +436,8 @@ function AnomalyCard({
     disabled: boolean;
     onDecision: (decision: Decision) => void;
 }) {
+  const uiText = useUiText();
+
     function decide(status: "RESOLVED" | "DISMISSED") {
         onDecision({
             title:
@@ -492,9 +497,7 @@ function AnomalyCard({
                         className="df-intel-btn"
                         disabled={disabled}
                         onClick={() => decide("DISMISSED")}
-                    >
-                        Dismiss
-                    </button>
+                    >{uiText("Dismiss")}</button>
                 </div>
             )}
         </article>
@@ -514,6 +517,8 @@ function DuplicateCard({
     disabled: boolean;
     onDecision: (decision: Decision) => void;
 }) {
+  const uiText = useUiText();
+
     const [compare, setCompare] = useState(false);
 
     function decide(resolution: "CONFIRMED" | "DISMISSED") {
@@ -564,7 +569,7 @@ function DuplicateCard({
                 aria-expanded={compare}
                 onClick={() => setCompare(v => !v)}
             >
-                {compare ? "Hide comparison" : "Compare documents"}
+                {compare ? "Hide comparison" : uiText("Compare documents")}
             </button>
 
             {compare && (
@@ -584,9 +589,7 @@ function DuplicateCard({
                         className="df-intel-btn df-intel-btn--danger"
                         disabled={disabled}
                         onClick={() => decide("CONFIRMED")}
-                    >
-                        Confirm duplicate
-                    </button>
+                    >{uiText("Confirm duplicate")}</button>
 
                     <button
                         type="button"
@@ -676,6 +679,8 @@ function SuggestionCard({
     disabled: boolean;
     onDecision: (decision: Decision) => void;
 }) {
+  const uiText = useUiText();
+
     const detail = suggestion.breakdown ?? {};
     const conflicts = detail.conflicts ?? [];
 
@@ -804,9 +809,7 @@ function SuggestionCard({
                     className="df-intel-btn"
                     disabled={disabled}
                     onClick={() => decide("dismiss")}
-                >
-                    Dismiss
-                </button>
+                >{uiText("Dismiss")}</button>
 
                 <Link
                     className="df-intel-btn"
@@ -826,6 +829,8 @@ function IntelligenceWorkspace({
 }: {
     id: string;
 }) {
+  const uiText = useUiText();
+
     const load = useCallback(
         (signal: AbortSignal) =>
             apiRequest<IntelligenceResult>(
@@ -967,9 +972,7 @@ function IntelligenceWorkspace({
                         type="button"
                         className="df-intel-link-button"
                         onClick={resource.refresh}
-                    >
-                        Retry
-                    </button>
+                    >{uiText("Retry")}</button>
                 </p>
             )}
 
@@ -1185,9 +1188,7 @@ function IntelligenceWorkspace({
                             className="df-intel-btn"
                             disabled={busy}
                             onClick={() => setDecision(null)}
-                        >
-                            Cancel
-                        </button>
+                        >{uiText("Cancel")}</button>
                     </div>
                 </form>
             )}

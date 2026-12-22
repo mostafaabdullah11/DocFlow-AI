@@ -1,4 +1,5 @@
 
+import { useUiText } from "../../context/LanguageContext";
 import { Link } from "react-router-dom";
 
 import Icon from "../common/Icon";
@@ -26,8 +27,9 @@ export default function OperationsTabs({
   disabled = false,
   label,
 }: Props) {
+  const uiText = useUiText();
   return (
-    <nav className="operations-tabs" aria-label={label}>
+    <nav className="operations-tabs" aria-label={uiText(label)}>
 
       {items.map(item =>
         item.to ? (
@@ -36,7 +38,7 @@ export default function OperationsTabs({
             to={item.to}
           >
             <Icon name={item.icon} size={17} />
-            <span>{item.label}</span>
+            <span>{uiText(item.label)}</span>
           </Link>
         ) : (
           <button
@@ -47,7 +49,7 @@ export default function OperationsTabs({
             onClick={() => onChange(item.id)}
           >
             <Icon name={item.icon} size={17} />
-            <span>{item.label}</span>
+            <span>{uiText(item.label)}</span>
           </button>
         ),
       )}

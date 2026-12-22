@@ -1,3 +1,4 @@
+import { useUiText } from "../context/LanguageContext";
 import { useState } from "react";
 import type { FormEvent } from "react";
 
@@ -61,6 +62,8 @@ function destination(state: unknown): string {
 }
 
 export default function LoginPage() {
+  const uiText = useUiText();
+
     const {
         login,
         verifyMFALogin,
@@ -313,24 +316,16 @@ export default function LoginPage() {
                 className="aries-full-loading"
                 role="status"
             >
-                <span className="aries-spinner" />
-                Checking your session...
-            </div>
+                <span className="aries-spinner" />{uiText("Checking your session...")}</div>
         );
     }
 
     if (recoveryCodes.length > 0) {
         return (
             <AriesAuth kind="login">
-                <h1 className="aries-auth-title">
-                    Save your recovery codes
-                </h1>
+                <h1 className="aries-auth-title">{uiText("Save your recovery codes")}</h1>
 
-                <p className="aries-auth-description">
-                    Each code can be used once if you lose
-                    access to your authenticator.
-                    Store them securely.
-                </p>
+                <p className="aries-auth-description">{uiText("Each code can be used once if you lose access to your authenticator. Store them securely.")}</p>
 
                 <div
                     style={{
@@ -374,10 +369,7 @@ export default function LoginPage() {
                             );
                         }
                     }}
-                >
-                    Copy recovery codes
-
-                </button>
+                >{uiText("Copy recovery codes")}</button>
 
                 <button
                     type="button"
@@ -394,11 +386,7 @@ export default function LoginPage() {
                         "docflow-recovery-codes.txt",
 
                     )}
-                >
-
-                    Download recovery codes
-
-                </button>
+                >{uiText("Download recovery codes")}</button>
 
                 {notice && (
                     <p role="status">{notice}</p>
@@ -420,10 +408,7 @@ export default function LoginPage() {
                                 event.target.checked,
                             )
                         }
-                    />
-
-                    I saved my recovery codes securely.
-                </label>
+                    />{uiText("I saved my recovery codes securely.")}</label>
 
                 <button
                     type="button"
@@ -433,9 +418,7 @@ export default function LoginPage() {
                         setRecoveryCodes([]);
                         setNotice("");
                     }}
-                >
-                    Continue to workspace
-                </button>
+                >{uiText("Continue to workspace")}</button>
             </AriesAuth>
         );
     }
@@ -459,15 +442,15 @@ export default function LoginPage() {
                             : "Two-factor authentication"
                     )
                     : stage === "temporary"
-                        ? "Create a new password"
-                        : "Sign in to DocFlow AI"}
+                        ? uiText("Create a new password")
+                        : uiText("Sign in to DocFlow AI")}
             </h1>
 
             <p className="aries-auth-description">
                 {stage === "mfa"
-                    ? "Verify your identity to access the workspace."
+                    ? uiText("Verify your identity to access the workspace.")
                     : stage === "temporary"
-                        ? "Replace your temporary password before continuing."
+                        ? uiText("Replace your temporary password before continuing.")
                         : "Access your company financial automation workspace."}
             </p>
 
@@ -497,9 +480,7 @@ export default function LoginPage() {
                 {stage === "credentials" && (
                     <>
                         <div className="aries-field">
-                            <label htmlFor="login-email">
-                                Work email address
-                            </label>
+                            <label htmlFor="login-email">{uiText("Work email address")}</label>
 
                             <div className="aries-input-icon">
                                 <AriesIcon
@@ -510,7 +491,7 @@ export default function LoginPage() {
                                 <input
                                     id="login-email"
                                     type="email"
-                                    aria-label="Email address"
+                                    aria-label={uiText("Email address")}
                                     placeholder="name@company.com"
                                     autoComplete="username"
                                     value={email}
@@ -538,9 +519,7 @@ export default function LoginPage() {
                         </div>
 
                         <div className="aries-field">
-                            <label htmlFor="login-password">
-                                Password
-                            </label>
+                            <label htmlFor="login-password">{uiText("Password")}</label>
 
                             <div className="aries-input-icon">
                                 <AriesIcon
@@ -552,7 +531,7 @@ export default function LoginPage() {
                                     id="login-password"
                                     type={visible ? "text" : "password"}
                                     autoComplete="current-password"
-                                    placeholder="Enter your password"
+                                    placeholder={uiText("Enter your password")}
                                     value={password}
                                     aria-invalid={!!errors.password}
                                     onChange={event => {
@@ -574,8 +553,8 @@ export default function LoginPage() {
                                     className="aries-eye-button"
                                     aria-label={
                                         visible
-                                            ? "Hide password"
-                                            : "Show password"
+                                            ? uiText("Hide password")
+                                            : uiText("Show password")
                                     }
                                     onClick={() =>
                                         setVisible(v => !v)
@@ -604,16 +583,10 @@ export default function LoginPage() {
                     <>
                         {challenge.enrollment_required && (
                             <div className="aries-field">
-                                <p>
-                                    Open your authenticator app
-                                    and add a time-based account.
-                                    Enter the setup key below.
-                                </p>
+                                <p>{uiText("Open your authenticator app and add a time-based account. Enter the setup key below.")}</p>
 
                                 <QRImage svg={challenge.qr_svg} />
-                                <label htmlFor="mfa-secret">
-                                    Authenticator setup key
-                                </label>
+                                <label htmlFor="mfa-secret">{uiText("Authenticator setup key")}</label>
 
                                 <input
                                     id="mfa-secret"
@@ -622,14 +595,10 @@ export default function LoginPage() {
                                     value={challenge.secret ?? ""}
                                 />
 
-                                <p>
-                                    Account: {email}
+                                <p>{uiText("Account: ")}{email}
                                 </p>
 
-                                <small>
-                                    The setup expires after five minutes.
-                                    Never share this key.
-                                </small>
+                                <small>{uiText("The setup expires after five minutes. Never share this key.")}</small>
                             </div>
                         )}
 
@@ -637,7 +606,7 @@ export default function LoginPage() {
                             <label htmlFor="login-mfa-code">
                                 {useRecovery
                                     ? "Recovery code"
-                                    : "Verification code"}
+                                    : uiText("Verification code")}
                             </label>
 
                             <input
@@ -658,7 +627,7 @@ export default function LoginPage() {
                                 value={code}
                                 placeholder={
                                     useRecovery
-                                        ? "Enter a recovery code"
+                                        ? uiText("Enter a recovery code")
                                         : "000000"
                                 }
                                 onChange={event => {
@@ -691,7 +660,7 @@ export default function LoginPage() {
                             >
                                 {useRecovery
                                     ? "Use authenticator code"
-                                    : "Use a recovery code"}
+                                    : uiText("Use a recovery code")}
                             </button>
                         )}
                     </>
@@ -700,9 +669,7 @@ export default function LoginPage() {
                 {stage === "temporary" && (
                     <>
                         <div className="aries-field">
-                            <label htmlFor="new-password">
-                                New password
-                            </label>
+                            <label htmlFor="new-password">{uiText("New password")}</label>
 
                             <input
                                 id="new-password"
@@ -720,9 +687,7 @@ export default function LoginPage() {
                         </div>
 
                         <div className="aries-field">
-                            <label htmlFor="confirm-new-password">
-                                Confirm new password
-                            </label>
+                            <label htmlFor="confirm-new-password">{uiText("Confirm new password")}</label>
 
                             <input
                                 id="confirm-new-password"
@@ -745,12 +710,12 @@ export default function LoginPage() {
                     disabled={isLoading}
                 >
                     {isLoading
-                        ? "Signing in..."
+                        ? uiText("Signing in...")
                         : stage === "mfa"
-                            ? "Verify and sign in"
+                            ? uiText("Verify and sign in")
                             : stage === "temporary"
-                                ? "Update password"
-                                : "Sign In"}
+                                ? uiText("Update password")
+                                : uiText("Sign In")}
                 </button>
 
                 {stage !== "credentials" && (
@@ -759,19 +724,14 @@ export default function LoginPage() {
                         className="aries-btn aries-btn--full"
                         disabled={isLoading}
                         onClick={resetChallenge}
-                    >
-                        Back to sign in
-                    </button>
+                    >{uiText("Back to sign in")}</button>
                 )}
             </form>
 
             {stage === "credentials" && (
-                <p className="aries-auth-alt">
-                    New to DocFlow AI?{" "}
+                <p className="aries-auth-alt">{uiText("New to DocFlow AI?")}{" "}
 
-                    <Link to="/register">
-                        Create company account
-                    </Link>
+                    <Link to="/register">{uiText("Create company account")}</Link>
                 </p>
             )}
         </AriesAuth>

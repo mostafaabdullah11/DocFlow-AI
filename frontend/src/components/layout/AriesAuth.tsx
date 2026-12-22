@@ -1,3 +1,4 @@
+import { useUiText } from "../../context/LanguageContext";
 import type { ReactNode } from "react";
 
 import {
@@ -13,6 +14,7 @@ import {
 import {
   ThemeControl,
 } from "../../context/ThemeContext";
+import { useLanguage } from "../../context/LanguageContext";
 
 
 export default function AriesAuth({
@@ -22,6 +24,10 @@ export default function AriesAuth({
   kind: "login" | "register";
   children: ReactNode;
 }) {
+  const uiText = useUiText();
+
+
+  const { language, setLanguage } = useLanguage();
 
   return (
 
@@ -39,16 +45,12 @@ export default function AriesAuth({
 
           <nav
             className="v25-auth-switch"
-            aria-label="Authentication navigation"
+            aria-label={uiText("Authentication navigation")}
           >
 
-            <NavLink to="/login" end>
-              Sign In
-            </NavLink>
+            <NavLink to="/login" end>{uiText("Sign In")}</NavLink>
 
-            <NavLink to="/register" end>
-              Create Company
-            </NavLink>
+            <NavLink to="/register" end>{uiText("Create Company")}</NavLink>
 
           </nav>
 
@@ -70,10 +72,15 @@ export default function AriesAuth({
 
           <span>
 
-            © {new Date().getFullYear()} DocFlow AI.
-            All rights reserved.
+            © {new Date().getFullYear()}{uiText(" DocFlow AI. All rights reserved.")}</span>
 
-          </span>
+          <label className="df-auth-language">
+            <span className="sr-only">{uiText("Language")}</span>
+            <select aria-label={uiText("Language")} value={language} onChange={event => setLanguage(event.target.value as "en" | "ar")}>
+              <option value="en">English</option>
+              <option value="ar">العربية</option>
+            </select>
+          </label>
 
           <ThemeControl />
 

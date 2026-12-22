@@ -1,3 +1,4 @@
+import { useUiText } from "../context/LanguageContext";
 
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -57,6 +58,8 @@ function formatStatus(status: DocumentStatus): string {
 }
 
 export default function DocumentsPage() {
+  const uiText = useUiText();
+
     const [search, setSearch] = useState("");
     const [documentType, setDocumentType] =
         useState<DocumentType | "ALL">("ALL");
@@ -97,8 +100,8 @@ export default function DocumentsPage() {
     return (
         <AriesWorkspace
             active="documents"
-            title="Documents"
-            description="Browse and organize your workspace documents."
+            title={uiText("Documents")}
+            description={uiText("Browse and organize your workspace documents.")}
             action={
                 <Link
                     to="/upload"
@@ -111,17 +114,11 @@ export default function DocumentsPage() {
             <section className="aries-panel">
                 <div className="aries-panel-header">
                     <div>
-                        <span className="aries-eyebrow">
-                            DOCUMENT LIBRARY
-                        </span>
-                        <h3>All Documents</h3>
-                        <p>
-                            Explore sample invoices and purchase orders.
-                        </p>
+                        <span className="aries-eyebrow">{uiText("DOCUMENT LIBRARY")}</span>
+                        <h3>{uiText("All Documents")}</h3>
+                        <p>{uiText("Explore sample invoices and purchase orders.")}</p>
                     </div>
-                    <span className="aries-tag">
-                        Demo data
-                    </span>
+                    <span className="aries-tag">{uiText("Demo data")}</span>
                 </div>
 
                 <div
@@ -133,8 +130,8 @@ export default function DocumentsPage() {
                     }}
                 >
                     <input
-                        aria-label="Search documents"
-                        placeholder="Search by filename..."
+                        aria-label={uiText("Search documents")}
+                        placeholder={uiText("Search by filename...")}
                         value={search}
                         onChange={(event) => {
                             setSearch(event.target.value);
@@ -150,7 +147,7 @@ export default function DocumentsPage() {
                     />
 
                     <select
-                        aria-label="Filter by document type"
+                        aria-label={uiText("Filter by document type")}
                         value={documentType}
                         onChange={(event) => {
                             setDocumentType(
@@ -166,13 +163,13 @@ export default function DocumentsPage() {
                             font: "inherit",
                         }}
                     >
-                        <option value="ALL">All types</option>
-                        <option value="INVOICE">Invoices</option>
-                        <option value="PO">Purchase Orders</option>
+                        <option value="ALL">{uiText("All types")}</option>
+                        <option value="INVOICE">{uiText("Invoices")}</option>
+                        <option value="PO">{uiText("Purchase Orders")}</option>
                     </select>
 
                     <select
-                        aria-label="Filter by document status"
+                        aria-label={uiText("Filter by document status")}
                         value={status}
                         onChange={(event) => {
                             setStatus(
@@ -188,7 +185,7 @@ export default function DocumentsPage() {
                             font: "inherit",
                         }}
                     >
-                        <option value="ALL">All statuses</option>
+                        <option value="ALL">{uiText("All statuses")}</option>
                         {STATUSES.map((item) => (
                             <option value={item} key={item}>
                                 {formatStatus(item)}
@@ -200,14 +197,12 @@ export default function DocumentsPage() {
                         type="button"
                         onClick={resetFilters}
                         className="aries-btn"
-                    >
-                        Reset
-                    </button>
+                    >{uiText("Reset")}</button>
                 </div>
 
                 <div style={{ overflowX: "auto" }}>
                     <table
-                        aria-label="Documents table"
+                        aria-label={uiText("Documents table")}
                         style={{
                             width: "100%",
                             borderCollapse: "collapse",
@@ -260,8 +255,8 @@ export default function DocumentsPage() {
                                         }}
                                     >
                                         {document.document_type === "INVOICE"
-                                            ? "Invoice"
-                                            : "Purchase Order"}
+                                            ? uiText("Invoice")
+                                            : uiText("Purchase Order")}
                                     </td>
 
                                     <td
@@ -307,9 +302,7 @@ export default function DocumentsPage() {
                                 textAlign: "center",
                                 padding: "32px 16px",
                             }}
-                        >
-                            No documents match your filters.
-                        </p>
+                        >{uiText("No documents match your filters.")}</p>
                     )}
                 </div>
 
@@ -323,13 +316,11 @@ export default function DocumentsPage() {
                         marginTop: "24px",
                     }}
                 >
-                    <p style={{ margin: 0 }}>
-                        Showing {firstItem}–{lastItem} of{" "}
-                        {result.total} documents
-                    </p>
+                    <p style={{ margin: 0 }}>{uiText("Showing ")}{firstItem}–{lastItem}{uiText(" of")}{" "}
+                        {result.total}{uiText(" documents")}</p>
 
                     <nav
-                        aria-label="Document pagination"
+                        aria-label={uiText("Document pagination")}
                         style={{
                             display: "flex",
                             gap: "10px",
@@ -343,12 +334,9 @@ export default function DocumentsPage() {
                             onClick={() =>
                                 setPage(result.page - 1)
                             }
-                        >
-                            Previous
-                        </button>
+                        >{uiText("Previous")}</button>
 
-                        <span>
-                            Page {result.page} of {totalPages}
+                        <span>{uiText("Page ")}{result.page}{uiText(" of ")}{totalPages}
                         </span>
 
                         <button
@@ -358,16 +346,11 @@ export default function DocumentsPage() {
                             onClick={() =>
                                 setPage(result.page + 1)
                             }
-                        >
-                            Next
-                        </button>
+                        >{uiText("Next")}</button>
                     </nav>
                 </div>
 
-                <p style={{ marginTop: "20px", opacity: 0.7 }}>
-                    Demo mode: These documents are sample records
-                    only. No documents are retrieved from the server.
-                </p>
+                <p style={{ marginTop: "20px", opacity: 0.7 }}>{uiText("Demo mode: These documents are sample records only. No documents are retrieved from the server.")}</p>
             </section>
         </AriesWorkspace>
     );

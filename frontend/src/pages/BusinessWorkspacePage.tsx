@@ -1,3 +1,4 @@
+import { useUiText } from "../context/LanguageContext";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -327,6 +328,8 @@ function QueueDetail({
   run: ReturnType<typeof useMutation>["run"];
   isAdmin: boolean;
 }) {
+  const uiText = useUiText();
+
   const [reason, setReason] = useState("");
   const [confirm, setConfirm] = useState<string | null>(null);
   const [edit, setEdit] = useState<Comment | null>(null);
@@ -434,9 +437,7 @@ function QueueDetail({
             <button
               disabled={!doc.can_review}
               onClick={() => action("review")}
-            >
-              Mark reviewed
-            </button>
+            >{uiText("Mark reviewed")}</button>
 
             <button
               disabled={!doc.can_approve}
@@ -487,9 +488,7 @@ function QueueDetail({
 
             {" "}
 
-            <button onClick={() => setConfirm(null)}>
-              Cancel
-            </button>
+            <button onClick={() => setConfirm(null)}>{uiText("Cancel")}</button>
           </div>
         )}
 
@@ -543,6 +542,8 @@ function WorkQueue({
   params: URLSearchParams;
   update: (key: string, value: string) => void;
 }) {
+  const uiText = useUiText();
+
   const { isAdmin, user } = useAuth();
 
   const query = params.toString();
@@ -627,16 +628,16 @@ function WorkQueue({
           options={["fixture", "workspace"]}
         />
 
-        <Field label="Search" value={params.get("q") || ""} onChange={v => set("q", v)} />
-        <Field label="Supplier" value={params.get("supplier") || ""} onChange={v => set("supplier", v)} />
+        <Field label={uiText("Search")} value={params.get("q") || ""} onChange={v => set("q", v)} />
+        <Field label={uiText("Supplier")} value={params.get("supplier") || ""} onChange={v => set("supplier", v)} />
         <Field label="Currency" value={params.get("currency") || ""} onChange={v => set("currency", v.toUpperCase())} />
-        <Field label="From" type="date" value={params.get("start") || ""} onChange={v => set("start", v)} />
-        <Field label="To" type="date" value={params.get("end") || ""} onChange={v => set("end", v)} />
+        <Field label={uiText("From")} type="date" value={params.get("start") || ""} onChange={v => set("start", v)} />
+        <Field label={uiText("To")} type="date" value={params.get("end") || ""} onChange={v => set("end", v)} />
         <Field label="Minimum amount" value={params.get("min") || ""} onChange={v => set("min", v)} />
         <Field label="Maximum amount" value={params.get("max") || ""} onChange={v => set("max", v)} />
 
         <Select
-          label="Status"
+          label={uiText("Status")}
           value={params.get("status") || "ALL"}
           onChange={v => set("status", v)}
           options={[
@@ -691,10 +692,10 @@ function WorkQueue({
                 <thead>
                   <tr>
                     {isAdmin && <th>Select</th>}
-                    <th>Document</th>
-                    <th>Status</th>
-                    <th>Amount</th>
-                    <th>Approval</th>
+                    <th>{uiText("Document")}</th>
+                    <th>{uiText("Status")}</th>
+                    <th>{uiText("Amount")}</th>
+                    <th>{uiText("Approval")}</th>
                   </tr>
                 </thead>
 
@@ -743,18 +744,14 @@ function WorkQueue({
               <button
                 disabled={page <= 1}
                 onClick={() => set("page", String(page - 1))}
-              >
-                Previous
-              </button>
+              >{uiText("Previous")}</button>
 
-              <span>Page {page} · {data.total} matches</span>
+              <span>{uiText("Page ")}{page} · {data.total} matches</span>
 
               <button
                 disabled={page * data.size >= data.total}
                 onClick={() => set("page", String(page + 1))}
-              >
-                Next
-              </button>
+              >{uiText("Next")}</button>
             </div>
 
             {isAdmin && (
@@ -804,6 +801,8 @@ function WorkQueue({
 }
 
 function NotificationCenter() {
+  const uiText = useUiText();
+
   const [unread, setUnread] = useState(false);
   const [code, setCode] = useState("ALL");
   const [page, setPage] = useState(1);
@@ -861,7 +860,7 @@ function NotificationCenter() {
 
   return (
     <section className="aries-panel operations-panel">
-      <h2>Notifications</h2>
+      <h2>{uiText("Notifications")}</h2>
 
       <Feedback {...operation} />
 
@@ -874,10 +873,7 @@ function NotificationCenter() {
               setUnread(e.target.checked);
               setPage(1);
             }}
-          />
-
-          Unread only
-        </label>
+          />{uiText("Unread only")}</label>
 
         <Select
           label="Event type"
@@ -900,9 +896,7 @@ function NotificationCenter() {
               onClick={() =>
                 void operation.run(() => post("/notifications/read-all", {}))
               }
-            >
-              Mark all read
-            </button>
+            >{uiText("Mark all read")}</button>
 
             {resource.data.items.map(n => (
               <article className="operations-detail" key={n.id}>
@@ -911,9 +905,7 @@ function NotificationCenter() {
                 <p>{n.code} · {n.at} · {n.read ? "Read" : "Unread"}</p>
 
                 {n.document_id && (
-                  <Link to={`/documents/${encodeURIComponent(n.document_id)}`}>
-                    Open document
-                  </Link>
+                  <Link to={`/documents/${encodeURIComponent(n.document_id)}`}>{uiText("Open document")}</Link>
                 )}
 
                 {" "}
@@ -923,31 +915,25 @@ function NotificationCenter() {
                   onClick={() =>
                     void operation.run(() => post(`/notifications/${n.id}/read`, {}))
                   }
-                >
-                  Mark read
-                </button>
+                >{uiText("Mark read")}</button>
               </article>
             ))}
 
-            {!resource.data.items.length && <p>No notifications.</p>}
+            {!resource.data.items.length && <p>{uiText("No notifications.")}</p>}
 
-            <button disabled={page <= 1} onClick={() => setPage(p => p - 1)}>
-              Previous
-            </button>
+            <button disabled={page <= 1} onClick={() => setPage(p => p - 1)}>{uiText("Previous")}</button>
 
             {" "}
 
             <button
               disabled={page * 20 >= resource.data.total}
               onClick={() => setPage(p => p + 1)}
-            >
-              Next
-            </button>
+            >{uiText("Next")}</button>
           </>
         )}
       </ResourceMessage>
 
-      <h3>Notification preferences</h3>
+      <h3>{uiText("Notification preferences")}</h3>
 
       <ResourceMessage loading={prefs.loading} error={prefs.error}>
         {prefs.data && (
@@ -1017,6 +1003,8 @@ function ChartRows({
 }
 
 function ReportsPanel() {
+  const uiText = useUiText();
+
   const [kind, setKind] = useState(kinds[0]);
   const [currency, setCurrency] = useState("");
   const [supplier, setSupplier] = useState("");
@@ -1123,7 +1111,7 @@ function ReportsPanel() {
           />
 
           <Field
-            label="Supplier"
+            label={uiText("Supplier")}
             value={supplier}
             onChange={v => {
               setSupplier(v);
@@ -1131,11 +1119,11 @@ function ReportsPanel() {
             }}
           />
 
-          <Field label="From" value={start} onChange={setStart} type="date" />
-          <Field label="To" value={end} onChange={setEnd} type="date" />
+          <Field label={uiText("From")} value={start} onChange={setStart} type="date" />
+          <Field label={uiText("To")} value={end} onChange={setEnd} type="date" />
 
           <Select
-            label="Report"
+            label={uiText("Report")}
             value={kind}
             options={kinds}
             onChange={setKind}
@@ -1557,6 +1545,8 @@ function ReviewedAllocation({ refresh }: { refresh: () => void }) {
 }
 
 function FixturePanel() {
+  const uiText = useUiText();
+
   const load = useCallback(
     (signal: AbortSignal) =>
       request<{ rows: Row[]; balanced: boolean }>("/reconciliation", {
@@ -1657,10 +1647,7 @@ function FixturePanel() {
           <h3>Review synthetic source identity</h3>
 
           <div className="operations-controls">
-            <label>
-              Document type
-
-              <select name="kind">
+            <label>{uiText("Document type")}<select name="kind">
                 <option>INVOICE</option>
                 <option>PO</option>
                 <option>CREDIT</option>
@@ -1768,6 +1755,8 @@ function FixturePanel() {
 }
 
 export default function BusinessWorkspacePage() {
+  const uiText = useUiText();
+
   const { isAdmin } = useAuth();
 
   const [params, setParams] = useSearchParams();
@@ -1809,7 +1798,7 @@ export default function BusinessWorkspacePage() {
   return (
     <AriesWorkspace
       active="business"
-      title="Business Workspace"
+      title={uiText("Business Workspace")}
       description="Work queues, notifications, reconciled reports and read-only queries."
     >
       <WorkspaceNotice />

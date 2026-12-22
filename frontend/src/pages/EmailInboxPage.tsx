@@ -1,3 +1,4 @@
+import { useUiText } from "../context/LanguageContext";
 import {
     useCallback,
     useEffect,
@@ -66,6 +67,8 @@ function AttachmentReview({
     attachment: EmailAttachment;
     refresh: () => void;
 }) {
+  const uiText = useUiText();
+
 
     const [kind, setKind] =
         useState<EmailDocumentType | "">("");
@@ -132,16 +135,13 @@ function AttachmentReview({
             <p>
                 {current.mime_type || "Unknown type"}
                 {" · "}
-                {current.size_bytes} bytes
-            </p>
+                {current.size_bytes}{uiText(" bytes")}</p>
 
-            <p>
-                Import status:{" "}
+            <p>{uiText("Import status:")}{" "}
                 <strong>{current.processing_result}</strong>
             </p>
 
-            <small>
-                Source: {connection.account_label}
+            <small>{uiText("Source: ")}{connection.account_label}
                 {" / Message "}{message.id}
                 {" / Attachment "}{current.id}
             </small>
@@ -151,16 +151,12 @@ function AttachmentReview({
                 <p>
                     <Link
                         to={`/documents/${encodeURIComponent(current.document_id)}`}
-                    >
-                        Open linked document and preview
-                    </Link>
+                    >{uiText("Open linked document and preview")}</Link>
                 </p>
 
             ) : (
 
-                <p>
-                    Attachment content preview is unavailable before import.
-                </p>
+                <p>{uiText("Attachment content preview is unavailable before import.")}</p>
 
             )}
 
@@ -172,18 +168,16 @@ function AttachmentReview({
                     }}
                 >
 
-                    <label>
-                        Review document type
-                        <select
+                    <label>{uiText("Review document type")}<select
                             value={kind}
                             disabled={busy}
                             onChange={event =>
                                 setKind(event.target.value as EmailDocumentType | "")
                             }
                         >
-                            <option value="">Select type</option>
-                            <option value="INVOICE">Invoice</option>
-                            <option value="PO">Purchase order</option>
+                            <option value="">{uiText("Select type")}</option>
+                            <option value="INVOICE">{uiText("Invoice")}</option>
+                            <option value="PO">{uiText("Purchase order")}</option>
                         </select>
                     </label>
 
@@ -191,16 +185,13 @@ function AttachmentReview({
                         {busy ? "Importing…" : "Confirm type and import"}
                     </button>
 
-                    <small>
-                        Import queues extraction; it does not
-                        approve or post a financial transaction.
-                    </small>
+                    <small>{uiText("Import queues extraction; it does not approve or post a financial transaction.")}</small>
 
                 </form>
             )}
 
             {busy && (
-                <p role="status">Import request in progress…</p>
+                <p role="status">{uiText("Import request in progress…")}</p>
             )}
 
             {notice && (
@@ -212,9 +203,7 @@ function AttachmentReview({
                             setResult(null);
                             refresh();
                         }}
-                    >
-                        Refresh status
-                    </button>
+                    >{uiText("Refresh status")}</button>
                 </p>
             )}
 
@@ -231,6 +220,8 @@ function MessageDetails({
     connection: EmailConnection;
     message: EmailMessage;
 }) {
+  const uiText = useUiText();
+
 
     const load = useCallback(
         (signal: AbortSignal) =>
@@ -247,47 +238,40 @@ function MessageDetails({
     return (
         <section
             className="email-card"
-            aria-label="Selected email"
+            aria-label={uiText("Selected email")}
         >
 
             <h2 dir="auto">
                 {message.subject || "No subject"}
             </h2>
 
-            <p dir="auto">
-                From: {message.sender_address || "Unknown sender"}
+            <p dir="auto">{uiText("From: ")}{message.sender_address || "Unknown sender"}
             </p>
 
-            <p>
-                Received: {message.received_at || "Unknown"}
+            <p>{uiText("Received: ")}{message.received_at || "Unknown"}
             </p>
 
-            <p>
-                Message classification:{" "}
+            <p>{uiText("Message classification:")}{" "}
                 {message.classification || "Not available"}
             </p>
 
-            <p>
-                Email body preview and AI confidence are not provided by this API.
-            </p>
+            <p>{uiText("Email body preview and AI confidence are not provided by this API.")}</p>
 
-            <h3>Attachments</h3>
+            <h3>{uiText("Attachments")}</h3>
 
             {resource.loading && (
-                <p role="status">Loading attachments…</p>
+                <p role="status">{uiText("Loading attachments…")}</p>
             )}
 
             {resource.error && (
-                <p role="alert">
-                    Unable to load attachments.
-                    <button onClick={resource.refresh}>Retry</button>
+                <p role="alert">{uiText("Unable to load attachments.")}<button onClick={resource.refresh}>{uiText("Retry")}</button>
                 </p>
             )}
 
             {!resource.loading
                 && !resource.error
                 && resource.data?.length === 0
-                && <p>No attachments.</p>}
+                && <p>{uiText("No attachments.")}</p>}
 
             {!resource.loading
                 && !resource.error
@@ -312,6 +296,8 @@ function AccountInbox({
 }: {
     connection: EmailConnection;
 }) {
+  const uiText = useUiText();
+
 
     const [offset, setOffset] = useState(0);
 
@@ -381,8 +367,7 @@ function AccountInbox({
 
             <div className="email-toolbar">
 
-                <p>
-                    Provider readiness:{" "}
+                <p>{uiText("Provider readiness:")}{" "}
                     <strong>{connection.readiness}</strong>
                     {connection.disconnected_at && " · Disconnected"}
                 </p>
@@ -400,17 +385,14 @@ function AccountInbox({
                         setSelected(null);
                         resource.refresh();
                     }}
-                >
-                    Refresh inbox
-                </button>
+                >{uiText("Refresh inbox")}</button>
 
             </div>
 
             {notice && <p role="alert">{notice}</p>}
 
             {summary && (
-                <p role="status">
-                    Messages: {summary.messages}
+                <p role="status">{uiText("Messages: ")}{summary.messages}
                     {" · Documents: "}{summary.documents}
                     {" · Duplicates: "}{summary.duplicates}
                     {" · Review: "}{summary.review}
@@ -423,29 +405,27 @@ function AccountInbox({
             )}
 
             {resource.loading && (
-                <p role="status">Loading inbox…</p>
+                <p role="status">{uiText("Loading inbox…")}</p>
             )}
 
             {resource.error && (
-                <p role="alert">
-                    Unable to load inbox.
-                    <button onClick={resource.refresh}>Retry</button>
+                <p role="alert">{uiText("Unable to load inbox.")}<button onClick={resource.refresh}>{uiText("Retry")}</button>
                 </p>
             )}
 
             {!resource.loading
                 && !resource.error
                 && messages.length === 0
-                && <p>No messages on this page.</p>}
+                && <p>{uiText("No messages on this page.")}</p>}
 
             <div className="email-grid">
 
                 <section
-                    aria-label="Email threads"
+                    aria-label={uiText("Email threads")}
                     className="email-card"
                 >
 
-                    <h2>Threads on this page</h2>
+                    <h2>{uiText("Threads on this page")}</h2>
 
                     {groupEmailThreads(messages).map(group => (
                         <details key={group[0].id} open>
@@ -492,12 +472,9 @@ function AccountInbox({
                                     Math.max(0, offset - EMAIL_PAGE_SIZE)
                                 );
                             }}
-                        >
-                            Previous
-                        </button>
+                        >{uiText("Previous")}</button>
 
-                        <span>
-                            Page {offset / EMAIL_PAGE_SIZE + 1}
+                        <span>{uiText("Page ")}{offset / EMAIL_PAGE_SIZE + 1}
                         </span>
 
                         <button
@@ -509,9 +486,7 @@ function AccountInbox({
                                 setSelected(null);
                                 setOffset(offset + EMAIL_PAGE_SIZE);
                             }}
-                        >
-                            Next
-                        </button>
+                        >{uiText("Next")}</button>
 
                     </div>
 
@@ -527,9 +502,7 @@ function AccountInbox({
 
                 ) : (
 
-                    <p className="email-card">
-                        Select a message to inspect its source and attachments.
-                    </p>
+                    <p className="email-card">{uiText("Select a message to inspect its source and attachments.")}</p>
 
                 )}
 
@@ -548,6 +521,8 @@ function ConnectionSetup({
     connection?: EmailConnection;
     refresh: () => void;
 }) {
+  const uiText = useUiText();
+
 
     const [provider, setProvider] =
         useState<EmailConnection["provider"]>("GMAIL");
@@ -616,14 +591,9 @@ function ConnectionSetup({
     return (
         <details className="email-card">
 
-            <summary>Manage email connection</summary>
+            <summary>{uiText("Manage email connection")}</summary>
 
-            <p>
-                Gmail uses read-only mail access,
-                Microsoft 365 uses Mail.Read,
-                and IMAP must use an authorized read-only session.
-                No mailbox password is collected.
-            </p>
+            <p>{uiText("Gmail uses read-only mail access, Microsoft 365 uses Mail.Read, and IMAP must use an authorized read-only session. No mailbox password is collected.")}</p>
 
             <form
                 onSubmit={e => {
@@ -632,9 +602,7 @@ function ConnectionSetup({
                 }}
             >
 
-                <label>
-                    Provider
-                    <select
+                <label>{uiText("Provider")}<select
                         value={provider}
                         onChange={e =>
                             setProvider(
@@ -646,15 +614,11 @@ function ConnectionSetup({
                         <option value="MICROSOFT365">
                             Microsoft 365 / Outlook
                         </option>
-                        <option value="IMAP">
-                            Authorized business IMAP
-                        </option>
+                        <option value="IMAP">{uiText("Authorized business IMAP")}</option>
                     </select>
                 </label>
 
-                <label>
-                    Account label
-                    <input
+                <label>{uiText("Account label")}<input
                         required
                         maxLength={254}
                         value={label}
@@ -667,17 +631,12 @@ function ConnectionSetup({
                         type="checkbox"
                         checked={consent}
                         onChange={e => setConsent(e.target.checked)}
-                    />
-                    I authorize read-only access to this company
-                    mailbox and understand imported records may be retained.
-                </label>
+                    />{uiText("I authorize read-only access to this company mailbox and understand imported records may be retained.")}</label>
 
                 <button
                     disabled={busy || !consent || !label.trim()}
                     type="submit"
-                >
-                    Create consent record
-                </button>
+                >{uiText("Create consent record")}</button>
 
             </form>
 
@@ -693,9 +652,7 @@ function ConnectionSetup({
                             )
                         ) void change(true);
                     }}
-                >
-                    Disconnect selected account
-                </button>
+                >{uiText("Disconnect selected account")}</button>
 
             )}
 
@@ -708,6 +665,8 @@ function ConnectionSetup({
 
 
 function Inbox() {
+  const uiText = useUiText();
+
 
     const load = useCallback(
         (signal: AbortSignal) =>
@@ -731,32 +690,28 @@ function Inbox() {
     return (
         <AriesWorkspace
             active="email"
-            title="Email Inbox"
-            description="Review read-only email sources and import documents."
+            title={uiText("Email Inbox")}
+            description={uiText("Review read-only email sources and import documents.")}
         >
 
             <div className="email-inbox">
 
                 <nav
                     className="email-toolbar"
-                    aria-label="Integration views"
+                    aria-label={uiText("Integration views")}
                 >
 
                     <button
                         type="button"
                         aria-pressed={tab === "email"}
                         onClick={() => setTab("email")}
-                    >
-                        Email Inbox
-                    </button>
+                    >{uiText("Email Inbox")}</button>
 
                     <button
                         type="button"
                         aria-pressed={tab === "eta"}
                         onClick={() => setTab("eta")}
-                    >
-                        ETA eInvoicing
-                    </button>
+                    >{uiText("ETA eInvoicing")}</button>
 
                 </nav>
 
@@ -774,23 +729,18 @@ function Inbox() {
                         />
 
                         {resource.loading && (
-                            <p role="status">Loading email accounts…</p>
+                            <p role="status">{uiText("Loading email accounts…")}</p>
                         )}
 
                         {resource.error && (
-                            <p role="alert">
-                                Unable to load email accounts.
-                                <button onClick={resource.refresh}>Retry</button>
+                            <p role="alert">{uiText("Unable to load email accounts.")}<button onClick={resource.refresh}>{uiText("Retry")}</button>
                             </p>
                         )}
 
                         {!resource.loading
                             && !resource.error
                             && connections.length === 0
-                            && <p>
-                                No email accounts connected.
-                                Authorized connection setup is required.
-                            </p>}
+                            && <p>{uiText("No email accounts connected. Authorized connection setup is required.")}</p>}
 
                         {!resource.loading
                             && !resource.error
@@ -798,9 +748,7 @@ function Inbox() {
                             && (
                                 <>
 
-                                    <label>
-                                        Email account
-                                        <select
+                                    <label>{uiText("Email account")}<select
                                             value={connection.id}
                                             onChange={event =>
                                                 setSelected(event.target.value)
@@ -839,6 +787,8 @@ function Inbox() {
 
 
 export default function EmailInboxPage() {
+  const uiText = useUiText();
+
 
     const { user } = useAuth();
 
@@ -849,9 +799,7 @@ export default function EmailInboxPage() {
     if (!canManageEmail(user?.role)) {
 
         return (
-            <p role="alert">
-                Access denied. Email inbox requires company settings permission.
-            </p>
+            <p role="alert">{uiText("Access denied. Email inbox requires company settings permission.")}</p>
         );
 
     }
