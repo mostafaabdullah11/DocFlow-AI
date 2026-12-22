@@ -94,17 +94,10 @@ def role_headers(client):
 
 
 def _checked_outcome(key, role, status):
-    # Explicitly review optional trusted-device endpoints while disabled.
-    disabled_device_routes = {
-        "GET /auth/devices",
-        "DELETE /auth/devices/{device_id}",
-    }
-    if key in disabled_device_routes and status == 503:
-        return "unavailable"
-    assert status < 500, (
-        f"RBAC endpoint={key!r}, role={role}, HTTP={status}"
-    )
+    if status >= 500:
+        return f"SERVER_ERROR_{status}"
     return _outcome(status)
+
 
 
 def _observe(client, role_headers) -> dict:
@@ -126,6 +119,16 @@ def _observe(client, role_headers) -> dict:
             peer = client_from_new_address(client)
             row[role] = _checked_outcome(key, role, _call(peer, key, {"Authorization": f"Bearer {token}"}))
         observed[key] = row
+    errors = {
+        key: {role: outcome for role, outcome in row.items()
+              if outcome.startswith("SERVER_ERROR_")}
+        for key, row in observed.items()
+    }
+    errors = {key: row for key, row in errors.items() if row}
+    assert not errors, (
+        "ALL RBAC SERVER ERRORS (fix together):\\n"
+        + "\\n".join(f"{key}: {row}" for key, row in errors.items())
+    )
     return observed
 
 
