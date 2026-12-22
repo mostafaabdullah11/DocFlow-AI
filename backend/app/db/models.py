@@ -24,6 +24,7 @@ from sqlalchemy import (
 
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+import sqlalchemy as _docflow_sa
 
 
 class Base(DeclarativeBase):
@@ -53,6 +54,8 @@ class Created:
 
 class Company(Identity, Created, Base):
     __tablename__ = "companies"
+    registration_activated_at = _docflow_sa.Column(_docflow_sa.DateTime(timezone=True), nullable=True)
+    registration_pending = _docflow_sa.Column(_docflow_sa.Boolean, nullable=False, server_default=_docflow_sa.text("false"))
 
     name: Mapped[str] = mapped_column(Text)
 
@@ -63,6 +66,7 @@ class Company(Identity, Created, Base):
 
 class User(CompanyOwned, Created, Base):
     __tablename__ = "users"
+    registration_pending = _docflow_sa.Column(_docflow_sa.Boolean, nullable=False, server_default=_docflow_sa.text("false"))
 
     email: Mapped[str] = mapped_column(Text)
 
