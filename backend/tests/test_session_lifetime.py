@@ -183,4 +183,39 @@ def test_refresh_jwt_does_not_extend_expiry(
             ) + timedelta(days=8)
         )
 
-        
+
+def test_cookie_expiry_normalizes_postgres_zoneinfo(pg_settings):
+
+    from email.utils import parsedate_to_datetime
+    from http.cookies import SimpleCookie
+    from zoneinfo import ZoneInfo
+
+    expires_at = datetime.now(
+        ZoneInfo("Etc/UTC")
+    ).replace(microsecond=0) + timedelta(days=7)
+
+    response = Response()
+
+    auth.put_cookies(
+        response,
+        "test-refresh",
+        "test-csrf",
+        expires_at=expires_at,
+    )
+
+    cookies = SimpleCookie()
+
+    for header in response.headers.getlist("set-cookie"):
+        cookies.load(header)
+
+    for name in (auth.REFRESH_COOKIE, auth.CSRF_COOKIE):
+
+        assert parsedate_to_datetime(
+            cookies[name]["expires"]
+        ) == expires_at
+
+        assert cookies[name]["secure"]
+        assert cookies[name]["samesite"] == "strict"
+
+    assert cookies[auth.REFRESH_COOKIE]["httponly"]
+    assert not cookies[auth.CSRF_COOKIE]["httponly"]

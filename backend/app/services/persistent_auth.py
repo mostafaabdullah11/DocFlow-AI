@@ -447,7 +447,9 @@ def put_cookies(response, refresh, csrf=None, *, expires_at=None):
             raise ValueError("Persistent cookies require a session expiry.")
         lifetime = {"max_age": get_settings().SESSION_ABSOLUTE_HOURS * 3600}
     else:
-        lifetime = {"expires": expires_at}
+        if expires_at.utcoffset() is None:
+            raise ValueError("Session expiry must be timezone-aware.")
+        lifetime = {"expires": expires_at.astimezone(timezone.utc)}
 
     response.set_cookie(
         REFRESH_COOKIE,
