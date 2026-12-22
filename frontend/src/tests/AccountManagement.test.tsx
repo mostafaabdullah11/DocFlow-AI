@@ -416,6 +416,25 @@ describe("Company employee management", () => {
   );
 
 
+  it.each(["OWNER", "ADMIN"] as const)(
+    "shows administrator creation only for the owner (%s)",
+    async role => {
+      state.role = role;
+      directory();
+      await screen.findByText("Alice Employee");
+      fireEvent.click(screen.getByRole("button", { name: "Add Employee" }));
+      const roleSelect = screen.getByLabelText("Role");
+      const option = within(roleSelect).queryByRole("option", {
+        name: "Company Administrator",
+      });
+      if (role === "OWNER") {
+        expect(option).toBeInTheDocument();
+      } else {
+        expect(option).not.toBeInTheDocument();
+      }
+    },
+  );
+
   it("applies role and account status filters", async () => {
     directory();
 

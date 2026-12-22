@@ -100,7 +100,10 @@ cp .env.example .env
 
 Edit `.env`: set `POSTGRES_PASSWORD` and a random `JWT_SECRET` of at least
 32 bytes (for example `python -c "import secrets; print(secrets.token_urlsafe(48))"`).
-Never commit `.env`.
+Set `MFA_ENCRYPTION_KEY` to a generated Fernet key before testing MFA:
+`python -c "import base64,secrets; print(base64.urlsafe_b64encode(secrets.token_bytes(32)).decode())"`.
+Keep the key stable for the database containing existing MFA enrollments.
+Never commit `.env` or any secret environment file.
 
 ## 2. Start, stop and inspect
 

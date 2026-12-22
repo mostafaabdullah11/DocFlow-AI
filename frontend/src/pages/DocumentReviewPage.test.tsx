@@ -37,9 +37,14 @@ import type {
 } from "../services/workflowService";
 
 
+const auth = vi.hoisted(() => ({
+  permissions: ["documents:approve", "flags:resolve"],
+}));
+
 vi.mock("../context/AuthContext", () => ({
   useAuth: () => ({
-    isAdmin: true,
+    isAdmin: false,
+    user: { is_active: true, permissions: auth.permissions },
   }),
 }));
 
@@ -238,6 +243,7 @@ function renderPage() {
 
 
 afterEach(() => {
+  auth.permissions = ["documents:approve", "flags:resolve"];
   cleanup();
   vi.restoreAllMocks();
 });
@@ -519,6 +525,16 @@ describe("Review page actions", () => {
     resolved_by: null,
     resolved_at: null,
   };
+
+  it("hides approval and duplicate resolution without permissions", async () => {
+    auth.permissions = [];
+    setup(document, { issues: [], duplicates: [flag] });
+    renderPage();
+    await screen.findByText("Your role does not have permission to approve documents.");
+    expect(screen.queryByRole("button", { name: "Approve document" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Confirm duplicate" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Dismiss" })).not.toBeInTheDocument();
+  });
 
   it("requires a reason, then confirms a duplicate", async () => {
 

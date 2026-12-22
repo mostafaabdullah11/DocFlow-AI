@@ -190,8 +190,8 @@
  },
  "GET /company/settings": {
   "ADMIN": "pass",
-  "EMPLOYEE": "pass",
-  "MANAGER": "pass",
+  "EMPLOYEE": "403",
+  "MANAGER": "403",
   "OWNER": "pass",
   "anonymous": "401"
  },
@@ -540,7 +540,7 @@
  },
  "GET /operations/live/dashboard": {
   "ADMIN": "pass",
-  "EMPLOYEE": "pass",
+  "EMPLOYEE": "403",
   "MANAGER": "pass",
   "OWNER": "pass",
   "anonymous": "401"

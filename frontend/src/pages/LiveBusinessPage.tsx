@@ -79,6 +79,13 @@ const button =
     "df-btn df-btn--secondary";
 
 
+const ownCounters: Column[] = [
+    ["processing", "Processing"],
+    ["awaiting_review", "Awaiting review"],
+    ["approved", "Approved"],
+    ["rejected", "Rejected"],
+];
+
 const counters: Column[] = [
     ["uploaded", "Uploaded"],
     ["processed", "Processed"],
@@ -241,14 +248,15 @@ function OverviewPanel({
 
         async (signal: AbortSignal) => {
 
-            const dashboard =
-                await apiRequest<Record<string, number>>(
+            const dashboard = financial
+                ? await apiRequest<Record<string, number>>(
                     "/operations/live/dashboard",
-                    {
-                        requiresAuth: true,
-                        signal,
-                    },
-                );
+                    { requiresAuth: true, signal },
+                )
+                : (await apiRequest<{ my_work: Record<string, number> }>(
+                    "/dashboard/v2",
+                    { requiresAuth: true, signal },
+                )).my_work;
 
             const analytics = financial
 
@@ -296,7 +304,7 @@ function OverviewPanel({
 
                         <div className="local-kpi-grid mt-4">
 
-                            {counters.map(([key, name]) => (
+                            {(financial ? counters : ownCounters).map(([key, name]) => (
 
                                 <div
                                     className="local-kpi-card"

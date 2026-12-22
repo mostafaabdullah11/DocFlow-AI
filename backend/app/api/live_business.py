@@ -50,7 +50,7 @@ def private(response):
 
 @router.get("/operations/live/dashboard")
 def dashboard(user: CurrentUser, response: Response):
-    check_permission(user.role, "documents:view")
+    check_permission(user.role, "analytics:view")
     private(response)
 
     p = {"company": user.company_id}

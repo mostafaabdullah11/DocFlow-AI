@@ -13,6 +13,7 @@ import DocumentTable, {
 } from "../components/workspace/DocumentTable";
 
 import { useAuth } from "../context/AuthContext";
+import { hasPermission } from "../types/auth";
 
 import {
   ResourceMessage,
@@ -503,7 +504,7 @@ function Suppliers({
 export default function LocalDashboardPage() {
   const uiText = useUiText();
 
-  const { isAdmin } = useAuth();
+  const { isAdmin, user } = useAuth();
 
   const load = useCallback(
     (signal: AbortSignal) =>
@@ -661,11 +662,11 @@ export default function LocalDashboardPage() {
                 >{uiText("Validation Issues (")}{resource.data.with_warnings})
                 </Link>
 
-                <Link
-                  className="df-button"
-                  to="/export"
-                >
-                  <Icon name="arrow-down" size={16} />{uiText("Export Approved")}</Link>
+                {hasPermission(user, "exports:create") && (
+                  <Link className="df-button" to="/export">
+                    <Icon name="arrow-down" size={16} />{uiText("Export Approved")}
+                  </Link>
+                )}
 
                 <button
                   type="button"

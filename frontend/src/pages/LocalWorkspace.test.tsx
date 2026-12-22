@@ -35,6 +35,8 @@ vi.mock(
     useAuth: () => ({
       user: {
         full_name: "Test Admin",
+        is_active: true,
+        permissions: ["exports:create"],
       },
       isAdmin: true,
     }),

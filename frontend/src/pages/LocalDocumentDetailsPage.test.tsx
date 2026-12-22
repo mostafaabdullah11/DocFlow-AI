@@ -26,6 +26,12 @@ import {
 
 import LocalDocumentDetailsPage from "./LocalDocumentDetailsPage";
 
+vi.mock("../context/AuthContext", () => ({
+  useAuth: () => ({
+    user: { is_active: true, permissions: ["flags:resolve"] },
+  }),
+}));
+
 import {
   workspaceApi,
 } from "../services/workspaceService";

@@ -30,6 +30,7 @@ import {
 } from "../hooks/useUnsavedChanges";
 
 import { useAuth } from "../context/AuthContext";
+import { hasPermission } from "../types/auth";
 
 import {
   errorMessage,
@@ -289,7 +290,9 @@ function ReviewWorkspace({
     matches,
   } = value;
 
-  const { isAdmin } = useAuth();
+  const { user } = useAuth();
+  const canApprove = hasPermission(user, "documents:approve");
+  const canResolve = hasPermission(user, "flags:resolve");
   const [selectedEvidence, setSelectedEvidence] = useState<Evidence | null>(null);
 
   const [draft, setDraft] =
@@ -1347,7 +1350,7 @@ function ReviewWorkspace({
                 {flag.basis.map(statusLabel).join(", ")}
               </p>
 
-              {flag.resolution === "UNRESOLVED" && (
+              {canResolve && flag.resolution === "UNRESOLVED" && (
 
                 <div className="local-actions">
 
@@ -1570,7 +1573,7 @@ function ReviewWorkspace({
             )}
           >{uiText("Mark reviewed")}</button>
 
-          {isAdmin && (
+          {canApprove && (
 
             <button
               type="button"
@@ -1605,9 +1608,9 @@ function ReviewWorkspace({
 
         </div>
 
-        {!isAdmin && (
+        {!canApprove && (
 
-          <p className="local-muted">{uiText("Only a company administrator can approve documents.")}</p>
+          <p className="local-muted">{uiText("Your role does not have permission to approve documents.")}</p>
 
         )}
 

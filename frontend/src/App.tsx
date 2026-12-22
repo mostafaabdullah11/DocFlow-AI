@@ -368,10 +368,11 @@ function AppRoutes() {
               element={<LocalDocumentDetailsPage />}
             />
 
-            <Route
-              path="/export"
-              element={<LocalExportPage />}
-            />
+            <Route element={<ProtectedRoute requiredPermissions={
+              ["exports:create"]
+            } />}>
+              <Route path="/export" element={<LocalExportPage />} />
+            </Route>
           </>
         )}
 
