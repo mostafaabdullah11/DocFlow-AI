@@ -1,1185 +1,1199 @@
 {
- "DELETE /auth/sessions/{session_id}": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "pass",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "DELETE /comments/{comment_id}": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "pass",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "DELETE /documents/{document_id}/matches/{match_id}": {
-  "ADMIN": "422",
-  "EMPLOYEE": "422",
-  "MANAGER": "422",
-  "OWNER": "422",
-  "anonymous": "401"
- },
- "GET /": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "pass",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "pass"
- },
- "GET /account/notification-preferences": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "pass",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /account/profile": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "pass",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /analytics/forecast": {
-  "ADMIN": "422",
-  "EMPLOYEE": "422",
-  "MANAGER": "422",
-  "OWNER": "422",
-  "anonymous": "401"
- },
- "GET /analytics/order-alerts": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "403",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /analytics/overview": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "403",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /analytics/price-changes": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "403",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /analytics/spend/monthly": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "403",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /analytics/suppliers": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "403",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /analytics/suppliers/{supplier_id}": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "403",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /approvals/queue": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "403",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /audit-logs": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "403",
-  "MANAGER": "403",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /audit-logs/export": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "403",
-  "MANAGER": "403",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /audit-logs/verify": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "403",
-  "MANAGER": "403",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /auth/me": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "pass",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /auth/mfa/status": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "pass",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /auth/sessions": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "pass",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /company": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "pass",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /company/settings": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "pass",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /connections": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "403",
-  "MANAGER": "403",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /connections/{connection_id}/health": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "403",
-  "MANAGER": "403",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /copilot/suggestions": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "pass",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /dashboard": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "403",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /dashboard/v2": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "pass",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /documents": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "pass",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /documents/{document_id}": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "pass",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /documents/{document_id}/anomalies": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "403",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /documents/{document_id}/approval": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "pass",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /documents/{document_id}/canonical-po": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "403",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /documents/{document_id}/checks": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "pass",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /documents/{document_id}/comments": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "pass",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /documents/{document_id}/duplicate-flags": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "pass",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /documents/{document_id}/evidence": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "pass",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /documents/{document_id}/extraction/corrections": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "pass",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /documents/{document_id}/extraction/evidence": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "pass",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /documents/{document_id}/extraction/history": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "pass",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /documents/{document_id}/file": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "pass",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /documents/{document_id}/intelligence": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "403",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /documents/{document_id}/issues": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "pass",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /documents/{document_id}/matches": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "pass",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /documents/{document_id}/ocr-text": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "pass",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /documents/{document_id}/po-candidates": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "pass",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /documents/{document_id}/po-suggestions": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "403",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /documents/{document_id}/preview/{page}": {
-  "ADMIN": "422",
-  "EMPLOYEE": "422",
-  "MANAGER": "422",
-  "OWNER": "422",
-  "anonymous": "401"
- },
- "GET /documents/{document_id}/source-evidence": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "pass",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /documents/{document_id}/status": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "pass",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /documents/{document_id}/timeline": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "pass",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /email/connections": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "403",
-  "MANAGER": "403",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /email/connections/{connection_id}/messages": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "403",
-  "MANAGER": "403",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /email/connections/{connection_id}/messages/{message_id}/attachments": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "403",
-  "MANAGER": "403",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /eta/documents": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "403",
-  "MANAGER": "403",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /eta/documents/{record_id}/timeline": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "403",
-  "MANAGER": "403",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /eta/sync-status": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "403",
-  "MANAGER": "403",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /health": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "pass",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "pass"
- },
- "GET /inbox": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "403",
-  "MANAGER": "403",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /inbox/messages/{message_id}/source-evidence": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "403",
-  "MANAGER": "403",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /ledger/actions/alerts": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "403",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /ledger/actions/credit-lines": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "403",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /ledger/actions/evidence": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "403",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /ledger/invoice-lines": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "403",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /me/notification-preferences": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "pass",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /me/profile": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "pass",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /notifications": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "pass",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /notifications/unread-count": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "pass",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /operations/jobs/metrics": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "403",
-  "MANAGER": "403",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /operations/live/dashboard": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "pass",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /operations/live/documents": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "pass",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /operations/notifications": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "pass",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /operations/notifications/unread-count": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "pass",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /orders/ledger": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "403",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /orders/ledger/{order_id}": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "403",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /processing/metrics": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "403",
-  "MANAGER": "403",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /purchase-orders": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "403",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /purchase-orders/{order_id}": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "403",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /purchase-orders/{order_id}/impact-preview": {
-  "ADMIN": "422",
-  "EMPLOYEE": "403",
-  "MANAGER": "422",
-  "OWNER": "422",
-  "anonymous": "401"
- },
- "GET /purchase-orders/{order_id}/timeline": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "403",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /purchase-orders/{order_id}/versions": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "403",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /ready": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "pass",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "pass"
- },
- "GET /reports/{report_type}": {
-  "ADMIN": "422",
-  "EMPLOYEE": "422",
-  "MANAGER": "422",
-  "OWNER": "422",
-  "anonymous": "401"
- },
- "GET /threads/{thread_id}": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "403",
-  "MANAGER": "403",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /users": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "403",
-  "MANAGER": "403",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /users/{user_id}": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "403",
-  "MANAGER": "403",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "GET /users/{user_id}/security-status": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "403",
-  "MANAGER": "403",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "PATCH /account/profile": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "pass",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "PATCH /comments/{comment_id}": {
-  "ADMIN": "422",
-  "EMPLOYEE": "422",
-  "MANAGER": "422",
-  "OWNER": "422",
-  "anonymous": "401"
- },
- "PATCH /company": {
-  "ADMIN": "422",
-  "EMPLOYEE": "422",
-  "MANAGER": "422",
-  "OWNER": "422",
-  "anonymous": "401"
- },
- "PATCH /company/settings": {
-  "ADMIN": "422",
-  "EMPLOYEE": "422",
-  "MANAGER": "422",
-  "OWNER": "422",
-  "anonymous": "401"
- },
- "PATCH /me/profile": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "pass",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "PATCH /users/{user_id}": {
-  "ADMIN": "422",
-  "EMPLOYEE": "422",
-  "MANAGER": "422",
-  "OWNER": "422",
-  "anonymous": "401"
- },
- "PATCH /users/{user_id}/role": {
-  "ADMIN": "422",
-  "EMPLOYEE": "422",
-  "MANAGER": "422",
-  "OWNER": "422",
-  "anonymous": "401"
- },
- "PATCH /users/{user_id}/status": {
-  "ADMIN": "422",
-  "EMPLOYEE": "422",
-  "MANAGER": "422",
-  "OWNER": "422",
-  "anonymous": "401"
- },
- "POST /account/change-password": {
-  "ADMIN": "422",
-  "EMPLOYEE": "422",
-  "MANAGER": "422",
-  "OWNER": "422",
-  "anonymous": "401"
- },
- "POST /allocations": {
-  "ADMIN": "422",
-  "EMPLOYEE": "422",
-  "MANAGER": "422",
-  "OWNER": "422",
-  "anonymous": "401"
- },
- "POST /allocations/preview": {
-  "ADMIN": "422",
-  "EMPLOYEE": "422",
-  "MANAGER": "422",
-  "OWNER": "422",
-  "anonymous": "401"
- },
- "POST /anomalies/{flag_id}/resolve": {
-  "ADMIN": "422",
-  "EMPLOYEE": "422",
-  "MANAGER": "422",
-  "OWNER": "422",
-  "anonymous": "401"
- },
- "POST /auth/complete-temporary-password": {
-  "ADMIN": "422",
-  "EMPLOYEE": "422",
-  "MANAGER": "422",
-  "OWNER": "422",
-  "anonymous": "422"
- },
- "POST /auth/login": {
-  "ADMIN": "422",
-  "EMPLOYEE": "422",
-  "MANAGER": "422",
-  "OWNER": "422",
-  "anonymous": "422"
- },
- "POST /auth/login/mfa": {
-  "ADMIN": "422",
-  "EMPLOYEE": "422",
-  "MANAGER": "422",
-  "OWNER": "422",
-  "anonymous": "422"
- },
- "POST /auth/logout": {
-  "ADMIN": "403",
-  "EMPLOYEE": "403",
-  "MANAGER": "403",
-  "OWNER": "403",
-  "anonymous": "403"
- },
- "POST /auth/logout-all": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "pass",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "POST /auth/mfa/disable": {
-  "ADMIN": "422",
-  "EMPLOYEE": "422",
-  "MANAGER": "422",
-  "OWNER": "422",
-  "anonymous": "401"
- },
- "POST /auth/mfa/enable": {
-  "ADMIN": "422",
-  "EMPLOYEE": "422",
-  "MANAGER": "422",
-  "OWNER": "422",
-  "anonymous": "401"
- },
- "POST /auth/mfa/recovery-codes": {
-  "ADMIN": "422",
-  "EMPLOYEE": "422",
-  "MANAGER": "422",
-  "OWNER": "422",
-  "anonymous": "401"
- },
- "POST /auth/mfa/setup": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "pass",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "POST /auth/mfa/verify-login": {
-  "ADMIN": "422",
-  "EMPLOYEE": "422",
-  "MANAGER": "422",
-  "OWNER": "422",
-  "anonymous": "422"
- },
- "POST /auth/password": {
-  "ADMIN": "422",
-  "EMPLOYEE": "422",
-  "MANAGER": "422",
-  "OWNER": "422",
-  "anonymous": "401"
- },
- "POST /auth/refresh": {
-  "ADMIN": "403",
-  "EMPLOYEE": "403",
-  "MANAGER": "403",
-  "OWNER": "403",
-  "anonymous": "403"
- },
- "POST /auth/register-company": {
-  "ADMIN": "422",
-  "EMPLOYEE": "422",
-  "MANAGER": "422",
-  "OWNER": "422",
-  "anonymous": "422"
- },
- "POST /company/transfer-ownership": {
-  "ADMIN": "422",
-  "EMPLOYEE": "422",
-  "MANAGER": "422",
-  "OWNER": "422",
-  "anonymous": "401"
- },
- "POST /connections/{connection_id}/disconnect": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "403",
-  "MANAGER": "403",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "POST /connections/{connection_id}/pause": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "403",
-  "MANAGER": "403",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "POST /connections/{connection_id}/resume": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "403",
-  "MANAGER": "403",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "POST /copilot/query": {
-  "ADMIN": "422",
-  "EMPLOYEE": "422",
-  "MANAGER": "422",
-  "OWNER": "422",
-  "anonymous": "401"
- },
- "POST /documents": {
-  "ADMIN": "422",
-  "EMPLOYEE": "422",
-  "MANAGER": "422",
-  "OWNER": "422",
-  "anonymous": "401"
- },
- "POST /documents/bulk": {
-  "ADMIN": "422",
-  "EMPLOYEE": "422",
-  "MANAGER": "422",
-  "OWNER": "422",
-  "anonymous": "401"
- },
- "POST /documents/{document_id}/approval/confirm": {
-  "ADMIN": "422",
-  "EMPLOYEE": "422",
-  "MANAGER": "422",
-  "OWNER": "422",
-  "anonymous": "401"
- },
- "POST /documents/{document_id}/approve": {
-  "ADMIN": "422",
-  "EMPLOYEE": "422",
-  "MANAGER": "422",
-  "OWNER": "422",
-  "anonymous": "401"
- },
- "POST /documents/{document_id}/archive": {
-  "ADMIN": "422",
-  "EMPLOYEE": "422",
-  "MANAGER": "422",
-  "OWNER": "422",
-  "anonymous": "401"
- },
- "POST /documents/{document_id}/canonical-po": {
-  "ADMIN": "422",
-  "EMPLOYEE": "422",
-  "MANAGER": "422",
-  "OWNER": "422",
-  "anonymous": "401"
- },
- "POST /documents/{document_id}/checks/refresh": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "pass",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "POST /documents/{document_id}/comments": {
-  "ADMIN": "422",
-  "EMPLOYEE": "422",
-  "MANAGER": "422",
-  "OWNER": "422",
-  "anonymous": "401"
- },
- "POST /documents/{document_id}/identity": {
-  "ADMIN": "422",
-  "EMPLOYEE": "422",
-  "MANAGER": "422",
-  "OWNER": "422",
-  "anonymous": "401"
- },
- "POST /documents/{document_id}/intelligence/refresh": {
-  "ADMIN": "422",
-  "EMPLOYEE": "422",
-  "MANAGER": "422",
-  "OWNER": "422",
-  "anonymous": "401"
- },
- "POST /documents/{document_id}/process": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "pass",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "POST /documents/{document_id}/reject": {
-  "ADMIN": "422",
-  "EMPLOYEE": "422",
-  "MANAGER": "422",
-  "OWNER": "422",
-  "anonymous": "401"
- },
- "POST /documents/{document_id}/reopen": {
-  "ADMIN": "422",
-  "EMPLOYEE": "422",
-  "MANAGER": "422",
-  "OWNER": "422",
-  "anonymous": "401"
- },
- "POST /documents/{document_id}/reprocess": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "pass",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "POST /documents/{document_id}/restore": {
-  "ADMIN": "422",
-  "EMPLOYEE": "422",
-  "MANAGER": "422",
-  "OWNER": "422",
-  "anonymous": "401"
- },
- "POST /documents/{document_id}/review": {
-  "ADMIN": "422",
-  "EMPLOYEE": "422",
-  "MANAGER": "422",
-  "OWNER": "422",
-  "anonymous": "401"
- },
- "POST /duplicate-flags/{flag_id}/resolve": {
-  "ADMIN": "422",
-  "EMPLOYEE": "422",
-  "MANAGER": "422",
-  "OWNER": "422",
-  "anonymous": "401"
- },
- "POST /email/connections": {
-  "ADMIN": "422",
-  "EMPLOYEE": "422",
-  "MANAGER": "422",
-  "OWNER": "422",
-  "anonymous": "401"
- },
- "POST /email/connections/{connection_id}/backfill": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "403",
-  "MANAGER": "403",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "POST /email/connections/{connection_id}/disconnect": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "403",
-  "MANAGER": "403",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "POST /email/connections/{connection_id}/messages/{message_id}/attachments/{attachment_id}/import": {
-  "ADMIN": "422",
-  "EMPLOYEE": "422",
-  "MANAGER": "422",
-  "OWNER": "422",
-  "anonymous": "401"
- },
- "POST /email/connections/{connection_id}/oauth/callback": {
-  "ADMIN": "422",
-  "EMPLOYEE": "422",
-  "MANAGER": "422",
-  "OWNER": "422",
-  "anonymous": "401"
- },
- "POST /email/connections/{connection_id}/oauth/start": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "403",
-  "MANAGER": "403",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "POST /email/connections/{connection_id}/pause": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "403",
-  "MANAGER": "403",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "POST /email/connections/{connection_id}/resume": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "403",
-  "MANAGER": "403",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "POST /email/connections/{connection_id}/retention": {
-  "ADMIN": "422",
-  "EMPLOYEE": "422",
-  "MANAGER": "422",
-  "OWNER": "422",
-  "anonymous": "401"
- },
- "POST /email/connections/{connection_id}/sync": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "403",
-  "MANAGER": "403",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "POST /eta/connections": {
-  "ADMIN": "422",
-  "EMPLOYEE": "422",
-  "MANAGER": "422",
-  "OWNER": "422",
-  "anonymous": "401"
- },
- "POST /eta/connections/{connection_id}/sync": {
-  "ADMIN": "422",
-  "EMPLOYEE": "422",
-  "MANAGER": "422",
-  "OWNER": "422",
-  "anonymous": "401"
- },
- "POST /exports": {
-  "ADMIN": "422",
-  "EMPLOYEE": "422",
-  "MANAGER": "422",
-  "OWNER": "422",
-  "anonymous": "401"
- },
- "POST /issues/{issue_id}/acknowledge": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "pass",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "POST /ledger/actions/confirm": {
-  "ADMIN": "422",
-  "EMPLOYEE": "422",
-  "MANAGER": "422",
-  "OWNER": "422",
-  "anonymous": "401"
- },
- "POST /ledger/actions/preview": {
-  "ADMIN": "422",
-  "EMPLOYEE": "422",
-  "MANAGER": "422",
-  "OWNER": "422",
-  "anonymous": "401"
- },
- "POST /matches": {
-  "ADMIN": "422",
-  "EMPLOYEE": "422",
-  "MANAGER": "422",
-  "OWNER": "422",
-  "anonymous": "401"
- },
- "POST /notifications/read-all": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "pass",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "POST /notifications/{notification_id}/read": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "pass",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "POST /operations/notifications/read-all": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "pass",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "POST /operations/notifications/{notification_id}/read": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "pass",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "POST /po-suggestions/{suggestion_id}/accept": {
-  "ADMIN": "422",
-  "EMPLOYEE": "422",
-  "MANAGER": "422",
-  "OWNER": "422",
-  "anonymous": "401"
- },
- "POST /po-suggestions/{suggestion_id}/dismiss": {
-  "ADMIN": "422",
-  "EMPLOYEE": "422",
-  "MANAGER": "422",
-  "OWNER": "422",
-  "anonymous": "401"
- },
- "POST /users": {
-  "ADMIN": "422",
-  "EMPLOYEE": "422",
-  "MANAGER": "422",
-  "OWNER": "422",
-  "anonymous": "401"
- },
- "POST /users/invite": {
-  "ADMIN": "422",
-  "EMPLOYEE": "422",
-  "MANAGER": "422",
-  "OWNER": "422",
-  "anonymous": "401"
- },
- "POST /users/{user_id}/deactivate": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "403",
-  "MANAGER": "403",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "POST /users/{user_id}/reactivate": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "403",
-  "MANAGER": "403",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "POST /users/{user_id}/reset-mfa": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "403",
-  "MANAGER": "403",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "POST /users/{user_id}/reset-password": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "403",
-  "MANAGER": "403",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "POST /users/{user_id}/revoke-sessions": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "pass",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- },
- "PUT /account/notification-preferences": {
-  "ADMIN": "422",
-  "EMPLOYEE": "422",
-  "MANAGER": "422",
-  "OWNER": "422",
-  "anonymous": "401"
- },
- "PUT /company/settings": {
-  "ADMIN": "422",
-  "EMPLOYEE": "422",
-  "MANAGER": "422",
-  "OWNER": "422",
-  "anonymous": "401"
- },
- "PUT /documents/{document_id}/data": {
-  "ADMIN": "422",
-  "EMPLOYEE": "422",
-  "MANAGER": "422",
-  "OWNER": "422",
-  "anonymous": "401"
- },
- "PUT /invoices/{invoice_id}/due-date": {
-  "ADMIN": "422",
-  "EMPLOYEE": "422",
-  "MANAGER": "422",
-  "OWNER": "422",
-  "anonymous": "401"
- },
- "PUT /me/notification-preferences": {
-  "ADMIN": "422",
-  "EMPLOYEE": "422",
-  "MANAGER": "422",
-  "OWNER": "422",
-  "anonymous": "401"
- },
- "PUT /purchase-orders/{order_id}/required-document-links/{document_id}": {
-  "ADMIN": "pass",
-  "EMPLOYEE": "403",
-  "MANAGER": "pass",
-  "OWNER": "pass",
-  "anonymous": "401"
- }
+  "DELETE /auth/devices/{device_id}": {
+    "ADMIN": "unavailable",
+    "EMPLOYEE": "unavailable",
+    "MANAGER": "unavailable",
+    "OWNER": "unavailable",
+    "anonymous": "401"
+  },
+  "DELETE /auth/sessions/{session_id}": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "pass",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "DELETE /comments/{comment_id}": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "pass",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "DELETE /documents/{document_id}/matches/{match_id}": {
+    "ADMIN": "422",
+    "EMPLOYEE": "422",
+    "MANAGER": "422",
+    "OWNER": "422",
+    "anonymous": "401"
+  },
+  "GET /": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "pass",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "pass"
+  },
+  "GET /account/notification-preferences": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "pass",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /account/profile": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "pass",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /analytics/forecast": {
+    "ADMIN": "422",
+    "EMPLOYEE": "422",
+    "MANAGER": "422",
+    "OWNER": "422",
+    "anonymous": "401"
+  },
+  "GET /analytics/order-alerts": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "403",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /analytics/overview": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "403",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /analytics/price-changes": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "403",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /analytics/spend/monthly": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "403",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /analytics/suppliers": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "403",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /analytics/suppliers/{supplier_id}": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "403",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /approvals/queue": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "403",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /audit-logs": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "403",
+    "MANAGER": "403",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /audit-logs/export": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "403",
+    "MANAGER": "403",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /audit-logs/verify": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "403",
+    "MANAGER": "403",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /auth/devices": {
+    "ADMIN": "unavailable",
+    "EMPLOYEE": "unavailable",
+    "MANAGER": "unavailable",
+    "OWNER": "unavailable",
+    "anonymous": "401"
+  },
+  "GET /auth/me": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "pass",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /auth/mfa/status": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "pass",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /auth/sessions": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "pass",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /company": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "pass",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /company/settings": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "pass",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /connections": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "403",
+    "MANAGER": "403",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /connections/{connection_id}/health": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "403",
+    "MANAGER": "403",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /copilot/suggestions": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "pass",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /dashboard": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "403",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /dashboard/v2": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "pass",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /documents": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "pass",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /documents/{document_id}": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "pass",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /documents/{document_id}/anomalies": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "403",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /documents/{document_id}/approval": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "pass",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /documents/{document_id}/canonical-po": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "403",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /documents/{document_id}/checks": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "pass",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /documents/{document_id}/comments": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "pass",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /documents/{document_id}/duplicate-flags": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "pass",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /documents/{document_id}/evidence": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "pass",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /documents/{document_id}/extraction/corrections": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "pass",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /documents/{document_id}/extraction/evidence": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "pass",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /documents/{document_id}/extraction/history": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "pass",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /documents/{document_id}/file": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "pass",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /documents/{document_id}/intelligence": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "403",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /documents/{document_id}/issues": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "pass",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /documents/{document_id}/matches": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "pass",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /documents/{document_id}/ocr-text": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "pass",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /documents/{document_id}/po-candidates": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "pass",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /documents/{document_id}/po-suggestions": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "403",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /documents/{document_id}/preview/{page}": {
+    "ADMIN": "422",
+    "EMPLOYEE": "422",
+    "MANAGER": "422",
+    "OWNER": "422",
+    "anonymous": "401"
+  },
+  "GET /documents/{document_id}/source-evidence": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "pass",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /documents/{document_id}/status": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "pass",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /documents/{document_id}/timeline": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "pass",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /email/connections": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "403",
+    "MANAGER": "403",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /email/connections/{connection_id}/messages": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "403",
+    "MANAGER": "403",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /email/connections/{connection_id}/messages/{message_id}/attachments": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "403",
+    "MANAGER": "403",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /eta/documents": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "403",
+    "MANAGER": "403",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /eta/documents/{record_id}/timeline": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "403",
+    "MANAGER": "403",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /eta/sync-status": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "403",
+    "MANAGER": "403",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /health": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "pass",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "pass"
+  },
+  "GET /inbox": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "403",
+    "MANAGER": "403",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /inbox/messages/{message_id}/source-evidence": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "403",
+    "MANAGER": "403",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /ledger/actions/alerts": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "403",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /ledger/actions/credit-lines": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "403",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /ledger/actions/evidence": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "403",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /ledger/invoice-lines": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "403",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /me/notification-preferences": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "pass",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /me/profile": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "pass",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /notifications": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "pass",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /notifications/unread-count": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "pass",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /operations/jobs/metrics": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "403",
+    "MANAGER": "403",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /operations/live/dashboard": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "pass",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /operations/live/documents": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "pass",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /operations/notifications": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "pass",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /operations/notifications/unread-count": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "pass",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /orders/ledger": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "403",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /orders/ledger/{order_id}": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "403",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /processing/metrics": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "403",
+    "MANAGER": "403",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /purchase-orders": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "403",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /purchase-orders/{order_id}": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "403",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /purchase-orders/{order_id}/impact-preview": {
+    "ADMIN": "422",
+    "EMPLOYEE": "403",
+    "MANAGER": "422",
+    "OWNER": "422",
+    "anonymous": "401"
+  },
+  "GET /purchase-orders/{order_id}/timeline": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "403",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /purchase-orders/{order_id}/versions": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "403",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /ready": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "pass",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "pass"
+  },
+  "GET /reports/{report_type}": {
+    "ADMIN": "422",
+    "EMPLOYEE": "422",
+    "MANAGER": "422",
+    "OWNER": "422",
+    "anonymous": "401"
+  },
+  "GET /threads/{thread_id}": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "403",
+    "MANAGER": "403",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /users": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "403",
+    "MANAGER": "403",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /users/{user_id}": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "403",
+    "MANAGER": "403",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "GET /users/{user_id}/security-status": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "403",
+    "MANAGER": "403",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "PATCH /account/profile": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "pass",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "PATCH /comments/{comment_id}": {
+    "ADMIN": "422",
+    "EMPLOYEE": "422",
+    "MANAGER": "422",
+    "OWNER": "422",
+    "anonymous": "401"
+  },
+  "PATCH /company": {
+    "ADMIN": "422",
+    "EMPLOYEE": "422",
+    "MANAGER": "422",
+    "OWNER": "422",
+    "anonymous": "401"
+  },
+  "PATCH /company/settings": {
+    "ADMIN": "422",
+    "EMPLOYEE": "422",
+    "MANAGER": "422",
+    "OWNER": "422",
+    "anonymous": "401"
+  },
+  "PATCH /me/profile": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "pass",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "PATCH /users/{user_id}": {
+    "ADMIN": "422",
+    "EMPLOYEE": "422",
+    "MANAGER": "422",
+    "OWNER": "422",
+    "anonymous": "401"
+  },
+  "PATCH /users/{user_id}/role": {
+    "ADMIN": "422",
+    "EMPLOYEE": "422",
+    "MANAGER": "422",
+    "OWNER": "422",
+    "anonymous": "401"
+  },
+  "PATCH /users/{user_id}/status": {
+    "ADMIN": "422",
+    "EMPLOYEE": "422",
+    "MANAGER": "422",
+    "OWNER": "422",
+    "anonymous": "401"
+  },
+  "POST /account/change-password": {
+    "ADMIN": "422",
+    "EMPLOYEE": "422",
+    "MANAGER": "422",
+    "OWNER": "422",
+    "anonymous": "401"
+  },
+  "POST /allocations": {
+    "ADMIN": "422",
+    "EMPLOYEE": "422",
+    "MANAGER": "422",
+    "OWNER": "422",
+    "anonymous": "401"
+  },
+  "POST /allocations/preview": {
+    "ADMIN": "422",
+    "EMPLOYEE": "422",
+    "MANAGER": "422",
+    "OWNER": "422",
+    "anonymous": "401"
+  },
+  "POST /anomalies/{flag_id}/resolve": {
+    "ADMIN": "422",
+    "EMPLOYEE": "422",
+    "MANAGER": "422",
+    "OWNER": "422",
+    "anonymous": "401"
+  },
+  "POST /auth/complete-temporary-password": {
+    "ADMIN": "422",
+    "EMPLOYEE": "422",
+    "MANAGER": "422",
+    "OWNER": "422",
+    "anonymous": "422"
+  },
+  "POST /auth/login": {
+    "ADMIN": "422",
+    "EMPLOYEE": "422",
+    "MANAGER": "422",
+    "OWNER": "422",
+    "anonymous": "422"
+  },
+  "POST /auth/login/mfa": {
+    "ADMIN": "422",
+    "EMPLOYEE": "422",
+    "MANAGER": "422",
+    "OWNER": "422",
+    "anonymous": "422"
+  },
+  "POST /auth/logout": {
+    "ADMIN": "403",
+    "EMPLOYEE": "403",
+    "MANAGER": "403",
+    "OWNER": "403",
+    "anonymous": "403"
+  },
+  "POST /auth/logout-all": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "pass",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "POST /auth/mfa/disable": {
+    "ADMIN": "422",
+    "EMPLOYEE": "422",
+    "MANAGER": "422",
+    "OWNER": "422",
+    "anonymous": "401"
+  },
+  "POST /auth/mfa/enable": {
+    "ADMIN": "422",
+    "EMPLOYEE": "422",
+    "MANAGER": "422",
+    "OWNER": "422",
+    "anonymous": "401"
+  },
+  "POST /auth/mfa/recovery-codes": {
+    "ADMIN": "422",
+    "EMPLOYEE": "422",
+    "MANAGER": "422",
+    "OWNER": "422",
+    "anonymous": "401"
+  },
+  "POST /auth/mfa/setup": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "pass",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "POST /auth/mfa/verify-login": {
+    "ADMIN": "422",
+    "EMPLOYEE": "422",
+    "MANAGER": "422",
+    "OWNER": "422",
+    "anonymous": "422"
+  },
+  "POST /auth/password": {
+    "ADMIN": "422",
+    "EMPLOYEE": "422",
+    "MANAGER": "422",
+    "OWNER": "422",
+    "anonymous": "401"
+  },
+  "POST /auth/refresh": {
+    "ADMIN": "403",
+    "EMPLOYEE": "403",
+    "MANAGER": "403",
+    "OWNER": "403",
+    "anonymous": "403"
+  },
+  "POST /auth/register-company": {
+    "ADMIN": "422",
+    "EMPLOYEE": "422",
+    "MANAGER": "422",
+    "OWNER": "422",
+    "anonymous": "422"
+  },
+  "POST /company/transfer-ownership": {
+    "ADMIN": "422",
+    "EMPLOYEE": "422",
+    "MANAGER": "422",
+    "OWNER": "422",
+    "anonymous": "401"
+  },
+  "POST /connections/{connection_id}/disconnect": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "403",
+    "MANAGER": "403",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "POST /connections/{connection_id}/pause": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "403",
+    "MANAGER": "403",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "POST /connections/{connection_id}/resume": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "403",
+    "MANAGER": "403",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "POST /copilot/query": {
+    "ADMIN": "422",
+    "EMPLOYEE": "422",
+    "MANAGER": "422",
+    "OWNER": "422",
+    "anonymous": "401"
+  },
+  "POST /documents": {
+    "ADMIN": "422",
+    "EMPLOYEE": "422",
+    "MANAGER": "422",
+    "OWNER": "422",
+    "anonymous": "401"
+  },
+  "POST /documents/bulk": {
+    "ADMIN": "422",
+    "EMPLOYEE": "422",
+    "MANAGER": "422",
+    "OWNER": "422",
+    "anonymous": "401"
+  },
+  "POST /documents/{document_id}/approval/confirm": {
+    "ADMIN": "422",
+    "EMPLOYEE": "422",
+    "MANAGER": "422",
+    "OWNER": "422",
+    "anonymous": "401"
+  },
+  "POST /documents/{document_id}/approve": {
+    "ADMIN": "422",
+    "EMPLOYEE": "422",
+    "MANAGER": "422",
+    "OWNER": "422",
+    "anonymous": "401"
+  },
+  "POST /documents/{document_id}/archive": {
+    "ADMIN": "422",
+    "EMPLOYEE": "422",
+    "MANAGER": "422",
+    "OWNER": "422",
+    "anonymous": "401"
+  },
+  "POST /documents/{document_id}/canonical-po": {
+    "ADMIN": "422",
+    "EMPLOYEE": "422",
+    "MANAGER": "422",
+    "OWNER": "422",
+    "anonymous": "401"
+  },
+  "POST /documents/{document_id}/checks/refresh": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "pass",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "POST /documents/{document_id}/comments": {
+    "ADMIN": "422",
+    "EMPLOYEE": "422",
+    "MANAGER": "422",
+    "OWNER": "422",
+    "anonymous": "401"
+  },
+  "POST /documents/{document_id}/identity": {
+    "ADMIN": "422",
+    "EMPLOYEE": "422",
+    "MANAGER": "422",
+    "OWNER": "422",
+    "anonymous": "401"
+  },
+  "POST /documents/{document_id}/intelligence/refresh": {
+    "ADMIN": "422",
+    "EMPLOYEE": "422",
+    "MANAGER": "422",
+    "OWNER": "422",
+    "anonymous": "401"
+  },
+  "POST /documents/{document_id}/process": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "pass",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "POST /documents/{document_id}/reject": {
+    "ADMIN": "422",
+    "EMPLOYEE": "422",
+    "MANAGER": "422",
+    "OWNER": "422",
+    "anonymous": "401"
+  },
+  "POST /documents/{document_id}/reopen": {
+    "ADMIN": "422",
+    "EMPLOYEE": "422",
+    "MANAGER": "422",
+    "OWNER": "422",
+    "anonymous": "401"
+  },
+  "POST /documents/{document_id}/reprocess": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "pass",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "POST /documents/{document_id}/restore": {
+    "ADMIN": "422",
+    "EMPLOYEE": "422",
+    "MANAGER": "422",
+    "OWNER": "422",
+    "anonymous": "401"
+  },
+  "POST /documents/{document_id}/review": {
+    "ADMIN": "422",
+    "EMPLOYEE": "422",
+    "MANAGER": "422",
+    "OWNER": "422",
+    "anonymous": "401"
+  },
+  "POST /duplicate-flags/{flag_id}/resolve": {
+    "ADMIN": "422",
+    "EMPLOYEE": "422",
+    "MANAGER": "422",
+    "OWNER": "422",
+    "anonymous": "401"
+  },
+  "POST /email/connections": {
+    "ADMIN": "422",
+    "EMPLOYEE": "422",
+    "MANAGER": "422",
+    "OWNER": "422",
+    "anonymous": "401"
+  },
+  "POST /email/connections/{connection_id}/backfill": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "403",
+    "MANAGER": "403",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "POST /email/connections/{connection_id}/disconnect": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "403",
+    "MANAGER": "403",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "POST /email/connections/{connection_id}/messages/{message_id}/attachments/{attachment_id}/import": {
+    "ADMIN": "422",
+    "EMPLOYEE": "422",
+    "MANAGER": "422",
+    "OWNER": "422",
+    "anonymous": "401"
+  },
+  "POST /email/connections/{connection_id}/oauth/callback": {
+    "ADMIN": "422",
+    "EMPLOYEE": "422",
+    "MANAGER": "422",
+    "OWNER": "422",
+    "anonymous": "401"
+  },
+  "POST /email/connections/{connection_id}/oauth/start": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "403",
+    "MANAGER": "403",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "POST /email/connections/{connection_id}/pause": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "403",
+    "MANAGER": "403",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "POST /email/connections/{connection_id}/resume": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "403",
+    "MANAGER": "403",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "POST /email/connections/{connection_id}/retention": {
+    "ADMIN": "422",
+    "EMPLOYEE": "422",
+    "MANAGER": "422",
+    "OWNER": "422",
+    "anonymous": "401"
+  },
+  "POST /email/connections/{connection_id}/sync": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "403",
+    "MANAGER": "403",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "POST /eta/connections": {
+    "ADMIN": "422",
+    "EMPLOYEE": "422",
+    "MANAGER": "422",
+    "OWNER": "422",
+    "anonymous": "401"
+  },
+  "POST /eta/connections/{connection_id}/sync": {
+    "ADMIN": "422",
+    "EMPLOYEE": "422",
+    "MANAGER": "422",
+    "OWNER": "422",
+    "anonymous": "401"
+  },
+  "POST /exports": {
+    "ADMIN": "422",
+    "EMPLOYEE": "422",
+    "MANAGER": "422",
+    "OWNER": "422",
+    "anonymous": "401"
+  },
+  "POST /issues/{issue_id}/acknowledge": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "pass",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "POST /ledger/actions/confirm": {
+    "ADMIN": "422",
+    "EMPLOYEE": "422",
+    "MANAGER": "422",
+    "OWNER": "422",
+    "anonymous": "401"
+  },
+  "POST /ledger/actions/preview": {
+    "ADMIN": "422",
+    "EMPLOYEE": "422",
+    "MANAGER": "422",
+    "OWNER": "422",
+    "anonymous": "401"
+  },
+  "POST /matches": {
+    "ADMIN": "422",
+    "EMPLOYEE": "422",
+    "MANAGER": "422",
+    "OWNER": "422",
+    "anonymous": "401"
+  },
+  "POST /notifications/read-all": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "pass",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "POST /notifications/{notification_id}/read": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "pass",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "POST /operations/notifications/read-all": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "pass",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "POST /operations/notifications/{notification_id}/read": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "pass",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "POST /po-suggestions/{suggestion_id}/accept": {
+    "ADMIN": "422",
+    "EMPLOYEE": "422",
+    "MANAGER": "422",
+    "OWNER": "422",
+    "anonymous": "401"
+  },
+  "POST /po-suggestions/{suggestion_id}/dismiss": {
+    "ADMIN": "422",
+    "EMPLOYEE": "422",
+    "MANAGER": "422",
+    "OWNER": "422",
+    "anonymous": "401"
+  },
+  "POST /users": {
+    "ADMIN": "422",
+    "EMPLOYEE": "422",
+    "MANAGER": "422",
+    "OWNER": "422",
+    "anonymous": "401"
+  },
+  "POST /users/invite": {
+    "ADMIN": "422",
+    "EMPLOYEE": "422",
+    "MANAGER": "422",
+    "OWNER": "422",
+    "anonymous": "401"
+  },
+  "POST /users/{user_id}/deactivate": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "403",
+    "MANAGER": "403",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "POST /users/{user_id}/reactivate": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "403",
+    "MANAGER": "403",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "POST /users/{user_id}/reset-mfa": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "403",
+    "MANAGER": "403",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "POST /users/{user_id}/reset-password": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "403",
+    "MANAGER": "403",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "POST /users/{user_id}/revoke-sessions": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "pass",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  },
+  "PUT /account/notification-preferences": {
+    "ADMIN": "422",
+    "EMPLOYEE": "422",
+    "MANAGER": "422",
+    "OWNER": "422",
+    "anonymous": "401"
+  },
+  "PUT /company/settings": {
+    "ADMIN": "422",
+    "EMPLOYEE": "422",
+    "MANAGER": "422",
+    "OWNER": "422",
+    "anonymous": "401"
+  },
+  "PUT /documents/{document_id}/data": {
+    "ADMIN": "422",
+    "EMPLOYEE": "422",
+    "MANAGER": "422",
+    "OWNER": "422",
+    "anonymous": "401"
+  },
+  "PUT /invoices/{invoice_id}/due-date": {
+    "ADMIN": "422",
+    "EMPLOYEE": "422",
+    "MANAGER": "422",
+    "OWNER": "422",
+    "anonymous": "401"
+  },
+  "PUT /me/notification-preferences": {
+    "ADMIN": "422",
+    "EMPLOYEE": "422",
+    "MANAGER": "422",
+    "OWNER": "422",
+    "anonymous": "401"
+  },
+  "PUT /purchase-orders/{order_id}/required-document-links/{document_id}": {
+    "ADMIN": "pass",
+    "EMPLOYEE": "403",
+    "MANAGER": "pass",
+    "OWNER": "pass",
+    "anonymous": "401"
+  }
 }

@@ -94,6 +94,13 @@ def role_headers(client):
 
 
 def _checked_outcome(key, role, status):
+    # Explicitly review optional trusted-device endpoints while disabled.
+    disabled_device_routes = {
+        "GET /auth/devices",
+        "DELETE /auth/devices/{device_id}",
+    }
+    if key in disabled_device_routes and status == 503:
+        return "unavailable"
     assert status < 500, (
         f"RBAC endpoint={key!r}, role={role}, HTTP={status}"
     )
