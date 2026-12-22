@@ -35,6 +35,26 @@ const messagePath = (
 
 export const emailService = {
 
+    oauthStart: (id: string) =>
+        api.post<{ authorization_url: string; expires_in: number }>(
+            `${connectionPath(id)}/oauth/start`,
+            {},
+            { requiresAuth: true },
+        ),
+
+    oauthCallback: (id: string, state: string, code: string) =>
+        api.post<{
+            connection_id: string;
+            authorized: boolean;
+            mailbox_identity_verified: boolean;
+            readiness: string;
+        }>(
+            `${connectionPath(id)}/oauth/callback`,
+            { state, code },
+            { requiresAuth: true },
+        ),
+
+
     connect: (
         provider: EmailConnection["provider"],
         account_label: string,

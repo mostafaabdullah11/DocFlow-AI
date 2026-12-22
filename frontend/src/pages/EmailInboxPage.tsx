@@ -1,4 +1,4 @@
-import { useUiText } from "../context/LanguageContext";
+﻿import { useUiText } from "../context/LanguageContext";
 import {
     useCallback,
     useEffect,
@@ -134,7 +134,7 @@ function AttachmentReview({
 
             <p>
                 {current.mime_type || "Unknown type"}
-                {" · "}
+                {" Â· "}
                 {current.size_bytes}{uiText(" bytes")}</p>
 
             <p>{uiText("Import status:")}{" "}
@@ -182,7 +182,7 @@ function AttachmentReview({
                     </label>
 
                     <button type="submit" disabled={!kind || busy}>
-                        {busy ? "Importing…" : "Confirm type and import"}
+                        {busy ? "Importingâ€¦" : "Confirm type and import"}
                     </button>
 
                     <small>{uiText("Import queues extraction; it does not approve or post a financial transaction.")}</small>
@@ -191,7 +191,7 @@ function AttachmentReview({
             )}
 
             {busy && (
-                <p role="status">{uiText("Import request in progress…")}</p>
+                <p role="status">{uiText("Import request in progressâ€¦")}</p>
             )}
 
             {notice && (
@@ -260,7 +260,7 @@ function MessageDetails({
             <h3>{uiText("Attachments")}</h3>
 
             {resource.loading && (
-                <p role="status">{uiText("Loading attachments…")}</p>
+                <p role="status">{uiText("Loading attachmentsâ€¦")}</p>
             )}
 
             {resource.error && (
@@ -369,14 +369,14 @@ function AccountInbox({
 
                 <p>{uiText("Provider readiness:")}{" "}
                     <strong>{connection.readiness}</strong>
-                    {connection.disconnected_at && " · Disconnected"}
+                    {connection.disconnected_at && " Â· Disconnected"}
                 </p>
 
                 <button
                     disabled={busy || !!connection.disconnected_at}
                     onClick={() => void sync()}
                 >
-                    {busy ? "Synchronizing…" : "Sync email"}
+                    {busy ? "Synchronizingâ€¦" : "Sync email"}
                 </button>
 
                 <button
@@ -393,10 +393,10 @@ function AccountInbox({
 
             {summary && (
                 <p role="status">{uiText("Messages: ")}{summary.messages}
-                    {" · Documents: "}{summary.documents}
-                    {" · Duplicates: "}{summary.duplicates}
-                    {" · Review: "}{summary.review}
-                    {" · Rejected: "}{summary.rejected}.
+                    {" Â· Documents: "}{summary.documents}
+                    {" Â· Duplicates: "}{summary.duplicates}
+                    {" Â· Review: "}{summary.review}
+                    {" Â· Rejected: "}{summary.rejected}.
                     {" "}
                     {summary.has_more
                         ? "More pages remain; sync again to continue."
@@ -405,7 +405,7 @@ function AccountInbox({
             )}
 
             {resource.loading && (
-                <p role="status">{uiText("Loading inbox…")}</p>
+                <p role="status">{uiText("Loading inboxâ€¦")}</p>
             )}
 
             {resource.error && (
@@ -536,6 +536,47 @@ function ConnectionSetup({
     const [notice, setNotice] = useState("");
 
 
+    useEffect(() => {
+        const params = new URLSearchParams(window.location.search);
+        const code = params.get("code");
+        const state = params.get("state");
+        const error = params.get("error");
+
+        if (!code && !error) return;
+
+        const id = sessionStorage.getItem(
+            "docflow-email-oauth-connection"
+        );
+
+        // Clear one-time credentials from browser history.
+        window.history.replaceState(
+            window.history.state, "",
+            window.location.pathname + window.location.hash
+        );
+
+        if (error) {
+            sessionStorage.removeItem("docflow-email-oauth-connection");
+            setNotice("Google authorization was cancelled or rejected.");
+            return;
+        }
+
+        if (!id || !state || !code) {
+            setNotice("OAuth callback information is incomplete.");
+            return;
+        }
+
+        sessionStorage.removeItem("docflow-email-oauth-connection");
+
+        void emailService.oauthCallback(id, state, code)
+            .then(() => {
+                setNotice("Mailbox authorized successfully.");
+                refresh();
+            })
+            .catch(() => {
+                setNotice("OAuth callback failed. Check backend configuration.");
+            });
+    }, [refresh]);
+
     async function change(disconnect: boolean) {
 
         if (
@@ -640,6 +681,40 @@ function ConnectionSetup({
 
             </form>
 
+            {connection &&
+                (connection.provider === "GMAIL" ||
+                 connection.provider === "MICROSOFT365") && (
+                <button
+                    type="button"
+                    disabled={busy}
+                    onClick={async () => {
+                        setBusy(true);
+                        setNotice("");
+                        try {
+                            const result = await emailService.oauthStart(connection.id);
+                            const target = new URL(result.authorization_url);
+                            if (target.protocol !== "https:" ||
+                                !["accounts.google.com", "login.microsoftonline.com"]
+                                    .includes(target.hostname)) {
+                                throw new Error("Unexpected OAuth destination");
+                            }
+                            sessionStorage.setItem(
+                                "docflow-email-oauth-connection",
+                                connection.id,
+                            );
+                            window.location.assign(target.href);
+                        } catch {
+                            setNotice("Authorization could not start. Check provider configuration.");
+                            setBusy(false);
+                        }
+                    }}
+                >
+                    {connection.provider === "GMAIL"
+                        ? "Authorize Gmail"
+                        : "Authorize Microsoft 365"}
+                </button>
+            )}
+
             {connection && !connection.disconnected_at && (
 
                 <button
@@ -729,7 +804,7 @@ function Inbox() {
                         />
 
                         {resource.loading && (
-                            <p role="status">{uiText("Loading email accounts…")}</p>
+                            <p role="status">{uiText("Loading email accountsâ€¦")}</p>
                         )}
 
                         {resource.error && (
