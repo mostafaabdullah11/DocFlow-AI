@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 
@@ -13,7 +13,7 @@ from fastapi import (
     status,
 )
 
-from pydantic import BaseModel, Field, SecretStr
+from pydantic import BaseModel, Field, SecretStr, StrictBool
 
 from app.core.config import get_settings
 from app.core.dependencies import BearerTokenDep
@@ -59,6 +59,10 @@ from app.services.mfa_service import (
 )
 
 from app.services import persistent_auth as live
+from app.services import email_verification as email_gate
+from app.services import registration as registration_flow
+from app.services import trusted_devices as trusted
+from app.services import step_up
 
 
 router = APIRouter(
@@ -170,6 +174,8 @@ class SessionTokenResponse(TokenResponse):
 
 
 class VerifyMFARequest(BaseModel):
+    trust_device: StrictBool = False
+
     challenge_token: str = Field(
         min_length=20,
         max_length=300,
@@ -189,15 +195,62 @@ class SensitiveMFARequest(BaseModel):
     password: SecretStr | None = None
 
 
+class RegistrationRequest(CompanyRegisterRequest):
+    consent: registration_flow.RegistrationConsent | None = None
+
+
+class PendingRegistrationResponse(CompanyRegistrationResponse):
+    registration_status: Literal["PENDING_VERIFICATION"]
+
+
+@router.get(
+    "/legal/documents",
+    response_model=list[registration_flow.LegalDocument],
+)
+def get_legal_documents(response: Response):
+
+    if not email_gate.enabled(get_settings()):
+
+        raise HTTPException(
+            503,
+            "Staged registration is unavailable.",
+        )
+
+    with live.transaction() as session:
+
+        documents = registration_flow.current_documents(session)
+
+    response.headers["Cache-Control"] = "no-store"
+
+    return list(documents.values())
+
+
 @router.post(
     "/register-company",
-    response_model=CompanyRegistrationResponse,
+    response_model=PendingRegistrationResponse | CompanyRegistrationResponse,
     status_code=status.HTTP_201_CREATED,
 )
 def register_company(
-    request: CompanyRegisterRequest,
+    request: RegistrationRequest,
     service: AuthServiceDep,
+    http_request: Request,
 ):
+
+    if email_gate.enabled(get_settings()):
+
+        return registration_flow.register(
+            request,
+            http_request,
+            live,
+        )
+
+    if request.consent is not None:
+
+        raise HTTPException(
+            503,
+            "Staged registration is unavailable.",
+        )
+
     return service.register_company(
         request=request
     )
@@ -205,7 +258,7 @@ def register_company(
 
 @router.post(
     "/login",
-    response_model=SessionTokenResponse | LoginChallenge,
+    response_model=SessionTokenResponse | email_gate.EmailChallenge | LoginChallenge,
     response_model_exclude_none=True,
 )
 def login(
@@ -263,6 +316,24 @@ def login(
     return result.model_dump()
 
 
+@router.post(
+    "/email/verify",
+    response_model=LoginChallenge,
+    response_model_exclude_none=True,
+)
+def verify_email(
+    body: email_gate.VerifyEmailRequest,
+    request: Request,
+    response: Response,
+):
+    return email_gate.confirm(
+        body,
+        request,
+        response,
+    )
+
+
+@router.get("/session", response_model=CurrentUserResponse)
 @router.get(
     "/me",
     response_model=CurrentUserResponse,
@@ -481,6 +552,31 @@ def sessions(
     }
 
 
+@router.post("/sessions/revoke-others", status_code=204)
+def revoke_other_sessions(
+    request: Request,
+    response: Response,
+    token: BearerTokenDep,
+    service: AuthServiceDep,
+):
+    if not persistent():
+        raise HTTPException(
+            503,
+            "Persistent sessions are unavailable."
+        )
+
+    user = service.get_current_user_record(token)
+    claims = decode_access_token(token)
+
+    live.revoke_other_sessions(
+        user,
+        claims.session_id,
+        request
+    )
+
+    response.headers["Cache-Control"] = "no-store"
+
+
 @router.delete(
     "/sessions/{session_id}",
     status_code=204,
@@ -514,6 +610,75 @@ def delete_session(
     if claims.session_id == session_id:
 
         _clear_session_cookies(response)
+
+
+@router.get("/devices")
+def list_trusted_devices(
+    request: Request,
+    response: Response,
+    token: BearerTokenDep,
+    service: AuthServiceDep,
+):
+    if not persistent() or not trusted.enabled(get_settings()):
+        raise HTTPException(503, "Trusted devices are unavailable.")
+
+    user = service.get_current_user_record(token)
+
+    with live.transaction(user.company_id) as session:
+
+        current = live.user_row(session, user.company_id, user.id)
+
+        live.require_active(current)
+
+        registration_flow.require_session_ready(current)
+
+        email_gate.require_verified(current, get_settings())
+
+        result = trusted.list_devices(session, current, request)
+
+    response.headers["Cache-Control"] = "private, no-store"
+
+    return {"items": result}
+
+
+@router.delete("/devices/{device_id}", status_code=204)
+def revoke_trusted_device(
+    device_id: UUID,
+    request: Request,
+    response: Response,
+    token: BearerTokenDep,
+    service: AuthServiceDep,
+):
+    if not persistent() or not trusted.enabled(get_settings()):
+        raise HTTPException(503, "Trusted devices are unavailable.")
+
+    user = service.get_current_user_record(token)
+
+    with live.transaction(user.company_id) as session:
+
+        current = live.user_row(session, user.company_id, user.id)
+
+        live.require_active(current)
+
+        registration_flow.require_session_ready(current)
+
+        email_gate.require_verified(current, get_settings())
+
+        clear = trusted.revoke(session, current, device_id, request)
+
+        live.audit(session, current, request, "auth.trusted_device_revoked")
+
+    if clear:
+
+        response.delete_cookie(
+            trusted.COOKIE,
+            path="/auth",
+            httponly=True,
+            secure=True,
+            samesite="strict",
+        )
+
+    response.headers["Cache-Control"] = "no-store"
 
 
 @router.get(
@@ -710,6 +875,61 @@ def mfa_disable(
         ) from exc
 
 
+@router.post("/mfa/reset/setup")
+def reset_mfa_setup(
+    response: Response,
+    token: BearerTokenDep,
+):
+    if not persistent() or not email_gate.enabled(get_settings()):
+        raise HTTPException(
+            503,
+            "Staged MFA reset is unavailable.",
+        )
+
+    response.headers["Cache-Control"] = "no-store"
+
+    return step_up.reset_setup(
+        decode_access_token(token),
+        live,
+    )
+
+
+@router.post("/mfa/reset")
+def reset_mfa_confirm(
+    body: step_up.ResetRequest,
+    request: Request,
+    response: Response,
+    token: BearerTokenDep,
+):
+    if not persistent() or not email_gate.enabled(get_settings()):
+        raise HTTPException(
+            503,
+            "Staged MFA reset is unavailable.",
+        )
+
+    codes = step_up.reset_confirm(
+        decode_access_token(token),
+        body,
+        request,
+        live,
+    )
+
+    _clear_session_cookies(response)
+
+    response.delete_cookie(
+        trusted.COOKIE,
+        path="/auth",
+        secure=True,
+        httponly=True,
+        samesite="strict",
+    )
+
+    response.headers["Cache-Control"] = "no-store"
+
+    return {"recovery_codes": codes}
+
+
+@router.post("/mfa/recovery/regenerate")
 @router.post("/mfa/recovery-codes")
 def regenerate_recovery_codes(
     body: SensitiveMFARequest,
@@ -767,6 +987,9 @@ def mfa_verify_login(
     response: Response,
     service: AuthServiceDep,
 ):
+    if body.trust_device and not trusted.enabled(get_settings()):
+        raise HTTPException(503, "Trusted devices are unavailable.")
+
     if persistent():
 
         return live.complete_challenge(
@@ -774,6 +997,7 @@ def mfa_verify_login(
             body.code.strip(),
             request,
             response,
+            trust_device=body.trust_device,
         )
 
     _require_dev_sessions()

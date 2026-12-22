@@ -57,10 +57,13 @@ REQUIRED_RELEASE_TABLES = (
 
 @lru_cache(maxsize=1)
 def get_engine() -> Engine:
+
     settings = get_settings()
+
     database_url = settings.DATABASE_URL
 
     if not database_url:
+
         raise RuntimeError(
             "DATABASE_URL is not configured."
         )
@@ -68,6 +71,7 @@ def get_engine() -> Engine:
     if not database_url.startswith(
         "postgresql+psycopg://"
     ):
+
         raise RuntimeError(
             "DATABASE_URL must use postgresql+psycopg."
         )
@@ -89,6 +93,7 @@ def get_engine() -> Engine:
 
 @lru_cache(maxsize=1)
 def get_session_factory() -> sessionmaker:
+
     return sessionmaker(
         bind=get_engine(),
         autoflush=False,
@@ -97,16 +102,21 @@ def get_session_factory() -> sessionmaker:
 
 
 def get_db_session() -> Generator[Session, None, None]:
+
     session = get_session_factory()()
 
     try:
+
         yield session
 
     except Exception:
+
         session.rollback()
+
         raise
 
     finally:
+
         session.close()
 
 
@@ -117,13 +127,19 @@ DatabaseSessionDep = Annotated[
 
 
 def is_database_available() -> bool:
+
     try:
+
         with get_engine().connect() as connection:
-            connection.execute(text("SELECT 1"))
+
+            connection.execute(
+                text("SELECT 1")
+            )
 
         return True
 
     except (SQLAlchemyError, RuntimeError):
+
         return False
 
 
@@ -210,36 +226,130 @@ def is_database_schema_ready() -> bool:
     )
 
     try:
+
         with get_engine().connect() as connection:
 
             applied = frozenset(
                 connection.execute(
-                    text("SELECT version FROM schema_migrations")
+                    text(
+                        "SELECT version FROM schema_migrations"
+                    )
                 ).scalars()
             )
 
+            # Verify the existing database migrations.
+
             if not REQUIRED_MIGRATIONS.issubset(applied):
+
                 return False
 
-            # The table names are internal constants.
-            # No user-controlled SQL is accepted.
-            for table in REQUIRED_RELEASE_TABLES:
+            # Verify email authentication, registration,
+            # legal consent, avatars and email changes.
+
+            if getattr(
+                get_settings(),
+                "AUTH_EMAIL_VERIFICATION_REQUIRED",
+                False,
+            ):
+
+                if not {
+                    "141",
+                    "142",
+                    "144",
+                    "145",
+                }.issubset(applied):
+
+                    return False
+
                 connection.execute(
-                    text(f"SELECT 1 FROM {table} LIMIT 0")
+                    text(
+                        "SELECT email_verified_at, "
+                        "email_verified_address "
+                        "FROM users LIMIT 0"
+                    )
+                )
+
+                connection.execute(
+                    text(
+                        "SELECT id "
+                        "FROM auth_email_challenges LIMIT 0"
+                    )
+                )
+
+                for query in (
+                    "SELECT registration_pending "
+                    "FROM companies LIMIT 0",
+
+                    "SELECT registration_pending "
+                    "FROM users LIMIT 0",
+
+                    "SELECT kind, version "
+                    "FROM legal_documents LIMIT 0",
+
+                    "SELECT user_id, kind, version "
+                    "FROM user_consents LIMIT 0",
+
+                    "SELECT company_id, user_id, image_data, updated_at "
+                    "FROM user_avatars LIMIT 0",
+
+                    "SELECT id, company_id, user_id, new_email, binding_hash, "
+                    "code_hash, created_at, expires_at, attempts, consumed_at "
+                    "FROM auth_email_change_challenges LIMIT 0",
+                ):
+
+                    connection.execute(
+                        text(query)
+                    )
+
+            # Trusted devices remain an optional feature.
+
+            if getattr(
+                get_settings(),
+                "AUTH_TRUSTED_DEVICES_ENABLED",
+                False,
+            ):
+
+                if "143" not in applied:
+
+                    return False
+
+                connection.execute(
+                    text(
+                        "SELECT id "
+                        "FROM auth_trusted_devices LIMIT 0"
+                    )
+                )
+
+            # Internal table names only.
+            # No user-controlled SQL is accepted.
+
+            for table in REQUIRED_RELEASE_TABLES:
+
+                connection.execute(
+                    text(
+                        f"SELECT 1 FROM {table} LIMIT 0"
+                    )
                 )
 
             for statement in statements:
-                connection.execute(text(statement))
+
+                connection.execute(
+                    text(statement)
+                )
 
         return True
 
     except (SQLAlchemyError, RuntimeError):
+
         return False
 
 
 def dispose_database_engine() -> None:
+
     if get_engine.cache_info().currsize > 0:
+
         get_engine().dispose()
 
     get_session_factory.cache_clear()
+
     get_engine.cache_clear()
