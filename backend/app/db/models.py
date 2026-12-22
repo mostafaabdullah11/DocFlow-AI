@@ -66,6 +66,8 @@ class Company(Identity, Created, Base):
 
 class User(CompanyOwned, Created, Base):
     __tablename__ = "users"
+    email_verified_address = _docflow_sa.Column(_docflow_sa.Text, nullable=True)
+    email_verified_at = _docflow_sa.Column(_docflow_sa.DateTime(timezone=True), nullable=True)
     registration_pending = _docflow_sa.Column(_docflow_sa.Boolean, nullable=False, server_default=_docflow_sa.text("false"))
 
     email: Mapped[str] = mapped_column(Text)
