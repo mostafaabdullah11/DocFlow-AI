@@ -45,6 +45,9 @@ GRANT EXECUTE ON FUNCTION monitoring_queue_stats(), monitoring_auth_stats() TO d
 DROP FUNCTION monitoring_auth_stats();
 DROP FUNCTION monitoring_queue_stats();
 REVOKE USAGE ON SCHEMA public FROM docflow_monitor;
+-- Release any remaining grants held by the monitoring role before removal.
+-- RESTRICT prevents cascading into unrelated objects.
+DROP OWNED BY docflow_monitor RESTRICT;
 DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='docflow_monitor')
