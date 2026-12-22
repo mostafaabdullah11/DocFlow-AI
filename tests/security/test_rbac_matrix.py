@@ -93,6 +93,13 @@ def role_headers(client):
     return tenant, tokens, emails
 
 
+def _checked_outcome(key, role, status):
+    assert status < 500, (
+        f"RBAC endpoint={key!r}, role={role}, HTTP={status}"
+    )
+    return _outcome(status)
+
+
 def _observe(client, role_headers) -> dict:
     tenant, tokens, emails = role_headers
     observed = {}
@@ -110,7 +117,7 @@ def _observe(client, role_headers) -> dict:
             else:
                 token = tokens[role]
             peer = client_from_new_address(client)
-            row[role] = _outcome(_call(peer, key, {"Authorization": f"Bearer {token}"}))
+            row[role] = _checked_outcome(key, role, _call(peer, key, {"Authorization": f"Bearer {token}"}))
         observed[key] = row
     return observed
 
