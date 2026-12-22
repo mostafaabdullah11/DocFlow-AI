@@ -96,3 +96,19 @@
         grid-template-columns: minmax(0, 1fr);
     }
 }
+/* Accessible email connection form controls */
+.email-card input:not([type="checkbox"]),
+.email-card select {
+    min-height: 42px;
+    padding: 9px 12px;
+    border: 1px solid #94a3b8;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #111827;
+    box-sizing: border-box;
+}
+.email-card input:focus-visible,
+.email-card select:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
+}

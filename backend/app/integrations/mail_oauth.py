@@ -76,10 +76,19 @@ def config(provider):
 
         parts = urlsplit(redirect)
 
+        local_dev = (
+            os.getenv("APP_ENV", "").lower() == "development"
+            and parts.scheme == "http"
+            and parts.hostname == "localhost"
+            and parts.port == 8080
+            and parts.path == "/email"
+        )
+
         valid = (
-            parts.scheme == "https"
-            and bool(parts.hostname)
-            and not parts.username
+            (parts.scheme == "https" and bool(parts.hostname))
+            or local_dev
+        ) and (
+            not parts.username
             and not parts.password
             and not parts.fragment
             and not parts.query
