@@ -110,7 +110,7 @@ def _observe(client, role_headers) -> dict:
     for key in keys:
         if key in SKIPPED:
             continue
-        row = {"anonymous": _outcome(_call(client, key, None))}
+        row = {"anonymous": _checked_outcome(key, "anonymous", _call(client, key, None))}
         for role in ROLES:
             if key in SELF_REVOKING:
                 token = login(client, emails[role])
