@@ -1,3 +1,4 @@
+
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
@@ -110,6 +111,23 @@ class Settings(BaseSettings):
         le=8,
     )
 
+    AUTH_EMAIL_VERIFICATION_REQUIRED: bool = False
+    AUTH_TRUSTED_DEVICES_ENABLED: bool = False
+
+    AUTH_EMAIL_OTP_KEY: SecretStr | None = None
+
+    AUTH_SMTP_HOST: str = ""
+
+    AUTH_SMTP_PORT: int = Field(
+        default=465,
+        ge=1,
+        le=65535,
+    )
+
+    AUTH_SMTP_FROM: str = ""
+    AUTH_SMTP_USERNAME: str = ""
+    AUTH_SMTP_PASSWORD: SecretStr | None = None
+
     COOKIE_SECURE: bool | None = None
 
     # CORS settings
@@ -214,6 +232,18 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_production_settings(self):
+
+        if self.AUTH_EMAIL_VERIFICATION_REQUIRED and self.AUTH_STORAGE != "postgres":
+            raise ValueError(
+                "Email verification requires PostgreSQL."
+            )
+
+        if self.AUTH_TRUSTED_DEVICES_ENABLED and (
+            self.AUTH_STORAGE != "postgres"
+            or not self.AUTH_EMAIL_VERIFICATION_REQUIRED
+            or not self.secure_cookies
+        ):
+            raise ValueError("Trusted devices require PostgreSQL, email verification and secure cookies.")
 
         if self.JWT_ALGORITHM != "HS256":
 
@@ -330,6 +360,24 @@ class Settings(BaseSettings):
                 raise ValueError(
                     "Debug mode is forbidden in production."
                 )
+
+        if self.is_production:
+            if not self.AUTH_EMAIL_VERIFICATION_REQUIRED:
+                raise ValueError("Production requires email verification.")
+
+            key = self.AUTH_EMAIL_OTP_KEY
+            password = self.AUTH_SMTP_PASSWORD
+            if (
+                key is None
+                or len(key.get_secret_value().strip().encode()) < 32
+                or key.get_secret_value() == self.JWT_SECRET.get_secret_value()
+                or not self.AUTH_SMTP_HOST.strip()
+                or not self.AUTH_SMTP_FROM.strip()
+                or not self.AUTH_SMTP_USERNAME.strip()
+                or password is None
+                or not password.get_secret_value().strip()
+            ):
+                raise ValueError("Production requires valid SMTP and email OTP settings.")
 
         return self
 

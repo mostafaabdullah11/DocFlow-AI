@@ -31,10 +31,13 @@ from app.db.session import get_session_factory
 from app.schemas.auth import UserResponse
 from app.services.mfa_service import generate_secret, totp
 from app.core.release_support import notify_user
+from app.services import email_verification as email_gate
+from app.services import registration as registration_flow
+from app.services import trusted_devices as trusted
+from app.services import step_up
 
 
-IDLE_TIMEOUT = timedelta(minutes=30)
-ABSOLUTE_TIMEOUT = timedelta(hours=8)
+SESSION_LIFETIME = timedelta(days=7)
 MFA_TIMEOUT = timedelta(minutes=5)
 LOCKOUT_TIMEOUT = timedelta(minutes=15)
 
@@ -128,11 +131,17 @@ def user_row(session, company_id, user_id):
             SELECT
                 u.*,
                 coalesce(
+                    (to_jsonb(co)->>'registration_pending')::boolean,
+                    FALSE
+                ) AS company_registration_pending,
+                coalesce(
                     c.require_2fa_for_privileged,
                     TRUE
                 ) AS require_privileged_mfa
 
             FROM users u
+
+            JOIN companies co ON co.id=u.company_id
 
             LEFT JOIN company_settings c
               ON c.company_id=u.company_id
@@ -150,6 +159,9 @@ def user_row(session, company_id, user_id):
 
 
 def needs_mfa(user):
+    if email_gate.enabled(get_settings()):
+        return True
+
     return (
         user["role"] in {"OWNER", "ADMIN"}
         and user["require_privileged_mfa"]
@@ -428,8 +440,14 @@ def new_opaque_token(company, identifier):
     )
 
 
-def put_cookies(response, refresh, csrf=None):
+def put_cookies(response, refresh, csrf=None, *, expires_at=None):
     secure = get_settings().secure_cookies
+    if expires_at is None:
+        if get_settings().AUTH_STORAGE == "postgres":
+            raise ValueError("Persistent cookies require a session expiry.")
+        lifetime = {"max_age": get_settings().SESSION_ABSOLUTE_HOURS * 3600}
+    else:
+        lifetime = {"expires": expires_at}
 
     response.set_cookie(
         REFRESH_COOKIE,
@@ -438,7 +456,7 @@ def put_cookies(response, refresh, csrf=None):
         secure=secure,
         samesite="strict",
         path="/auth",
-        max_age=get_settings().SESSION_ABSOLUTE_HOURS * 3600,
+        **lifetime,
     )
 
     response.set_cookie(
@@ -448,7 +466,7 @@ def put_cookies(response, refresh, csrf=None):
         secure=secure,
         samesite="strict",
         path="/",
-        max_age=get_settings().SESSION_ABSOLUTE_HOURS * 3600,
+        **lifetime,
     )
 
     response.headers["Cache-Control"] = "no-store"
@@ -508,7 +526,19 @@ def issue_session(
     family_id=None,
     absolute_expires_at=None,
     previous_hash=None,
+    idle_expires_at=None,
 ):
+    settings = get_settings()
+
+    registration_flow.require_session_ready(user)
+
+    email_gate.require_verified(user, settings)
+
+    if email_gate.enabled(settings) and not user["mfa_enabled"]:
+        raise AuthenticationError(
+            "MFA enrollment is required."
+        )
+
     timestamp = now()
 
     new_family = family_id is None
@@ -518,10 +548,11 @@ def issue_session(
 
     absolute = (
         absolute_expires_at
-        or timestamp + timedelta(hours=get_settings().SESSION_ABSOLUTE_HOURS)
+        or timestamp.replace(microsecond=0) + SESSION_LIFETIME
     )
+    idle = min(idle_expires_at or absolute, absolute)
 
-    if absolute <= timestamp:
+    if idle <= timestamp:
         raise AuthenticationError(
             "Session has expired."
         )
@@ -574,15 +605,12 @@ def issue_session(
             )[:256],
             "ip": request_ip(request),
             "timestamp": timestamp,
-            "idle": min(
-                timestamp + timedelta(minutes=get_settings().SESSION_IDLE_MINUTES),
-                absolute,
-            ),
+            "idle": idle,
             "absolute": absolute,
         },
     )
 
-    if new_family:
+    if new_family and not trusted.enabled(settings):
 
         known_client = session.execute(
             text("""
@@ -621,13 +649,14 @@ def issue_session(
         company_id=user["company_id"],
         role=user["role"],
         session_id=family_id,
+        expires_at=absolute,
     )
 
     return refresh, {
         "access_token": access,
         "token_type": "bearer",
         "user": user_response(user),
-    }
+    }, absolute
 
 
 def revoke_family(session, company, user, family, reason):
@@ -681,6 +710,13 @@ def validate_session(claims):
 
         require_active(user)
 
+        registration_flow.require_session_ready(user)
+
+        email_gate.require_verified(
+            user,
+            get_settings(),
+        )
+
         if (
             user["role"] != claims.role
             or (
@@ -704,11 +740,7 @@ def validate_session(claims):
                 UPDATE user_sessions
 
                 SET
-                    last_used_at=:timestamp,
-                    idle_expires_at=LEAST(
-                        :idle,
-                        absolute_expires_at
-                    )
+                    last_used_at=GREATEST(last_used_at, :timestamp)
 
                 WHERE company_id=:company
                   AND user_id=:user
@@ -724,7 +756,6 @@ def validate_session(claims):
                 "user": claims.user_id,
                 "family": claims.session_id,
                 "timestamp": timestamp,
-                "idle": timestamp + timedelta(minutes=get_settings().SESSION_IDLE_MINUTES),
             },
         ).scalars().all()
 
@@ -767,6 +798,13 @@ def refresh_session(request, response, token, csrf):
 
         require_active(user)
 
+        registration_flow.require_session_ready(user)
+
+        email_gate.require_verified(
+            user,
+            get_settings(),
+        )
+
         stored = session.execute(
             text("""
                 SELECT *
@@ -804,6 +842,9 @@ def refresh_session(request, response, token, csrf):
                     stored["family_id"],
                     "refresh_reuse",
                 )
+
+                if trusted.enabled(get_settings()):
+                    trusted.revoke_all(session, user)
 
                 audit(
                     session,
@@ -864,6 +905,7 @@ def refresh_session(request, response, token, csrf):
                 previous_hash=(
                     stored["refresh_token_hash"]
                 ),
+                idle_expires_at=stored["idle_expires_at"],
             )
 
     if result is None:
@@ -871,13 +913,9 @@ def refresh_session(request, response, token, csrf):
             "Refresh session expired or revoked."
         )
 
-    refresh, payload = result
+    refresh, payload, expires_at = result
 
-    put_cookies(
-        response,
-        refresh,
-        csrf=csrf,
-    )
+    put_cookies(response, refresh, csrf=csrf, expires_at=expires_at)
 
     return payload
 
@@ -990,6 +1028,17 @@ def valid_totp_step(secret, code, last_step=-1):
 
 
 def create_challenge(session, user, enrollment=False):
+
+    registration_flow.require_setup_allowed(
+        user,
+        get_settings(),
+    )
+
+    email_gate.require_verified(
+        user,
+        get_settings(),
+    )
+
     challenge_id = uuid4()
 
     token = new_opaque_token(
@@ -1267,6 +1316,9 @@ def password_login(body, request, response):
 
     result = None
     error = None
+    email_delivery = None
+
+    settings = get_settings()
 
     with transaction() as session:
 
@@ -1361,6 +1413,41 @@ def password_login(body, request, response):
 
                 error = "PASSWORD_CHANGE"
 
+            elif not registration_flow.setup_allowed(user, settings):
+
+                record_attempt(
+                    session,
+                    request,
+                    email,
+                    False,
+                )
+
+                error = "INVALID"
+
+            elif (
+                email_gate.enabled(settings)
+                and not email_gate.is_verified(user)
+            ):
+
+                record_attempt(
+                    session,
+                    request,
+                    email,
+                    True,
+                )
+
+                result, email_delivery = email_gate.begin(
+                    session,
+                    user,
+                    settings,
+                )
+
+            elif trusted.enabled(settings) and trusted.match(
+                session, user, request, settings, request_ip(request), now()
+            ):
+                audit(session, user, request, "auth.trusted_device_login")
+                result = successful_login(session, user, request)
+
             elif (
                 user["mfa_enabled"]
                 or needs_mfa(user)
@@ -1407,11 +1494,17 @@ def password_login(body, request, response):
             "Invalid email or password."
         )
 
+    if email_delivery is not None:
+        email_gate.deliver(
+            settings,
+            *email_delivery,
+        )
+
     if isinstance(result, tuple):
 
-        refresh, payload = result
+        refresh, payload, expires_at = result
 
-        put_cookies(response, refresh)
+        put_cookies(response, refresh, expires_at=expires_at)
 
         return payload
 
@@ -1423,7 +1516,11 @@ def complete_challenge(
     code,
     request,
     response,
+    *,
+    trust_device=False,
 ):
+    settings = get_settings()
+    credential = None
     company, challenge_id = parse_opaque_token(
         challenge_token
     )
@@ -1457,6 +1554,16 @@ def complete_challenge(
         )
 
         require_active(user)
+
+        registration_flow.require_setup_allowed(
+            user,
+            get_settings(),
+        )
+
+        email_gate.require_verified(
+            user,
+            get_settings(),
+        )
 
         challenge = session.execute(
             text("""
@@ -1594,16 +1701,80 @@ def complete_challenge(
                 "auth.mfa_verified",
             )
 
-            refresh, payload = successful_login(
+            if (
+                codes is not None
+                and email_gate.enabled(get_settings())
+            ):
+                user = user_row(
+                    session,
+                    company,
+                    identity,
+                )
+
+                require_active(user)
+
+            user = registration_flow.activate_after_mfa(
+                session,
+                user,
+                request,
+                get_settings(),
+                audit,
+            )
+
+            if email_gate.enabled(settings) and not trusted.totp_only(code):
+
+                revoke_all(
+                    session,
+                    user,
+                    "recovery_code_used",
+                )
+
+                step_up.revoke_trust(
+                    session,
+                    user,
+                )
+
+                step_up.invalidate_challenges(
+                    session,
+                    user,
+                )
+
+                audit(
+                    session,
+                    user,
+                    request,
+                    "auth.recovery_code_used",
+                )
+
+                notify_user(
+                    session,
+                    user["company_id"],
+                    user["id"],
+                    "N9",
+                    "recovery_used",
+                )
+
+            refresh, payload, expires_at = successful_login(
                 session,
                 user,
                 request,
             )
 
+            if trusted.enabled(settings):
+                if not trusted.totp_only(code):
+                    trusted.revoke_all(session, user)
+                elif trust_device:
+                    credential = trusted.remember(
+                        session, user, request, settings, request_ip(request), now()
+                    )
+                    if credential is not None:
+                        audit(session, user, request, "auth.trusted_device_registered")
+                notify_user(session, user["company_id"], user["id"], "N9", "new_session")
+
             if codes is not None:
                 payload["recovery_codes"] = codes
 
-            result = refresh, payload
+            result = refresh, payload, expires_at
 
     # Failed MFA attempts and lockouts are committed
     # before returning an authentication error.
@@ -1613,9 +1784,11 @@ def complete_challenge(
             "Invalid or expired verification code."
         )
 
-    refresh, payload = result
+    refresh, payload, expires_at = result
 
-    put_cookies(response, refresh)
+    put_cookies(response, refresh, expires_at=expires_at)
+    if credential is not None:
+        trusted.set_cookie(response, credential)
 
     return payload
 
@@ -1852,6 +2025,24 @@ def sensitive_mfa_action(
                     session, current
                 )
 
+                step_up.revoke_trust(
+                    session,
+                    current,
+                )
+
+                step_up.invalidate_challenges(
+                    session,
+                    current,
+                )
+
+                notify_user(
+                    session,
+                    current["company_id"],
+                    current["id"],
+                    "N9",
+                    "recovery_regenerated",
+                )
+
             else:
                 raise ValueError(
                     "Unsupported MFA action."
@@ -1967,3 +2158,62 @@ def logout_all(user, request, response):
         )
 
     clear_cookies(response)
+
+
+def revoke_other_sessions(user, current_family, request):
+
+    if current_family is None:
+        raise AuthenticationError("Persistent session required.")
+
+    with transaction(user.company_id) as session:
+
+        current = user_row(
+            session,
+            user.company_id,
+            user.id
+        )
+
+        require_active(current)
+
+        params = {
+            "company": user.company_id,
+            "user": user.id,
+            "current": current_family
+        }
+
+        valid = session.execute(text("""
+            SELECT EXISTS (
+                SELECT 1 FROM user_sessions
+                WHERE company_id=:company
+                  AND user_id=:user
+                  AND family_id=:current
+                  AND revoked_at IS NULL
+                  AND idle_expires_at>clock_timestamp()
+                  AND absolute_expires_at>clock_timestamp()
+            )
+        """), params).scalar_one()
+
+        if not valid:
+            raise AuthenticationError(
+                "Session expired or revoked."
+            )
+
+        session.execute(
+            text("""
+                UPDATE user_sessions
+                SET revoked_at=clock_timestamp(),
+                    revoked_reason='user_revoked_other'
+                WHERE company_id=:company
+                  AND user_id=:user
+                  AND family_id<>:current
+                  AND revoked_at IS NULL
+            """),
+            params,
+        )
+
+        audit(
+            session,
+            current,
+            request,
+            "auth.other_sessions_revoked"
+        )
