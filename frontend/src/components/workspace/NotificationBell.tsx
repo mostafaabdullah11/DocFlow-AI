@@ -1,3 +1,4 @@
+import { useUiText } from "../../context/LanguageContext";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { apiRequest, getSessionVersion } from "../../services/api";
@@ -355,6 +356,8 @@ function Copilot() {
 }
 
 export default function NotificationBell() {
+  const uiText = useUiText();
+
 
   const [count, setCount] = useState<number | null>(null);
   const [notes, setNotes] = useState<Note[]>([]);
@@ -592,7 +595,7 @@ export default function NotificationBell() {
         ref={trigger}
         type="button"
         className="relative w-9 h-9 rounded-xl border border-[#EAECF0] bg-white hover:bg-[#F8FAFC] flex items-center justify-center text-[#475467] transition"
-        title="Notifications"
+        title={uiText("Notifications")}
         aria-expanded={open}
         aria-label={
           count === null
@@ -647,7 +650,7 @@ export default function NotificationBell() {
             aria-label={
               panel === "copilot"
                 ? "Financial Copilot"
-                : "Notifications"
+                : uiText("Notifications")
             }
             className="fixed top-0 right-0 h-screen w-full max-w-[400px] bg-white border-l border-[#EAECF0] shadow-2xl z-50 transition-transform duration-200 flex flex-col"
           >
@@ -658,7 +661,7 @@ export default function NotificationBell() {
                 <h2 className="text-[16px] font-bold text-[#101828]">
                   {panel === "copilot"
                     ? "Financial Copilot"
-                    : "Notifications"}
+                    : uiText("Notifications")}
                 </h2>
 
                 <p className="text-[12px] text-[#667085]">
@@ -675,9 +678,7 @@ export default function NotificationBell() {
                     className={button}
                     disabled={busy || count === 0}
                     onClick={() => void mark()}
-                  >
-                    Mark all read
-                  </button>
+                  >{uiText("Mark all read")}</button>
                 )}
 
                 <Close onClick={() => setPanel(null)} />
@@ -690,9 +691,7 @@ export default function NotificationBell() {
               <button
                 className={button}
                 onClick={() => setPanel("notifications")}
-              >
-                Notifications
-              </button>
+              >{uiText("Notifications")}</button>
 
               {!isLiveWorkspace && (
 
@@ -768,18 +767,14 @@ export default function NotificationBell() {
                           className={button}
                           disabled={busy || n.read}
                           onClick={() => void mark(n.id)}
-                        >
-                          Mark read
-                        </button>
+                        >{uiText("Mark read")}</button>
                       </div>
 
                     </article>
                   ))}
 
                   {!notes.length && !error && (
-                    <p className="p-4">
-                      No notifications.
-                    </p>
+                    <p className="p-4">{uiText("No notifications.")}</p>
                   )}
 
                   <Link

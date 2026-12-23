@@ -1,3 +1,4 @@
+import { useUiText } from "./context/LanguageContext";
 
 import {
   lazy,
@@ -25,6 +26,10 @@ import ProtectedRoute from "./components/auth/ProtectedRoute";
 
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
+import SettingsPage from "./pages/SettingsPage";
+import LegalPage from "./pages/LegalPage";
+import { ThemeProvider } from "./context/ThemeContext";
+import { LanguageProvider } from "./context/LanguageContext";
 
 import Icon from "./components/common/Icon";
 import Brand from "./components/common/Brand";
@@ -55,6 +60,8 @@ const UploadPage = lazy(
 const DocumentsPage = lazy(
   () => import("./pages/DocumentsPage"),
 );
+
+const RoleDashboardPage = lazy(() => import("./pages/RoleDashboardPage"));
 
 const LocalDashboardPage = lazy(
   () => import("./pages/LocalDashboardPage"),
@@ -129,6 +136,8 @@ function WorkspaceConnectionGate({
 }: {
   children: ReactNode;
 }) {
+  const uiText = useUiText();
+
   const load = useCallback(
     async (signal: AbortSignal) => {
       const response =
@@ -174,10 +183,7 @@ function WorkspaceConnectionGate({
         className="df-state-loading"
         role="status"
       >
-        <div className="df-state-spinner" />
-
-        Checking workspace connection...
-      </div>
+        <div className="df-state-spinner" />{uiText("Checking workspace connection...")}</div>
     );
   }
 
@@ -194,9 +200,7 @@ function WorkspaceConnectionGate({
 
           <Brand to="/" />
 
-          <h1 style={{ marginTop: 27 }}>
-            Workspace unavailable
-          </h1>
+          <h1 style={{ marginTop: 27 }}>{uiText("Workspace unavailable")}</h1>
 
           <p role="alert">
             {resource.error ||
@@ -213,9 +217,7 @@ function WorkspaceConnectionGate({
             type="button"
             className="df-btn df-btn--primary"
             onClick={resource.refresh}
-          >
-            Retry connection
-          </button>
+          >{uiText("Retry connection")}</button>
         </div>
       </main>
     );
@@ -225,6 +227,8 @@ function WorkspaceConnectionGate({
 }
 
 function Home() {
+  const uiText = useUiText();
+
   const {
     isAuthenticated,
     isInitializing,
@@ -236,10 +240,7 @@ function Home() {
         className="df-state-loading"
         role="status"
       >
-        <div className="df-state-spinner" />
-
-        Preparing DocFlow AI...
-      </div>
+        <div className="df-state-spinner" />{uiText("Preparing DocFlow AI...")}</div>
     );
   }
 
@@ -322,13 +323,19 @@ function AppRoutes() {
         element={<RegisterPage />}
       />
 
+      <Route path="/privacy" element={<LegalPage kind="privacy" />} />
+      <Route path="/terms" element={<LegalPage kind="terms" />} />
+
       {/* AUTHENTICATED WORKSPACE */}
 
       <Route element={<ProtectedRoute />}>
+        <Route path="/settings" element={<SettingsPage />} />
         <Route
           path="/dashboard"
           element={
-            integratedWorkspace
+            isLiveWorkspace
+              ? <RoleDashboardPage />
+              : integratedWorkspace
               ? <LocalDashboardPage />
               : <DashboardPage />
           }
@@ -361,10 +368,11 @@ function AppRoutes() {
               element={<LocalDocumentDetailsPage />}
             />
 
-            <Route
-              path="/export"
-              element={<LocalExportPage />}
-            />
+            <Route element={<ProtectedRoute requiredPermissions={
+              ["exports:create"]
+            } />}>
+              <Route path="/export" element={<LocalExportPage />} />
+            </Route>
           </>
         )}
 
@@ -509,6 +517,8 @@ function GlobalWorkspaceFeatures() {
 function AuthenticatedApplication() {
   return (
     <AuthProvider>
+      <LanguageProvider>
+      <ThemeProvider>
       <Suspense
         fallback={
           <div
@@ -527,6 +537,8 @@ function AuthenticatedApplication() {
       <Suspense fallback={null}>
         <GlobalWorkspaceFeatures />
       </Suspense>
+      </ThemeProvider>
+      </LanguageProvider>
     </AuthProvider>
   );
 }

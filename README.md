@@ -28,7 +28,10 @@ Diagrams: [`docs/diagrams/`](docs/diagrams/README.md).
 ## Quick start (Docker)
 
 ```bash
-cp .env.example .env      # set POSTGRES_PASSWORD and a random JWT_SECRET (32+ bytes)
+cp .env.example .env
+# Set POSTGRES_PASSWORD, JWT_SECRET and MFA_ENCRYPTION_KEY in .env.
+# Generate JWT_SECRET: python -c "import secrets; print(secrets.token_urlsafe(48))"
+# Generate MFA_ENCRYPTION_KEY: python -c "import base64,secrets; print(base64.urlsafe_b64encode(secrets.token_bytes(32)).decode())"
 make up                   # or: docker compose -p docflow-ai up -d --build
 make status
 ```

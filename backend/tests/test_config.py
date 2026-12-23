@@ -30,6 +30,12 @@ def build_test_settings(**overrides) -> Settings:
     if overrides.get("APP_ENV") == "production":
         values.update(
             AUTH_STORAGE="postgres",
+            AUTH_EMAIL_VERIFICATION_REQUIRED=True,
+            AUTH_EMAIL_OTP_KEY="test-email-otp-key-for-configuration-only-123",
+            AUTH_SMTP_HOST="smtp.example.test",
+            AUTH_SMTP_FROM="verification@example.test",
+            AUTH_SMTP_USERNAME="test-user",
+            AUTH_SMTP_PASSWORD="synthetic-test-password",
             ALLOWED_ORIGINS="https://docflow.example.test",
             MFA_ENCRYPTION_KEY=Fernet.generate_key().decode("ascii"),
             AI_PROCESSING_MODE="real",
@@ -398,3 +404,24 @@ def test_get_settings_reads_environment(
 
     finally:
         get_settings.cache_clear()
+
+
+@pytest.mark.parametrize("overrides", [
+    {"AUTH_EMAIL_VERIFICATION_REQUIRED": False},
+    {"AUTH_EMAIL_OTP_KEY": None},
+    {"AUTH_EMAIL_OTP_KEY": " " * 40},
+    {"AUTH_EMAIL_OTP_KEY": TEST_JWT_SECRET},
+    {"AUTH_SMTP_HOST": " "},
+    {"AUTH_SMTP_FROM": ""},
+    {"AUTH_SMTP_USERNAME": ""},
+    {"AUTH_SMTP_PASSWORD": None},
+    {"AUTH_SMTP_PASSWORD": " "},
+])
+def test_production_rejects_incomplete_email_security(overrides):
+    with pytest.raises(ValidationError, match="Production requires"):
+        build_test_settings(
+            APP_ENV="production",
+            DATABASE_URL=TEST_DATABASE_URL,
+            JWT_SECRET=TEST_JWT_SECRET,
+            **overrides,
+        )

@@ -1,3 +1,4 @@
+import { useUiText } from "../context/LanguageContext";
 import { useCallback, useState } from "react";
 
 import {
@@ -74,6 +75,8 @@ function defaults(): Filters {
 
 
 export default function LiveReportsPanel() {
+  const uiText = useUiText();
+
 
     const [draft, setDraft] = useState(defaults);
 
@@ -166,9 +169,7 @@ export default function LiveReportsPanel() {
 
             <section className="rounded-2xl border border-[#EAECF0] bg-white p-5 mb-5">
 
-                <h2 className="font-semibold text-lg mb-4">
-                    Reports center
-                </h2>
+                <h2 className="font-semibold text-lg mb-4">{uiText("Reports center")}</h2>
 
                 <form
                     className="local-form"
@@ -195,7 +196,7 @@ export default function LiveReportsPanel() {
 
                         <label className="local-field">
 
-                            <span>Report</span>
+                            <span>{uiText("Report")}</span>
 
                             <select
                                 value={draft.type}
@@ -209,7 +210,7 @@ export default function LiveReportsPanel() {
 
                                 {reports.map(([key, label]) => (
                                     <option key={key} value={key}>
-                                        {label}
+                                        {uiText(label)}
                                     </option>
                                 ))}
 
@@ -219,7 +220,7 @@ export default function LiveReportsPanel() {
 
                         <label className="local-field">
 
-                            <span>From</span>
+                            <span>{uiText("From")}</span>
 
                             <input
                                 type="date"
@@ -237,7 +238,7 @@ export default function LiveReportsPanel() {
 
                         <label className="local-field">
 
-                            <span>To</span>
+                            <span>{uiText("To")}</span>
 
                             <input
                                 type="date"
@@ -257,9 +258,7 @@ export default function LiveReportsPanel() {
 
                     <div className="local-actions">
 
-                        <button className="df-btn df-btn--primary">
-                            Run report
-                        </button>
+                        <button className="df-btn df-btn--primary">{uiText("Run report")}</button>
 
                         <button
                             type="button"
@@ -369,11 +368,7 @@ export default function LiveReportsPanel() {
 
                             {!resource.data.items.length && (
 
-                                <p className="local-empty">
-
-                                    No records in this date range.
-
-                                </p>
+                                <p className="local-empty">{uiText("No records in this date range.")}</p>
 
                             )}
 
@@ -384,22 +379,16 @@ export default function LiveReportsPanel() {
                                     className={button}
                                     disabled={page <= 1}
                                     onClick={() => setPage(p => p - 1)}
-                                >
-                                    Previous
-                                </button>
+                                >{uiText("Previous")}</button>
 
-                                <span>
-                                    Page {page} · {resource.data.total} records
-                                </span>
+                                <span>{uiText("Page ")}{page} · {resource.data.total}{uiText(" records")}</span>
 
                                 <button
                                     type="button"
                                     className={button}
                                     disabled={page * 25 >= resource.data.total}
                                     onClick={() => setPage(p => p + 1)}
-                                >
-                                    Next
-                                </button>
+                                >{uiText("Next")}</button>
 
                             </div>
 

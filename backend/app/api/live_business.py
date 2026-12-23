@@ -50,7 +50,7 @@ def private(response):
 
 @router.get("/operations/live/dashboard")
 def dashboard(user: CurrentUser, response: Response):
-    check_permission(user.role, "documents:view")
+    check_permission(user.role, "analytics:view")
     private(response)
 
     p = {"company": user.company_id}
@@ -491,6 +491,7 @@ def unread_count(
     return {"unread": count}
 
 
+@router.patch("/notifications/{notification_id}/read")
 @router.post("/notifications/{notification_id}/read")
 @router.post("/operations/notifications/{notification_id}/read")
 def mark_read(
@@ -526,6 +527,7 @@ def mark_read(
     return {"ok": True}
 
 
+@router.patch("/notifications/read-all")
 @router.post("/notifications/read-all")
 @router.post("/operations/notifications/read-all")
 def mark_all(user: CurrentUser, response: Response):

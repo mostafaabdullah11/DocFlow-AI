@@ -1,3 +1,4 @@
+import { useUiText } from "../../context/LanguageContext";
 
 import { Link } from "react-router-dom";
 
@@ -140,13 +141,15 @@ export function EmptyDocuments({
 }: {
   text?: string;
 }) {
+  const uiText = useUiText();
+
   return (
     <div className="df-empty-state">
       <div className="df-empty-icon">
         <Icon name="files" size={25} />
       </div>
 
-      <strong>No documents</strong>
+      <strong>{uiText("No documents")}</strong>
       <p>{text}</p>
     </div>
   );
@@ -159,29 +162,31 @@ export default function DocumentTable({
   documents: LocalDocument[];
   compact?: boolean;
 }) {
+  const uiText = useUiText();
+
   return (
     <div className="df-table-scroll">
       <table className="df-document-table">
 
         <thead>
           <tr>
-            <th>Document</th>
+            <th>{uiText("Document")}</th>
 
             {!compact && (
               <>
-                <th>Supplier & Date</th>
-                <th className="df-align-right">Amount</th>
+                <th>{uiText("Supplier & Date")}</th>
+                <th className="df-align-right">{uiText("Amount")}</th>
               </>
             )}
 
-            {compact && <th>Uploaded</th>}
+            {compact && <th>{uiText("Uploaded")}</th>}
 
-            <th>Lifecycle Status</th>
-            <th>Extraction Outcome</th>
+            <th>{uiText("Lifecycle Status")}</th>
+            <th>{uiText("Extraction Outcome")}</th>
 
-            {!compact && <th>AI Conf.</th>}
+            {!compact && <th>{uiText("AI Conf.")}</th>}
 
-            <th>Actions</th>
+            <th>{uiText("Actions")}</th>
           </tr>
         </thead>
 
@@ -251,14 +256,13 @@ export default function DocumentTable({
                         }`}
                       >
                         {doc.document_type === "INVOICE"
-                          ? "Invoice"
-                          : "Purchase Order"}
+                          ? uiText("Invoice")
+                          : uiText("Purchase Order")}
                       </span>
 
                       {doc.is_fixture && (
                         <small className="df-muted">
-                          {" "}Sample document
-                        </small>
+                          {" "}{uiText("Sample document")}</small>
                       )}
                     </div>
                   </div>
@@ -306,9 +310,7 @@ export default function DocumentTable({
                   <Link
                     to={reviewPath}
                     className="df-review-button"
-                  >
-                    Review
-                  </Link>
+                  >{uiText("Review")}</Link>
                 </td>
 
               </tr>

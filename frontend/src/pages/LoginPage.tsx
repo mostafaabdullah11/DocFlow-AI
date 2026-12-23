@@ -1,779 +1,758 @@
+import { useUiText, useLanguage } from "../context/LanguageContext";
 import { useState } from "react";
 import type { FormEvent } from "react";
-
-import {
-    Link,
-    Navigate,
-    useLocation,
-} from "react-router-dom";
-
+import { Link, Navigate, useLocation } from "react-router-dom";
+import { QRCodeSVG } from "qrcode.react";
 import { useAuth } from "../context/AuthContext";
-
 import { isMFAChallenge } from "../types/auth";
-
-import type {
-    MFAChallengeResponse,
-    LoginResponse,
-} from "../types/auth";
-
+import type { MFAChallengeResponse, LoginResponse } from "../types/auth";
 import AriesAuth from "../components/layout/AriesAuth";
-import { QRImage } from "./SecurityPanel";
 import { downloadBlob } from "../services/workspaceService";
 import AriesIcon from "../components/common/AriesIcon";
 
 type Challenge = MFAChallengeResponse & {
-    enrollment_required?: boolean;
-    secret?: string;
-    otpauth_uri?: string;
-    qr_svg?: string;
+  enrollment_required?: boolean;
+  secret?: string;
+  otpauth_uri?: string;
 };
 
 type VerifiedLogin = LoginResponse & {
-    recovery_codes?: string[];
+  recovery_codes?: string[];
 };
 
-type Stage =
-    | "credentials"
-    | "mfa"
-    | "temporary";
+type Stage = "credentials" | "mfa" | "temporary";
 
 function destination(state: unknown): string {
+  if (
+    state &&
+    typeof state === "object" &&
+    "from" in state &&
+    typeof state.from === "string"
+  ) {
+    const from = state.from;
     if (
-        state
-        && typeof state === "object"
-        && "from" in state
-        && typeof state.from === "string"
+      from.startsWith("/") &&
+      !from.startsWith("//") &&
+      !from.includes("\\") &&
+      !from.startsWith("/login") &&
+      !from.startsWith("/register")
     ) {
-        const from = state.from;
-
-        if (
-            from.startsWith("/")
-            && !from.startsWith("//")
-            && !from.includes("\\")
-            && !from.startsWith("/login")
-            && !from.startsWith("/register")
-        ) {
-            return from;
-        }
+      return from;
     }
+  }
+  return "/dashboard";
+}
 
-    return "/dashboard";
+function MFAEnrollment({
+  challenge,
+  email,
+}: {
+  challenge: Challenge;
+  email: string;
+}) {
+  const uiText = useUiText();
+  const { language } = useLanguage();
+  const t = (en: string, ar: string) => language === "ar" ? ar : en;
+  const uri = challenge.otpauth_uri;
+  const hasQR = typeof uri === "string"
+    && uri.startsWith("otpauth://totp/")
+    && uri.length <= 4096;
+
+  return (
+    <section
+      className="aries-field"
+      style={{
+        border: "1px solid #dbeafe",
+        borderRadius: 18,
+        padding: 16,
+        gap: 12,
+      }}
+    >
+      <strong>
+        {t("Connect your authenticator", "اربط تطبيق المصادقة")}
+      </strong>
+
+      {hasQR && (
+        <>
+          <p style={{ margin: 0, fontSize: 13 }}>
+            {t(
+              "Open Google Authenticator, tap +, then scan this QR code.",
+              "افتح Google Authenticator واضغط + ثم امسح رمز QR.",
+            )}
+          </p>
+
+          <div style={{
+            display: "grid",
+            placeItems: "center",
+            background: "#fff",
+            border: "1px solid #dbeafe",
+            borderRadius: 14,
+            padding: 10,
+            width: "fit-content",
+            maxWidth: "100%",
+            marginInline: "auto",
+          }}>
+            <QRCodeSVG
+              value={uri}
+              size={210}
+              level="M"
+              marginSize={4}
+              bgColor="#ffffff"
+              fgColor="#0f172a"
+              title={t(
+                "Scan this authenticator setup QR code",
+                "امسح رمز إعداد المصادقة"
+              )}
+              role="img"
+              style={{
+                display: "block",
+                maxWidth: "100%",
+                height: "auto"
+              }}
+            />
+          </div>
+        </>
+      )}
+
+      <div style={{ textAlign: "center", fontSize: 13 }}>
+        <span>{uiText("Account: ")}</span>{" "}
+        <strong
+          dir="ltr"
+          style={{ overflowWrap: "anywhere" }}
+        >
+          {email}
+        </strong>
+      </div>
+
+      {challenge.secret && (
+        <details open={!hasQR || undefined}>
+          <summary style={{ cursor: "pointer", fontSize: 13 }}>
+            {t(
+              "Can't scan? Use a setup key",
+              "لا تستطيع المسح؟ استخدم مفتاح الإعداد"
+            )}
+          </summary>
+
+          <div className="aries-field" style={{ marginTop: 10 }}>
+            <label htmlFor="mfa-secret">
+              {uiText("Authenticator setup key")}
+            </label>
+
+            <input
+              id="mfa-secret"
+              readOnly
+              dir="ltr"
+              value={challenge.secret}
+            />
+          </div>
+        </details>
+      )}
+
+      {!hasQR && !challenge.secret && (
+        <small role="alert">
+          {t(
+            "Setup data is unavailable. Return to sign in and try again.",
+            "بيانات الإعداد غير متاحة. ارجع لتسجيل الدخول وحاول مرة أخرى."
+          )}
+        </small>
+      )}
+
+      <small>
+        {uiText(
+          "The setup expires after five minutes. Never share this key."
+        )}
+      </small>
+    </section>
+  );
 }
 
 export default function LoginPage() {
-    const {
-        login,
-        verifyMFALogin,
-        completeTemporaryPassword,
-        isLoading,
-        isInitializing,
-        isAuthenticated,
-        error,
-        clearError,
-    } = useAuth();
+  const uiText = useUiText();
 
-    const location = useLocation();
+  const {
+    login,
+    verifyMFALogin,
+    completeTemporaryPassword,
+    isLoading,
+    isInitializing,
+    isAuthenticated,
+    error,
+    clearError,
+  } = useAuth();
 
-    const [stage, setStage] =
-        useState<Stage>("credentials");
+  const location = useLocation();
 
-    const [email, setEmail] = useState("");
-    const [password, setPassword] = useState("");
-    const [visible, setVisible] = useState(false);
+  const [stage, setStage] = useState<Stage>("credentials");
 
-    const [challenge, setChallenge] =
-        useState<Challenge | null>(null);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [visible, setVisible] = useState(false);
 
-    const [code, setCode] = useState("");
-    const [useRecovery, setUseRecovery] =
-        useState(false);
+  const [challenge, setChallenge] = useState<Challenge | null>(null);
 
-    const [newPassword, setNewPassword] =
-        useState("");
+  const [code, setCode] = useState("");
+  const [useRecovery, setUseRecovery] = useState(false);
 
-    const [confirmPassword, setConfirmPassword] =
-        useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
 
-    const [recoveryCodes, setRecoveryCodes] =
-        useState<string[]>([]);
+  const [recoveryCodes, setRecoveryCodes] = useState<string[]>([]);
+  const [savedCodes, setSavedCodes] = useState(false);
 
-    const [savedCodes, setSavedCodes] =
-        useState(false);
+  const [localError, setLocalError] = useState("");
+  const [notice, setNotice] = useState("");
 
-    const [localError, setLocalError] =
-        useState("");
+  const [errors, setErrors] = useState<{
+    email?: string;
+    password?: string;
+  }>({});
 
-    const [notice, setNotice] =
-        useState("");
+  function resetChallenge() {
+    setChallenge(null);
+    setCode("");
+    setUseRecovery(false);
+    setStage("credentials");
+    setPassword("");
+    setLocalError("");
+    clearError();
+  }
 
-    const [errors, setErrors] = useState<{
-        email?: string;
-        password?: string;
-    }>({});
+  async function submitCredentials() {
+    const next: typeof errors = {};
 
-    function resetChallenge() {
-        setChallenge(null);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      next.email = "Enter a valid email address.";
+    }
+
+    if (!password) {
+      next.password = "Password is required.";
+    }
+
+    setErrors(next);
+
+    if (Object.keys(next).length) return;
+
+    try {
+      const result = await login({
+        email: email.trim().toLowerCase(),
+        password,
+      });
+
+      if (result && isMFAChallenge(result)) {
+        setChallenge(result as Challenge);
+        setStage("mfa");
         setCode("");
-        setUseRecovery(false);
-        setStage("credentials");
         setPassword("");
-        setLocalError("");
+      }
+    } catch (reason) {
+      const text = reason instanceof Error
+        ? reason.message
+        : "";
+
+      if (text.toLowerCase().includes("password change required")) {
+        setStage("temporary");
         clearError();
+      }
+    }
+  }
+
+  async function submitMFA() {
+    if (!challenge || !verifyMFALogin) return;
+
+    const entered = code.trim();
+
+    const valid = useRecovery
+      ? /^[a-fA-F0-9]{32}$/.test(entered)
+      : /^\d{6}$/.test(entered);
+
+    if (!valid) {
+      setLocalError(
+        useRecovery
+          ? "Enter a valid recovery code."
+          : "Enter the six-digit verification code."
+      );
+      return;
     }
 
-    async function submitCredentials() {
-        const next: typeof errors = {};
+    try {
+      const result = await verifyMFALogin({
+        challenge_token: challenge.challenge_token,
+        code: entered,
+      }) as VerifiedLogin;
 
-        if (
-            !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(
-                email.trim(),
-            )
-        ) {
-            next.email =
-                "Enter a valid email address.";
-        }
+      setChallenge(null);
+      setCode("");
 
-        if (!password) {
-            next.password =
-                "Password is required.";
-        }
+      if (result.recovery_codes?.length) {
+        setRecoveryCodes(result.recovery_codes);
+        setSavedCodes(false);
+      }
+    } catch {
+      setCode("");
+    }
+  }
 
-        setErrors(next);
-
-        if (Object.keys(next).length) {
-            return;
-        }
-
-        try {
-            const result = await login({
-                email: email.trim().toLowerCase(),
-                password,
-            });
-
-            if (
-                result
-                && isMFAChallenge(result)
-            ) {
-                setChallenge(
-                    result as Challenge,
-                );
-
-                setStage("mfa");
-                setCode("");
-                setPassword("");
-            }
-
-        } catch (reason) {
-            const text =
-                reason instanceof Error
-                    ? reason.message
-                    : "";
-
-            if (
-                text.toLowerCase().includes(
-                    "password change required",
-                )
-            ) {
-                setStage("temporary");
-                clearError();
-            }
-        }
+  async function submitTemporaryPassword() {
+    if (!completeTemporaryPassword) {
+      setLocalError("Password completion is unavailable.");
+      return;
     }
 
-    async function submitMFA() {
-        if (
-            !challenge
-            || !verifyMFALogin
-        ) return;
-
-        const entered = code.trim();
-
-        const valid = useRecovery
-            ? /^[a-fA-F0-9]{32}$/.test(entered)
-            : /^\d{6}$/.test(entered);
-
-        if (!valid) {
-            setLocalError(
-                useRecovery
-                    ? "Enter a valid recovery code."
-                    : "Enter the six-digit verification code.",
-            );
-
-            return;
-        }
-
-        try {
-            const result = (
-                await verifyMFALogin({
-                    challenge_token:
-                        challenge.challenge_token,
-                    code: entered,
-                })
-            ) as VerifiedLogin;
-
-            setChallenge(null);
-            setCode("");
-
-            if (result.recovery_codes?.length) {
-                setRecoveryCodes(
-                    result.recovery_codes,
-                );
-
-                setSavedCodes(false);
-            }
-
-        } catch {
-            setCode("");
-        }
+    if (newPassword.length < 12) {
+      setLocalError("Use at least 12 characters.");
+      return;
     }
 
-    async function submitTemporaryPassword() {
-        if (!completeTemporaryPassword) {
-            setLocalError(
-                "Password completion is unavailable.",
-            );
-
-            return;
-        }
-
-        if (newPassword.length < 12) {
-            setLocalError(
-                "Use at least 12 characters.",
-            );
-
-            return;
-        }
-
-        if (newPassword !== confirmPassword) {
-            setLocalError(
-                "Passwords do not match.",
-            );
-
-            return;
-        }
-
-        if (
-            newPassword === password
-            || newPassword.toLowerCase()
-                === email.trim().toLowerCase()
-        ) {
-            setLocalError(
-                "Choose a new, unique password.",
-            );
-
-            return;
-        }
-
-        try {
-            await completeTemporaryPassword({
-                email: email.trim().toLowerCase(),
-                temporary_password: password,
-                new_password: newPassword,
-            });
-
-            setPassword("");
-            setNewPassword("");
-            setConfirmPassword("");
-
-            setStage("credentials");
-
-            setNotice(
-                "Password updated. Sign in with your new password.",
-            );
-
-        } catch {
-            // AuthContext displays server errors.
-        }
+    if (newPassword !== confirmPassword) {
+      setLocalError("Passwords do not match.");
+      return;
     }
 
-    async function onSubmit(
-        event: FormEvent<HTMLFormElement>,
+    if (
+      newPassword === password ||
+      newPassword.toLowerCase() === email.trim().toLowerCase()
     ) {
-        event.preventDefault();
-
-        if (isLoading || isInitializing) {
-            return;
-        }
-
-        setLocalError("");
-        setNotice("");
-
-        if (stage === "mfa") {
-            await submitMFA();
-        } else if (stage === "temporary") {
-            await submitTemporaryPassword();
-        } else {
-            await submitCredentials();
-        }
+      setLocalError("Choose a new, unique password.");
+      return;
     }
 
-    if (isInitializing) {
-        return (
-            <div
-                className="aries-full-loading"
-                role="status"
-            >
-                <span className="aries-spinner" />
-                Checking your session...
-            </div>
-        );
+    try {
+      await completeTemporaryPassword({
+        email: email.trim().toLowerCase(),
+        temporary_password: password,
+        new_password: newPassword,
+      });
+
+      setPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setStage("credentials");
+
+      setNotice(
+        "Password updated. Sign in with your new password."
+      );
+    } catch {
+      // AuthContext displays server errors.
     }
+  }
 
-    if (recoveryCodes.length > 0) {
-        return (
-            <AriesAuth kind="login">
-                <h1 className="aries-auth-title">
-                    Save your recovery codes
-                </h1>
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
 
-                <p className="aries-auth-description">
-                    Each code can be used once if you lose
-                    access to your authenticator.
-                    Store them securely.
-                </p>
+    if (isLoading || isInitializing) return;
 
-                <div
-                    style={{
-                        display: "grid",
-                        gap: 8,
-                        margin: "16px 0",
-                    }}
-                >
-                    {recoveryCodes.map(item => (
-                        <code
-                            key={item}
-                            dir="ltr"
-                            style={{
-                                padding: 8,
-                                overflowWrap: "anywhere",
-                                border: "1px solid #94a3b8",
-                                borderRadius: 8,
-                            }}
-                        >
-                            {item}
-                        </code>
-                    ))}
-                </div>
+    setLocalError("");
+    setNotice("");
 
-                <button
-                    type="button"
-                    className="aries-btn aries-btn--full"
-                    onClick={async () => {
-                        try {
-                            await navigator.clipboard.writeText(
-                                recoveryCodes.join("\n"),
-                            );
-
-                            setNotice(
-                                "Recovery codes copied.",
-                            );
-
-                        } catch {
-                            setNotice(
-                                "Copy the codes manually.",
-                            );
-                        }
-                    }}
-                >
-                    Copy recovery codes
-
-                </button>
-
-                <button
-                    type="button"
-                    className="aries-btn aries-btn--full"
-                    onClick={() => downloadBlob(
-
-                        new Blob(
-                            [recoveryCodes.join("\n")],
-                            {
-                                type: "text/plain",
-                            },
-                        ),
-
-                        "docflow-recovery-codes.txt",
-
-                    )}
-                >
-
-                    Download recovery codes
-
-                </button>
-
-                {notice && (
-                    <p role="status">{notice}</p>
-                )}
-
-                <label
-                    style={{
-                        display: "flex",
-                        alignItems: "flex-start",
-                        gap: 8,
-                        margin: "16px 0",
-                    }}
-                >
-                    <input
-                        type="checkbox"
-                        checked={savedCodes}
-                        onChange={event =>
-                            setSavedCodes(
-                                event.target.checked,
-                            )
-                        }
-                    />
-
-                    I saved my recovery codes securely.
-                </label>
-
-                <button
-                    type="button"
-                    disabled={!savedCodes}
-                    className="aries-btn aries-btn--primary aries-btn--full"
-                    onClick={() => {
-                        setRecoveryCodes([]);
-                        setNotice("");
-                    }}
-                >
-                    Continue to workspace
-                </button>
-            </AriesAuth>
-        );
+    if (stage === "mfa") {
+      await submitMFA();
+    } else if (stage === "temporary") {
+      await submitTemporaryPassword();
+    } else {
+      await submitCredentials();
     }
+  }
 
-    if (isAuthenticated) {
-        return (
-            <Navigate
-                to={destination(location.state)}
-                replace
-            />
-        );
-    }
-
+  if (isInitializing) {
     return (
-        <AriesAuth kind="login">
-            <h1 className="aries-auth-title">
-                {stage === "mfa"
-                    ? (
-                        challenge?.enrollment_required
-                            ? "Set up two-factor authentication"
-                            : "Two-factor authentication"
-                    )
-                    : stage === "temporary"
-                        ? "Create a new password"
-                        : "Sign in to DocFlow AI"}
-            </h1>
+      <div className="aries-full-loading" role="status">
+        <span className="aries-spinner" />
+        {uiText("Checking your session...")}
+      </div>
+    );
+  }
 
-            <p className="aries-auth-description">
-                {stage === "mfa"
-                    ? "Verify your identity to access the workspace."
-                    : stage === "temporary"
-                        ? "Replace your temporary password before continuing."
-                        : "Access your company financial automation workspace."}
-            </p>
+  if (recoveryCodes.length > 0) {
+    return (
+      <AriesAuth kind="login">
+        <h1 className="aries-auth-title">
+          {uiText("Save your recovery codes")}
+        </h1>
 
-            {(error || localError) && (
-                <div
-                    className="aries-alert aries-alert--error"
-                    role="alert"
-                >
-                    <AriesIcon
-                        name="info"
-                        size={17}
-                    />
+        <p className="aries-auth-description">
+          {uiText(
+            "Each code can be used once if you lose access to your authenticator. Store them securely."
+          )}
+        </p>
 
-                    <span>{localError || error}</span>
-                </div>
-            )}
-
-            {notice && (
-                <p role="status">{notice}</p>
-            )}
-
-            <form
-                className="aries-form"
-                onSubmit={onSubmit}
-                noValidate
+        <div style={{
+          display: "grid",
+          gap: 8,
+          margin: "16px 0"
+        }}>
+          {recoveryCodes.map(item => (
+            <code
+              key={item}
+              dir="ltr"
+              style={{
+                padding: 8,
+                overflowWrap: "anywhere",
+                border: "1px solid #94a3b8",
+                borderRadius: 8,
+              }}
             >
-                {stage === "credentials" && (
-                    <>
-                        <div className="aries-field">
-                            <label htmlFor="login-email">
-                                Work email address
-                            </label>
+              {item}
+            </code>
+          ))}
+        </div>
 
-                            <div className="aries-input-icon">
-                                <AriesIcon
-                                    name="mail"
-                                    size={18}
-                                />
+        <button
+          type="button"
+          className="aries-btn aries-btn--full"
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(
+                recoveryCodes.join("\n")
+              );
 
-                                <input
-                                    id="login-email"
-                                    type="email"
-                                    aria-label="Email address"
-                                    placeholder="name@company.com"
-                                    autoComplete="username"
-                                    value={email}
-                                    aria-invalid={!!errors.email}
-                                    onChange={event => {
-                                        setEmail(
-                                            event.target.value,
-                                        );
+              setNotice("Recovery codes copied.");
+            } catch {
+              setNotice("Copy the codes manually.");
+            }
+          }}
+        >
+          {uiText("Copy recovery codes")}
+        </button>
 
-                                        setErrors(previous => ({
-                                            ...previous,
-                                            email: undefined,
-                                        }));
+        <button
+          type="button"
+          className="aries-btn aries-btn--full"
+          onClick={() =>
+            downloadBlob(
+              new Blob(
+                [recoveryCodes.join("\n")],
+                { type: "text/plain" }
+              ),
+              "docflow-recovery-codes.txt"
+            )
+          }
+        >
+          {uiText("Download recovery codes")}
+        </button>
 
-                                        clearError();
-                                    }}
-                                />
-                            </div>
+        {notice && <p role="status">{notice}</p>}
 
-                            {errors.email && (
-                                <small className="aries-field-error">
-                                    {errors.email}
-                                </small>
-                            )}
-                        </div>
+        <label style={{
+          display: "flex",
+          alignItems: "flex-start",
+          gap: 8,
+          margin: "16px 0"
+        }}>
+          <input
+            type="checkbox"
+            checked={savedCodes}
+            onChange={event =>
+              setSavedCodes(event.target.checked)
+            }
+          />
 
-                        <div className="aries-field">
-                            <label htmlFor="login-password">
-                                Password
-                            </label>
+          {uiText("I saved my recovery codes securely.")}
+        </label>
 
-                            <div className="aries-input-icon">
-                                <AriesIcon
-                                    name="lock"
-                                    size={18}
-                                />
+        <button
+          type="button"
+          disabled={!savedCodes}
+          className="aries-btn aries-btn--primary aries-btn--full"
+          onClick={() => {
+            setRecoveryCodes([]);
+            setNotice("");
+          }}
+        >
+          {uiText("Continue to workspace")}
+        </button>
+      </AriesAuth>
+    );
+  }
 
-                                <input
-                                    id="login-password"
-                                    type={visible ? "text" : "password"}
-                                    autoComplete="current-password"
-                                    placeholder="Enter your password"
-                                    value={password}
-                                    aria-invalid={!!errors.password}
-                                    onChange={event => {
-                                        setPassword(
-                                            event.target.value,
-                                        );
+  if (isAuthenticated) {
+    return (
+      <Navigate
+        to={destination(location.state)}
+        replace
+      />
+    );
+  }
 
-                                        setErrors(previous => ({
-                                            ...previous,
-                                            password: undefined,
-                                        }));
+  return (
+    <AriesAuth kind="login">
+      <h1 className="aries-auth-title">
+        {stage === "mfa"
+          ? uiText(
+              challenge?.enrollment_required
+                ? "Set up two-factor authentication"
+                : "Two-factor authentication"
+            )
+          : stage === "temporary"
+            ? uiText("Create a new password")
+            : uiText("Sign in to DocFlow AI")}
+      </h1>
 
-                                        clearError();
-                                    }}
-                                />
+      <p className="aries-auth-description">
+        {stage === "mfa"
+          ? uiText("Verify your identity to access the workspace.")
+          : stage === "temporary"
+            ? uiText(
+                "Replace your temporary password before continuing."
+              )
+            : "Access your company financial automation workspace."}
+      </p>
 
-                                <button
-                                    type="button"
-                                    className="aries-eye-button"
-                                    aria-label={
-                                        visible
-                                            ? "Hide password"
-                                            : "Show password"
-                                    }
-                                    onClick={() =>
-                                        setVisible(v => !v)
-                                    }
-                                >
-                                    <AriesIcon
-                                        name={
-                                            visible
-                                                ? "eye-off"
-                                                : "eye"
-                                        }
-                                    />
-                                </button>
-                            </div>
+      {(error || localError) && (
+        <div
+          className="aries-alert aries-alert--error"
+          role="alert"
+        >
+          <AriesIcon name="info" size={17} />
+          <span>{localError || error}</span>
+        </div>
+      )}
 
-                            {errors.password && (
-                                <small className="aries-field-error">
-                                    {errors.password}
-                                </small>
-                            )}
-                        </div>
-                    </>
-                )}
+      {notice && <p role="status">{notice}</p>}
 
-                {stage === "mfa" && challenge && (
-                    <>
-                        {challenge.enrollment_required && (
-                            <div className="aries-field">
-                                <p>
-                                    Open your authenticator app
-                                    and add a time-based account.
-                                    Enter the setup key below.
-                                </p>
+      <form
+        className="aries-form"
+        onSubmit={onSubmit}
+        noValidate
+      >
+        {stage === "credentials" && (
+          <>
+            <div className="aries-field">
+              <label htmlFor="login-email">
+                {uiText("Work email address")}
+              </label>
 
-                                <QRImage svg={challenge.qr_svg} />
-                                <label htmlFor="mfa-secret">
-                                    Authenticator setup key
-                                </label>
+              <div className="aries-input-icon">
+                <AriesIcon name="mail" size={18} />
 
-                                <input
-                                    id="mfa-secret"
-                                    readOnly
-                                    dir="ltr"
-                                    value={challenge.secret ?? ""}
-                                />
+                <input
+                  id="login-email"
+                  type="email"
+                  aria-label={uiText("Email address")}
+                  placeholder="name@company.com"
+                  autoComplete="username"
+                  value={email}
+                  aria-invalid={!!errors.email}
+                  onChange={event => {
+                    setEmail(event.target.value);
 
-                                <p>
-                                    Account: {email}
-                                </p>
+                    setErrors(previous => ({
+                      ...previous,
+                      email: undefined,
+                    }));
 
-                                <small>
-                                    The setup expires after five minutes.
-                                    Never share this key.
-                                </small>
-                            </div>
-                        )}
+                    clearError();
+                  }}
+                />
+              </div>
 
-                        <div className="aries-field">
-                            <label htmlFor="login-mfa-code">
-                                {useRecovery
-                                    ? "Recovery code"
-                                    : "Verification code"}
-                            </label>
+              {errors.email && (
+                <small className="aries-field-error">
+                  {errors.email}
+                </small>
+              )}
+            </div>
 
-                            <input
-                                id="login-mfa-code"
-                                type="text"
-                                dir="ltr"
-                                autoComplete="one-time-code"
-                                inputMode={
-                                    useRecovery
-                                        ? "text"
-                                        : "numeric"
-                                }
-                                maxLength={
-                                    useRecovery
-                                        ? 32
-                                        : 6
-                                }
-                                value={code}
-                                placeholder={
-                                    useRecovery
-                                        ? "Enter a recovery code"
-                                        : "000000"
-                                }
-                                onChange={event => {
-                                    setCode(
-                                        useRecovery
-                                            ? event.target.value.trim()
-                                            : event.target.value.replace(
-                                                /\D/g,
-                                                "",
-                                            ),
-                                    );
+            <div className="aries-field">
+              <label htmlFor="login-password">
+                {uiText("Password")}
+              </label>
 
-                                    setLocalError("");
-                                    clearError();
-                                }}
-                            />
-                        </div>
+              <div className="aries-input-icon">
+                <AriesIcon name="lock" size={18} />
 
-                        {!challenge.enrollment_required && (
-                            <button
-                                type="button"
-                                className="aries-btn"
-                                disabled={isLoading}
-                                onClick={() => {
-                                    setUseRecovery(v => !v);
-                                    setCode("");
-                                    setLocalError("");
-                                    clearError();
-                                }}
-                            >
-                                {useRecovery
-                                    ? "Use authenticator code"
-                                    : "Use a recovery code"}
-                            </button>
-                        )}
-                    </>
-                )}
+                <input
+                  id="login-password"
+                  type={visible ? "text" : "password"}
+                  autoComplete="current-password"
+                  placeholder={uiText("Enter your password")}
+                  value={password}
+                  aria-invalid={!!errors.password}
+                  onChange={event => {
+                    setPassword(event.target.value);
 
-                {stage === "temporary" && (
-                    <>
-                        <div className="aries-field">
-                            <label htmlFor="new-password">
-                                New password
-                            </label>
+                    setErrors(previous => ({
+                      ...previous,
+                      password: undefined,
+                    }));
 
-                            <input
-                                id="new-password"
-                                type="password"
-                                autoComplete="new-password"
-                                minLength={12}
-                                maxLength={128}
-                                value={newPassword}
-                                onChange={event =>
-                                    setNewPassword(
-                                        event.target.value,
-                                    )
-                                }
-                            />
-                        </div>
-
-                        <div className="aries-field">
-                            <label htmlFor="confirm-new-password">
-                                Confirm new password
-                            </label>
-
-                            <input
-                                id="confirm-new-password"
-                                type="password"
-                                autoComplete="new-password"
-                                value={confirmPassword}
-                                onChange={event =>
-                                    setConfirmPassword(
-                                        event.target.value,
-                                    )
-                                }
-                            />
-                        </div>
-                    </>
-                )}
+                    clearError();
+                  }}
+                />
 
                 <button
-                    type="submit"
-                    className="aries-btn aries-btn--primary aries-btn--full"
-                    disabled={isLoading}
+                  type="button"
+                  className="aries-eye-button"
+                  aria-label={uiText(
+                    visible ? "Hide password" : "Show password"
+                  )}
+                  onClick={() => setVisible(v => !v)}
                 >
-                    {isLoading
-                        ? "Signing in..."
-                        : stage === "mfa"
-                            ? "Verify and sign in"
-                            : stage === "temporary"
-                                ? "Update password"
-                                : "Sign In"}
+                  <AriesIcon
+                    name={visible ? "eye-off" : "eye"}
+                    size={18}
+                  />
                 </button>
+              </div>
 
-                {stage !== "credentials" && (
-                    <button
-                        type="button"
-                        className="aries-btn aries-btn--full"
-                        disabled={isLoading}
-                        onClick={resetChallenge}
-                    >
-                        Back to sign in
-                    </button>
-                )}
-            </form>
+              {errors.password && (
+                <small className="aries-field-error">
+                  {errors.password}
+                </small>
+              )}
+            </div>
+          </>
+        )}
 
-            {stage === "credentials" && (
-                <p className="aries-auth-alt">
-                    New to DocFlow AI?{" "}
+        {stage === "mfa" && challenge && (
+          <>
+            {challenge.enrollment_required ? (
+              <MFAEnrollment
+                challenge={challenge}
+                email={email.trim().toLowerCase()}
+              />
+            ) : (
+              <p style={{ margin: 0, fontSize: 13 }}>
+                {uiText("Account: ")}{" "}
 
-                    <Link to="/register">
-                        Create company account
-                    </Link>
-                </p>
+                <strong
+                  dir="ltr"
+                  style={{ overflowWrap: "anywhere" }}
+                >
+                  {email.trim().toLowerCase()}
+                </strong>
+              </p>
             )}
-        </AriesAuth>
-    );
+
+            <div className="aries-field">
+              <label htmlFor="login-mfa-code">
+                {uiText(
+                  useRecovery
+                    ? "Recovery code"
+                    : "Verification code"
+                )}
+              </label>
+
+              <input
+                id="login-mfa-code"
+                type="text"
+                dir="ltr"
+                autoComplete="one-time-code"
+                inputMode={useRecovery ? "text" : "numeric"}
+                maxLength={useRecovery ? 32 : 6}
+                value={code}
+                placeholder={
+                  useRecovery
+                    ? uiText("Enter a recovery code")
+                    : "000000"
+                }
+                onChange={event => {
+                  setCode(
+                    useRecovery
+                      ? event.target.value.trim()
+                      : event.target.value.replace(/\D/g, "")
+                  );
+
+                  setLocalError("");
+                  clearError();
+                }}
+              />
+            </div>
+
+            {!challenge.enrollment_required && (
+              <button
+                type="button"
+                className="aries-btn"
+                disabled={isLoading}
+                onClick={() => {
+                  setUseRecovery(v => !v);
+                  setCode("");
+                  setLocalError("");
+                  clearError();
+                }}
+              >
+                {uiText(
+                  useRecovery
+                    ? "Use authenticator code"
+                    : "Use a recovery code"
+                )}
+              </button>
+            )}
+          </>
+        )}
+
+        {stage === "temporary" && (
+          <>
+            <div className="aries-field">
+              <label htmlFor="new-password">
+                {uiText("New password")}
+              </label>
+
+              <input
+                id="new-password"
+                type="password"
+                autoComplete="new-password"
+                minLength={12}
+                maxLength={128}
+                value={newPassword}
+                onChange={event =>
+                  setNewPassword(event.target.value)
+                }
+              />
+            </div>
+
+            <div className="aries-field">
+              <label htmlFor="confirm-new-password">
+                {uiText("Confirm new password")}
+              </label>
+
+              <input
+                id="confirm-new-password"
+                type="password"
+                autoComplete="new-password"
+                value={confirmPassword}
+                onChange={event =>
+                  setConfirmPassword(event.target.value)
+                }
+              />
+            </div>
+          </>
+        )}
+
+        <button
+          type="submit"
+          className="aries-btn aries-btn--primary aries-btn--full"
+          disabled={isLoading}
+        >
+          {isLoading
+            ? uiText("Signing in...")
+            : stage === "mfa"
+              ? uiText("Verify and sign in")
+              : stage === "temporary"
+                ? uiText("Update password")
+                : uiText("Sign In")}
+        </button>
+
+        {stage !== "credentials" && (
+          <button
+            type="button"
+            className="aries-btn aries-btn--full"
+            disabled={isLoading}
+            onClick={resetChallenge}
+          >
+            {uiText("Back to sign in")}
+          </button>
+        )}
+      </form>
+
+      {stage === "credentials" && (
+        <p className="aries-auth-alt">
+          {uiText("New to DocFlow AI?")}{" "}
+
+          <Link to="/register">
+            {uiText("Create company account")}
+          </Link>
+        </p>
+      )}
+    </AriesAuth>
+  );
 }

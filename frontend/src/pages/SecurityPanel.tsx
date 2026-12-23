@@ -1,3 +1,4 @@
+import { useUiText } from "../context/LanguageContext";
 import {
   useCallback,
   useState,
@@ -54,6 +55,8 @@ export function QRImage({
 }: {
   svg?: string;
 }) {
+  const uiText = useUiText();
+
 
   // Render SVG in an isolated image context.
   // Never insert server HTML directly into the DOM.
@@ -71,7 +74,7 @@ export function QRImage({
 
     <img
       className="df-mfa-qr"
-      alt="Scan this authenticator setup QR code"
+      alt={uiText("Scan this authenticator setup QR code")}
       src={
         `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
       }
@@ -89,6 +92,8 @@ export function RecoveryCodes({
   codes: string[];
   done: () => void;
 }) {
+  const uiText = useUiText();
+
 
   const [saved, setSaved] =
     useState(false);
@@ -101,19 +106,9 @@ export function RecoveryCodes({
 
     <section className="df-card df-sec-section">
 
-      <h2>
+      <h2>{uiText("Save your recovery codes")}</h2>
 
-        Save your recovery codes
-
-      </h2>
-
-      <p>
-
-        Each code is shown once.
-        Save them somewhere private
-        before continuing.
-
-      </p>
+      <p>{uiText("Each code is shown once. Save them somewhere private before continuing.")}</p>
 
 
       <div className="df-recovery-grid">
@@ -160,11 +155,7 @@ export function RecoveryCodes({
             }
 
           }}
-        >
-
-          Copy codes
-
-        </button>
+        >{uiText("Copy codes")}</button>
 
 
         <button
@@ -182,11 +173,7 @@ export function RecoveryCodes({
             "docflow-recovery-codes.txt",
 
           )}
-        >
-
-          Download codes
-
-        </button>
+        >{uiText("Download codes")}</button>
 
       </div>
 
@@ -210,9 +197,7 @@ export function RecoveryCodes({
           }
         />
 
-        {" "}I saved my recovery codes securely.
-
-      </label>
+        {" "}{uiText("I saved my recovery codes securely.")}</label>
 
 
       <button
@@ -220,11 +205,7 @@ export function RecoveryCodes({
         type="button"
         disabled={!saved}
         onClick={done}
-      >
-
-        Continue to sign in
-
-      </button>
+      >{uiText("Continue to sign in")}</button>
 
     </section>
 
@@ -234,6 +215,8 @@ export function RecoveryCodes({
 
 
 export default function SecurityPanel() {
+  const uiText = useUiText();
+
 
   const { logout } = useAuth();
 
@@ -546,14 +529,10 @@ export default function SecurityPanel() {
 
     <section
       className="df-card df-sec-section"
-      aria-label="Account security"
+      aria-label={uiText("Account security")}
     >
 
-      <h2>
-
-        Security and active sessions
-
-      </h2>
+      <h2>{uiText("Security and active sessions")}</h2>
 
 
       {error && (
@@ -572,11 +551,7 @@ export default function SecurityPanel() {
 
       {resource.loading && (
 
-        <p role="status">
-
-          Loading security settings…
-
-        </p>
+        <p role="status">{uiText("Loading security settings…")}</p>
 
       )}
 
@@ -593,11 +568,7 @@ export default function SecurityPanel() {
             type="button"
             className="df-btn df-btn--secondary"
             onClick={resource.refresh}
-          >
-
-            Retry
-
-          </button>
+          >{uiText("Retry")}</button>
 
         </p>
 
@@ -608,17 +579,13 @@ export default function SecurityPanel() {
 
         <>
 
-          <p>
-
-            Two-factor authentication:
-
-            {" "}
+          <p>{uiText("Two-factor authentication:")}{" "}
 
             <strong>
 
               {resource.data.mfa.enabled
-                ? "Enabled"
-                : "Disabled"}
+                ? uiText("Enabled")
+                : uiText("Disabled")}
 
             </strong>
 
@@ -633,11 +600,7 @@ export default function SecurityPanel() {
                 disabled={busy}
                 type="button"
                 onClick={startSetup}
-              >
-
-                Set up authenticator
-
-              </button>
+              >{uiText("Set up authenticator")}</button>
 
           )}
 
@@ -657,11 +620,7 @@ export default function SecurityPanel() {
 
                   <label className="local-field">
 
-                    <span>
-
-                      Manual setup key
-
-                    </span>
+                    <span>{uiText("Manual setup key")}</span>
 
                     <input
                       value={setup.secret}
@@ -671,13 +630,7 @@ export default function SecurityPanel() {
 
                   </label>
 
-                  <p>
-
-                    Use your authenticator
-                    to generate a code.
-                    Never share this key.
-
-                  </p>
+                  <p>{uiText("Use your authenticator to generate a code. Never share this key.")}</p>
 
                 </>
 
@@ -687,11 +640,7 @@ export default function SecurityPanel() {
 
                   <label className="local-field">
 
-                    <span>
-
-                      Security action
-
-                    </span>
+                    <span>{uiText("Security action")}</span>
 
                     <select
                       value={action}
@@ -704,18 +653,9 @@ export default function SecurityPanel() {
                       }
                     >
 
-                      <option value="recovery-codes">
+                      <option value="recovery-codes">{uiText("Regenerate recovery codes")}</option>
 
-                        Regenerate recovery codes
-
-                      </option>
-
-                      <option value="disable">
-
-                        Disable MFA
-                        (subject to company policy)
-
-                      </option>
+                      <option value="disable">{uiText("Disable MFA (subject to company policy)")}</option>
 
                     </select>
 
@@ -724,11 +664,7 @@ export default function SecurityPanel() {
 
                   <label className="local-field">
 
-                    <span>
-
-                      Current password
-
-                    </span>
+                    <span>{uiText("Current password")}</span>
 
                     <input
                       type="password"
@@ -749,11 +685,7 @@ export default function SecurityPanel() {
 
               <label className="local-field">
 
-                <span>
-
-                  Verification code
-
-                </span>
+                <span>{uiText("Verification code")}</span>
 
                 <input
                   dir="ltr"
@@ -779,8 +711,8 @@ export default function SecurityPanel() {
                 >
 
                   {setup
-                    ? "Enable MFA"
-                    : "Confirm security action"}
+                    ? uiText("Enable MFA")
+                    : uiText("Confirm security action")}
 
                 </button>
 
@@ -798,11 +730,7 @@ export default function SecurityPanel() {
                       setCode("");
 
                     }}
-                  >
-
-                    Cancel setup
-
-                  </button>
+                  >{uiText("Cancel setup")}</button>
 
                 )}
 
@@ -813,20 +741,12 @@ export default function SecurityPanel() {
           )}
 
 
-          <h3>
-
-            Active devices
-
-          </h3>
+          <h3>{uiText("Active devices")}</h3>
 
 
           {resource.data.sessions.length === 0 && (
 
-            <p>
-
-              No active sessions returned.
-
-            </p>
+            <p>{uiText("No active sessions returned.")}</p>
 
           )}
 
@@ -844,9 +764,7 @@ export default function SecurityPanel() {
 
                 </strong>
 
-                <p>
-
-                  IP: {session.ip_address || "Unavailable"}
+                <p>{uiText("IP: ")}{session.ip_address || uiText("Unavailable")}
 
                   {" · "}
 
@@ -856,9 +774,7 @@ export default function SecurityPanel() {
 
                 </p>
 
-                <p>
-
-                  Last used: {session.last_used_at}
+                <p>{uiText("Last used: ")}{session.last_used_at}
 
                 </p>
 
@@ -870,8 +786,8 @@ export default function SecurityPanel() {
                 >
 
                   {session.is_current
-                    ? "Sign out this device"
-                    : "Revoke session"}
+                    ? uiText("Sign out this device")
+                    : uiText("Revoke session")}
 
                 </button>
 
@@ -887,11 +803,7 @@ export default function SecurityPanel() {
             className="df-btn df-btn--secondary"
             disabled={busy}
             onClick={() => revoke()}
-          >
-
-            Log out of all devices
-
-          </button>
+          >{uiText("Log out of all devices")}</button>
 
         </>
 

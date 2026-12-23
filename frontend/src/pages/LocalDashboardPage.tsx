@@ -1,3 +1,4 @@
+import { useUiText } from "../context/LanguageContext";
 
 import { useCallback, useState } from "react";
 import { Link } from "react-router-dom";
@@ -12,6 +13,7 @@ import DocumentTable, {
 } from "../components/workspace/DocumentTable";
 
 import { useAuth } from "../context/AuthContext";
+import { hasPermission } from "../types/auth";
 
 import {
   ResourceMessage,
@@ -112,6 +114,8 @@ function Sparkline({
   color: string;
   id: string;
 }) {
+  const uiText = useUiText();
+
   if (!values.length) {
     return (
       <svg
@@ -152,7 +156,7 @@ function Sparkline({
     <svg
       viewBox="0 0 116 52"
       className="df-sparkline"
-      aria-label="Recent document count"
+      aria-label={uiText("Recent document count")}
       role="img"
     >
       <defs>
@@ -218,6 +222,8 @@ function ExtractionChart({
 }: {
   docs: LocalDocument[];
 }) {
+  const uiText = useUiText();
+
   const extracted = [...docs].reverse().filter(
     doc => doc.extraction?.outcome != null
   );
@@ -240,13 +246,9 @@ function ExtractionChart({
     <article className="df-card df-extraction-panel">
 
       <div className="df-card-heading-row">
-        <span className="df-kpi-label">
-          AI Extraction Success
-        </span>
+        <span className="df-kpi-label">{uiText("AI Extraction Success")}</span>
 
-        <span className="df-sky-badge">
-          Recent documents
-        </span>
+        <span className="df-sky-badge">{uiText("Recent documents")}</span>
       </div>
 
       <strong className="df-large-metric">
@@ -282,18 +284,16 @@ function ExtractionChart({
         ) : (
           <div className="df-chart-empty">
             <Icon name="activity" size={25} />
-            <span>No extraction data yet</span>
+            <span>{uiText("No extraction data yet")}</span>
           </div>
         )}
       </div>
 
       <div className="df-chart-foot">
         <span>
-          <i />
-          Cumulative extraction success
-        </span>
+          <i />{uiText("Cumulative extraction success")}</span>
 
-        <small>{extracted.length} results</small>
+        <small>{extracted.length}{uiText(" results")}</small>
       </div>
 
     </article>
@@ -305,6 +305,8 @@ function Lifecycle({
 }: {
   docs: LocalDocument[];
 }) {
+  const uiText = useUiText();
+
   const rows = stages.map(stage => ({
     ...stage,
     count: docs.filter(doc =>
@@ -323,8 +325,8 @@ function Lifecycle({
 
       <div className="df-section-heading">
         <div>
-          <h2>Document Lifecycle Breakdown</h2>
-          <p>Latest {RECENT_LIMIT} visible documents</p>
+          <h2>{uiText("Document Lifecycle Breakdown")}</h2>
+          <p>{uiText("Latest ")}{RECENT_LIMIT}{uiText(" visible documents")}</p>
         </div>
 
         <span className="df-heading-icon">
@@ -376,7 +378,7 @@ function Lifecycle({
           </svg>
 
           <div className="df-donut-center">
-            <span>Total</span>
+            <span>{uiText("Total")}</span>
             <strong>{total}</strong>
           </div>
         </div>
@@ -392,7 +394,7 @@ function Lifecycle({
               </span>
 
               <strong>
-                <small>Docs</small> {row.count}
+                <small>{uiText("Docs")}</small> {row.count}
               </strong>
 
             </div>
@@ -410,6 +412,8 @@ function Suppliers({
 }: {
   docs: LocalDocument[];
 }) {
+  const uiText = useUiText();
+
   const groups = new Map<
     string,
     { count: number; scores: number[] }
@@ -446,14 +450,14 @@ function Suppliers({
 
       <div className="df-section-heading">
         <div>
-          <h2>Top Suppliers & Confidence</h2>
-          <p>Recent invoices</p>
+          <h2>{uiText("Top Suppliers & Confidence")}</h2>
+          <p>{uiText("Recent invoices")}</p>
         </div>
       </div>
 
       <div className="df-supplier-table-header">
-        <span>Supplier</span>
-        <span>AI Conf.</span>
+        <span>{uiText("Supplier")}</span>
+        <span>{uiText("AI Conf.")}</span>
       </div>
 
       {suppliers.map(([name, group]) => {
@@ -477,7 +481,7 @@ function Suppliers({
 
             <div className="df-supplier-name">
               <strong>{name}</strong>
-              <small>{group.count} recent invoices</small>
+              <small>{group.count}{uiText(" recent invoices")}</small>
             </div>
 
             <ConfidenceRing value={confidence} />
@@ -489,7 +493,7 @@ function Suppliers({
       {!suppliers.length && (
         <div className="df-small-empty">
           <Icon name="building" size={25} />
-          <span>No supplier data available</span>
+          <span>{uiText("No supplier data available")}</span>
         </div>
       )}
 
@@ -498,7 +502,9 @@ function Suppliers({
 }
 
 export default function LocalDashboardPage() {
-  const { isAdmin } = useAuth();
+  const uiText = useUiText();
+
+  const { isAdmin, user } = useAuth();
 
   const load = useCallback(
     (signal: AbortSignal) =>
@@ -550,7 +556,7 @@ export default function LocalDashboardPage() {
   return (
     <AriesWorkspace
       active="dashboard"
-      title="Dashboard"
+      title={uiText("Dashboard")}
       action={
         <Link
           to="/upload"
@@ -575,7 +581,7 @@ export default function LocalDashboardPage() {
 
               <div
                 className="df-kpi-grid"
-                aria-label="Document statistics"
+                aria-label={uiText("Document statistics")}
               >
                 {cards.map(card => (
                   <Link
@@ -592,9 +598,7 @@ export default function LocalDashboardPage() {
                         {resource.data?.[card.key] ?? 0}
                       </strong>
 
-                      <span className="df-kpi-link">
-                        View documents
-                        <Icon name="arrow-right" size={13} />
+                      <span className="df-kpi-link">{uiText("View documents")}<Icon name="arrow-right" size={13} />
                       </span>
                     </div>
 
@@ -630,7 +634,7 @@ export default function LocalDashboardPage() {
             <section className="df-card df-quick-actions">
 
               <div className="df-section-heading">
-                <h2>Quick Actions</h2>
+                <h2>{uiText("Quick Actions")}</h2>
               </div>
 
               <div className="df-actions">
@@ -639,40 +643,30 @@ export default function LocalDashboardPage() {
                   className="df-button df-button-primary"
                   to="/upload"
                 >
-                  <Icon name="arrow-up" size={16} />
-                  Upload Document
-                </Link>
+                  <Icon name="arrow-up" size={16} />{uiText("Upload Document")}</Link>
 
                 <Link
                   className="df-button"
                   to="/documents?bucket=review"
-                >
-                  Review Pending
-                  ({resource.data.awaiting_review})
+                >{uiText("Review Pending (")}{resource.data.awaiting_review})
                 </Link>
 
                 <Link
                   className="df-button"
                   to="/documents?bucket=duplicates"
-                >
-                  Inspect Duplicates
-                </Link>
+                >{uiText("Inspect Duplicates")}</Link>
 
                 <Link
                   className="df-button"
                   to="/documents?bucket=warnings"
-                >
-                  Validation Issues
-                  ({resource.data.with_warnings})
+                >{uiText("Validation Issues (")}{resource.data.with_warnings})
                 </Link>
 
-                <Link
-                  className="df-button"
-                  to="/export"
-                >
-                  <Icon name="arrow-down" size={16} />
-                  Export Approved
-                </Link>
+                {hasPermission(user, "exports:create") && (
+                  <Link className="df-button" to="/export">
+                    <Icon name="arrow-down" size={16} />{uiText("Export Approved")}
+                  </Link>
+                )}
 
                 <button
                   type="button"
@@ -680,9 +674,7 @@ export default function LocalDashboardPage() {
                   onClick={refresh}
                   disabled={resource.loading}
                 >
-                  <Icon name="refresh" size={16} />
-                  Refresh statistics
-                </button>
+                  <Icon name="refresh" size={16} />{uiText("Refresh statistics")}</button>
 
               </div>
             </section>
@@ -739,13 +731,11 @@ export default function LocalDashboardPage() {
 
               <div className="df-section-heading df-padded-heading">
                 <div>
-                  <h2>Recent Documents</h2>
-                  <p>Latest workspace uploads</p>
+                  <h2>{uiText("Recent Documents")}</h2>
+                  <p>{uiText("Latest workspace uploads")}</p>
                 </div>
 
-                <Link className="df-text-link" to="/documents">
-                  View all
-                </Link>
+                <Link className="df-text-link" to="/documents">{uiText("View all")}</Link>
               </div>
 
               <ResourceMessage
@@ -761,8 +751,8 @@ export default function LocalDashboardPage() {
 
               <div className="df-section-heading">
                 <div>
-                  <h2>Recent Upload Activity</h2>
-                  <p>Actual document upload records</p>
+                  <h2>{uiText("Recent Upload Activity")}</h2>
+                  <p>{uiText("Actual document upload records")}</p>
                 </div>
               </div>
 
@@ -789,9 +779,7 @@ export default function LocalDashboardPage() {
 
                 {!docs.length && (
                   <div className="df-small-empty">
-                    <Icon name="clock" size={24} />
-                    No recent uploads
-                  </div>
+                    <Icon name="clock" size={24} />{uiText("No recent uploads")}</div>
                 )}
 
               </div>
@@ -804,9 +792,7 @@ export default function LocalDashboardPage() {
       {isAdmin && !isLiveWorkspace && (
         <section className="df-development-tools">
 
-          <span>
-            Development tools — temporary workspace
-          </span>
+          <span>{uiText("Development tools — temporary workspace")}</span>
 
           <button
             type="button"

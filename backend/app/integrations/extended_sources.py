@@ -9,7 +9,8 @@ from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
-from xml.etree import ElementTree
+from defusedxml import ElementTree
+from defusedxml.common import DefusedXmlException
 
 from openpyxl import load_workbook
 from openpyxl.utils.cell import range_boundaries
@@ -86,23 +87,27 @@ def validate_spreadsheet(content):
                     "Macros and external workbook links are prohibited."
                 )
 
-            if not lower.endswith(".xml"):
+            if not lower.endswith((".xml", ".rels")):
                 continue
 
             raw = archive.read(name)
 
-            upper = raw.upper()
-
-            if b"<!DOCTYPE" in upper or b"<!ENTITY" in upper:
-                raise ValueError("Unsafe XML declaration.")
+            try:
+                root = ElementTree.fromstring(
+                    raw,
+                    forbid_dtd=True,
+                    forbid_entities=True,
+                    forbid_external=True,
+                )
+            except (ElementTree.ParseError, DefusedXmlException) as exc:
+                raise ValueError("Invalid or unsafe workbook XML.") from exc
 
             if not (
                 lower.startswith("xl/worksheets/")
+                and lower.endswith(".xml")
                 and "/_rels/" not in lower
             ):
                 continue
-
-            root = ElementTree.fromstring(raw)
 
             for node in root.iter():
 

@@ -173,7 +173,7 @@ def test_register_company_success(
     )
 
     assert response.admin_user.role == (
-        UserRole.ADMIN
+        UserRole.OWNER
     )
 
     assert response.admin_user.is_active is True
@@ -255,7 +255,7 @@ def test_login_success(
 
     assert response.user.email == "admin@abc.com"
 
-    assert response.user.role == UserRole.ADMIN
+    assert response.user.role == UserRole.OWNER
 
 
 # ==========================================
@@ -292,7 +292,7 @@ def test_login_generates_valid_jwt(
         registration.company.id
     )
 
-    assert claims.role == "ADMIN"
+    assert claims.role == "OWNER"
 
 
 # ==========================================
@@ -403,7 +403,7 @@ def test_get_current_user_success(
 
     assert current_user.email == "admin@abc.com"
 
-    assert current_user.role == UserRole.ADMIN
+    assert current_user.role == UserRole.OWNER
 
     assert current_user.is_active is True
 

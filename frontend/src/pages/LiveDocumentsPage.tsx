@@ -1,3 +1,4 @@
+import { useUiText } from "../context/LanguageContext";
 import {
   useEffect,
   useState,
@@ -61,6 +62,8 @@ function statusLabel(value: string) {
 
 
 export default function LiveDocumentsPage() {
+  const uiText = useUiText();
+
 
   const [search, setSearch] = useState("");
 
@@ -176,8 +179,8 @@ export default function LiveDocumentsPage() {
   return (
     <AriesWorkspace
       active="documents"
-      title="Documents"
-      description="Browse stored invoices and purchase orders."
+      title={uiText("Documents")}
+      description={uiText("Browse stored invoices and purchase orders.")}
       action={
         <Link
           to="/upload"
@@ -194,23 +197,15 @@ export default function LiveDocumentsPage() {
 
           <div>
 
-            <span className="aries-eyebrow">
-              DOCUMENT LIBRARY
-            </span>
+            <span className="aries-eyebrow">{uiText("DOCUMENT LIBRARY")}</span>
 
-            <h3>
-              All Documents
-            </h3>
+            <h3>{uiText("All Documents")}</h3>
 
-            <p>
-              Files saved in your company workspace.
-            </p>
+            <p>{uiText("Files saved in your company workspace.")}</p>
 
           </div>
 
-          <span className="aries-tag">
-            Database
-          </span>
+          <span className="aries-tag">{uiText("Database")}</span>
 
         </div>
 
@@ -227,8 +222,8 @@ export default function LiveDocumentsPage() {
         >
 
           <input
-            aria-label="Search documents"
-            placeholder="Search by filename..."
+            aria-label={uiText("Search documents")}
+            placeholder={uiText("Search by filename...")}
             value={search}
             onChange={event => {
               setSearch(event.target.value);
@@ -243,7 +238,7 @@ export default function LiveDocumentsPage() {
           />
 
           <select
-            aria-label="Filter by document type"
+            aria-label={uiText("Filter by document type")}
             value={type}
             onChange={event => {
               setType(
@@ -259,22 +254,16 @@ export default function LiveDocumentsPage() {
             }}
           >
 
-            <option value="ALL">
-              All types
-            </option>
+            <option value="ALL">{uiText("All types")}</option>
 
-            <option value="INVOICE">
-              Invoices
-            </option>
+            <option value="INVOICE">{uiText("Invoices")}</option>
 
-            <option value="PO">
-              Purchase Orders
-            </option>
+            <option value="PO">{uiText("Purchase Orders")}</option>
 
           </select>
 
           <select
-            aria-label="Filter by document status"
+            aria-label={uiText("Filter by document status")}
             value={status}
             onChange={event => {
               setStatus(
@@ -290,9 +279,7 @@ export default function LiveDocumentsPage() {
             }}
           >
 
-            <option value="ALL">
-              All statuses
-            </option>
+            <option value="ALL">{uiText("All statuses")}</option>
 
             {STATES.map(item => (
 
@@ -300,7 +287,7 @@ export default function LiveDocumentsPage() {
                 key={item}
                 value={item}
               >
-                {statusLabel(item)}
+                {uiText(statusLabel(item))}
               </option>
 
             ))}
@@ -311,9 +298,7 @@ export default function LiveDocumentsPage() {
             type="button"
             className="aries-btn"
             onClick={reset}
-          >
-            Reset
-          </button>
+          >{uiText("Reset")}</button>
 
         </div>
 
@@ -322,9 +307,7 @@ export default function LiveDocumentsPage() {
 
         {busy && (
 
-          <p role="status">
-            Loading documents...
-          </p>
+          <p role="status">{uiText("Loading documents...")}</p>
 
         )}
 
@@ -355,7 +338,7 @@ export default function LiveDocumentsPage() {
             >
 
               <table
-                aria-label="Documents table"
+                aria-label={uiText("Documents table")}
                 style={{
                   width: "100%",
                   borderCollapse: "collapse",
@@ -375,13 +358,13 @@ export default function LiveDocumentsPage() {
                     ].map(label => (
 
                       <th
-                        key={label}
+                        key={uiText(label)}
                         style={{
                           padding: "14px 12px",
                           borderBottom: "1px solid #e6e8ef",
                         }}
                       >
-                        {label}
+                        {uiText(label)}
                       </th>
 
                     ))}
@@ -413,8 +396,8 @@ export default function LiveDocumentsPage() {
                         }}
                       >
                         {doc.document_type === "INVOICE"
-                          ? "Invoice"
-                          : "Purchase Order"}
+                          ? uiText("Invoice")
+                          : uiText("Purchase Order")}
                       </td>
 
                       <td
@@ -424,7 +407,7 @@ export default function LiveDocumentsPage() {
                         }}
                       >
                         <span className="aries-tag">
-                          {statusLabel(doc.status)}
+                          {uiText(statusLabel(doc.status))}
                         </span>
                       </td>
 
@@ -462,9 +445,7 @@ export default function LiveDocumentsPage() {
                     textAlign: "center",
                     padding: 32,
                   }}
-                >
-                  No documents match your filters.
-                </p>
+                >{uiText("No documents match your filters.")}</p>
 
               )}
 
@@ -484,12 +465,10 @@ export default function LiveDocumentsPage() {
               }}
             >
 
-              <p>
-                Showing {first}–{last} of {total} documents
-              </p>
+              <p>{uiText("Showing ")}{first}–{last}{uiText(" of ")}{total}{uiText(" documents")}</p>
 
               <nav
-                aria-label="Document pagination"
+                aria-label={uiText("Document pagination")}
                 style={{
                   display: "flex",
                   gap: 10,
@@ -504,12 +483,9 @@ export default function LiveDocumentsPage() {
                   onClick={() => setPage(
                     current => current - 1
                   )}
-                >
-                  Previous
-                </button>
+                >{uiText("Previous")}</button>
 
-                <span>
-                  Page {page} of {pages}
+                <span>{uiText("Page ")}{page}{uiText(" of ")}{pages}
                 </span>
 
                 <button
@@ -519,9 +495,7 @@ export default function LiveDocumentsPage() {
                   onClick={() => setPage(
                     current => current + 1
                   )}
-                >
-                  Next
-                </button>
+                >{uiText("Next")}</button>
 
               </nav>
 

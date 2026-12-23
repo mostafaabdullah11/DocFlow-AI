@@ -1,3 +1,4 @@
+import { useUiText } from "../context/LanguageContext";
 import {
     useCallback,
     useState,
@@ -220,6 +221,8 @@ function ResourceState({
     error: string;
     retry: () => void;
 }) {
+  const uiText = useUiText();
+
     return (
         <>
             {loading && (
@@ -236,9 +239,7 @@ function ResourceState({
                         type="button"
                         className="df-ledger-btn"
                         onClick={retry}
-                    >
-                        Retry
-                    </button>
+                    >{uiText("Retry")}</button>
                 </div>
             )}
         </>
@@ -362,6 +363,8 @@ function AlertTable({
 
 
 export function BusinessAlertsPanel() {
+  const uiText = useUiText();
+
 
     const load = useCallback(
 
@@ -396,7 +399,7 @@ export function BusinessAlertsPanel() {
                             OPERATIONS MONITORING
                         </span>
 
-                        <h2>Business Alerts</h2>
+                        <h2>{uiText("Business Alerts")}</h2>
 
                         <p>
                             Current ledger balances and open review cases.
@@ -407,9 +410,7 @@ export function BusinessAlertsPanel() {
                         type="button"
                         className="df-ledger-btn"
                         onClick={resource.refresh}
-                    >
-                        Refresh
-                    </button>
+                    >{uiText("Refresh")}</button>
 
                 </div>
 
@@ -597,6 +598,8 @@ function ActionForm({
     kind: Kind;
     refresh: () => void;
 }) {
+  const uiText = useUiText();
+
 
     const [target, setTarget] = useState("");
     const [evidenceId, setEvidenceId] = useState("");
@@ -1243,9 +1246,7 @@ function ActionForm({
                                             evidenceSearch.trim(),
                                         );
                                     }}
-                                >
-                                    Search
-                                </button>
+                                >{uiText("Search")}</button>
 
                             </div>
 
@@ -1339,9 +1340,7 @@ function ActionForm({
                                             creditSearch.trim(),
                                         );
                                     }}
-                                >
-                                    Search
-                                </button>
+                                >{uiText("Search")}</button>
 
                             </div>
 
@@ -1697,6 +1696,8 @@ function SelectedOrder({
 
 
 export default function LedgerActionsPanel() {
+  const uiText = useUiText();
+
 
     const { user } = useAuth();
 
@@ -1789,7 +1790,7 @@ export default function LedgerActionsPanel() {
                             VERIFIED OPERATIONS
                         </span>
 
-                        <h2>Financial Actions</h2>
+                        <h2>{uiText("Financial Actions")}</h2>
 
                         <p>
                             Record reviewed business events
@@ -1848,9 +1849,7 @@ export default function LedgerActionsPanel() {
                     <button
                         type="submit"
                         className="df-ledger-btn"
-                    >
-                        Search
-                    </button>
+                    >{uiText("Search")}</button>
 
                 </form>
 
@@ -1875,20 +1874,14 @@ export default function LedgerActionsPanel() {
 
                         )}
 
-                        <label className="df-action-order-select">
-
-                            Purchase order
-
-                            <select
+                        <label className="df-action-order-select">{uiText("Purchase order")}<select
                                 value={orderId}
                                 onChange={e =>
                                     setOrderId(e.target.value)
                                 }
                             >
 
-                                <option value="">
-                                    Select purchase order
-                                </option>
+                                <option value="">{uiText("Select purchase order")}</option>
 
                                 {resource.data.items.map(order => (
 

@@ -1,3 +1,4 @@
+import { useUiText } from "../../context/LanguageContext";
 import type {
   ReactNode,
 } from "react";
@@ -361,6 +362,8 @@ export default function WorkspaceLayout({
   action,
   children,
 }: WorkspaceLayoutProps) {
+  const uiText = useUiText();
+
   const {
     user,
     isAdmin,
@@ -421,9 +424,7 @@ export default function WorkspaceLayout({
             >
               <span className="df-workspace-nav-icon">
                 ⌂
-              </span>
-              Dashboard
-            </Link>
+              </span>{uiText("Dashboard")}</Link>
 
             {isAdmin && (
               <Link
@@ -439,9 +440,7 @@ export default function WorkspaceLayout({
               >
                 <span className="df-workspace-nav-icon">
                   ☰
-                </span>
-                Team Management
-              </Link>
+                </span>{uiText("Team Management")}</Link>
             )}
           </nav>
 
@@ -458,8 +457,8 @@ export default function WorkspaceLayout({
 
                 <div className="df-workspace-profile-role">
                   {isAdmin
-                    ? "Company Administrator"
-                    : "Employee"}
+                    ? uiText("Company Administrator")
+                    : uiText("Employee")}
                 </div>
               </div>
             </div>
@@ -468,9 +467,7 @@ export default function WorkspaceLayout({
               type="button"
               className="df-workspace-logout"
               onClick={handleLogout}
-            >
-              Sign Out
-            </button>
+            >{uiText("Sign Out")}</button>
           </div>
         </aside>
 

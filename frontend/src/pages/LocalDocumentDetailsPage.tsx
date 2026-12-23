@@ -1,3 +1,6 @@
+import { useUiText } from "../context/LanguageContext";
+import { useAuth } from "../context/AuthContext";
+import { hasPermission } from "../types/auth";
 import { useCallback, useState } from "react";
 
 import { Link, useParams } from "react-router-dom";
@@ -40,6 +43,8 @@ function DocumentMetadata({
   document: LocalDocument;
   checks: DocumentChecks;
 }) {
+  const uiText = useUiText();
+
 
   const extraction = document.extraction;
 
@@ -202,7 +207,7 @@ function DocumentMetadata({
           <strong>
 
             {extraction?.outcome === "FAILED"
-              ? "Extraction failed"
+              ? uiText("Extraction failed")
               : "Extraction pending"}
 
           </strong>
@@ -230,7 +235,7 @@ function DocumentMetadata({
                 STORED DATA
               </span>
 
-              <h3>Line items</h3>
+              <h3>{uiText("Line items")}</h3>
 
             </div>
 
@@ -251,7 +256,7 @@ function DocumentMetadata({
                     <th>Description</th>
                     <th>Quantity</th>
                     <th>Unit price</th>
-                    <th>Total</th>
+                    <th>{uiText("Total")}</th>
                   </tr>
 
                 </thead>
@@ -299,9 +304,7 @@ function DocumentMetadata({
 
           ) : (
 
-            <div className="local-empty">
-              No line items available.
-            </div>
+            <div className="local-empty">{uiText("No line items available.")}</div>
 
           )}
 
@@ -341,6 +344,10 @@ function ChecksPanel({
   checks: DocumentChecks;
   refresh: () => void;
 }) {
+  const uiText = useUiText();
+  const { user } = useAuth();
+  const canResolve = hasPermission(user, "flags:resolve");
+
 
   const [note, setNote] = useState("");
 
@@ -627,11 +634,7 @@ function ChecksPanel({
 
                   <div>
 
-                    <small>
-
-                      Acknowledged
-
-                      {issue.acknowledged_at
+                    <small>{uiText("Acknowledged")}{issue.acknowledged_at
                         ? ` · ${dateLabel(issue.acknowledged_at)}`
                         : ""}
 
@@ -657,7 +660,7 @@ function ChecksPanel({
 
                     {busy === issue.id
                       ? "Saving..."
-                      : "Acknowledge"}
+                      : uiText("Acknowledge")}
 
                   </button>
 
@@ -744,12 +747,10 @@ function ChecksPanel({
                 <Link
                   className="local-document-link"
                   to={`/documents/${flag.matched_document_id}`}
-                >
-                  View matched document
-                </Link>
+                >{uiText("View matched document")}</Link>
 
 
-                {flag.resolution === "UNRESOLVED" ? (
+                {flag.resolution === "UNRESOLVED" && canResolve ? (
 
                   <div className="local-actions">
 
@@ -764,9 +765,7 @@ function ChecksPanel({
                         flag.id,
                         "DISMISSED",
                       )}
-                    >
-                      Dismiss
-                    </button>
+                    >{uiText("Dismiss")}</button>
 
                     <button
                       type="button"
@@ -776,9 +775,7 @@ function ChecksPanel({
                         flag.id,
                         "CONFIRMED",
                       )}
-                    >
-                      Confirm duplicate
-                    </button>
+                    >{uiText("Confirm duplicate")}</button>
 
                   </div>
 

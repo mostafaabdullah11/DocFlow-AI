@@ -1,3 +1,4 @@
+import { useUiText } from "../../context/LanguageContext";
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -41,6 +42,8 @@ const textButton =
   "text-[12px] font-semibold text-[#1D63ED] hover:underline";
 
 export default function LiveNotificationBell() {
+  const uiText = useUiText();
+
   const [notes, setNotes] = useState<Note[]>([]);
   const [count, setCount] = useState<number | null>(null);
   const [open, setOpen] = useState(false);
@@ -333,7 +336,7 @@ export default function LiveNotificationBell() {
       <button
         ref={trigger}
         type="button"
-        title="Notifications"
+        title={uiText("Notifications")}
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={
@@ -394,9 +397,7 @@ export default function LiveNotificationBell() {
                 <h2
                   id="live-notif-title"
                   className="text-[16px] font-bold text-[#101828]"
-                >
-                  Notifications
-                </h2>
+                >{uiText("Notifications")}</h2>
 
                 <p className="text-[12px] text-[#667085]">
                   AI &amp; financial alerts
@@ -412,9 +413,7 @@ export default function LiveNotificationBell() {
                   count === 0
                 }
                 onClick={() => void mark()}
-              >
-                Mark all read
-              </button>
+              >{uiText("Mark all read")}</button>
 
               <button
                 ref={closeButton}
@@ -422,9 +421,7 @@ export default function LiveNotificationBell() {
                 className={textButton}
                 aria-label="Close panel"
                 onClick={() => setOpen(false)}
-              >
-                Close
-              </button>
+              >{uiText("Close")}</button>
             </header>
 
             <div
@@ -461,9 +458,7 @@ export default function LiveNotificationBell() {
               {count !== null &&
                 !notes.length &&
                 !error && (
-                  <p className="p-4">
-                    No notifications.
-                  </p>
+                  <p className="p-4">{uiText("No notifications.")}</p>
                 )
               }
 
@@ -516,9 +511,7 @@ export default function LiveNotificationBell() {
                       className={textButton}
                       disabled={busy || note.read}
                       onClick={() => void mark(note.id)}
-                    >
-                      Mark read
-                    </button>
+                    >{uiText("Mark read")}</button>
                   </div>
                 </article>
               ))}
@@ -561,9 +554,7 @@ export default function LiveNotificationBell() {
             type="button"
             className={textButton}
             onClick={() => setNotice("")}
-          >
-            Dismiss
-          </button>
+          >{uiText("Dismiss")}</button>
         </div>
       )}
     </>

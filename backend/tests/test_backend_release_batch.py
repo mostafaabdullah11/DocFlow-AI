@@ -472,6 +472,7 @@ def test_refresh_rotation_and_revocation(
         return_value=(
             "rotated-token",
             {"access_token": "new"},
+            stored["absolute_expires_at"],
         )
     )
 
@@ -502,6 +503,8 @@ def test_refresh_rotation_and_revocation(
         ) == {"access_token": "new"}
 
         assert issued.call_args.kwargs["family_id"] == family
+        assert issued.call_args.kwargs["absolute_expires_at"] == stored["absolute_expires_at"]
+        assert issued.call_args.kwargs["idle_expires_at"] == stored["idle_expires_at"]
 
         assert issued.call_args.kwargs["previous_hash"] == (
             stored["refresh_token_hash"]
@@ -511,6 +514,7 @@ def test_refresh_rotation_and_revocation(
             response,
             "rotated-token",
             csrf="csrf",
+            expires_at=stored["absolute_expires_at"],
         )
 
         assert "revoked_reason='rotated'" in str(

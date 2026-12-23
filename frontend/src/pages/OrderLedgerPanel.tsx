@@ -1,3 +1,4 @@
+import { useUiText } from "../context/LanguageContext";
 import {
     useCallback,
     useState,
@@ -252,14 +253,14 @@ function Table({
     columns: Column[];
     rows: Record<string, unknown>[];
 }) {
+  const uiText = useUiText();
+
     return (
         <section className="df-ledger-card">
             <h3>{title}</h3>
 
             {!rows.length ? (
-                <p className="df-ledger-empty">
-                    No stored records.
-                </p>
+                <p className="df-ledger-empty">{uiText("No stored records.")}</p>
             ) : (
                 <div className="df-ledger-table-scroll">
                     <table className="df-ledger-table">
@@ -335,6 +336,8 @@ function Loading({
     error: string;
     retry: () => void;
 }) {
+  const uiText = useUiText();
+
     return (
         <>
             {loading && (
@@ -357,9 +360,7 @@ function Loading({
                         type="button"
                         className="df-ledger-btn"
                         onClick={retry}
-                    >
-                        Retry
-                    </button>
+                    >{uiText("Retry")}</button>
                 </p>
             )}
         </>
@@ -374,6 +375,8 @@ function AllocationForm({
     detail: Detail;
     refresh: () => void;
 }) {
+  const uiText = useUiText();
+
     const [search, setSearch] = useState("");
     const [query, setQuery] = useState("");
     const [invoiceId, setInvoiceId] = useState("");
@@ -580,9 +583,7 @@ function AllocationForm({
                     type="submit"
                     className="df-ledger-btn"
                     disabled={busy || !!pending}
-                >
-                    Search
-                </button>
+                >{uiText("Search")}</button>
             </form>
 
             <Loading
@@ -1085,6 +1086,8 @@ function OrderDetail({
     id: string;
     close: () => void;
 }) {
+  const uiText = useUiText();
+
     const [tab, setTab] = useState<
         "lines" |
         "invoices" |
@@ -1155,9 +1158,7 @@ function OrderDetail({
                     type="button"
                     className="df-ledger-btn"
                     onClick={resource.refresh}
-                >
-                    Refresh
-                </button>
+                >{uiText("Refresh")}</button>
             </div>
 
             <section className="df-ledger-card">
@@ -1493,6 +1494,8 @@ function OrderDetail({
 
 
 function OrdersList() {
+  const uiText = useUiText();
+
     const [params, setParams] = useSearchParams();
 
     const selected = params.get("order");
@@ -1572,7 +1575,7 @@ function OrdersList() {
                             ORDER MANAGEMENT
                         </span>
 
-                        <h2>Purchase Orders</h2>
+                        <h2>{uiText("Purchase Orders")}</h2>
 
                         <p>
                             Track effective versions,
@@ -1584,9 +1587,7 @@ function OrdersList() {
                         type="button"
                         className="df-ledger-btn"
                         onClick={resource.refresh}
-                    >
-                        Refresh
-                    </button>
+                    >{uiText("Refresh")}</button>
                 </div>
 
                 <form
@@ -1619,7 +1620,7 @@ function OrdersList() {
                             value={draftCurrency}
                             maxLength={3}
                             pattern="[A-Z]{3}"
-                            placeholder="All"
+                            placeholder={uiText("All")}
                             onChange={e =>
                                 setDraftCurrency(
                                     e.target.value.toUpperCase(),
@@ -1631,9 +1632,7 @@ function OrdersList() {
                     <button
                         type="submit"
                         className="df-ledger-btn df-ledger-btn--primary"
-                    >
-                        Apply filters
-                    </button>
+                    >{uiText("Apply filters")}</button>
                 </form>
 
                 <Loading
@@ -1654,7 +1653,7 @@ function OrdersList() {
                                     <thead>
                                         <tr>
                                             <th scope="col">PO number</th>
-                                            <th scope="col">Supplier</th>
+                                            <th scope="col">{uiText("Supplier")}</th>
                                             <th scope="col">Project</th>
                                             <th scope="col">Ordered</th>
                                             <th scope="col">Invoiced</th>
@@ -1752,15 +1751,11 @@ function OrdersList() {
                                 onClick={() =>
                                     update({ page: String(page - 1) })
                                 }
-                            >
-                                Previous
-                            </button>
+                            >{uiText("Previous")}</button>
 
-                            <span>
-                                Page {page}
+                            <span>{uiText("Page ")}{page}
                                 {" · "}
-                                {resource.data.total} records
-                            </span>
+                                {resource.data.total}{uiText(" records")}</span>
 
                             <button
                                 type="button"
@@ -1771,9 +1766,7 @@ function OrdersList() {
                                 onClick={() =>
                                     update({ page: String(page + 1) })
                                 }
-                            >
-                                Next
-                            </button>
+                            >{uiText("Next")}</button>
                         </div>
                     </>
                 )}

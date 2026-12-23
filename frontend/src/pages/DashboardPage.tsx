@@ -1,3 +1,4 @@
+import { useUiText } from "../context/LanguageContext";
 import { useEffect, useState } from "react";
 
 import {
@@ -9,6 +10,7 @@ import { useAuth } from "../context/AuthContext";
 import authService from "../services/authService";
 import AriesWorkspace from "../components/layout/AriesWorkspace";
 import AriesIcon from "../components/common/AriesIcon";
+import { useLanguage } from "../context/LanguageContext";
 
 
 function dateText(
@@ -31,6 +33,9 @@ function dateText(
 
 
 export default function DashboardPage() {
+  const uiText = useUiText();
+
+  const { language } = useLanguage();
   const {
     user,
     isAuthenticated,
@@ -92,9 +97,7 @@ export default function DashboardPage() {
         className="aries-full-loading"
         role="status"
       >
-        <span className="aries-spinner" />
-        Opening workspace...
-      </div>
+        <span className="aries-spinner" />{uiText("Opening workspace...")}</div>
     );
   }
 
@@ -118,26 +121,23 @@ export default function DashboardPage() {
   return (
     <AriesWorkspace
       active="dashboard"
-      title="Dashboard"
-      description="Your company workspace, all in one clear place."
+      title={uiText("Dashboard")}
+      description={uiText("Your company workspace, all in one clear place.")}
     >
       <section className="aries-hero">
         <div className="aries-hero-copy">
           <span className="aries-eyebrow">
-            {isAdmin
-              ? "ADMINISTRATOR WORKSPACE"
-              : "EMPLOYEE WORKSPACE"}
+            {user.role === "OWNER"
+              ? (language === "ar" ? "مساحة عمل مالك الشركة" : "COMPANY OWNER WORKSPACE")
+              : isAdmin
+                ? (language === "ar" ? "مساحة عمل المسؤول" : "ADMINISTRATOR WORKSPACE")
+                : (language === "ar" ? "مساحة عمل الموظف" : "EMPLOYEE WORKSPACE")}
           </span>
 
-          <h2>
-            Welcome back, {firstName}
-            <span className="aries-wave"> ✳</span>
+          <h2>{uiText("Welcome back, ")}{firstName}
           </h2>
 
-          <p>
-            Here's what you need to know about
-            your account and company workspace today.
-          </p>
+          <p>{uiText("Here's what you need to know about your account and company workspace today.")}</p>
 
           <div className="aries-hero-actions">
             {isAdmin && (
@@ -145,9 +145,7 @@ export default function DashboardPage() {
                 className="aries-btn aries-btn--primary"
                 to="/admin/users"
               >
-                <AriesIcon name="users" size={17} />
-                Manage team
-              </Link>
+                <AriesIcon name="users" size={17} />{uiText("Manage team")}</Link>
             )}
 
             <span className="aries-date-chip">
@@ -162,9 +160,7 @@ export default function DashboardPage() {
             <AriesIcon name="briefcase" size={28} />
           </div>
 
-          <div className="aries-side-kicker">
-            WORKSPACE STATUS
-          </div>
+          <div className="aries-side-kicker">{uiText("WORKSPACE STATUS")}</div>
 
           <strong>
             {user.is_active
@@ -187,26 +183,24 @@ export default function DashboardPage() {
           >
             <AriesIcon name="check" size={13} />
             {user.is_active
-              ? "Active"
-              : "Inactive"}
+              ? uiText("Active")
+              : uiText("Inactive")}
           </span>
         </div>
       </section>
 
       <section
         className="aries-stat-grid"
-        aria-label="Current account overview"
+        aria-label={uiText("Current account overview")}
       >
         <article className="aries-stat">
-          <div className="aries-stat-label">
-            Your role
-            <span>
+          <div className="aries-stat-label">{uiText("Your role")}<span>
               <AriesIcon name="shield" size={19} />
             </span>
           </div>
 
           <strong>
-            {isAdmin ? "Admin" : "Employee"}
+            {isAdmin ? "Admin" : uiText("Employee")}
           </strong>
 
           <p>
@@ -217,24 +211,20 @@ export default function DashboardPage() {
         </article>
 
         <article className="aries-stat">
-          <div className="aries-stat-label">
-            Account status
-            <span>
+          <div className="aries-stat-label">{uiText("Account status")}<span>
               <AriesIcon name="check" size={19} />
             </span>
           </div>
 
           <strong>
-            {user.is_active ? "Active" : "Inactive"}
+            {user.is_active ? uiText("Active") : uiText("Inactive")}
           </strong>
 
-          <p>Current account information</p>
+          <p>{uiText("Current account information")}</p>
         </article>
 
         <article className="aries-stat">
-          <div className="aries-stat-label">
-            Company users
-            <span>
+          <div className="aries-stat-label">{uiText("Company users")}<span>
               <AriesIcon name="users" size={19} />
             </span>
           </div>
@@ -263,15 +253,11 @@ export default function DashboardPage() {
         <article className="aries-panel">
           <div className="aries-panel-header">
             <div>
-              <span className="aries-eyebrow">
-                PROFILE DETAILS
-              </span>
+              <span className="aries-eyebrow">{uiText("PROFILE DETAILS")}</span>
 
-              <h3>Account information</h3>
+              <h3>{uiText("Account information")}</h3>
 
-              <p>
-                Your details from the active session.
-              </p>
+              <p>{uiText("Your details from the active session.")}</p>
             </div>
 
             <span className="aries-round-icon">
@@ -281,33 +267,33 @@ export default function DashboardPage() {
 
           <dl className="aries-details">
             <div>
-              <dt>Full name</dt>
+              <dt>{uiText("Full name")}</dt>
               <dd>{user.full_name}</dd>
             </div>
 
             <div>
-              <dt>Email address</dt>
+              <dt>{uiText("Email address")}</dt>
               <dd>{user.email}</dd>
             </div>
 
             <div>
-              <dt>Company ID</dt>
+              <dt>{uiText("Company ID")}</dt>
               <dd className="aries-break">
                 {user.company_id}
               </dd>
             </div>
 
             <div>
-              <dt>User role</dt>
+              <dt>{uiText("User role")}</dt>
               <dd>
                 {isAdmin
-                  ? "Company Administrator"
-                  : "Employee"}
+                  ? uiText("Company Administrator")
+                  : uiText("Employee")}
               </dd>
             </div>
 
             <div>
-              <dt>Member since</dt>
+              <dt>{uiText("Member since")}</dt>
               <dd>{dateText(user.created_at)}</dd>
             </div>
           </dl>
@@ -316,15 +302,11 @@ export default function DashboardPage() {
         <article className="aries-panel">
           <div className="aries-panel-header">
             <div>
-              <span className="aries-eyebrow">
-                QUICK ACCESS
-              </span>
+              <span className="aries-eyebrow">{uiText("QUICK ACCESS")}</span>
 
-              <h3>What you can do</h3>
+              <h3>{uiText("What you can do")}</h3>
 
-              <p>
-                Only currently available actions.
-              </p>
+              <p>{uiText("Only currently available actions.")}</p>
             </div>
 
             <span className="aries-round-icon">
@@ -343,10 +325,8 @@ export default function DashboardPage() {
                 </span>
 
                 <span>
-                  <strong>Team Management</strong>
-                  <small>
-                    View users and add employees
-                  </small>
+                  <strong>{uiText("Team Management")}</strong>
+                  <small>{uiText("View users and add employees")}</small>
                 </span>
 
                 <AriesIcon name="arrow" size={18} />
@@ -359,15 +339,11 @@ export default function DashboardPage() {
               </span>
 
               <span>
-                <strong>Role-based access</strong>
-                <small>
-                  Your account uses secure permissions
-                </small>
+                <strong>{uiText("Role-based access")}</strong>
+                <small>{uiText("Your account uses secure permissions")}</small>
               </span>
 
-              <span className="aries-tag">
-                Enabled
-              </span>
+              <span className="aries-tag">{uiText("Enabled")}</span>
             </div>
 
             <div className="aries-action-row aries-action-row--static">
@@ -376,15 +352,11 @@ export default function DashboardPage() {
               </span>
 
               <span>
-                <strong>Account information</strong>
-                <small>
-                  View your profile on this page
-                </small>
+                <strong>{uiText("Account information")}</strong>
+                <small>{uiText("View your profile on this page")}</small>
               </span>
 
-              <span className="aries-tag">
-                Available
-              </span>
+              <span className="aries-tag">{uiText("Available")}</span>
             </div>
           </div>
         </article>

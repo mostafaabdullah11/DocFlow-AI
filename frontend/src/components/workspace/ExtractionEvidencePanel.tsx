@@ -1,3 +1,4 @@
+import { useUiText } from "../../context/LanguageContext";
 import {
     useCallback,
     useEffect,
@@ -198,6 +199,8 @@ export default function ExtractionEvidencePanel({
     onEvidence,
 
 }: EvidenceProps) {
+  const uiText = useUiText();
+
 
     const [run, setRun] =
 
@@ -578,11 +581,7 @@ export default function ExtractionEvidencePanel({
 
                             onClick={history.refresh}
 
-                        >
-
-                            Retry history
-
-                        </button>
+                        >{uiText("Retry history")}</button>
 
                     </p>
 
@@ -598,7 +597,7 @@ export default function ExtractionEvidencePanel({
 
                         current?.is_mock
 
-                            ? "Mock extraction"
+                            ? uiText("Mock extraction")
 
                             : current?.method
 

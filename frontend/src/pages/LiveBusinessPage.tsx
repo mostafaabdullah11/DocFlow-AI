@@ -1,3 +1,4 @@
+import { useUiText } from "../context/LanguageContext";
 import {
     useCallback,
     useState,
@@ -78,6 +79,13 @@ const button =
     "df-btn df-btn--secondary";
 
 
+const ownCounters: Column[] = [
+    ["processing", "Processing"],
+    ["awaiting_review", "Awaiting review"],
+    ["approved", "Approved"],
+    ["rejected", "Rejected"],
+];
+
 const counters: Column[] = [
     ["uploaded", "Uploaded"],
     ["processed", "Processed"],
@@ -109,6 +117,8 @@ function Table({
     columns: Column[];
     rows: Row[];
 }) {
+  const uiText = useUiText();
+
 
     return (
 
@@ -120,9 +130,7 @@ function Table({
 
             {!rows.length ? (
 
-                <p className="local-empty">
-                    No stored records.
-                </p>
+                <p className="local-empty">{uiText("No stored records.")}</p>
 
             ) : (
 
@@ -198,6 +206,8 @@ function Pager({
     hasNext: boolean;
     setPage: (page: number) => void;
 }) {
+  const uiText = useUiText();
+
 
     return (
 
@@ -208,20 +218,16 @@ function Pager({
                 className={button}
                 disabled={page <= 1}
                 onClick={() => setPage(page - 1)}
-            >
-                Previous
-            </button>
+            >{uiText("Previous")}</button>
 
-            <span>Page {page}</span>
+            <span>{uiText("Page ")}{page}</span>
 
             <button
                 type="button"
                 className={button}
                 disabled={!hasNext}
                 onClick={() => setPage(page + 1)}
-            >
-                Next
-            </button>
+            >{uiText("Next")}</button>
 
         </div>
 
@@ -235,19 +241,22 @@ function OverviewPanel({
 }: {
     financial: boolean;
 }) {
+  const uiText = useUiText();
+
 
     const load = useCallback(
 
         async (signal: AbortSignal) => {
 
-            const dashboard =
-                await apiRequest<Record<string, number>>(
+            const dashboard = financial
+                ? await apiRequest<Record<string, number>>(
                     "/operations/live/dashboard",
-                    {
-                        requiresAuth: true,
-                        signal,
-                    },
-                );
+                    { requiresAuth: true, signal },
+                )
+                : (await apiRequest<{ my_work: Record<string, number> }>(
+                    "/dashboard/v2",
+                    { requiresAuth: true, signal },
+                )).my_work;
 
             const analytics = financial
 
@@ -282,9 +291,7 @@ function OverviewPanel({
                 type="button"
                 className={button}
                 onClick={resource.refresh}
-            >
-                Refresh overview
-            </button>
+            >{uiText("Refresh overview")}</button>
 
             <ResourceMessage
                 loading={resource.loading}
@@ -297,7 +304,7 @@ function OverviewPanel({
 
                         <div className="local-kpi-grid mt-4">
 
-                            {counters.map(([key, name]) => (
+                            {(financial ? counters : ownCounters).map(([key, name]) => (
 
                                 <div
                                     className="local-kpi-card"
@@ -322,9 +329,7 @@ function OverviewPanel({
 
                             <>
 
-                                <p className="local-muted mb-4">
-
-                                    Orders without canonical versions:{" "}
+                                <p className="local-muted mb-4">{uiText("Orders without canonical versions:")}{" "}
 
                                     {
                                         resource.data.analytics
@@ -337,7 +342,7 @@ function OverviewPanel({
                                 </p>
 
                                 <Table
-                                    title="Effective purchase orders by currency"
+                                    title={uiText("Effective purchase orders by currency")}
                                     columns={[
                                         ["currency", "Currency"],
                                         ["ordered", "Ordered"],
@@ -348,7 +353,7 @@ function OverviewPanel({
                                 />
 
                                 <Table
-                                    title="Approved invoice payables by currency"
+                                    title={uiText("Approved invoice payables by currency")}
                                     columns={[
                                         ["currency", "Currency"],
                                         ["invoice_gross", "Gross"],
@@ -371,7 +376,7 @@ function OverviewPanel({
                                 </p>
 
                                 <Table
-                                    title="Open business exceptions"
+                                    title={uiText("Open business exceptions")}
                                     columns={[
                                         ["code", "Code"],
                                         ["severity", "Severity"],
@@ -392,16 +397,12 @@ function OverviewPanel({
                                     <Link
                                         className={button}
                                         to="/operations/business?tab=actions"
-                                    >
-                                        Financial actions
-                                    </Link>
+                                    >{uiText("Financial actions")}</Link>
 
                                     <Link
                                         className={button}
                                         to="/operations/business?tab=alerts"
-                                    >
-                                        Business alerts
-                                    </Link>
+                                    >{uiText("Business alerts")}</Link>
 
                                 </div>
 
@@ -423,6 +424,8 @@ function OverviewPanel({
 
 
 function ReportsPanel() {
+  const uiText = useUiText();
+
 
     const [page, setPage] = useState(1);
 
@@ -479,7 +482,7 @@ function ReportsPanel() {
                 <>
 
                     <Table
-                        title="Monthly approved spend (past 12 months)"
+                        title={uiText("Monthly approved spend (past 12 months)")}
                         columns={[
                             ["spend_month", "Month"],
                             ["currency", "Currency"],
@@ -489,15 +492,10 @@ function ReportsPanel() {
                         rows={resource.data.monthly.items}
                     />
 
-                    <p className="local-muted mb-4">
-
-                        Approved document spend is distinct
-                        from posted ledger spend and actual payments.
-
-                    </p>
+                    <p className="local-muted mb-4">{uiText("Approved document spend is distinct from posted ledger spend and actual payments.")}</p>
 
                     <Table
-                        title="Supplier summary"
+                        title={uiText("Supplier summary")}
                         columns={[
                             ["supplier_name", "Supplier"],
                             ["currency", "Currency"],
@@ -528,6 +526,8 @@ function ReportsPanel() {
 
 
 function NotificationsPanel() {
+  const uiText = useUiText();
+
 
     const [page, setPage] = useState(1);
 
@@ -627,9 +627,7 @@ function NotificationsPanel() {
                         }}
                     />
 
-                    {" "}Unread only
-
-                </label>
+                    {" "}{uiText("Unread only")}</label>
 
                 <button
                     type="button"
@@ -638,17 +636,13 @@ function NotificationsPanel() {
                         busy || !resource.data?.unread
                     }
                     onClick={() => void mark()}
-                >
-                    Mark all read
-                </button>
+                >{uiText("Mark all read")}</button>
 
                 <button
                     type="button"
                     className={button}
                     onClick={resource.refresh}
-                >
-                    Refresh
-                </button>
+                >{uiText("Refresh")}</button>
 
             </div>
 
@@ -677,17 +671,13 @@ function NotificationsPanel() {
                         <p
                             className="font-semibold"
                             aria-live="polite"
-                        >
-
-                            Unread: {resource.data.unread}
+                        >{uiText("Unread: ")}{resource.data.unread}
 
                         </p>
 
                         {!resource.data.items.length && (
 
-                            <p className="local-empty">
-                                No notifications.
-                            </p>
+                            <p className="local-empty">{uiText("No notifications.")}</p>
 
                         )}
 
@@ -719,11 +709,7 @@ function NotificationsPanel() {
                                             to={`/documents/${encodeURIComponent(
                                                 note.document_id,
                                             )}`}
-                                        >
-
-                                            Open document
-
-                                        </Link>
+                                        >{uiText("Open document")}</Link>
 
                                     )}
 
@@ -736,11 +722,7 @@ function NotificationsPanel() {
                                             onClick={() =>
                                                 void mark(note.id)
                                             }
-                                        >
-
-                                            Mark read
-
-                                        </button>
+                                        >{uiText("Mark read")}</button>
 
                                     )}
 
@@ -772,6 +754,8 @@ function NotificationsPanel() {
 
 
 export default function LiveBusinessPage() {
+  const uiText = useUiText();
+
 
     const { user } = useAuth();
 
@@ -824,21 +808,12 @@ export default function LiveBusinessPage() {
 
             <AriesWorkspace
                 active="business"
-                title="Access denied"
+                title={uiText("Access denied")}
             >
 
-                <p role="alert">
+                <p role="alert">{uiText("403 — You do not have permission to access this business view.")}</p>
 
-                    403 — You do not have permission
-                    to access this business view.
-
-                </p>
-
-                <Link to="/operations/business">
-
-                    Back to overview
-
-                </Link>
+                <Link to="/operations/business">{uiText("Back to overview")}</Link>
 
             </AriesWorkspace>
 
@@ -879,20 +854,15 @@ export default function LiveBusinessPage() {
 
         <AriesWorkspace
             active="business"
-            title="Business Workspace"
-            description="PostgreSQL-backed business records"
+            title={uiText("Business Workspace")}
+            description={uiText("PostgreSQL-backed business records")}
         >
 
-            <p className="local-muted mb-4">
-
-                Live PostgreSQL records · no synthetic data ·
-                financial values separated by currency.
-
-            </p>
+            <p className="local-muted mb-4">{uiText("Live PostgreSQL records · no synthetic data · financial values separated by currency.")}</p>
 
             <nav
                 className="local-actions mb-5"
-                aria-label="Business views"
+                aria-label={uiText("Business views")}
             >
 
                 {tabs.map(name => (
@@ -913,7 +883,7 @@ export default function LiveBusinessPage() {
                         }
                     >
 
-                        {labels[name] ?? name}
+                        {uiText(labels[name] ?? name)}
 
                     </button>
 

@@ -1,3 +1,4 @@
+import { useUiText } from "../context/LanguageContext";
 import {
   useCallback,
   useRef,
@@ -313,6 +314,8 @@ function IntelligenceDetail({
 }: {
   id: string;
 }) {
+  const uiText = useUiText();
+
 
   const load = useCallback(
     (signal: AbortSignal) =>
@@ -545,9 +548,7 @@ function IntelligenceDetail({
                           "DISMISS",
                         )
                       }
-                    >
-                      Dismiss
-                    </button>
+                    >{uiText("Dismiss")}</button>
 
                   </div>
 
@@ -642,9 +643,7 @@ function IntelligenceDetail({
                           "DISMISS",
                         )
                       }
-                    >
-                      Dismiss
-                    </button>
+                    >{uiText("Dismiss")}</button>
 
                   </div>
 
@@ -660,7 +659,7 @@ function IntelligenceDetail({
             </h3>
 
             <p>
-              {data.analysed_count} of {data.candidate_count}
+              {data.analysed_count}{uiText(" of ")}{data.candidate_count}
               {" "}candidate orders analysed. Advisory result:
               {" "}
               {data.recommendation.decision}.
@@ -794,9 +793,7 @@ function IntelligenceDetail({
                           "DISMISS",
                         )
                       }
-                    >
-                      Dismiss
-                    </button>
+                    >{uiText("Dismiss")}</button>
 
                   </div>
 
@@ -863,6 +860,8 @@ function Intelligence({
   id: string;
   select: (id: string) => void;
 }) {
+  const uiText = useUiText();
+
 
   const load = useCallback(
     (signal: AbortSignal) =>
@@ -892,10 +891,7 @@ function Intelligence({
 
           <>
 
-            <label>
-              Invoice
-
-              <select
+            <label>{uiText("Invoice")}<select
                 value={id}
                 onChange={e =>
                   select(e.target.value)
@@ -1487,6 +1483,8 @@ function OrderHistory({
   params: URLSearchParams;
   update: (key: string, value: string) => void;
 }) {
+  const uiText = useUiText();
+
 
   const load = useCallback(
     (signal: AbortSignal) =>
@@ -1677,13 +1675,9 @@ function OrderHistory({
                     }
                   >
 
-                    <option value="ALL">
-                      All
-                    </option>
+                    <option value="ALL">{uiText("All")}</option>
 
-                    <option value="ACTIVE">
-                      Active
-                    </option>
+                    <option value="ACTIVE">{uiText("Active")}</option>
 
                     <option value="CANCELLED">
                       Cancelled
@@ -1735,9 +1729,7 @@ function OrderHistory({
                     }
                   >
 
-                    <option value="ALL">
-                      All
-                    </option>
+                    <option value="ALL">{uiText("All")}</option>
 
                     {[
                       ...new Set(
@@ -1795,10 +1787,10 @@ function OrderHistory({
                   <thead>
                     <tr>
                       <th>Order</th>
-                      <th>Supplier</th>
+                      <th>{uiText("Supplier")}</th>
                       <th>Currency</th>
                       <th>Version</th>
-                      <th>Status</th>
+                      <th>{uiText("Status")}</th>
                       <th>Remaining</th>
                     </tr>
                   </thead>
@@ -1861,12 +1853,9 @@ function OrderHistory({
                       String(page - 1),
                     )
                   }
-                >
-                  Previous page
-                </button>
+                >{uiText("Previous page")}</button>
 
-                <span>
-                  Page {page} / {pageCount}
+                <span>{uiText("Page ")}{page} / {pageCount}
                 </span>
 
                 <button
@@ -1877,9 +1866,7 @@ function OrderHistory({
                       String(page + 1),
                     )
                   }
-                >
-                  Next page
-                </button>
+                >{uiText("Next page")}</button>
 
               </div>
 

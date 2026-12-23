@@ -1,3 +1,4 @@
+import { useUiText } from "../../context/LanguageContext";
 // ==========================================
 // DOCFLOW AI - PROTECTED ROUTE
 // ==========================================
@@ -90,6 +91,8 @@ export interface ProtectedRouteProps {
 // ==========================================
 
 function AuthLoading() {
+  const uiText = useUiText();
+
 
   return (
 
@@ -99,9 +102,7 @@ function AuthLoading() {
       aria-live="polite"
     >
 
-      <p>
-        Checking your session...
-      </p>
+      <p>{uiText("Checking your session...")}</p>
 
     </div>
 
@@ -123,6 +124,8 @@ interface AccessDeniedProps {
 function AccessDenied({
   message,
 }: AccessDeniedProps) {
+  const uiText = useUiText();
+
 
   return (
 
@@ -131,13 +134,9 @@ function AccessDenied({
       role="alert"
     >
 
-      <h1>
-        Access Denied
-      </h1>
+      <h1>{uiText("Access Denied")}</h1>
 
-      <h2>
-        Error 403
-      </h2>
+      <h2>{uiText("Error 403")}</h2>
 
       <p>
         {message}

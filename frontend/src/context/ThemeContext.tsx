@@ -18,6 +18,7 @@ import {
 import type {
   ThemePreference,
 } from "../types/auth";
+import { useLanguage } from "./LanguageContext";
 
 
 const KEY = "docflow.theme.v22";
@@ -319,6 +320,7 @@ export function ThemeProvider({
 export function ThemeControl() {
 
   const theme = useContext(ThemeContext);
+  const { language } = useLanguage();
 
   const [busy, setBusy] =
     useState(false);
@@ -371,17 +373,9 @@ export function ThemeControl() {
           }}
         >
 
-          <option value="LIGHT">
-            Light
-          </option>
-
-          <option value="DARK">
-            Dark
-          </option>
-
-          <option value="SYSTEM">
-            System
-          </option>
+          <option value="LIGHT">{language === "ar" ? "فاتح" : "Light"}</option>
+          <option value="DARK">{language === "ar" ? "داكن" : "Dark"}</option>
+          <option value="SYSTEM">{language === "ar" ? "حسب الجهاز" : "System"}</option>
 
         </select>
 

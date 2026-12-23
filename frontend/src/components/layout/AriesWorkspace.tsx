@@ -1,5 +1,7 @@
+import { useUiText } from "../../context/LanguageContext";
 
 import {
+  Fragment,
   isValidElement,
   useEffect,
   useLayoutEffect,
@@ -32,8 +34,9 @@ import {
 } from "../../services/workspaceService";
 
 import { canManageEmail } from "../../services/emailService";
-import { canManageUsers } from "../../types/auth";
+import { canManageUsers, hasPermission } from "../../types/auth";
 import { confirmSignOut } from "../../hooks/useUnsavedChanges";
+import { useLanguage } from "../../context/LanguageContext";
 
 type Props = {
   active:
@@ -44,7 +47,8 @@ type Props = {
     | "operations"
     | "intelligence"
     | "business"
-    | "email";
+    | "email"
+    | "settings";
 
   title: string;
   description?: string;
@@ -148,6 +152,7 @@ function buildNavigation(
   emailAllowed: boolean,
   teamAllowed: boolean,
   financialAdmin: boolean,
+  exportAllowed: boolean,
 ): NavigationItem[] {
   const integrated =
     workspaceMode !== "demo";
@@ -235,7 +240,7 @@ function buildNavigation(
     );
   }
 
-  if (integrated) {
+  if (integrated && exportAllowed) {
     items.push({
       id: "export",
       label: "Export Center",
@@ -271,10 +276,20 @@ function buildNavigation(
     });
   }
 
-  return items;
+  items.push({
+    id: "settings",
+    label: "Settings",
+    to: "/settings",
+    fallbackIcon: "settings",
+  });
+
+  const groups = ["navOverview", "navDocuments", "navBusiness", "navAdministration"];
+  return items.sort((a, b) => groups.indexOf(navigationGroup(a.id)) - groups.indexOf(navigationGroup(b.id)));
 }
 
 function GlobalSearch() {
+  const uiText = useUiText();
+
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -380,8 +395,8 @@ function GlobalSearch() {
           id="global-search-input"
           className="w-full h-10 pl-10 pr-4 text-[13px] bg-[#F9FAFB] border border-[#EAECF0] rounded-xl text-[#101828] placeholder-[#98A2B3] focus:outline-none focus:bg-white focus:border-[#1D63ED] focus:ring-2 focus:ring-[#1D63ED]/15 transition"
           type="search"
-          aria-label="Search documents"
-          placeholder="Search documents, invoices, suppliers..."
+          aria-label={uiText("Search documents")}
+          placeholder={uiText("Search documents, invoices, suppliers...")}
           value={search}
           onChange={event =>
             changeSearch(event.target.value)
@@ -393,6 +408,8 @@ function GlobalSearch() {
 }
 
 function UploadAction() {
+  const uiText = useUiText();
+
   return (
     <Link
       to="/upload"
@@ -414,15 +431,31 @@ function UploadAction() {
         />
       </svg>
 
-      <span className="hidden sm:inline">
-        Upload Document
-      </span>
+      <span className="hidden sm:inline">{uiText("Upload Document")}</span>
 
-      <span className="sm:hidden">
-        Upload
-      </span>
+      <span className="sm:hidden">{uiText("Upload")}</span>
     </Link>
   );
+}
+
+function navigationGroup(id: string) {
+  if (id === "dashboard") return "navOverview";
+  if (["upload", "library", "review", "validation", "duplicates", "export", "email"].includes(id)) return "navDocuments";
+  if (id === "team" || id === "settings") return "navAdministration";
+  return "navBusiness";
+}
+
+function translateNavigation(id: string, label: string, t: (key: string) => string) {
+  const keys: Record<string, string> = {
+    dashboard: label === "My Dashboard" ? "myDashboard" : "dashboard", upload: "upload",
+    library: label === "My Documents" ? "myDocuments" : "documentLibrary",
+    review: "review", validation: "validation", duplicates: "duplicates",
+    analytics: "analytics", "financial-operations": "financial",
+    "business-workspace": "business", export: "export", email: "email",
+    team: "team", settings: "settings",
+  };
+  const key = keys[id];
+  return key ? t(key) : id === "po-matching" ? t("poMatching") : label;
 }
 
 export default function AriesWorkspace({
@@ -432,11 +465,14 @@ export default function AriesWorkspace({
   action,
   children,
 }: Props) {
+  const uiText = useUiText();
+
   const {
     user,
     isAdmin,
     logout,
   } = useAuth();
+  const { t } = useLanguage();
 
   const location = useLocation();
   const navigate = useNavigate();
@@ -454,7 +490,8 @@ export default function AriesWorkspace({
     isAdmin,
     isLiveWorkspace && canManageEmail(user?.role),
     canManageUsers(user),
-    user?.role === "ADMIN",
+    isAdmin,
+    hasPermission(user, "exports:create"),
   );
 
   const local =
@@ -610,13 +647,14 @@ export default function AriesWorkspace({
         <button
           type="button"
           className="fixed inset-0 z-40 bg-slate-900/40 lg:hidden"
-          aria-label="Close navigation"
+          aria-label={uiText("Close navigation")}
           onClick={() => setMobileOpen(false)}
         />
       )}
 
       <aside
         id="sidebar"
+        data-mobile-open={mobileOpen}
         className={[
           "fixed",
           "lg:sticky",
@@ -644,7 +682,7 @@ export default function AriesWorkspace({
               to="/dashboard"
               id="workspace-switcher-btn"
               className="w-full flex items-center justify-between px-2.5 py-2 rounded-xl hover:bg-[#F8FAFC] transition border border-transparent hover:border-[#EAECF0]"
-              aria-label="DocFlow AI home"
+              aria-label={uiText("DocFlow AI home")}
               onClick={() => {
                 saveSidebarPosition();
                 setMobileOpen(false);
@@ -660,14 +698,14 @@ export default function AriesWorkspace({
             id="sidebar-nav"
             ref={navigationRef}
             className="mt-4 space-y-1 overflow-y-auto max-h-[calc(100vh-210px)] pr-1"
-            aria-label="Main navigation"
+            aria-label={uiText("Main navigation")}
             onScroll={saveSidebarPosition}
             style={{
               scrollBehavior: "auto",
               overflowAnchor: "none",
             }}
           >
-            {items.map(item => {
+            {items.map((item, index) => {
               const selected = isSelected(item);
 
               const activeClass = selected
@@ -675,10 +713,13 @@ export default function AriesWorkspace({
                 : "text-[#475467] hover:bg-[#F8FAFC] hover:text-[#101828]";
 
               return (
+                <Fragment key={item.id}>
+                {(index === 0 || navigationGroup(items[index - 1].id) !== navigationGroup(item.id)) && (
+                  <p className="df-nav-group">{t(navigationGroup(item.id))}</p>
+                )}
                 <button
-                  key={item.id}
                   type="button"
-                  title={item.label}
+                  title={translateNavigation(item.id, item.label, t)}
                   aria-current={
                     selected ? "page" : undefined
                   }
@@ -706,9 +747,10 @@ export default function AriesWorkspace({
                   />
 
                   <span className="truncate">
-                    {item.label}
+                    {translateNavigation(item.id, item.label, t)}
                   </span>
                 </button>
+                </Fragment>
               );
             })}
           </nav>
@@ -761,8 +803,8 @@ export default function AriesWorkspace({
             <button
               type="button"
               className="shrink-0 p-1.5 text-[#667085] hover:text-red-600 rounded-lg hover:bg-red-50 transition cursor-pointer"
-              title="Sign Out"
-              aria-label="Sign out"
+              title={uiText("Sign Out")}
+              aria-label={uiText("Sign out")}
               onClick={signOut}
             >
               <svg
@@ -790,7 +832,7 @@ export default function AriesWorkspace({
             <button
               type="button"
               className="lg:hidden p-2 rounded-lg border border-[#EAECF0] text-[#475467] hover:bg-[#F8FAFC]"
-              aria-label="Open navigation"
+              aria-label={uiText("Open navigation")}
               aria-expanded={mobileOpen}
               aria-controls="sidebar"
               onClick={() => setMobileOpen(true)}

@@ -1,4 +1,6 @@
+
 import csv
+import re
 
 from decimal import Decimal
 from io import BytesIO, StringIO
@@ -6,16 +8,9 @@ from io import BytesIO, StringIO
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill
 
-from app.services.duplicate_service import (
-    document_number,
-)
 
-from app.services.validation_service import (
-    get_extracted_data,
-)
-
-from app.services.workspace_service import (
-    business_date,
+INVALID_XML_CHARS = re.compile(
+    r"[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff\ufffe\uffff]"
 )
 
 
@@ -33,6 +28,7 @@ DOCUMENT_HEADERS = [
     "Fixture",
 ]
 
+
 ITEM_HEADERS = [
     "Description",
     "Quantity",
@@ -49,17 +45,15 @@ def safe_cell(value):
     if isinstance(value, Decimal):
         return str(value)
 
-    text = str(value)
+    text = INVALID_XML_CHARS.sub(
+        "\ufffd",
+        str(value),
+    )
 
     if (
-        text.lstrip().startswith(
-            ("=", "+", "-", "@")
-        )
-        or text.startswith(
-            ("\t", "\r", "\n")
-        )
+        text.lstrip().startswith(("=", "+", "-", "@"))
+        or text.startswith(("\t", "\r", "\n"))
     ):
-
         return "'" + text
 
     return text
@@ -70,77 +64,62 @@ def generate_export(
     export_format: str,
 ) -> bytes:
 
+    from app.services.duplicate_service import document_number
+    from app.services.validation_service import get_extracted_data
+    from app.services.workspace_service import business_date
+
     document_rows = []
-
     item_rows = []
-
     csv_rows = []
 
     for document in documents:
 
         data = get_extracted_data(document)
 
-        if (
-            document.status != "APPROVED"
-            or data is None
-        ):
+        if document.status != "APPROVED" or data is None:
             continue
 
-        row = list(
-            map(
-                safe_cell,
-                [
-                    document.document_id,
-                    document.document_type,
-                    document_number(document),
-                    data.supplier_name,
-                    business_date(document),
-                    data.currency,
-                    # Invoice-only amounts; blank for purchase orders.
-                    getattr(data, "subtotal", None),
-                    getattr(data, "tax_amount", None),
-                    getattr(data, "discount_amount", None),
-                    data.total_amount,
-                    document.is_fixture,
-                ],
-            )
-        )
+        row = list(map(
+            safe_cell,
+            [
+                document.document_id,
+                document.document_type,
+                document_number(document),
+                data.supplier_name,
+                business_date(document),
+                data.currency,
+                getattr(data, "subtotal", None),
+                getattr(data, "tax_amount", None),
+                getattr(data, "discount_amount", None),
+                data.total_amount,
+                document.is_fixture,
+            ],
+        ))
 
         document_rows.append(row)
 
         for item in data.line_items:
 
-            values = list(
-                map(
-                    safe_cell,
-                    [
-                        item.description,
-                        item.quantity,
-                        item.unit_price,
-                        item.line_total,
-                    ],
-                )
-            )
+            values = list(map(
+                safe_cell,
+                [
+                    item.description,
+                    item.quantity,
+                    item.unit_price,
+                    item.line_total,
+                ],
+            ))
 
-            item_rows.append(
-                [row[0], *values]
-            )
+            item_rows.append([row[0], *values])
 
-            csv_rows.append(
-                row + values
-            )
+            csv_rows.append(row + values)
 
         if not data.line_items:
-
-            csv_rows.append(
-                row + [""] * 4
-            )
+            csv_rows.append(row + [""] * 4)
 
     if export_format == "csv":
 
-        stream = StringIO(
-            newline=""
-        )
+        stream = StringIO(newline="")
 
         writer = csv.writer(stream)
 
@@ -148,39 +127,26 @@ def generate_export(
             DOCUMENT_HEADERS + ITEM_HEADERS
         )
 
-        writer.writerows(
-            csv_rows
-        )
+        writer.writerows(csv_rows)
 
-        return stream.getvalue().encode(
-            "utf-8-sig"
-        )
+        return stream.getvalue().encode("utf-8-sig")
 
     if export_format != "xlsx":
-        raise ValueError(
-            "Unsupported export format."
-        )
+        raise ValueError("Unsupported export format.")
 
     workbook = Workbook()
 
     sheet = workbook.active
-
     sheet.title = "Documents"
 
-    sheet.append(
-        DOCUMENT_HEADERS
-    )
+    sheet.append(DOCUMENT_HEADERS)
 
     for row in document_rows:
         sheet.append(row)
 
-    items = workbook.create_sheet(
-        "Line Items"
-    )
+    items = workbook.create_sheet("Line Items")
 
-    items.append(
-        ["Document ID"] + ITEM_HEADERS
-    )
+    items.append(["Document ID"] + ITEM_HEADERS)
 
     for row in item_rows:
         items.append(row)
@@ -188,10 +154,7 @@ def generate_export(
     for worksheet in workbook.worksheets:
 
         worksheet.freeze_panes = "A2"
-
-        worksheet.auto_filter.ref = (
-            worksheet.dimensions
-        )
+        worksheet.auto_filter.ref = worksheet.dimensions
 
         for cell in worksheet[1]:
 

@@ -255,7 +255,7 @@ def suggestions(user: CurrentUser):
     from ai.intelligence.copilot.answers import EXAMPLES
     from ai.intelligence.copilot.nlu import PERMISSIONS, LIFECYCLE_INTENTS
     return [{'intent': key, **value} for key, value in EXAMPLES.items()
-            if role_of(user) == 'ADMIN' or (PERMISSIONS[key] == 'documents:view' and key not in LIFECYCLE_INTENTS)]
+            if role_of(user) in ('OWNER', 'ADMIN') or (PERMISSIONS[key] == 'documents:view' and key not in LIFECYCLE_INTENTS)]
 
 
 def available(query, data, source, refs, explanation):
@@ -271,7 +271,7 @@ def copilot(body: CopilotRequest, user: CurrentUser, response: Response):
     response.headers['Cache-Control'] = 'private, no-store'
     with ops.workspace.lock:
         limit(user)
-        ledger = ops.company(user).ledger if role_of(user) == 'ADMIN' else None
+        ledger = ops.company(user).ledger if role_of(user) in ('OWNER', 'ADMIN') else None
         docs = list(reports.documents(user, body.fixture))
         names = {v['supplier'] for _, _, v in docs if v['supplier']}
         if ledger:

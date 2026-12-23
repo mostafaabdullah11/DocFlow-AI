@@ -1,3 +1,4 @@
+import { useUiText } from "../context/LanguageContext";
 
 import { useCallback } from "react";
 
@@ -46,6 +47,7 @@ import type {
 
 import { apiRequest } from "../services/api";
 import { useAuth } from "../context/AuthContext";
+import { hasPermission } from "../types/auth";
 
 
 type AdvancedDocument = LocalDocument & {
@@ -88,8 +90,11 @@ const STATES: DocumentStatus[] = [
 
 
 export default function LocalDocumentsPage() {
+  const uiText = useUiText();
+
 
   const { user } = useAuth();
+  const canExport = hasPermission(user, "exports:create");
 
   const [params, setParams] = useSearchParams();
 
@@ -144,19 +149,7 @@ export default function LocalDocumentsPage() {
     ),
   );
 
-  const permissionList =
-    user && "permissions" in user
-      ? user.permissions
-      : undefined;
-
-  const canApprove =
-    Array.isArray(permissionList)
-      ? permissionList.includes("documents:approve")
-      : !!user && [
-          "OWNER",
-          "ADMIN",
-          "MANAGER",
-        ].includes(user.role);
+  const canApprove = hasPermission(user, "documents:approve");
 
 
   function update(key: string, value: string) {
@@ -371,17 +364,13 @@ export default function LocalDocumentsPage() {
             <Link
               to={`/documents/${approvalId}/review`}
               className="df-button"
-            >
-              Open document review
-            </Link>
+            >{uiText("Open document review")}</Link>
 
             <button
               type="button"
               className="df-button"
               onClick={() => update("approval", "")}
-            >
-              Close approval panel
-            </button>
+            >{uiText("Close approval panel")}</button>
 
           </div>
 
@@ -405,9 +394,7 @@ export default function LocalDocumentsPage() {
               type="button"
               className="df-button"
               onClick={() => update("queue", "")}
-            >
-              Close approval queue
-            </button>
+            >{uiText("Close approval queue")}</button>
 
           </div>
 
@@ -423,10 +410,10 @@ export default function LocalDocumentsPage() {
           <div>
 
             <h2>
-              {bucket ? BUCKET_LABELS[bucket] : "All Documents"}
+              {bucket ? BUCKET_LABELS[bucket] : uiText("All Documents")}
             </h2>
 
-            <p>Search and manage financial documents.</p>
+            <p>{uiText("Search and manage financial documents.")}</p>
 
           </div>
 
@@ -440,9 +427,7 @@ export default function LocalDocumentsPage() {
                 onClick={() =>
                   update("queue", queueOpen ? "" : "1")
                 }
-              >
-                Approval Queue
-              </button>
+              >{uiText("Approval Queue")}</button>
             )}
 
             <button
@@ -451,17 +436,13 @@ export default function LocalDocumentsPage() {
               disabled={resource.loading}
               onClick={resource.refresh}
             >
-              <Icon name="refresh" size={15} />
-              Refresh
-            </button>
+              <Icon name="refresh" size={15} />{uiText("Refresh")}</button>
 
-            <Link
-              to="/export"
-              className="df-button"
-            >
-              <Icon name="arrow-down" size={15} />
-              Export
-            </Link>
+            {canExport && (
+              <Link to="/export" className="df-button">
+                <Icon name="arrow-down" size={15} />{uiText("Export")}
+              </Link>
+            )}
 
           </div>
 
@@ -476,10 +457,10 @@ export default function LocalDocumentsPage() {
               <Icon name="search" size={17} />
 
               <input
-                aria-label="Search"
+                aria-label={uiText("Search")}
                 value={search}
                 maxLength={255}
-                placeholder="Search documents, invoices, suppliers..."
+                placeholder={uiText("Search documents, invoices, suppliers...")}
                 onChange={event =>
                   update("search", event.target.value)
                 }
@@ -517,9 +498,7 @@ export default function LocalDocumentsPage() {
               onClick={() =>
                 setParams(new URLSearchParams())
               }
-            >
-              Reset filters
-            </button>
+            >{uiText("Reset filters")}</button>
 
           </div>
 
@@ -551,9 +530,7 @@ export default function LocalDocumentsPage() {
               </button>
             )}
 
-            <span className="df-results-count">
-              Showing <strong>{total}</strong> documents
-            </span>
+            <span className="df-results-count">{uiText("Showing ")}<strong>{total}</strong>{uiText(" documents")}</span>
 
           </div>
 
@@ -561,9 +538,7 @@ export default function LocalDocumentsPage() {
 
             <details>
 
-              <summary>
-                Advanced filters
-              </summary>
+              <summary>{uiText("Advanced filters")}</summary>
 
               <div
                 className="df-toolbar-second"
@@ -701,14 +676,14 @@ export default function LocalDocumentsPage() {
 
                 <thead>
                   <tr>
-                    <th>Document</th>
-                    <th>Supplier</th>
-                    <th>Amount</th>
-                    <th>Status</th>
-                    <th>Risk</th>
-                    <th>Language</th>
-                    <th>Flags</th>
-                    <th>Actions</th>
+                    <th>{uiText("Document")}</th>
+                    <th>{uiText("Supplier")}</th>
+                    <th>{uiText("Amount")}</th>
+                    <th>{uiText("Status")}</th>
+                    <th>{uiText("Risk")}</th>
+                    <th>{uiText("Language")}</th>
+                    <th>{uiText("Flags")}</th>
+                    <th>{uiText("Actions")}</th>
                   </tr>
                 </thead>
 
@@ -764,8 +739,7 @@ export default function LocalDocumentsPage() {
 
                               {doc.archived_at && (
                                 <span className="df-muted">
-                                  {" "}Archived
-                                </span>
+                                  {" "}{uiText("Archived")}</span>
                               )}
 
                             </div>
@@ -815,9 +789,7 @@ export default function LocalDocumentsPage() {
                             <Link
                               to={`${base}/review`}
                               className="df-review-button"
-                            >
-                              Review
-                            </Link>
+                            >{uiText("Review")}</Link>
 
                             <button
                               type="button"
@@ -828,9 +800,7 @@ export default function LocalDocumentsPage() {
                                   doc.document_id,
                                 )
                               }
-                            >
-                              Approval
-                            </button>
+                            >{uiText("Approval")}</button>
 
                           </div>
 
@@ -849,9 +819,7 @@ export default function LocalDocumentsPage() {
 
           <footer className="df-table-pagination">
 
-            <span>
-              Showing {first}–{last} of {total} documents
-            </span>
+            <span>{uiText("Showing ")}{first}–{last}{uiText(" of ")}{total}{uiText(" documents")}</span>
 
             <div className="df-actions">
 
@@ -863,12 +831,9 @@ export default function LocalDocumentsPage() {
                   update("page", String(page - 1))
                 }
               >
-                <Icon name="chevron-left" size={15} />
-                Previous
-              </button>
+                <Icon name="chevron-left" size={15} />{uiText("Previous")}</button>
 
-              <span>
-                Page {page} of {pages}
+              <span>{uiText("Page ")}{page}{uiText(" of ")}{pages}
               </span>
 
               <button
@@ -878,9 +843,7 @@ export default function LocalDocumentsPage() {
                 onClick={() =>
                   update("page", String(page + 1))
                 }
-              >
-                Next
-                <Icon name="chevron-right" size={15} />
+              >{uiText("Next")}<Icon name="chevron-right" size={15} />
               </button>
 
             </div>

@@ -81,6 +81,7 @@ function user(role: UserRole): User {
     role,
     is_active: true,
     created_at: null,
+    permissions: role === "EMPLOYEE" ? [] : ["exports:create"],
   };
 }
 
@@ -221,6 +222,13 @@ describe("Live workspace navigation", () => {
         } else {
           expect(item).not.toBeInTheDocument();
         }
+      }
+
+      const exportItem = nav.queryByRole("button", { name: "Export Center" });
+      if (role === "EMPLOYEE") {
+        expect(exportItem).not.toBeInTheDocument();
+      } else {
+        expect(exportItem).toBeInTheDocument();
       }
 
       expect(

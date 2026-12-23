@@ -1,0 +1,36 @@
+﻿FROM node:24-alpine AS builder
+
+WORKDIR /app
+
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+
+COPY frontend/ ./
+
+ARG VITE_API_BASE_URL=/api
+ARG VITE_DOCUMENTS_MODE=live
+
+ENV VITE_API_BASE_URL=${VITE_API_BASE_URL} \
+    VITE_DOCUMENTS_MODE=${VITE_DOCUMENTS_MODE}
+
+RUN npm run build
+
+FROM nginx:stable-alpine AS production
+
+COPY frontend/nginx.railway.conf.template /etc/nginx/templates/default.conf.template
+
+COPY --from=builder /app/dist /usr/share/nginx/html
+
+ENV PORT=8080
+ENV BACKEND_HOST=backend.railway.internal
+ENV NGINX_ENVSUBST_FILTER="^(PORT|BACKEND_HOST|DNS_RESOLVER)$"
+
+EXPOSE 8080
+
+HEALTHCHECK --interval=15s \
+    --timeout=5s \
+    --start-period=10s \
+    --retries=5 \
+    CMD wget -q --spider http://127.0.0.1:${PORT}/health || exit 1
+
+CMD ["sh", "-c", "export DNS_RESOLVER=$(awk '/^nameserver/{print $2; exit}' /etc/resolv.conf); test -n \"$DNS_RESOLVER\" || exit 1; exec /docker-entrypoint.sh nginx -g 'daemon off;'"]

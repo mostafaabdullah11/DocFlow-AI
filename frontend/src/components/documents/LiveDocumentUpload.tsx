@@ -1,3 +1,4 @@
+import { useUiText } from "../../context/LanguageContext";
 import {
   useRef,
   useState,
@@ -37,6 +38,8 @@ const MIMES = [
 
 
 export default function LiveDocumentUpload() {
+  const uiText = useUiText();
+
 
   const input = useRef<HTMLInputElement>(null);
 
@@ -192,18 +195,11 @@ export default function LiveDocumentUpload() {
       <div className="aries-panel-header">
         <div>
 
-          <span className="aries-eyebrow">
-            DOCUMENT UPLOAD
-          </span>
+          <span className="aries-eyebrow">{uiText("DOCUMENT UPLOAD")}</span>
 
-          <h3>
-            Upload to your workspace
-          </h3>
+          <h3>{uiText("Upload to your workspace")}</h3>
 
-          <p>
-            Store an invoice or purchase order
-            securely in PostgreSQL.
-          </p>
+          <p>{uiText("Store an invoice or purchase order securely in PostgreSQL.")}</p>
 
         </div>
       </div>
@@ -217,12 +213,10 @@ export default function LiveDocumentUpload() {
 
         <label>
 
-          <strong>
-            Document type
-          </strong>
+          <strong>{uiText("Document type")}</strong>
 
           <select
-            aria-label="Document type"
+            aria-label={uiText("Document type")}
             value={type}
             onChange={event => {
 
@@ -243,13 +237,9 @@ export default function LiveDocumentUpload() {
               background: "#fff",
             }}
           >
-            <option value="INVOICE">
-              Invoice
-            </option>
+            <option value="INVOICE">{uiText("Invoice")}</option>
 
-            <option value="PO">
-              Purchase Order
-            </option>
+            <option value="PO">{uiText("Purchase Order")}</option>
           </select>
 
         </label>
@@ -284,7 +274,7 @@ export default function LiveDocumentUpload() {
             ref={input}
             type="file"
             accept=".pdf,.jpg,.jpeg,.png"
-            aria-label="Choose document"
+            aria-label={uiText("Choose document")}
             style={{
               display: "none",
             }}
@@ -292,32 +282,24 @@ export default function LiveDocumentUpload() {
           />
 
           <p>
-            <strong>
-              Drag and drop your document here
-            </strong>
+            <strong>{uiText("Drag and drop your document here")}</strong>
           </p>
 
-          <p>
-            or select a file from your computer
-          </p>
+          <p>{uiText("or select a file from your computer")}</p>
 
           <button
             className="aries-btn aries-btn--primary"
             type="button"
             disabled={busy}
             onClick={() => input.current?.click()}
-          >
-            Browse files
-          </button>
+          >{uiText("Browse files")}</button>
 
           <p
             style={{
               fontSize: 13,
               marginTop: 14,
             }}
-          >
-            PDF, JPG, JPEG, PNG · Maximum 10 MB
-          </p>
+          >{uiText("PDF, JPG, JPEG, PNG · Maximum 10 MB")}</p>
 
         </div>
 
@@ -340,8 +322,7 @@ export default function LiveDocumentUpload() {
 
               {" — "}
 
-              {(file.size / 1048576).toFixed(2)} MB
-            </span>
+              {(file.size / 1048576).toFixed(2)}{uiText(" MB")}</span>
 
             <button
               type="button"
@@ -351,9 +332,7 @@ export default function LiveDocumentUpload() {
                 setFile(null);
                 setStored(null);
               }}
-            >
-              Remove file
-            </button>
+            >{uiText("Remove file")}</button>
 
           </div>
 
@@ -394,25 +373,18 @@ export default function LiveDocumentUpload() {
             }}
           >
 
-            <strong>
-              Document stored successfully.
-            </strong>
+            <strong>{uiText("Document stored successfully.")}</strong>
 
             <p>
-              {stored.file_name} was saved
-              with status{" "}
+              {stored.file_name}{uiText(" was saved with status")}{" "}
               <strong>
                 {stored.status}
               </strong>.
             </p>
 
-            <p>
-              AI extraction has not started yet.
-            </p>
+            <p>{uiText("AI extraction has not started yet.")}</p>
 
-            <Link to="/documents">
-              View your documents
-            </Link>
+            <Link to="/documents">{uiText("View your documents")}</Link>
 
           </div>
 

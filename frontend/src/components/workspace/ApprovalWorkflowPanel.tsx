@@ -1,3 +1,4 @@
+import { useUiText } from "../../context/LanguageContext";
 import { useCallback, useState } from "react";
 import type { FormEvent } from "react";
 import { Link } from "react-router-dom";
@@ -329,6 +330,8 @@ export default function ApprovalWorkflowPanel({
     disabled: boolean;
     onChanged: () => void;
 }) {
+  const uiText = useUiText();
+
     const { user } = useAuth();
 
     const privileged = !!user && [
@@ -398,9 +401,7 @@ export default function ApprovalWorkflowPanel({
                         type="button"
                         className="df-ledger-btn"
                         onClick={resource.refresh}
-                    >
-                        Refresh
-                    </button>
+                    >{uiText("Refresh")}</button>
                 </div>
 
                 {resource.loading && (
@@ -423,7 +424,7 @@ export default function ApprovalWorkflowPanel({
                                 </strong>
                             </div>
                             <div>
-                                <span>Risk</span>
+                                <span>{uiText("Risk")}</span>
                                 <strong>{data.risk_level ?? "Not assessed"}</strong>
                             </div>
                             <div>
@@ -631,6 +632,8 @@ export default function ApprovalWorkflowPanel({
 }
 
 export function ApprovalQueuePanel() {
+  const uiText = useUiText();
+
     const [page, setPage] = useState(1);
 
     const load = useCallback(
@@ -668,9 +671,8 @@ export function ApprovalQueuePanel() {
                 {resource.data?.items.map(item => (
                     <div key={item.document_id} className="df-ledger-info">
                         <strong dir="auto">{item.file_name}</strong>
-                        <p>
-                            Approval {item.completed_steps + 1}
-                            {" of "}{item.required_steps}
+                        <p>{uiText("Approval ")}{item.completed_steps + 1}
+                            {uiText(" of ")}{item.required_steps}
                         </p>
 
                         <Link
@@ -688,20 +690,16 @@ export function ApprovalQueuePanel() {
                         className="df-ledger-btn"
                         disabled={page <= 1}
                         onClick={() => setPage(p => p - 1)}
-                    >
-                        Previous
-                    </button>
+                    >{uiText("Previous")}</button>
 
-                    <span>Page {page}</span>
+                    <span>{uiText("Page ")}{page}</span>
 
                     <button
                         type="button"
                         className="df-ledger-btn"
                         disabled={!resource.data?.has_more_candidates}
                         onClick={() => setPage(p => p + 1)}
-                    >
-                        Next
-                    </button>
+                    >{uiText("Next")}</button>
                 </div>
             </section>
         </div>
