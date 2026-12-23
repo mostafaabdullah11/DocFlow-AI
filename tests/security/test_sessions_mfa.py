@@ -20,7 +20,7 @@ def _password_session(client, email):
     response = peer.post("/auth/login", json={"email": email, "password": PASSWORD})
     assert response.status_code == 200, response.text
     body = response.json()
-    assert not body.get("mfa_required"), "EMPLOYEE accounts sign in with a password only"
+    assert not body.get("mfa_required"), "with the company's MFA policy off, a password is enough"
     session = {"access": body["access_token"],
                "refresh": response.cookies.get(REFRESH),
                "csrf": response.cookies.get(CSRF)}
@@ -42,8 +42,23 @@ def _me(client, access):
     return client.get("/auth/me", headers={"Authorization": f"Bearer {access}"})
 
 
+def _password_only_policy(tenant):
+    """Turn the company's two-step verification policy off.
+
+    The policy covers every role (employees included), so session mechanics
+    are exercised on an account of a company that does not require MFA.
+    """
+    current = tenant.client.get("/company/settings", headers=tenant.headers).json()
+    keys = ("default_currency", "dual_approval_threshold", "enforce_separation_of_duties",
+            "require_2fa_for_privileged", "duplicate_window_days")
+    body = {k: current[k] for k in keys} | {"require_2fa_for_privileged": False}
+    response = tenant.client.patch("/company/settings", headers=tenant.headers, json=body)
+    assert response.status_code == 200, response.text
+
+
 @pytest.fixture
 def employee(tenant):
+    _password_only_policy(tenant)
     return tenant.create_user("EMPLOYEE")
 
 
