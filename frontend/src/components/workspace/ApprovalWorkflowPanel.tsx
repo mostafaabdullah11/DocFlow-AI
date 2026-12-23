@@ -152,7 +152,6 @@ function CanonicalPOForm({
         if (
             busy || disabled || invalid
             || !data || !verified
-            || note.trim().length < 10
         ) return;
 
         setBusy(true);
@@ -277,10 +276,8 @@ function CanonicalPOForm({
                         })}
 
                         <label>
-                            Verification note
+                            Verification note (optional)
                             <textarea
-                                required
-                                minLength={10}
                                 maxLength={500}
                                 value={note}
                                 onChange={e => setNote(e.target.value)}
@@ -301,7 +298,6 @@ function CanonicalPOForm({
                             className="df-ledger-btn df-ledger-btn--primary"
                             disabled={
                                 busy || invalid || !verified
-                                || note.trim().length < 10
                             }
                         >
                             {busy ? "Creating…" : "Create effective PO version"}
@@ -578,10 +574,8 @@ export default function ApprovalWorkflowPanel({
                                         </label>
 
                                         <label>
-                                            Verification note
+                                            Verification note (optional)
                                             <textarea
-                                                required
-                                                minLength={10}
                                                 maxLength={500}
                                                 value={note}
                                                 onChange={e => setNote(e.target.value)}
@@ -602,7 +596,6 @@ export default function ApprovalWorkflowPanel({
                                             className="df-ledger-btn df-ledger-btn--primary"
                                             disabled={
                                                 !verified || taxId.trim().length < 3
-                                                || note.trim().length < 10
                                             }
                                         >
                                             Save verified identity

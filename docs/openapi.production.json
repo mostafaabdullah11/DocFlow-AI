@@ -12913,8 +12913,8 @@
           "note": {
             "type": "string",
             "maxLength": 500,
-            "minLength": 10,
-            "title": "Note"
+            "title": "Note",
+            "default": ""
           }
         },
         "additionalProperties": false,
@@ -12922,8 +12922,7 @@
         "required": [
           "revision",
           "lines",
-          "verified",
-          "note"
+          "verified"
         ],
         "title": "CanonicalInput"
       },
@@ -14553,8 +14552,8 @@
           "note": {
             "type": "string",
             "maxLength": 500,
-            "minLength": 10,
-            "title": "Note"
+            "title": "Note",
+            "default": ""
           }
         },
         "additionalProperties": false,
@@ -14562,8 +14561,7 @@
         "required": [
           "revision",
           "tax_id",
-          "verified",
-          "note"
+          "verified"
         ],
         "title": "IdentityInput"
       },
@@ -15452,16 +15450,15 @@
           "note": {
             "type": "string",
             "maxLength": 500,
-            "minLength": 1,
-            "title": "Note"
+            "title": "Note",
+            "default": ""
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
           "revision",
-          "data",
-          "note"
+          "data"
         ],
         "title": "SaveDocumentRequest"
       },

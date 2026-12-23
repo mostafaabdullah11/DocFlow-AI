@@ -96,7 +96,9 @@
 
 /* Viewer */
 
-.local-viewer-panel{position:sticky;top:16px;}
+/* Not sticky: a sticky viewer let the panels below it (OCR text, comments)
+   scroll over the evidence list and overlap it. */
+.local-viewer-panel{position:relative;}
 .local-viewer-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;padding:10px;border:1px solid #dce5df;border-radius:10px 10px 0 0;background:#fafcfb;font-size:12px;}
 .local-zoom-controls{display:flex;align-items:center;gap:5px;}
 .local-icon-button{width:31px;height:31px;border:1px solid #dce5df;border-radius:7px;background:#fff;color:#31493b;font-size:18px;cursor:pointer;}

@@ -20,9 +20,10 @@ class Tenant:
     """One fictional company: its registering OWNER, plus lazily created users.
 
     The registrant uploads and reviews. Approval is performed by a separate
-    ADMIN because separation of duties (company_settings
-    enforce_separation_of_duties, default true) forbids the uploader and the
-    reviewer from approving the same document (reason SOD_UPLOADER/SOD_REVIEWER).
+    ADMIN, so the tests also pass when a company enables separation of duties
+    (company_settings enforce_separation_of_duties, opt-in since migration
+    147), which forbids the uploader and the reviewer from approving the same
+    document (reason SOD_UPLOADER/SOD_REVIEWER).
     """
 
     def __init__(self, client, label: str):

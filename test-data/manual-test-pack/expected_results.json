@@ -1,0 +1,240 @@
+{
+  "01_PO-T-1001_purchase_order.pdf": {
+    "document_type": "PO",
+    "header": {
+      "number": "PO-T-1001",
+      "supplier_name": "Papyrus Test Supplies",
+      "date": "2026-12-01",
+      "currency": "EGP",
+      "subtotal": "4100.00",
+      "tax_amount": "574.00",
+      "discount_amount": null,
+      "total_amount": "4674.00"
+    },
+    "po_reference": null,
+    "items": [
+      {
+        "line_no": 1,
+        "description": "A4 Copy Paper (box of 5 reams)",
+        "quantity": "10",
+        "unit_price": "250.00",
+        "line_total": "2500.00"
+      },
+      {
+        "line_no": 2,
+        "description": "Blue Ballpoint Pens (pack of 50)",
+        "quantity": "20",
+        "unit_price": "35.00",
+        "line_total": "700.00"
+      },
+      {
+        "line_no": 3,
+        "description": "Heavy Duty Stapler",
+        "quantity": "5",
+        "unit_price": "180.00",
+        "line_total": "900.00"
+      }
+    ]
+  },
+  "02_INV-T-5001_invoice_matches_PO-T-1001.pdf": {
+    "document_type": "INVOICE",
+    "header": {
+      "number": "INV-T-5001",
+      "supplier_name": "Papyrus Test Supplies",
+      "date": "2026-12-05",
+      "currency": "EGP",
+      "subtotal": "4100.00",
+      "tax_amount": "574.00",
+      "discount_amount": null,
+      "total_amount": "4674.00"
+    },
+    "po_reference": "PO-T-1001",
+    "items": [
+      {
+        "line_no": 1,
+        "description": "A4 Copy Paper (box of 5 reams)",
+        "quantity": "10",
+        "unit_price": "250.00",
+        "line_total": "2500.00"
+      },
+      {
+        "line_no": 2,
+        "description": "Blue Ballpoint Pens (pack of 50)",
+        "quantity": "20",
+        "unit_price": "35.00",
+        "line_total": "700.00"
+      },
+      {
+        "line_no": 3,
+        "description": "Heavy Duty Stapler",
+        "quantity": "5",
+        "unit_price": "180.00",
+        "line_total": "900.00"
+      }
+    ]
+  },
+  "03_PO-T-1002_purchase_order.pdf": {
+    "document_type": "PO",
+    "header": {
+      "number": "PO-T-1002",
+      "supplier_name": "Oasis Test Electronics",
+      "date": "2026-12-02",
+      "currency": "EGP",
+      "subtotal": "6900.00",
+      "tax_amount": "966.00",
+      "discount_amount": null,
+      "total_amount": "7866.00"
+    },
+    "po_reference": null,
+    "items": [
+      {
+        "line_no": 1,
+        "description": "Wireless Mouse",
+        "quantity": "15",
+        "unit_price": "220.00",
+        "line_total": "3300.00"
+      },
+      {
+        "line_no": 2,
+        "description": "USB-C Charger 65W",
+        "quantity": "8",
+        "unit_price": "450.00",
+        "line_total": "3600.00"
+      }
+    ]
+  },
+  "04_INV-T-5002_invoice_price_differs_from_PO-T-1002.pdf": {
+    "document_type": "INVOICE",
+    "header": {
+      "number": "INV-T-5002",
+      "supplier_name": "Oasis Test Electronics",
+      "date": "2026-12-06",
+      "currency": "EGP",
+      "subtotal": "7200.00",
+      "tax_amount": "1008.00",
+      "discount_amount": null,
+      "total_amount": "8208.00"
+    },
+    "po_reference": "PO-T-1002",
+    "items": [
+      {
+        "line_no": 1,
+        "description": "Wireless Mouse",
+        "quantity": "15",
+        "unit_price": "240.00",
+        "line_total": "3600.00"
+      },
+      {
+        "line_no": 2,
+        "description": "USB-C Charger 65W",
+        "quantity": "8",
+        "unit_price": "450.00",
+        "line_total": "3600.00"
+      }
+    ]
+  },
+  "05_INV-T-5001_duplicate_scan.jpg": {
+    "document_type": "INVOICE",
+    "header": {
+      "number": "INV-T-5001",
+      "supplier_name": "Papyrus Test Supplies",
+      "date": "2026-12-05",
+      "currency": "EGP",
+      "subtotal": "4100.00",
+      "tax_amount": "574.00",
+      "discount_amount": null,
+      "total_amount": "4674.00"
+    },
+    "po_reference": "PO-T-1001",
+    "items": [
+      {
+        "line_no": 1,
+        "description": "A4 Copy Paper (box of 5 reams)",
+        "quantity": "10",
+        "unit_price": "250.00",
+        "line_total": "2500.00"
+      },
+      {
+        "line_no": 2,
+        "description": "Blue Ballpoint Pens (pack of 50)",
+        "quantity": "20",
+        "unit_price": "35.00",
+        "line_total": "700.00"
+      },
+      {
+        "line_no": 3,
+        "description": "Heavy Duty Stapler",
+        "quantity": "5",
+        "unit_price": "180.00",
+        "line_total": "900.00"
+      }
+    ],
+    "note": "Same invoice as file 02, as a scanned JPG: read with OCR, and detected as a duplicate of INV-T-5001."
+  },
+  "06_INV-T-5003_invoice_wrong_total.pdf": {
+    "document_type": "INVOICE",
+    "header": {
+      "number": "INV-T-5003",
+      "supplier_name": "Papyrus Test Supplies",
+      "date": "2026-12-08",
+      "currency": "EGP",
+      "subtotal": "2780.00",
+      "tax_amount": "389.20",
+      "discount_amount": null,
+      "total_amount": "3269.20"
+    },
+    "po_reference": null,
+    "items": [
+      {
+        "line_no": 1,
+        "description": "Whiteboard Markers (set of 4)",
+        "quantity": "12",
+        "unit_price": "40.00",
+        "line_total": "480.00"
+      },
+      {
+        "line_no": 2,
+        "description": "Printer Toner Cartridge",
+        "quantity": "2",
+        "unit_price": "1150.00",
+        "line_total": "2300.00"
+      }
+    ]
+  },
+  "07_INV-T-5004_scanned_invoice.pdf": {
+    "document_type": "INVOICE",
+    "header": {
+      "number": "INV-T-5004",
+      "supplier_name": "Oasis Test Electronics",
+      "date": "2026-12-10",
+      "currency": "EGP",
+      "subtotal": "2030.00",
+      "tax_amount": "284.20",
+      "discount_amount": null,
+      "total_amount": "2314.20"
+    },
+    "po_reference": null,
+    "items": [
+      {
+        "line_no": 1,
+        "description": "HDMI Cable 2m",
+        "quantity": "10",
+        "unit_price": "75.00",
+        "line_total": "750.00"
+      },
+      {
+        "line_no": 2,
+        "description": "Laptop Stand",
+        "quantity": "4",
+        "unit_price": "320.00",
+        "line_total": "1280.00"
+      }
+    ],
+    "note": "Image-only PDF (no text layer): read with OCR."
+  },
+  "08_not_a_real_pdf.pdf": {
+    "document_type": "INVOICE",
+    "expected_outcome": "REJECTED_OR_FAILED",
+    "note": "Content is not a PDF: the upload is refused or extraction fails with UNREADABLE_DOCUMENT."
+  }
+}

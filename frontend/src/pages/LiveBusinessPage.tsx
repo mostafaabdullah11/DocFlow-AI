@@ -86,6 +86,35 @@ const ownCounters: Column[] = [
     ["rejected", "Rejected"],
 ];
 
+// Plain-language help and a destination for every overview card.
+const COUNTER_INFO: Record<
+    string,
+    { hint: string; to?: string; tone: string }
+> = {
+    processing: { hint: "The AI is still reading these files.", to: "/documents?status=PROCESSING", tone: "blue" },
+    uploaded: { hint: "Files received by the system.", to: "/documents", tone: "blue" },
+    processed: { hint: "Files the AI has finished reading.", to: "/documents?bucket=processed", tone: "blue" },
+    awaiting_review: { hint: "Check the extracted fields, then approve.", to: "/documents?bucket=review", tone: "amber" },
+    approved: { hint: "Checked and approved documents.", to: "/documents?status=APPROVED", tone: "green" },
+    rejected: { hint: "Sent back with a reason.", to: "/documents", tone: "red" },
+    potential_duplicates: { hint: "Same supplier and document number seen before.", to: "/documents?bucket=duplicates", tone: "red" },
+    unacknowledged_validation_errors: { hint: "Values that failed a check and need a decision.", to: "/documents?bucket=warnings", tone: "red" },
+    low_confidence_warnings: { hint: "Fields the AI was unsure about.", to: "/documents?bucket=warnings", tone: "amber" },
+    pending_approvals: { hint: "Documents waiting for an approver.", to: "/documents?bucket=review", tone: "amber" },
+    documents_with_open_anomalies: { hint: "Unusual amounts or details to look at.", to: "/documents", tone: "red" },
+};
+
+const TAB_HELP: Record<string, string> = {
+    overview: "A summary of your company's documents. Select a card to open the matching documents.",
+    orders: "Purchase orders and how much of each has been invoiced.",
+    actions: "Record payments, credits and other financial actions.",
+    reports: "Spending and payment reports, separated by currency.",
+    alerts: "Business problems that need attention, such as overdue or mismatched documents.",
+    notifications: "Messages about your documents, such as approvals and rejections.",
+    settings: "Your profile, password, two-step verification and company settings.",
+    audit: "Who did what and when, for every change in your company.",
+};
+
 const counters: Column[] = [
     ["uploaded", "Uploaded"],
     ["processed", "Processed"],
@@ -287,11 +316,43 @@ function OverviewPanel({
 
         <>
 
-            <button
-                type="button"
-                className={button}
-                onClick={resource.refresh}
-            >{uiText("Refresh overview")}</button>
+            <div className="bw-steps" aria-label={uiText("How it works")}>
+
+                <Link className="bw-step" to="/upload">
+                    <b>1</b>
+                    <span>
+                        <strong>{uiText("Upload")}</strong>
+                        <small>{uiText("Add an invoice, purchase order or receipt.")}</small>
+                    </span>
+                </Link>
+
+                <Link className="bw-step" to="/documents?bucket=review">
+                    <b>2</b>
+                    <span>
+                        <strong>{uiText("Review")}</strong>
+                        <small>{uiText("Check the fields the AI extracted and fix any mistakes.")}</small>
+                    </span>
+                </Link>
+
+                <Link className="bw-step" to="/documents?bucket=review">
+                    <b>3</b>
+                    <span>
+                        <strong>{uiText("Approve")}</strong>
+                        <small>{uiText("Approve or reject the document. Everyone involved is notified.")}</small>
+                    </span>
+                </Link>
+
+            </div>
+
+            <div className="bw-toolbar">
+
+                <button
+                    type="button"
+                    className={button}
+                    onClick={resource.refresh}
+                >{uiText("Refresh overview")}</button>
+
+            </div>
 
             <ResourceMessage
                 loading={resource.loading}
@@ -302,26 +363,48 @@ function OverviewPanel({
 
                     <>
 
-                        <div className="local-kpi-grid mt-4">
+                        <div className="bw-kpi-grid">
 
-                            {(financial ? counters : ownCounters).map(([key, name]) => (
+                            {(financial ? counters : ownCounters).map(([key, name]) => {
 
-                                <div
-                                    className="local-kpi-card"
-                                    key={key}
-                                >
+                                const info = COUNTER_INFO[key];
 
-                                    <span>{name}</span>
+                                const content = (
+                                    <>
+                                        <span className="bw-kpi-label">{uiText(name)}</span>
 
-                                    <strong>
+                                        <strong>
 
-                                        {resource.data?.dashboard[key] ?? "—"}
+                                            {resource.data?.dashboard[key] ?? "—"}
 
-                                    </strong>
+                                        </strong>
 
-                                </div>
+                                        {info && <small>{uiText(info.hint)}</small>}
+                                    </>
+                                );
 
-                            ))}
+                                const className =
+                                    `bw-kpi bw-kpi--${info?.tone ?? "blue"}`;
+
+                                return info?.to ? (
+
+                                    <Link
+                                        className={className}
+                                        key={key}
+                                        to={info.to}
+                                    >
+                                        {content}
+                                    </Link>
+
+                                ) : (
+
+                                    <div className={className} key={key}>
+                                        {content}
+                                    </div>
+
+                                );
+
+                            })}
 
                         </div>
 
@@ -525,6 +608,17 @@ function ReportsPanel() {
 }
 
 
+function noteTime(value: string) {
+
+    const date = new Date(value);
+
+    return Number.isNaN(date.getTime())
+        ? value
+        : date.toLocaleString();
+
+}
+
+
 function NotificationsPanel() {
   const uiText = useUiText();
 
@@ -609,11 +703,11 @@ function NotificationsPanel() {
 
     return (
 
-        <section className={panel}>
+        <section className={`${panel} nt-panel`}>
 
-            <div className="local-actions mb-4">
+            <div className="nt-toolbar">
 
-                <label>
+                <label className="nt-filter">
 
                     <input
                         type="checkbox"
@@ -629,20 +723,24 @@ function NotificationsPanel() {
 
                     {" "}{uiText("Unread only")}</label>
 
-                <button
-                    type="button"
-                    className={button}
-                    disabled={
-                        busy || !resource.data?.unread
-                    }
-                    onClick={() => void mark()}
-                >{uiText("Mark all read")}</button>
+                <div className="nt-toolbar-actions">
 
-                <button
-                    type="button"
-                    className={button}
-                    onClick={resource.refresh}
-                >{uiText("Refresh")}</button>
+                    <button
+                        type="button"
+                        className={button}
+                        disabled={
+                            busy || !resource.data?.unread
+                        }
+                        onClick={() => void mark()}
+                    >{uiText("Mark all read")}</button>
+
+                    <button
+                        type="button"
+                        className={button}
+                        onClick={resource.refresh}
+                    >{uiText("Refresh")}</button>
+
+                </div>
 
             </div>
 
@@ -669,7 +767,7 @@ function NotificationsPanel() {
                     <>
 
                         <p
-                            className="font-semibold"
+                            className={`nt-count${resource.data.unread ? " nt-count--active" : ""}`}
                             aria-live="polite"
                         >{uiText("Unread: ")}{resource.data.unread}
 
@@ -677,30 +775,44 @@ function NotificationsPanel() {
 
                         {!resource.data.items.length && (
 
-                            <p className="local-empty">{uiText("No notifications.")}</p>
+                            <div className="nt-empty">
+
+                                <strong>{uiText("No notifications.")}</strong>
+
+                                <span>{uiText("You're all caught up. Messages about your documents appear here.")}</span>
+
+                            </div>
 
                         )}
+
+                        <div className="nt-list">
 
                         {resource.data.items.map(note => (
 
                             <article
                                 key={note.id}
-                                className="border-b border-[#EAECF0] py-4"
+                                className={`nt-item${note.read ? "" : " nt-item--unread"}`}
                             >
 
-                                <h3 className="font-semibold">
+                                <h3>
 
-                                    {note.title}
+                                    {!note.read && (
+                                        <span className="nt-dot" aria-hidden="true" />
+                                    )}
 
-                                    {!note.read && " • Unread"}
+                                    <span dir="auto">{note.title}</span>
+
+                                    {!note.read && (
+                                        <span className="nt-badge">{uiText("New")}</span>
+                                    )}
 
                                 </h3>
 
                                 <p dir="auto">{note.body}</p>
 
-                                <small>{note.at}</small>
+                                <time dateTime={note.at}>{noteTime(note.at)}</time>
 
-                                <div className="local-actions mt-2">
+                                <div className="nt-actions">
 
                                     {note.document_id && (
 
@@ -731,6 +843,8 @@ function NotificationsPanel() {
                             </article>
 
                         ))}
+
+                        </div>
 
                         <Pager
                             page={page}
@@ -855,13 +969,11 @@ export default function LiveBusinessPage() {
         <AriesWorkspace
             active="business"
             title={uiText("Business Workspace")}
-            description={uiText("PostgreSQL-backed business records")}
+            description={uiText("Your company's documents, orders, alerts and settings in one place.")}
         >
 
-            <p className="local-muted mb-4">{uiText("Live PostgreSQL records · no synthetic data · financial values separated by currency.")}</p>
-
             <nav
-                className="local-actions mb-5"
+                className="bw-tabs"
                 aria-label={uiText("Business views")}
             >
 
@@ -871,13 +983,7 @@ export default function LiveBusinessPage() {
                         type="button"
                         key={name}
                         aria-pressed={tab === name}
-                        className={`df-btn ${
-                            tab === name
-
-                                ? "df-btn--primary"
-
-                                : "df-btn--secondary"
-                        }`}
+                        className="bw-tab"
                         onClick={() =>
                             setParams({ tab: name })
                         }
@@ -890,6 +996,12 @@ export default function LiveBusinessPage() {
                 ))}
 
             </nav>
+
+            {TAB_HELP[tab] && (
+
+                <p className="bw-tab-help">{uiText(TAB_HELP[tab])}</p>
+
+            )}
 
 
             {tab === "overview" && (

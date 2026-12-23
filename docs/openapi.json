@@ -13609,16 +13609,15 @@
           "note": {
             "type": "string",
             "maxLength": 500,
-            "minLength": 1,
-            "title": "Note"
+            "title": "Note",
+            "default": ""
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
           "revision",
-          "data",
-          "note"
+          "data"
         ],
         "title": "SaveDocumentRequest"
       },

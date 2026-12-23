@@ -137,7 +137,10 @@ def test_csrf_matching():
         ("OWNER", True, True),
         ("ADMIN", True, True),
         ("ADMIN", False, False),
-        ("EMPLOYEE", True, False),
+        # The company policy covers every account it creates.
+        ("MANAGER", True, True),
+        ("EMPLOYEE", True, True),
+        ("EMPLOYEE", False, False),
     ],
 )
 def test_mfa_policy(role, required, expected):

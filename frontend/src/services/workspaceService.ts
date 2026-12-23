@@ -219,6 +219,25 @@ export function dateLabel(value: string) {
 }
 
 
+// Approval policy reason codes returned by the backend, in plain language.
+const REASON_MESSAGES: Record<string, string> = {
+  DOCUMENT_ARCHIVED: "This document is archived and cannot be approved.",
+  DOCUMENT_NOT_REVIEWED: "Mark the document as reviewed before approving it.",
+  ANALYSIS_REQUIRED: "The automatic checks for this document have not finished. Wait a moment, refresh the page and try again.",
+  APPROVAL_HISTORY_STALE: "The approval policy changed. Review the document again, then approve it.",
+  SOD_UPLOADER: "You uploaded this document, and your company requires a different person to approve it. An admin can turn off \"Separation of duties\" in Settings > Company.",
+  SOD_REVIEWER: "You reviewed this document, and your company requires a different person to approve it. An admin can turn off \"Separation of duties\" in Settings > Company.",
+  LIMIT_EXCEEDED: "This amount is above your approval limit. An admin can raise your limit, or an Admin/Owner can approve it.",
+  SECOND_APPROVER_MUST_DIFFER: "This document needs a second approval from a different person.",
+  ADMIN_REQUIRED_HIGH_RISK: "High-risk documents must be approved by an Admin or the Owner.",
+  ADMIN_REQUIRED_FINAL_STEP: "The final approval must be given by an Admin or the Owner.",
+  ADMIN_REQUIRED_FOREIGN_CURRENCY: "Documents in a foreign currency must be approved by an Admin or the Owner.",
+  PRECONDITIONS_FAILED: "Fill in the total amount and currency before approving.",
+  APPROVAL_COMPLETE: "This document is already fully approved.",
+  PERMISSION_DENIED: "Your role cannot approve documents.",
+};
+
+
 export function errorMessage(error: unknown) {
 
   if (
@@ -230,9 +249,13 @@ export function errorMessage(error: unknown) {
 
   }
 
-  return error instanceof Error
-    ? error.message
-    : "The request could not be completed.";
+  if (!(error instanceof Error)) {
+
+    return "The request could not be completed.";
+
+  }
+
+  return REASON_MESSAGES[error.message.trim()] ?? error.message;
 
 }
 

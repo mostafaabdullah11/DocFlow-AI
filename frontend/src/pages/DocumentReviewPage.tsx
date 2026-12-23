@@ -3,6 +3,7 @@ import type { Evidence } from "../services/extractionEvidence";
 import {
   useCallback,
   useEffect,
+  useRef,
   useState,
 } from "react";
 
@@ -66,6 +67,16 @@ type WorkspaceData = {
   candidates: POCandidate[];
   matches: SavedMatch[];
 };
+
+// The review workspace remounts after every refresh (it is keyed by the
+// document revision). These maps carry state across that remount:
+// - the revision at which the data was last saved, so "Save" stays disabled
+//   until something changes (no duplicate saves);
+// - an error raised just before the refresh, so it is not lost.
+// Revision the server returned for the last save of each document. The page
+// reloads after a save, so this outlives the component that saved.
+const savedAtRevision = new Map<string, string>();
+const carriedErrors = new Map<string, string>();
 
 const ITEM_FIELDS: (keyof EditableItem)[] = [
   "description",
@@ -308,8 +319,19 @@ function ReviewWorkspace({
   const [decisionNote, setDecisionNote] = useState("");
   const [selectedPO, setSelectedPO] = useState("");
   const [busy, setBusy] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useState(() => {
+    const carried = carriedErrors.get(document.document_id) ?? "";
+    carriedErrors.delete(document.document_id);
+    return carried;
+  });
   const [pollError, setPollError] = useState("");
+
+  // Synchronous guard: React state updates too late to stop a double click.
+  const actionRef = useRef(false);
+
+  const [savedRevision] = useState(
+    () => savedAtRevision.get(document.document_id) ?? "",
+  );
 
   const id = document.document_id;
   const revision = document.updated_at;
@@ -333,6 +355,14 @@ function ReviewWorkspace({
     || !!decisionNote.trim();
 
   useUnsavedChanges(unsaved || !!busy);
+
+  // Saved once and nothing changed since: saving again would only create a
+  // duplicate correction record.
+  const alreadySaved =
+    !locked
+    && savedRevision === revision
+    && !dirty
+    && !note.trim();
 
   const failed =
     document.extraction?.outcome === "FAILED"
@@ -479,7 +509,9 @@ function ReviewWorkspace({
     task: () => Promise<unknown>,
   ) {
 
-    if (busy) return;
+    if (busy || actionRef.current) return;
+
+    actionRef.current = true;
 
     setBusy(action);
 
@@ -503,6 +535,8 @@ function ReviewWorkspace({
 
     } finally {
 
+      actionRef.current = false;
+
       setBusy("");
 
     }
@@ -512,15 +546,9 @@ function ReviewWorkspace({
 
   function save() {
 
-    if (!note.trim()) {
-
-      setError(
-        "Enter a note explaining the manual verification or correction.",
-      );
-
-      return;
-
-    }
+    // The note is optional; a double click or a second press after a
+    // successful save must not store the same data again.
+    if (alreadySaved || busy || actionRef.current) return;
 
     if (
       decisionNote.trim()
@@ -533,13 +561,74 @@ function ReviewWorkspace({
 
     void execute(
       "save",
-      () => workflowApi.save(
-        id,
-        revision,
-        draft,
-        note.trim(),
-      ),
+      async () => {
+        const saved = await workflowApi.save(
+          id,
+          revision,
+          draft,
+          note.trim(),
+        );
+        savedAtRevision.set(id, saved.updated_at);
+      },
     );
+
+  }
+
+
+  // One click for an approver: a document awaiting review is marked as
+  // reviewed first, then approved with the new revision.
+  async function approveNow() {
+
+    if (busy || actionRef.current) return;
+
+    if (
+      !window.confirm(
+        document.status === "PENDING_REVIEW"
+          ? "Mark this document as reviewed and approve it? It will become read-only and eligible for export."
+          : "Approve this document? It will become read-only and eligible for export.",
+      )
+    ) {
+      return;
+    }
+
+    actionRef.current = true;
+    setBusy("approve");
+    setError("");
+
+    let reviewed = false;
+
+    try {
+
+      let current = revision;
+
+      if (document.status === "PENDING_REVIEW") {
+        current = (await workflowApi.review(id, current)).updated_at;
+        reviewed = true;
+      }
+
+      await workflowApi.approve(id, current);
+
+      refresh();
+
+    } catch (reason) {
+
+      const message = errorMessage(reason);
+
+      if (reviewed) {
+        // The review step succeeded: reload so the page shows the new
+        // status, and keep the approval error visible after the reload.
+        carriedErrors.set(id, message);
+        refresh();
+      } else {
+        setError(message);
+      }
+
+    } finally {
+
+      actionRef.current = false;
+      setBusy("");
+
+    }
 
   }
 
@@ -832,9 +921,11 @@ function ReviewWorkspace({
 
             <strong>{uiText("Human-verified data")}</strong>
 
-            <span>
-              {status.manual_edit.note}
-            </span>
+            {status.manual_edit.note && (
+              <span>
+                {status.manual_edit.note}
+              </span>
+            )}
 
           </div>
 
@@ -1151,7 +1242,7 @@ function ReviewWorkspace({
 
               <label className="local-field">
 
-                <span>{uiText("Manual verification note")}</span>
+                <span>{uiText("Manual verification note (optional)")}</span>
 
                 <textarea
                   rows={3}
@@ -1167,15 +1258,22 @@ function ReviewWorkspace({
               <button
                 type="button"
                 className="aries-btn aries-btn--primary"
-                disabled={!canEdit}
+                disabled={!canEdit || alreadySaved}
+                aria-busy={busy === "save"}
                 onClick={save}
               >
 
                 {busy === "save"
-                  ? "Saving..."
-                  : "Save verified data"}
+                  ? uiText("Saving...")
+                  : alreadySaved
+                    ? uiText("Saved")
+                    : uiText("Save verified data")}
 
               </button>
+
+              {alreadySaved && (
+                <p className="local-muted">{uiText("Saved. Change a value to save again.")}</p>
+              )}
 
             </div>
 
@@ -1579,30 +1677,17 @@ function ReviewWorkspace({
               type="button"
               className="aries-btn aries-btn--primary"
               disabled={
-                document.status !== "REVIEWED"
+                !["PENDING_REVIEW", "REVIEWED"].includes(document.status)
                 || unsaved
                 || !!busy
               }
-              onClick={() => {
-
-                if (
-                  window.confirm(
-                    "Approve this document? It will become read-only and eligible for export.",
-                  )
-                ) {
-
-                  void execute(
-                    "approve",
-                    () => workflowApi.approve(
-                      id,
-                      revision,
-                    ),
-                  );
-
-                }
-
-              }}
-            >{uiText("Approve document")}</button>
+              aria-busy={busy === "approve"}
+              onClick={() => void approveNow()}
+            >{busy === "approve"
+              ? uiText("Approving...")
+              : document.status === "PENDING_REVIEW"
+                ? uiText("Review and approve")
+                : uiText("Approve document")}</button>
 
           )}
 

@@ -158,12 +158,17 @@ def user_row(session, company_id, user_id):
     ).mappings().one_or_none()
 
 
+MFA_POLICY_ROLES = frozenset({"OWNER", "ADMIN", "MANAGER", "EMPLOYEE"})
+
+
 def needs_mfa(user):
     if email_gate.enabled(get_settings()):
         return True
 
+    # The company's two-step verification policy covers every account the
+    # company creates (employees and managers included), not only admins.
     return (
-        user["role"] in {"OWNER", "ADMIN"}
+        user["role"] in MFA_POLICY_ROLES
         and user["require_privileged_mfa"]
     )
 

@@ -284,10 +284,11 @@ describe("Document review workflow", () => {
 
     setup();
 
+    // The server returns the document with a new revision after a save.
     const save = vi.spyOn(
       workflowApi,
       "save",
-    ).mockResolvedValue(document);
+    ).mockResolvedValue({ ...document, updated_at: "2026-12-23T09:00:00Z" });
 
     renderPage();
 
@@ -301,7 +302,7 @@ describe("Document review workflow", () => {
     );
 
     fireEvent.change(
-      screen.getByLabelText("Manual verification note"),
+      screen.getByLabelText("Manual verification note (optional)"),
       {
         target: {
           value: "Corrected invoice number.",
@@ -736,18 +737,73 @@ describe("Review page actions", () => {
     ).toBeGreaterThan(0);
   });
 
-  it("does not allow approval before review", async () => {
+  it("reviews and approves a pending document in one step", async () => {
 
     setup();
+
+    const reviewed = {
+      ...document,
+      status: "REVIEWED" as const,
+      updated_at: "2026-12-23T10:00:00Z",
+    };
+
+    const review = vi.spyOn(workflowApi, "review")
+      .mockResolvedValue(reviewed);
+
+    const approve = vi.spyOn(workflowApi, "approve")
+      .mockResolvedValue({ ...reviewed, status: "APPROVED" });
+
+    vi.spyOn(window, "confirm").mockReturnValue(true);
 
     renderPage();
 
     const button = await screen.findByRole(
       "button",
-      { name: "Approve document" },
+      { name: "Review and approve" },
     ) as HTMLButtonElement;
 
-    expect(button.disabled).toBe(true);
+    await waitFor(() => expect(button.disabled).toBe(false));
+
+    fireEvent.click(button);
+
+    await waitFor(() => {
+      expect(review).toHaveBeenCalledWith("invoice-100", document.updated_at);
+      expect(approve).toHaveBeenCalledWith("invoice-100", reviewed.updated_at);
+    });
+  });
+
+  it("saves verified data without a note, once", async () => {
+
+    setup();
+
+    const save = vi.spyOn(workflowApi, "save")
+      .mockResolvedValue({ ...document, updated_at: "2026-12-23T11:00:00Z" });
+
+    renderPage();
+
+    fireEvent.change(
+      await screen.findByDisplayValue("INV-100"),
+      { target: { value: "INV-NO-NOTE" } },
+    );
+
+    const button = screen.getByRole("button", {
+      name: "Save verified data",
+    }) as HTMLButtonElement;
+
+    fireEvent.click(button);
+    fireEvent.click(button);
+    fireEvent.click(button);
+
+    await waitFor(() => {
+      expect(save).toHaveBeenCalledWith(
+        "invoice-100",
+        document.updated_at,
+        expect.objectContaining({ number: "INV-NO-NOTE" }),
+        "",
+      );
+    });
+
+    expect(save).toHaveBeenCalledTimes(1);
   });
 
 });

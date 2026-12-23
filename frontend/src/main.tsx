@@ -25,3 +25,4 @@ createRoot(rootElement).render(
   </StrictMode>
 );
 import "./styles/product-polish.css";
+import "./styles/ui-fixes.css";

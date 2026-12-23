@@ -112,8 +112,9 @@ class RevisionRequest(WorkflowModel):
 class SaveDocumentRequest(RevisionRequest):
     data: EditableDocumentData
 
+    # Optional: an empty note is allowed when saving verified data.
     note: str = Field(
-        min_length=1,
+        default="",
         max_length=500,
     )
 

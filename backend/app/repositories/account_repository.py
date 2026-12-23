@@ -433,7 +433,8 @@ class AccountRepository:
                 {
                     "default_currency": "EGP",
                     "dual_approval_threshold": Decimal("100000.00"),
-                    "enforce_separation_of_duties": True,
+                    # Opt-in, as in PostgreSQL (migration 147).
+                    "enforce_separation_of_duties": False,
                     "require_2fa_for_privileged": True,
                     "duplicate_window_days": 90,
                 },

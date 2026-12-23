@@ -573,6 +573,11 @@ function CompanyForm({
       policy.enforce_separation_of_duties
     );
 
+  const [mfaForAll, setMfaForAll] =
+    useState(
+      policy.require_2fa_for_privileged
+    );
+
   const [days, setDays] =
     useState(
       policy.duplicate_window_days
@@ -627,8 +632,7 @@ function CompanyForm({
               default_currency: currency,
               dual_approval_threshold: threshold,
               enforce_separation_of_duties: separation,
-              require_2fa_for_privileged:
-                policy.require_2fa_for_privileged,
+              require_2fa_for_privileged: mfaForAll,
               duplicate_window_days: days,
             },
           },
@@ -740,7 +744,7 @@ function CompanyForm({
         </label>
 
 
-        <label className="flex items-center gap-2">
+        <label className="flex items-start gap-2">
 
           <input
             type="checkbox"
@@ -748,7 +752,34 @@ function CompanyForm({
             onChange={e =>
               setSeparation(e.target.checked)
             }
-          />{uiText("Separation of duties")}</label>
+          />
+
+          <span>
+            <strong>{uiText("Separation of duties")}</strong>
+            <br />
+            <small className="local-muted">{uiText("When on, the person who uploaded or reviewed a document cannot approve it; another user must approve it. Leave off so your company can approve its own documents.")}</small>
+          </span>
+
+        </label>
+
+
+        <label className="flex items-start gap-2">
+
+          <input
+            type="checkbox"
+            checked={mfaForAll}
+            onChange={e =>
+              setMfaForAll(e.target.checked)
+            }
+          />
+
+          <span>
+            <strong>{uiText("Require two-step verification (MFA) for every user")}</strong>
+            <br />
+            <small className="local-muted">{uiText("Applies to owners, admins, managers and employees. Users without an authenticator app set it up at their next sign-in.")}</small>
+          </span>
+
+        </label>
 
 
         <label className="local-field">
@@ -769,7 +800,7 @@ function CompanyForm({
         </label>
 
 
-        <p className="local-muted">{uiText("These are stored policy settings. Full PostgreSQL approval and MFA enforcement still requires backend integration.")}</p>
+        <p className="local-muted">{uiText("These settings apply to approvals and sign-ins in your company as soon as they are saved.")}</p>
 
 
         <div>

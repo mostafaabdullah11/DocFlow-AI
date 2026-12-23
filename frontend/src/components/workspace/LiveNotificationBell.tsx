@@ -39,7 +39,15 @@ const HIGH_PRIORITY = new Set([
 ]);
 
 const textButton =
-  "text-[12px] font-semibold text-[#1D63ED] hover:underline";
+  "text-[12px] font-semibold text-[#1D63ED] hover:underline disabled:text-[#98A2B3] disabled:no-underline disabled:cursor-default";
+
+function noteTime(value: string) {
+  const date = new Date(value);
+
+  return Number.isNaN(date.getTime())
+    ? value
+    : date.toLocaleString();
+}
 
 export default function LiveNotificationBell() {
   const uiText = useUiText();
@@ -465,10 +473,14 @@ export default function LiveNotificationBell() {
               {notes.map(note => (
                 <article
                   key={note.id}
-                  className="p-4"
+                  className={
+                    note.read
+                      ? "p-4 border-l-4 border-transparent"
+                      : "p-4 border-l-4 border-[#1D63ED] bg-[#F5F8FF]"
+                  }
                 >
                   <p
-                    className="font-semibold text-sm"
+                    className="font-semibold text-sm text-[#101828]"
                     dir="auto"
                   >
                     {note.title}
@@ -484,9 +496,7 @@ export default function LiveNotificationBell() {
                   )}
 
                   <p className="text-xs text-[#667085] mt-1">
-                    {note.code}
-                    {" · "}
-                    {note.at}
+                    {noteTime(note.at)}
                     {" · "}
                     {note.read ? "Read" : "Unread"}
                   </p>

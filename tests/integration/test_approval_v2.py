@@ -60,7 +60,19 @@ def test_manager_within_limit_approves_and_over_limit_is_refused(tenant):
     assert tenant.get(doc)["status"] == "APPROVED"
 
 
+def test_company_can_approve_its_own_document_by_default(tenant):
+    # Separation of duties is opt-in (migration 147): one person may upload,
+    # review and approve a document of their own company.
+    doc = _reviewed(tenant)
+    state = _state(tenant, doc, tenant.headers)
+    assert (state["can_approve"], state["reason"]) == (True, None)
+    approved = _confirm(tenant, doc, tenant.headers)
+    assert approved.status_code == 200, approved.text
+    assert tenant.get(doc)["status"] == "APPROVED"
+
+
 def test_uploader_and_reviewer_cannot_approve_their_own_document(tenant):
+    _settings(tenant, enforce_separation_of_duties=True)      # opt-in policy
     reviewer = tenant.create_user("ADMIN")
     doc = _reviewed(tenant, reviewer_headers=reviewer["headers"])
     uploader = _confirm(tenant, doc, tenant.headers)          # OWNER uploaded it

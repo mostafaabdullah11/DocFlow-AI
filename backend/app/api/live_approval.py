@@ -48,7 +48,8 @@ class IdentityInput(RevisionInput):
         pattern=r"^[A-Za-z0-9-]+$",
     )
     verified: bool
-    note: str = Field(min_length=10, max_length=500)
+    # Optional verification note.
+    note: str = Field(default="", max_length=500)
 
 
 class CanonicalLine(BaseModel):
@@ -69,7 +70,8 @@ class CanonicalLine(BaseModel):
 class CanonicalInput(RevisionInput):
     lines: list[CanonicalLine] = Field(min_length=1, max_length=100)
     verified: bool
-    note: str = Field(min_length=10, max_length=500)
+    # Optional verification note.
+    note: str = Field(default="", max_length=500)
 
 
 def public_approval(state):
@@ -508,7 +510,7 @@ def create_canonical_po(
                 **p,
                 "document": document_id,
                 "currency": po["currency"],
-                "note": body.note,
+                "note": body.note or None,
                 "actor": user.id,
             },
         ).scalar_one()
@@ -550,7 +552,7 @@ def create_canonical_po(
                 "version_id": version,
                 "purchase_order_id": po["id"],
                 "gross_total": gross_total,
-                "note": body.note,
+                "note": body.note or None,
             },
         )
 
