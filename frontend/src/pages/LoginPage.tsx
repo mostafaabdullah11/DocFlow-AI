@@ -1,14 +1,23 @@
-import { useUiText, useLanguage } from "../context/LanguageContext";
 import { useState } from "react";
-import type { FormEvent } from "react";
+import type { ClipboardEvent, FormEvent } from "react";
 import { Link, Navigate, useLocation } from "react-router-dom";
-import { QRCodeSVG } from "qrcode.react";
+import {
+  AuthenticatorDownload,
+  canRenderEnrollment,
+  EnrollmentQR,
+  GoogleAuthenticatorMark,
+} from "../components/auth/AuthenticatorQR";
+
 import { useAuth } from "../context/AuthContext";
+import { useLanguage, useUiText } from "../context/LanguageContext";
 import { isMFAChallenge } from "../types/auth";
 import type { MFAChallengeResponse, LoginResponse } from "../types/auth";
 import AriesAuth from "../components/layout/AriesAuth";
+import { SESSION_EXPIRED_MESSAGE } from "../services/api";
 import { downloadBlob } from "../services/workspaceService";
-import AriesIcon from "../components/common/AriesIcon";
+import { V22Accordion } from "../components/ui/Accordion";
+import { V22Icon } from "../components/ui/V22Icons";
+import { V22LoadingScreen, V22Modal } from "../components/ui/Modal";
 
 type Challenge = MFAChallengeResponse & {
   enrollment_required?: boolean;
@@ -52,122 +61,217 @@ function MFAEnrollment({
 }) {
   const uiText = useUiText();
   const { language } = useLanguage();
-  const t = (en: string, ar: string) => language === "ar" ? ar : en;
+  const tr = (en: string, ar: string) => (language === "ar" ? ar : en);
+  const [copiedKey, setCopiedKey] = useState(false);
+
   const uri = challenge.otpauth_uri;
-  const hasQR = typeof uri === "string"
-    && uri.startsWith("otpauth://totp/")
-    && uri.length <= 4096;
+  const hasQR = canRenderEnrollment(uri);
+
+  async function copySetupKey() {
+    if (!challenge.secret) return;
+    try {
+      await navigator.clipboard.writeText(challenge.secret);
+      setCopiedKey(true);
+      window.setTimeout(() => setCopiedKey(false), 2000);
+    } catch {
+      setCopiedKey(false);
+    }
+  }
 
   return (
-    <section
-      className="aries-field"
-      style={{
-        border: "1px solid #dbeafe",
-        borderRadius: 18,
-        padding: 16,
-        gap: 12,
-      }}
-    >
-      <strong>
-        {t("Connect your authenticator", "اربط تطبيق المصادقة")}
-      </strong>
+    <div className="space-y-3.5">
+      {/* ACCOUNT-ENROLLMENT QR & CONCISE SETUP */}
+      <section className="p-5 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 text-[14px] font-bold text-[#0F172A]">
+            <GoogleAuthenticatorMark size={20} />
+            <span>
+              {tr(
+                "Link your DocFlow AI account",
+                "ربط حسابك في DocFlow AI",
+              )}
+            </span>
+          </div>
 
-      {hasQR && (
-        <>
-          <p style={{ margin: 0, fontSize: 13 }}>
-            {t(
-              "Open Google Authenticator, tap +, then scan this QR code.",
-              "افتح Google Authenticator واضغط + ثم امسح رمز QR.",
+          <span className="min-w-0 text-[12px] font-medium text-[#64748B]">
+            <bdi dir="ltr" className="break-all">{email}</bdi>
+          </span>
+        </div>
+
+        {hasQR && (
+          <div className="flex flex-col items-center gap-5">
+            <EnrollmentQR uri={uri} />
+
+            <div className="space-y-2.5 text-[13px] text-[#334155] min-w-0 flex-1">
+              <p className="leading-relaxed">
+                {tr(
+                  "Open Google Authenticator on your phone, tap the + button, choose Scan a QR code, and point your camera at this code.",
+                  "افتح تطبيق Google Authenticator على هاتفك، واضغط على زر +، واختر مسح رمز QR ثم وجّه الكاميرا نحو هذا الرمز.",
+                )}
+              </p>
+              <p className="text-[12px] text-[#64748B] leading-relaxed">
+                {tr(
+                  "Once added, enter the 6-digit verification code displayed in the app below.",
+                  "بعد إضافة الحساب، أدخل رمز التحقق المكوّن من 6 أرقام الظاهر في التطبيق أدناه.",
+                )}
+              </p>
+              <div className="rounded-xl bg-white border border-[#E2E8F0] px-3 py-2 text-[12px] text-[#475569]">
+                <span>{uiText("Account: ")}</span>{" "}
+                <strong dir="ltr" className="text-[#0F172A] break-all">
+                  {email}
+                </strong>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {!hasQR && (
+          <div className="rounded-xl bg-white border border-[#E2E8F0] px-3 py-2 text-[12.5px] text-[#475569]">
+            <span>{uiText("Account: ")}</span>{" "}
+            <strong dir="ltr" className="text-[#0F172A] break-all">
+              {email}
+            </strong>
+          </div>
+        )}
+
+        {challenge.secret && (
+          <V22Accordion
+            defaultOpen={!hasQR}
+            variant="subtle"
+            title={tr(
+              "Can't scan? Use a setup key",
+              "لا تستطيع المسح؟ استخدم مفتاح الإعداد",
+            )}
+          >
+            <div className="space-y-2 pt-1">
+              <label
+                htmlFor="mfa-secret"
+                className="block text-[12px] font-semibold text-[#0F172A]"
+              >
+                {uiText("Authenticator setup key")}
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  id="mfa-secret"
+                  readOnly
+                  dir="ltr"
+                  value={challenge.secret}
+                  className="flex-1 min-w-0 h-10 px-3 rounded-xl border border-[#E2E8F0] bg-white font-mono text-[12.5px] text-[#0F172A]"
+                />
+                <button
+                  type="button"
+                  onClick={() => void copySetupKey()}
+                  className="h-10 px-3 rounded-xl border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-[12px] font-semibold text-[#334155] inline-flex items-center gap-1.5 shrink-0 transition"
+                >
+                  <V22Icon name="copy" size={14} />
+                  <span>
+                    {copiedKey
+                      ? tr("Copied", "تم النسخ")
+                      : tr("Copy key", "نسخ المفتاح")}
+                  </span>
+                </button>
+              </div>
+            </div>
+          </V22Accordion>
+        )}
+
+        {!hasQR && !challenge.secret && (
+          <p role="alert" className="text-[12px] font-medium text-red-700">
+            {tr(
+              "Setup data is unavailable. Return to sign in and try again.",
+              "بيانات الإعداد غير متاحة. ارجع لتسجيل الدخول وحاول مرة أخرى.",
             )}
           </p>
+        )}
 
-          <div style={{
-            display: "grid",
-            placeItems: "center",
-            background: "#fff",
-            border: "1px solid #dbeafe",
-            borderRadius: 14,
-            padding: 10,
-            width: "fit-content",
-            maxWidth: "100%",
-            marginInline: "auto",
-          }}>
-            <QRCodeSVG
-              value={uri}
-              size={210}
-              level="M"
-              marginSize={4}
-              bgColor="#ffffff"
-              fgColor="#0f172a"
-              title={t(
-                "Scan this authenticator setup QR code",
-                "امسح رمز إعداد المصادقة"
-              )}
-              role="img"
-              style={{
-                display: "block",
-                maxWidth: "100%",
-                height: "auto"
-              }}
-            />
-          </div>
-        </>
-      )}
+        <p className="text-[11.5px] text-[#64748B] flex items-center gap-1.5">
+          <V22Icon name="clock" size={13} className="text-[#94A3B8] shrink-0" />
+          <span>
+            {uiText(
+              "The setup expires after five minutes. Never share this key.",
+            )}
+          </span>
+        </p>
+      </section>
 
-      <div style={{ textAlign: "center", fontSize: 13 }}>
-        <span>{uiText("Account: ")}</span>{" "}
-        <strong
-          dir="ltr"
-          style={{ overflowWrap: "anywhere" }}
-        >
-          {email}
-        </strong>
+      <AuthenticatorDownload />
+    </div>
+  );
+}
+
+export function SixDigitCodeInput({
+  id,
+  value,
+  disabled = false,
+  onChange,
+}: {
+  id: string;
+  value: string;
+  disabled?: boolean;
+  onChange: (digits: string) => void;
+}) {
+  const [focused, setFocused] = useState(false);
+
+  function handlePaste(event: ClipboardEvent<HTMLInputElement>) {
+    const pasted = event.clipboardData.getData("text");
+    const digits = pasted.replace(/\D/g, "").slice(0, 6);
+    if (digits) {
+      event.preventDefault();
+      onChange(digits);
+    }
+  }
+
+  const activeIndex = Math.min(value.length, 5);
+
+  return (
+    <div className="relative">
+      <div
+        dir="ltr"
+        aria-hidden="true"
+        className="grid grid-cols-6 gap-2 sm:gap-2.5 pointer-events-none"
+      >
+        {[0, 1, 2, 3, 4, 5].map((slot) => {
+          const char = value[slot] ?? "";
+          const isCurrent = focused && slot === activeIndex;
+          const isFilled = char !== "";
+          return (
+            <div
+              key={slot}
+              data-active={isCurrent ? "true" : "false"}
+              data-filled={isFilled ? "true" : "false"}
+              className="df-otp-slot h-12 sm:h-13 rounded-xl flex items-center justify-center font-mono text-[19px] font-bold transition-all"
+            >
+              {char || (isCurrent ? "" : "·")}
+            </div>
+          );
+        })}
       </div>
 
-      {challenge.secret && (
-        <details open={!hasQR || undefined}>
-          <summary style={{ cursor: "pointer", fontSize: 13 }}>
-            {t(
-              "Can't scan? Use a setup key",
-              "لا تستطيع المسح؟ استخدم مفتاح الإعداد"
-            )}
-          </summary>
-
-          <div className="aries-field" style={{ marginTop: 10 }}>
-            <label htmlFor="mfa-secret">
-              {uiText("Authenticator setup key")}
-            </label>
-
-            <input
-              id="mfa-secret"
-              readOnly
-              dir="ltr"
-              value={challenge.secret}
-            />
-          </div>
-        </details>
-      )}
-
-      {!hasQR && !challenge.secret && (
-        <small role="alert">
-          {t(
-            "Setup data is unavailable. Return to sign in and try again.",
-            "بيانات الإعداد غير متاحة. ارجع لتسجيل الدخول وحاول مرة أخرى."
-          )}
-        </small>
-      )}
-
-      <small>
-        {uiText(
-          "The setup expires after five minutes. Never share this key."
-        )}
-      </small>
-    </section>
+      <input
+        id={id}
+        type="text"
+        dir="ltr"
+        disabled={disabled}
+        autoComplete="one-time-code"
+        inputMode="numeric"
+        maxLength={6}
+        value={value}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        onPaste={handlePaste}
+        onChange={(event) => {
+          onChange(event.target.value.replace(/\D/g, "").slice(0, 6));
+        }}
+        className="absolute inset-0 w-full h-full opacity-0 cursor-text z-10 font-mono"
+      />
+    </div>
   );
 }
 
 export default function LoginPage() {
   const uiText = useUiText();
+  const { language } = useLanguage();
+  const tr = (en: string, ar: string) => (language === "ar" ? ar : en);
 
   const {
     login,
@@ -183,13 +287,12 @@ export default function LoginPage() {
   const location = useLocation();
 
   const [stage, setStage] = useState<Stage>("credentials");
-
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [visible, setVisible] = useState(false);
+  const [forgotOpen, setForgotOpen] = useState(false);
 
   const [challenge, setChallenge] = useState<Challenge | null>(null);
-
   const [code, setCode] = useState("");
   const [useRecovery, setUseRecovery] = useState(false);
 
@@ -245,10 +348,7 @@ export default function LoginPage() {
         setPassword("");
       }
     } catch (reason) {
-      const text = reason instanceof Error
-        ? reason.message
-        : "";
-
+      const text = reason instanceof Error ? reason.message : "";
       if (text.toLowerCase().includes("password change required")) {
         setStage("temporary");
         clearError();
@@ -260,7 +360,6 @@ export default function LoginPage() {
     if (!challenge || !verifyMFALogin) return;
 
     const entered = code.trim();
-
     const valid = useRecovery
       ? /^[a-fA-F0-9]{32}$/.test(entered)
       : /^\d{6}$/.test(entered);
@@ -269,16 +368,16 @@ export default function LoginPage() {
       setLocalError(
         useRecovery
           ? "Enter a valid recovery code."
-          : "Enter the six-digit verification code."
+          : "Enter the six-digit verification code.",
       );
       return;
     }
 
     try {
-      const result = await verifyMFALogin({
+      const result = (await verifyMFALogin({
         challenge_token: challenge.challenge_token,
         code: entered,
-      }) as VerifiedLogin;
+      })) as VerifiedLogin;
 
       setChallenge(null);
       setCode("");
@@ -327,10 +426,7 @@ export default function LoginPage() {
       setNewPassword("");
       setConfirmPassword("");
       setStage("credentials");
-
-      setNotice(
-        "Password updated. Sign in with your new password."
-      );
+      setNotice("Password updated. Sign in with your new password.");
     } catch {
       // AuthContext displays server errors.
     }
@@ -338,7 +434,6 @@ export default function LoginPage() {
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-
     if (isLoading || isInitializing) return;
 
     setLocalError("");
@@ -354,105 +449,93 @@ export default function LoginPage() {
   }
 
   if (isInitializing) {
-    return (
-      <div className="aries-full-loading" role="status">
-        <span className="aries-spinner" />
-        {uiText("Checking your session...")}
-      </div>
-    );
+    return <V22LoadingScreen label={uiText("Checking your session...")} />;
   }
 
   if (recoveryCodes.length > 0) {
     return (
-      <AriesAuth kind="login">
-        <h1 className="aries-auth-title">
-          {uiText("Save your recovery codes")}
-        </h1>
+      <AriesAuth kind="login" wide>
+        <div className="mb-5">
+          <div className="w-12 h-12 rounded-2xl bg-[#EFF6FF] border border-blue-200 text-[#2563EB] flex items-center justify-center mb-4">
+            <V22Icon name="shield" size={24} />
+          </div>
+          <h1 className="text-[24px] font-bold tracking-tight text-[#0F172A]">
+            {uiText("Save your recovery codes")}
+          </h1>
+          <p className="mt-1.5 text-[13.5px] text-[#64748B] leading-relaxed">
+            {uiText(
+              "Each code can be used once if you lose access to your authenticator. Store them securely.",
+            )}
+          </p>
+        </div>
 
-        <p className="aries-auth-description">
-          {uiText(
-            "Each code can be used once if you lose access to your authenticator. Store them securely."
-          )}
-        </p>
-
-        <div style={{
-          display: "grid",
-          gap: 8,
-          margin: "16px 0"
-        }}>
-          {recoveryCodes.map(item => (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 my-4 p-4 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0]">
+          {recoveryCodes.map((item) => (
             <code
               key={item}
               dir="ltr"
-              style={{
-                padding: 8,
-                overflowWrap: "anywhere",
-                border: "1px solid #94a3b8",
-                borderRadius: 8,
-              }}
+              className="px-3 py-2 rounded-lg bg-white border border-[#E2E8F0] font-mono text-[12px] font-semibold text-[#0F172A] break-all text-center"
             >
               {item}
             </code>
           ))}
         </div>
 
-        <button
-          type="button"
-          className="aries-btn aries-btn--full"
-          onClick={async () => {
-            try {
-              await navigator.clipboard.writeText(
-                recoveryCodes.join("\n")
-              );
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            className="h-10 px-3.5 rounded-xl border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-[13px] font-semibold text-[#334155] inline-flex items-center justify-center gap-2 transition"
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(recoveryCodes.join("\n"));
+                setNotice("Recovery codes copied.");
+              } catch {
+                setNotice("Copy the codes manually.");
+              }
+            }}
+          >
+            <V22Icon name="copy" size={15} />
+            <span>{uiText("Copy recovery codes")}</span>
+          </button>
 
-              setNotice("Recovery codes copied.");
-            } catch {
-              setNotice("Copy the codes manually.");
+          <button
+            type="button"
+            className="h-10 px-3.5 rounded-xl border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-[13px] font-semibold text-[#334155] inline-flex items-center justify-center gap-2 transition"
+            onClick={() =>
+              downloadBlob(
+                new Blob([recoveryCodes.join("\n")], { type: "text/plain" }),
+                "docflow-recovery-codes.txt",
+              )
             }
-          }}
-        >
-          {uiText("Copy recovery codes")}
-        </button>
+          >
+            <V22Icon name="download" size={15} />
+            <span>{uiText("Download recovery codes")}</span>
+          </button>
+        </div>
 
-        <button
-          type="button"
-          className="aries-btn aries-btn--full"
-          onClick={() =>
-            downloadBlob(
-              new Blob(
-                [recoveryCodes.join("\n")],
-                { type: "text/plain" }
-              ),
-              "docflow-recovery-codes.txt"
-            )
-          }
-        >
-          {uiText("Download recovery codes")}
-        </button>
+        {notice && (
+          <p
+            role="status"
+            className="mt-3 p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[12.5px] font-medium text-emerald-800"
+          >
+            {uiText(notice)}
+          </p>
+        )}
 
-        {notice && <p role="status">{notice}</p>}
-
-        <label style={{
-          display: "flex",
-          alignItems: "flex-start",
-          gap: 8,
-          margin: "16px 0"
-        }}>
+        <label className="mt-4 p-3.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] flex items-center gap-2.5 text-[13px] font-medium text-[#334155] cursor-pointer">
           <input
             type="checkbox"
             checked={savedCodes}
-            onChange={event =>
-              setSavedCodes(event.target.checked)
-            }
+            onChange={(event) => setSavedCodes(event.target.checked)}
+            className="w-4 h-4 rounded accent-[#2563EB]"
           />
-
-          {uiText("I saved my recovery codes securely.")}
+          <span>{uiText("I saved my recovery codes securely.")}</span>
         </label>
 
         <button
           type="button"
           disabled={!savedCodes}
-          className="aries-btn aries-btn--primary aries-btn--full"
+          className="mt-5 w-full h-11 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[14px] font-semibold shadow-sm transition disabled:opacity-60 disabled:cursor-not-allowed"
           onClick={() => {
             setRecoveryCodes([]);
             setNotice("");
@@ -465,65 +548,104 @@ export default function LoginPage() {
   }
 
   if (isAuthenticated) {
-    return (
-      <Navigate
-        to={destination(location.state)}
-        replace
-      />
-    );
+    return <Navigate to={destination(location.state)} replace />;
   }
 
+  const activeError = localError || error;
+  const isSessionExpired = activeError === SESSION_EXPIRED_MESSAGE;
+  const isMfaEnrollment =
+    stage === "mfa" && Boolean(challenge?.enrollment_required);
+
   return (
-    <AriesAuth kind="login">
-      <h1 className="aries-auth-title">
-        {stage === "mfa"
-          ? uiText(
-              challenge?.enrollment_required
-                ? "Set up two-factor authentication"
-                : "Two-factor authentication"
-            )
-          : stage === "temporary"
-            ? uiText("Create a new password")
-            : uiText("Sign in to DocFlow AI")}
-      </h1>
-
-      <p className="aries-auth-description">
-        {stage === "mfa"
-          ? uiText("Verify your identity to access the workspace.")
-          : stage === "temporary"
+    <AriesAuth kind="login" wide={isMfaEnrollment}>
+      <div className="mb-6">
+        <h1 className="text-[26px] font-bold tracking-tight text-[#0F172A]">
+          {stage === "mfa"
             ? uiText(
-                "Replace your temporary password before continuing."
+                challenge?.enrollment_required
+                  ? "Set up two-factor authentication"
+                  : "Two-factor authentication",
               )
-            : "Access your company financial automation workspace."}
-      </p>
+            : stage === "temporary"
+              ? uiText("Create a new password")
+              : uiText("Sign in to DocFlow AI")}
+        </h1>
+        <p className="mt-1.5 text-[14px] text-[#64748B]">
+          {stage === "mfa"
+            ? challenge?.enrollment_required
+              ? tr(
+                  "Protect your company workspace with Google Authenticator or any TOTP-compatible app.",
+                  "احمِ مساحة عمل شركتك باستخدام Google Authenticator أو أي تطبيق مصادقة متوافق.",
+                )
+              : uiText("Verify your identity to access the workspace.")
+            : stage === "temporary"
+              ? uiText("Replace your temporary password before continuing.")
+              : uiText("Access your company financial automation workspace.")}
+        </p>
+      </div>
 
-      {(error || localError) && (
+      {activeError && isSessionExpired && (
         <div
-          className="aries-alert aries-alert--error"
+          id="login-session-banner"
+          className="mb-5 p-3.5 rounded-xl bg-amber-50 border border-amber-200 flex items-start gap-3"
           role="alert"
         >
-          <AriesIcon name="info" size={17} />
-          <span>{localError || error}</span>
+          <V22Icon
+            name="clock"
+            size={20}
+            className="text-amber-600 shrink-0 mt-0.5"
+          />
+          <div className="text-[12.5px] text-amber-900 leading-relaxed">
+            <span className="font-semibold">
+              {tr("Session expired:", "انتهت الجلسة:")}{" "}
+            </span>
+            {uiText(activeError)}
+          </div>
         </div>
       )}
 
-      {notice && <p role="status">{notice}</p>}
+      {activeError && !isSessionExpired && (
+        <div
+          id="login-error-banner"
+          className="mb-5 p-3.5 rounded-xl bg-rose-50 border border-rose-200 flex items-start gap-3"
+          role="alert"
+        >
+          <V22Icon
+            name="alert"
+            size={20}
+            className="text-red-700 shrink-0 mt-0.5"
+          />
+          <div className="text-[12.5px] text-rose-900 leading-relaxed">
+            {uiText(activeError)}
+          </div>
+        </div>
+      )}
 
-      <form
-        className="aries-form"
-        onSubmit={onSubmit}
-        noValidate
-      >
+      {notice && (
+        <p
+          role="status"
+          className="mb-5 p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[12.5px] font-medium text-emerald-800"
+        >
+          {uiText(notice)}
+        </p>
+      )}
+
+      <form onSubmit={onSubmit} noValidate className="space-y-4">
         {stage === "credentials" && (
           <>
-            <div className="aries-field">
-              <label htmlFor="login-email">
+            <div>
+              <label
+                htmlFor="login-email"
+                className="block text-[13px] font-semibold text-[#0F172A] mb-1.5"
+              >
                 {uiText("Work email address")}
               </label>
-
-              <div className="aries-input-icon">
-                <AriesIcon name="mail" size={18} />
-
+              <div className="relative">
+                <V22Icon
+                  name="mail"
+                  size={18}
+                  className="text-[#94A3B8] absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                />
                 <input
                   id="login-email"
                   type="email"
@@ -532,34 +654,49 @@ export default function LoginPage() {
                   autoComplete="username"
                   value={email}
                   aria-invalid={!!errors.email}
-                  onChange={event => {
+                  onChange={(event) => {
                     setEmail(event.target.value);
-
-                    setErrors(previous => ({
+                    setErrors((previous) => ({
                       ...previous,
                       email: undefined,
                     }));
-
                     clearError();
                   }}
+                  className={`w-full h-11 ps-10 pe-3.5 rounded-xl border bg-white text-[14px] text-[#0F172A] placeholder-[#94A3B8] focus:outline-none focus:border-[#2563EB] focus:ring-4 focus:ring-[#2563EB]/10 transition ${
+                    errors.email ? "border-[#EF4444]" : "border-[#E2E8F0]"
+                  }`}
                 />
               </div>
-
               {errors.email && (
-                <small className="aries-field-error">
-                  {errors.email}
-                </small>
+                <p className="mt-1.5 text-[12px] font-medium text-red-700">
+                  {uiText(errors.email)}
+                </p>
               )}
             </div>
 
-            <div className="aries-field">
-              <label htmlFor="login-password">
-                {uiText("Password")}
-              </label>
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <label
+                  htmlFor="login-password"
+                  className="block text-[13px] font-semibold text-[#0F172A]"
+                >
+                  {uiText("Password")}
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setForgotOpen(true)}
+                  className="text-[12.5px] font-semibold text-[#2563EB] hover:text-[#1D4ED8] hover:underline focus:outline-none"
+                >
+                  {tr("Forgot password?", "نسيت كلمة المرور؟")}
+                </button>
+              </div>
 
-              <div className="aries-input-icon">
-                <AriesIcon name="lock" size={18} />
-
+              <div className="relative">
+                <V22Icon
+                  name="lock"
+                  size={18}
+                  className="text-[#94A3B8] absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                />
                 <input
                   id="login-password"
                   type={visible ? "text" : "password"}
@@ -567,37 +704,33 @@ export default function LoginPage() {
                   placeholder={uiText("Enter your password")}
                   value={password}
                   aria-invalid={!!errors.password}
-                  onChange={event => {
+                  onChange={(event) => {
                     setPassword(event.target.value);
-
-                    setErrors(previous => ({
+                    setErrors((previous) => ({
                       ...previous,
                       password: undefined,
                     }));
-
                     clearError();
                   }}
+                  className={`w-full h-11 ps-10 pe-11 rounded-xl border bg-white text-[14px] text-[#0F172A] placeholder-[#94A3B8] focus:outline-none focus:border-[#2563EB] focus:ring-4 focus:ring-[#2563EB]/10 transition ${
+                    errors.password ? "border-[#EF4444]" : "border-[#E2E8F0]"
+                  }`}
                 />
-
                 <button
                   type="button"
-                  className="aries-eye-button"
                   aria-label={uiText(
-                    visible ? "Hide password" : "Show password"
+                    visible ? "Hide password" : "Show password",
                   )}
-                  onClick={() => setVisible(v => !v)}
+                  onClick={() => setVisible((v) => !v)}
+                  className="absolute end-3 top-1/2 -translate-y-1/2 p-1 text-[#94A3B8] hover:text-[#475569] rounded-md focus:outline-none"
                 >
-                  <AriesIcon
-                    name={visible ? "eye-off" : "eye"}
-                    size={18}
-                  />
+                  <V22Icon name={visible ? "eye-off" : "eye"} size={18} />
                 </button>
               </div>
-
               {errors.password && (
-                <small className="aries-field-error">
-                  {errors.password}
-                </small>
+                <p className="mt-1.5 text-[12px] font-medium text-red-700">
+                  {uiText(errors.password)}
+                </p>
               )}
             </div>
           </>
@@ -611,69 +744,113 @@ export default function LoginPage() {
                 email={email.trim().toLowerCase()}
               />
             ) : (
-              <p style={{ margin: 0, fontSize: 13 }}>
-                {uiText("Account: ")}{" "}
-
-                <strong
-                  dir="ltr"
-                  style={{ overflowWrap: "anywhere" }}
-                >
-                  {email.trim().toLowerCase()}
-                </strong>
-              </p>
+              <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] flex items-center justify-between gap-3 text-[13px] text-[#475569]">
+                <div>
+                  <span>{uiText("Account: ")}</span>{" "}
+                  <strong dir="ltr" className="text-[#0F172A] break-all">
+                    {email.trim().toLowerCase()}
+                  </strong>
+                </div>
+                <span className="px-2 py-0.5 rounded-md bg-white border border-[#E2E8F0] text-[11px] font-semibold text-[#64748B]">
+                  {uiText("6-digit TOTP")}
+                </span>
+              </div>
             )}
 
-            <div className="aries-field">
-              <label htmlFor="login-mfa-code">
-                {uiText(
-                  useRecovery
-                    ? "Recovery code"
-                    : "Verification code"
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="login-mfa-code"
+                  className="block text-[13px] font-semibold text-[#0F172A]"
+                >
+                  {uiText(useRecovery ? "Recovery code" : "Verification code")}
+                </label>
+
+                {!useRecovery && (
+                  <div className="flex items-center gap-2 text-[11.5px] text-[#64748B]">
+                    <span className="tabular-nums">{code.length}/6</span>
+                    {code.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCode("");
+                          setLocalError("");
+                        }}
+                        className="font-semibold text-[#2563EB] hover:underline"
+                      >
+                        {tr("Clear", "مسح")}
+                      </button>
+                    )}
+                  </div>
                 )}
-              </label>
+              </div>
 
-              <input
-                id="login-mfa-code"
-                type="text"
-                dir="ltr"
-                autoComplete="one-time-code"
-                inputMode={useRecovery ? "text" : "numeric"}
-                maxLength={useRecovery ? 32 : 6}
-                value={code}
-                placeholder={
-                  useRecovery
-                    ? uiText("Enter a recovery code")
-                    : "000000"
-                }
-                onChange={event => {
-                  setCode(
-                    useRecovery
-                      ? event.target.value.trim()
-                      : event.target.value.replace(/\D/g, "")
-                  );
-
-                  setLocalError("");
-                  clearError();
-                }}
-              />
+              {useRecovery ? (
+                <input
+                  id="login-mfa-code"
+                  type="text"
+                  dir="ltr"
+                  autoComplete="off"
+                  maxLength={32}
+                  value={code}
+                  placeholder={uiText("Enter a recovery code")}
+                  onPaste={(event) => {
+                    const pasted = event.clipboardData
+                      .getData("text")
+                      .replace(/[^a-fA-F0-9]/g, "")
+                      .slice(0, 32);
+                    if (pasted) {
+                      event.preventDefault();
+                      setCode(pasted);
+                      setLocalError("");
+                      clearError();
+                    }
+                  }}
+                  onChange={(event) => {
+                    setCode(event.target.value.trim());
+                    setLocalError("");
+                    clearError();
+                  }}
+                  className="w-full h-11 px-3.5 rounded-xl border border-[#E2E8F0] bg-white text-[14px] font-mono tracking-wider text-[#0F172A] placeholder-[#94A3B8] focus:outline-none focus:border-[#2563EB] focus:ring-4 focus:ring-[#2563EB]/10 transition"
+                />
+              ) : (
+                <>
+                  <SixDigitCodeInput
+                    id="login-mfa-code"
+                    value={code}
+                    disabled={isLoading}
+                    onChange={(digits) => {
+                      setCode(digits);
+                      setLocalError("");
+                      clearError();
+                    }}
+                  />
+                  <p className="text-[11.5px] text-[#64748B]">
+                    {tr(
+                      "Enter or paste the 6-digit code from Google Authenticator.",
+                      "أدخل أو الصق الرمز المكوّن من 6 أرقام من تطبيق Google Authenticator.",
+                    )}
+                  </p>
+                </>
+              )}
             </div>
 
             {!challenge.enrollment_required && (
               <button
                 type="button"
-                className="aries-btn"
                 disabled={isLoading}
                 onClick={() => {
-                  setUseRecovery(v => !v);
+                  setUseRecovery((v) => !v);
                   setCode("");
                   setLocalError("");
                   clearError();
                 }}
+                className="w-full h-10 rounded-xl border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-[13px] font-semibold text-[#334155] transition"
               >
                 {uiText(
                   useRecovery
                     ? "Use authenticator code"
-                    : "Use a recovery code"
+                    : "Use a recovery code",
                 )}
               </button>
             )}
@@ -682,62 +859,89 @@ export default function LoginPage() {
 
         {stage === "temporary" && (
           <>
-            <div className="aries-field">
-              <label htmlFor="new-password">
+            <div>
+              <label
+                htmlFor="new-password"
+                className="block text-[13px] font-semibold text-[#0F172A] mb-1.5"
+              >
                 {uiText("New password")}
               </label>
-
-              <input
-                id="new-password"
-                type="password"
-                autoComplete="new-password"
-                minLength={12}
-                maxLength={128}
-                value={newPassword}
-                onChange={event =>
-                  setNewPassword(event.target.value)
-                }
-              />
+              <div className="relative">
+                <V22Icon
+                  name="lock"
+                  size={18}
+                  className="text-[#94A3B8] absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                />
+                <input
+                  id="new-password"
+                  type="password"
+                  autoComplete="new-password"
+                  minLength={12}
+                  maxLength={128}
+                  placeholder={tr(
+                    "At least 12 characters",
+                    "12 حرفاً على الأقل",
+                  )}
+                  value={newPassword}
+                  onChange={(event) => setNewPassword(event.target.value)}
+                  className="w-full h-11 ps-10 pe-3.5 rounded-xl border border-[#E2E8F0] bg-white text-[14px] text-[#0F172A] focus:outline-none focus:border-[#2563EB] focus:ring-4 focus:ring-[#2563EB]/10 transition"
+                />
+              </div>
             </div>
 
-            <div className="aries-field">
-              <label htmlFor="confirm-new-password">
+            <div>
+              <label
+                htmlFor="confirm-new-password"
+                className="block text-[13px] font-semibold text-[#0F172A] mb-1.5"
+              >
                 {uiText("Confirm new password")}
               </label>
-
-              <input
-                id="confirm-new-password"
-                type="password"
-                autoComplete="new-password"
-                value={confirmPassword}
-                onChange={event =>
-                  setConfirmPassword(event.target.value)
-                }
-              />
+              <div className="relative">
+                <V22Icon
+                  name="shield"
+                  size={18}
+                  className="text-[#94A3B8] absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                />
+                <input
+                  id="confirm-new-password"
+                  type="password"
+                  autoComplete="new-password"
+                  placeholder={tr(
+                    "Re-enter new password",
+                    "أعد إدخال كلمة المرور الجديدة",
+                  )}
+                  value={confirmPassword}
+                  onChange={(event) => setConfirmPassword(event.target.value)}
+                  className="w-full h-11 ps-10 pe-3.5 rounded-xl border border-[#E2E8F0] bg-white text-[14px] text-[#0F172A] focus:outline-none focus:border-[#2563EB] focus:ring-4 focus:ring-[#2563EB]/10 transition"
+                />
+              </div>
             </div>
           </>
         )}
 
         <button
+          id="login-submit-btn"
           type="submit"
-          className="aries-btn aries-btn--primary aries-btn--full"
           disabled={isLoading}
+          className="w-full h-11 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[14px] font-semibold shadow-sm flex items-center justify-center gap-2 transition focus:outline-none focus:ring-4 focus:ring-[#2563EB]/25 disabled:opacity-75 disabled:cursor-not-allowed"
         >
-          {isLoading
-            ? uiText("Signing in...")
-            : stage === "mfa"
-              ? uiText("Verify and sign in")
-              : stage === "temporary"
-                ? uiText("Update password")
-                : uiText("Sign In")}
+          <span>
+            {isLoading
+              ? uiText("Signing in...")
+              : stage === "mfa"
+                ? uiText("Verify and sign in")
+                : stage === "temporary"
+                  ? uiText("Update password")
+                  : uiText("Sign In")}
+          </span>
         </button>
 
         {stage !== "credentials" && (
           <button
             type="button"
-            className="aries-btn aries-btn--full"
             disabled={isLoading}
             onClick={resetChallenge}
+            className="w-full h-10 rounded-xl border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-[13px] font-semibold text-[#475569] transition"
           >
             {uiText("Back to sign in")}
           </button>
@@ -745,14 +949,59 @@ export default function LoginPage() {
       </form>
 
       {stage === "credentials" && (
-        <p className="aries-auth-alt">
-          {uiText("New to DocFlow AI?")}{" "}
+        <>
+          <p className="mt-4 text-center text-[12px] text-[#64748B]">
+            {tr("By signing in, you agree to our ", "بتسجيل الدخول، فإنك توافق على ")}
+            <Link
+              to="/terms"
+              className="font-semibold text-[#2563EB] hover:underline"
+            >
+              {tr("Terms of Service", "شروط الخدمة")}
+            </Link>
+            {tr(" and ", " و")}
+            <Link
+              to="/privacy"
+              className="font-semibold text-[#2563EB] hover:underline"
+            >
+              {tr("Privacy Policy", "سياسة الخصوصية")}
+            </Link>
+            .
+          </p>
 
-          <Link to="/register">
-            {uiText("Create company account")}
-          </Link>
-        </p>
+          <div className="mt-6 pt-6 border-t border-[#E2E8F0] text-center">
+            <p className="text-[13.5px] text-[#64748B]">
+              {uiText("New to DocFlow AI?")}{" "}
+              <Link
+                to="/register"
+                className="font-semibold text-[#2563EB] hover:text-[#1D4ED8] hover:underline ms-1"
+              >
+                {uiText("Create company account")}
+              </Link>
+            </p>
+          </div>
+        </>
       )}
+
+      <V22Modal
+        open={forgotOpen}
+        title={tr("Reset your password", "إعادة تعيين كلمة المرور")}
+        subtitle={tr(
+          "Self-service email password reset is not enabled on this server. Contact your company administrator or owner to issue a one-time temporary password.",
+          "إعادة تعيين كلمة المرور عبر البريد غير مفعلة حالياً. تواصل مع مسؤول شركتك لإصدار كلمة مرور مؤقتة.",
+        )}
+        maxWidthClass="max-w-[400px]"
+        onClose={() => setForgotOpen(false)}
+      >
+        <div className="flex justify-end pt-2">
+          <button
+            type="button"
+            onClick={() => setForgotOpen(false)}
+            className="px-4 py-2 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[13px] font-semibold transition"
+          >
+            {tr("Back to Sign In", "العودة لتسجيل الدخول")}
+          </button>
+        </div>
+      </V22Modal>
     </AriesAuth>
   );
 }

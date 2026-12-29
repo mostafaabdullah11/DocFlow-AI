@@ -1,6 +1,7 @@
 import { useUiText } from "../../context/LanguageContext";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { V22Accordion } from "../ui";
 import { apiRequest, getSessionVersion } from "../../services/api";
 import { errorMessage, isLiveWorkspace } from "../../services/workspaceService";
 
@@ -212,33 +213,35 @@ function Copilot() {
         </button>
       </form>
 
-      <details>
-        <summary>Suggested questions</summary>
-
-        {suggestions.map(s => (
-          <div
-            key={s.intent}
-            className="space-y-1"
-          >
-            <button
-              className={button}
-              disabled={busy}
-              onClick={() => setQuestion(s.en)}
+      <V22Accordion title="Suggested questions">
+        <div className="space-y-2">
+          {suggestions.map(s => (
+            <div
+              key={s.intent}
+              className="space-y-1"
             >
-              {s.en}
-            </button>
+              <button
+                type="button"
+                className={button}
+                disabled={busy}
+                onClick={() => setQuestion(s.en)}
+              >
+                {s.en}
+              </button>
 
-            <button
-              className={button}
-              dir="rtl"
-              disabled={busy}
-              onClick={() => setQuestion(s.ar)}
-            >
-              {s.ar}
-            </button>
-          </div>
-        ))}
-      </details>
+              <button
+                type="button"
+                className={button}
+                dir="rtl"
+                disabled={busy}
+                onClick={() => setQuestion(s.ar)}
+              >
+                {s.ar}
+              </button>
+            </div>
+          ))}
+        </div>
+      </V22Accordion>
 
       <button
         disabled={busy}
@@ -306,19 +309,17 @@ function Copilot() {
             </dl>
           ))}
 
-          <details>
-            <summary>How this was calculated</summary>
-
-            <p>
+          <V22Accordion title="How this was calculated">
+            <p className="text-xs text-[#475467]">
               {turn.answer.intent}
               {" · "}
               {turn.answer.explanation}
             </p>
 
-            <p>
+            <p className="text-xs font-mono text-[#667085] mt-1">
               {JSON.stringify(turn.answer.slots)}
             </p>
-          </details>
+          </V22Accordion>
 
           <div className="space-y-1">
             {turn.answer.citations.map((id, j) => (
@@ -625,7 +626,7 @@ export default function NotificationBell() {
         {count !== null && count > 0 && (
           <span
             id="notif-badge"
-            className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#F04438] text-white text-[10px] font-bold flex items-center justify-center"
+            className="absolute -top-1 -end-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#F04438] text-white text-[10px] font-bold flex items-center justify-center"
           >
             {count > 99 ? "99+" : count}
           </span>
@@ -649,10 +650,10 @@ export default function NotificationBell() {
             aria-modal="true"
             aria-label={
               panel === "copilot"
-                ? "Financial Copilot"
+                ? uiText("Financial Copilot")
                 : uiText("Notifications")
             }
-            className="fixed top-0 right-0 h-screen w-full max-w-[400px] bg-white border-l border-[#EAECF0] shadow-2xl z-50 transition-transform duration-200 flex flex-col"
+            className="fixed top-0 end-0 h-screen w-full max-w-[400px] bg-white border-s border-[#EAECF0] shadow-2xl z-50 transition-transform duration-200 flex flex-col"
           >
 
             <div className="p-5 border-b border-[#EAECF0] flex items-center justify-between">
@@ -660,14 +661,14 @@ export default function NotificationBell() {
               <div>
                 <h2 className="text-[16px] font-bold text-[#101828]">
                   {panel === "copilot"
-                    ? "Financial Copilot"
+                    ? uiText("Financial Copilot")
                     : uiText("Notifications")}
                 </h2>
 
                 <p className="text-[12px] text-[#667085]">
                   {panel === "copilot"
-                    ? "Read-only queries"
-                    : "AI & financial alerts"}
+                    ? uiText("Read-only queries")
+                    : uiText("AI & financial alerts")}
                 </p>
               </div>
 
@@ -700,7 +701,7 @@ export default function NotificationBell() {
                   onClick={() => setPanel("copilot")}
                 >
 
-                  Copilot
+                  {uiText("Copilot")}
 
                 </button>
 
@@ -711,7 +712,7 @@ export default function NotificationBell() {
                 to={isLiveWorkspace ? "/operations/business?tab=notifications" : "/operations/business/extended"}
                 onClick={() => setPanel(null)}
               >
-                Business tools
+                {uiText("Business tools")}
               </Link>
             </div>
 
@@ -743,7 +744,7 @@ export default function NotificationBell() {
                         {" · "}
                         {n.at}
                         {" · "}
-                        {n.read ? "Read" : "Unread"}
+                        {n.read ? uiText("Read") : uiText("Unread")}
                       </p>
 
                       <div className="flex gap-2 mt-2">
@@ -760,7 +761,7 @@ export default function NotificationBell() {
                           }
                           onClick={() => setPanel(null)}
                         >
-                          Open
+                          {uiText("Open")}
                         </Link>
 
                         <button
@@ -782,7 +783,7 @@ export default function NotificationBell() {
                     to="/operations/business?tab=notifications"
                     onClick={() => setPanel(null)}
                   >
-                    View all notifications
+                    {uiText("View all notifications")}
                   </Link>
 
                 </>
@@ -796,7 +797,7 @@ export default function NotificationBell() {
 
       {notice && (
         <div
-          className="fixed bottom-5 right-5 z-[80] max-w-sm w-full pointer-events-none"
+          className="fixed bottom-5 end-5 z-[80] max-w-sm w-full pointer-events-none"
           role="alert"
         >
 
@@ -805,7 +806,7 @@ export default function NotificationBell() {
             <div className="flex-1 min-w-0">
 
               <p className="text-[13px] font-semibold text-[#101828]">
-                New notification
+                {uiText("New notification")}
               </p>
 
               <p
@@ -822,7 +823,7 @@ export default function NotificationBell() {
                   setNotice("");
                 }}
               >
-                View notifications
+                {uiText("View notifications")}
               </button>
 
             </div>

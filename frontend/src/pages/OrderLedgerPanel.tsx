@@ -25,8 +25,8 @@ import {
     useWorkspaceResource,
 } from "../components/workspace/WorkspaceUI";
 
-import "../styles/orderLedger.css";
 import LifecycleEvidencePanel from "./LifecycleEvidencePanel";
+import { V22Accordion } from "../components/ui";
 
 
 type Cell =
@@ -1036,11 +1036,7 @@ function ImpactPanel({
                         </p>
                     )}
 
-                    <details>
-                        <summary>
-                            Compare version lines
-                        </summary>
-
+                    <V22Accordion title="Compare version lines">
                         <pre className="df-ledger-json">
                             {JSON.stringify(
                                 result.line_changes,
@@ -1048,7 +1044,7 @@ function ImpactPanel({
                                 2,
                             )}
                         </pre>
-                    </details>
+                    </V22Accordion>
 
                     <Table
                         title="Potentially affected invoices"
@@ -1571,15 +1567,10 @@ function OrdersList() {
             <section className="df-ledger-card">
                 <div className="df-ledger-header">
                     <div>
-                        <span className="df-ledger-eyebrow">
-                            ORDER MANAGEMENT
-                        </span>
-
                         <h2>{uiText("Purchase Orders")}</h2>
 
                         <p>
-                            Track effective versions,
-                            invoice balances and financial history.
+                            {uiText("Track effective versions, invoice balances and financial history.")}
                         </p>
                     </div>
 
@@ -1603,18 +1594,18 @@ function OrdersList() {
                     }}
                 >
                     <label className="df-ledger-search">
-                        Search orders
+                        {uiText("Search orders")}
 
                         <input
                             value={search}
                             maxLength={150}
-                            placeholder="PO number, supplier, project or item"
+                            placeholder={uiText("PO number, supplier, project or item")}
                             onChange={e => setSearch(e.target.value)}
                         />
                     </label>
 
                     <label>
-                        Currency
+                        {uiText("Currency")}
 
                         <input
                             value={draftCurrency}
@@ -1645,21 +1636,21 @@ function OrdersList() {
                     <>
                         {!resource.data.items.length ? (
                             <p className="df-ledger-empty">
-                                No purchase orders match your search.
+                                {uiText("No purchase orders match your search.")}
                             </p>
                         ) : (
                             <div className="df-ledger-table-scroll">
                                 <table className="df-ledger-table">
                                     <thead>
                                         <tr>
-                                            <th scope="col">PO number</th>
+                                            <th scope="col">{uiText("PO number")}</th>
                                             <th scope="col">{uiText("Supplier")}</th>
-                                            <th scope="col">Project</th>
-                                            <th scope="col">Ordered</th>
-                                            <th scope="col">Invoiced</th>
-                                            <th scope="col">Remaining</th>
-                                            <th scope="col">Invoicing</th>
-                                            <th scope="col">Details</th>
+                                            <th scope="col">{uiText("Project")}</th>
+                                            <th scope="col">{uiText("Ordered")}</th>
+                                            <th scope="col">{uiText("Invoiced")}</th>
+                                            <th scope="col">{uiText("Remaining")}</th>
+                                            <th scope="col">{uiText("Invoicing")}</th>
+                                            <th scope="col">{uiText("Details")}</th>
                                         </tr>
                                     </thead>
 

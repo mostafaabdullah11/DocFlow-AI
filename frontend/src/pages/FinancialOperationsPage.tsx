@@ -14,8 +14,7 @@ import {
 
 import { apiRequest } from "../services/api";
 import { errorMessage } from "../services/workspaceService";
-
-import "../styles/financial-operations.css";
+import { LifecycleBadge, V22Icon } from "../components/ui";
 
 type Money = string;
 
@@ -201,6 +200,14 @@ const label = (value: string) =>
 const date = (value: string) =>
   new Date(value).toLocaleString();
 
+function orderStatusTone(status: string) {
+  const s = status.toUpperCase();
+  if (s === "FULLY_INVOICED" || s === "ACTIVE") return "local-status--approved";
+  if (s === "PARTIALLY_INVOICED") return "local-status--pending_review";
+  if (s === "OVER_INVOICED" || s === "CANCELLED") return "local-status--failed";
+  return "df-ledger-status--neutral";
+}
+
 function OrdersTable({ orders }: { orders: Order[] }) {
   const uiText = useUiText();
 
@@ -209,11 +216,11 @@ function OrdersTable({ orders }: { orders: Order[] }) {
       <table>
         <thead>
           <tr>
-            <th>Order</th>
-            <th>Currency</th>
-            <th>Gross</th>
-            <th>Invoiced</th>
-            <th>Remaining</th>
+            <th>{uiText("Order")}</th>
+            <th>{uiText("Currency")}</th>
+            <th>{uiText("Gross")}</th>
+            <th>{uiText("Invoiced")}</th>
+            <th>{uiText("Remaining")}</th>
             <th>{uiText("Status")}</th>
           </tr>
         </thead>
@@ -221,12 +228,16 @@ function OrdersTable({ orders }: { orders: Order[] }) {
         <tbody>
           {orders.map((order) => (
             <tr key={order.id}>
-              <td>{order.number}</td>
+              <td className="font-semibold">{order.number}</td>
               <td>{order.currency}</td>
-              <td>{format(order.gross)}</td>
-              <td>{format(order.invoiced)}</td>
-              <td>{format(order.remaining)}</td>
-              <td>{label(order.invoicing_status)}</td>
+              <td className="tabular-nums">{format(order.gross)}</td>
+              <td className="tabular-nums">{format(order.invoiced)}</td>
+              <td className="tabular-nums">{format(order.remaining)}</td>
+              <td>
+                <span className={`local-status ${orderStatusTone(order.invoicing_status)}`}>
+                  {label(order.invoicing_status)}
+                </span>
+              </td>
             </tr>
           ))}
         </tbody>
@@ -475,11 +486,16 @@ export default function FinancialOperationsPage() {
   return (
     <AriesWorkspace
       active="operations"
-      title="Financial Operations"
-      description="Document controls, matching and financial analytics in the company workspace."
+      title={uiText("Financial Operations")}
+      description={uiText(
+        "Document controls, matching and financial analytics in the company workspace.",
+      )}
       action={
         <button
-          className="aries-btn aries-btn--outline"
+          type="button"
+          className="df-btn !px-2.5 sm:!px-3.5"
+          aria-label={uiText("Refresh")}
+          title={uiText("Refresh")}
           disabled={busy || resource.loading}
           onClick={() => {
             setImpact(null);
@@ -487,7 +503,8 @@ export default function FinancialOperationsPage() {
             resource.refresh();
           }}
         >
-          Refresh
+          <V22Icon name="refresh" size={15} />
+          <span className="hidden sm:inline">{uiText("Refresh")}</span>
         </button>
       }
     >
@@ -507,7 +524,6 @@ export default function FinancialOperationsPage() {
             )
             .map((item) => (
               <button
-                className="aries-btn aries-btn--outline"
                 type="button"
                 key={item}
                 aria-pressed={item === tab}
@@ -518,7 +534,7 @@ export default function FinancialOperationsPage() {
                   setMessage("");
                 }}
               >
-                {item}
+                {uiText(item)}
 
                 {item === "Notifications"
                   ? ` (${unread})`
@@ -557,17 +573,20 @@ export default function FinancialOperationsPage() {
 
             {data && tab === "Documents" && (
               <section className="aries-panel operations-panel">
-                <h2>Document workflow</h2>
+                <h2>{uiText("Document workflow")}</h2>
 
                 <p>
-                  Uses the documents in your current memory
-                  workspace. Rejection and archive are local
-                  operations metadata.
+                  {uiText(
+                    "Uses the documents in your current memory workspace. Rejection and archive are local operations metadata.",
+                  )}
                 </p>
 
                 <div className="operations-controls">
-                  <label>{uiText("Search")}<input
+                  <label>
+                    {uiText("Search")}
+                    <input
                       value={search}
+                      placeholder={uiText("Search documents, numbers, suppliers...")}
                       onChange={(e) =>
                         setSearch(e.target.value)
                       }
@@ -575,7 +594,7 @@ export default function FinancialOperationsPage() {
                   </label>
 
                   <label>
-                    Filter
+                    {uiText("Filter")}
 
                     <select
                       value={filter}
@@ -586,7 +605,7 @@ export default function FinancialOperationsPage() {
                       <option value="ACTIVE">{uiText("Active")}</option>
 
                       <option value="APPROVALS">
-                        My approval queue
+                        {uiText("My approval queue")}
                       </option>
 
                       <option value="ARCHIVED">{uiText("Archived")}</option>
@@ -609,9 +628,9 @@ export default function FinancialOperationsPage() {
                         <th>{uiText("Status")}</th>
                         <th>{uiText("Supplier")}</th>
                         <th>{uiText("Amount")}</th>
-                        <th>Validation errors</th>
-                        <th>Low confidence</th>
-                        <th>Steps</th>
+                        <th>{uiText("Validation errors")}</th>
+                        <th>{uiText("Low confidence")}</th>
+                        <th>{uiText("Steps")}</th>
                       </tr>
                     </thead>
 
@@ -631,11 +650,12 @@ export default function FinancialOperationsPage() {
                           </td>
 
                           <td>
-                            {label(document.status)}
-
-                            {document.archived
-                              ? " / Archived"
-                              : ""}
+                            <LifecycleBadge status={document.status} />
+                            {document.archived ? (
+                              <span className="ms-1.5 text-[11.5px] text-[#667085]">
+                                / Archived
+                              </span>
+                            ) : null}
                           </td>
 
                           <td>
@@ -668,8 +688,9 @@ export default function FinancialOperationsPage() {
 
                 {!visibleDocuments.length && (
                   <p>
-                    No documents. Upload one or load
-                    test documents from Dashboard.
+                    {uiText(
+                      "No documents yet. Upload an invoice or purchase order to get started.",
+                    )}
                   </p>
                 )}
 
@@ -1349,6 +1370,7 @@ export default function FinancialOperationsPage() {
                   {ledger && tab === "Copilot" && (
                     <>
                       <form
+                        className="flex flex-col sm:flex-row sm:items-end gap-2.5"
                         onSubmit={(event) => {
                           event.preventDefault();
 
@@ -1364,13 +1386,14 @@ export default function FinancialOperationsPage() {
                           );
                         }}
                       >
-                        <label>
-                          Ask about the synthetic ledger
+                        <label className="flex-1 min-w-0">
+                          {uiText("Ask about the synthetic ledger")}
 
                           <input
                             disabled={busy}
                             maxLength={500}
                             dir="auto"
+                            placeholder={uiText("Remaining to invoice...")}
                             value={question}
                             onChange={(e) => {
                               setQuestion(e.target.value);
@@ -1380,11 +1403,13 @@ export default function FinancialOperationsPage() {
                         </label>
 
                         <button
+                          type="submit"
+                          className="df-btn df-btn--primary !min-h-[40px] !px-5 shrink-0"
                           disabled={
                             busy || !question.trim()
                           }
                         >
-                          Ask
+                          {uiText("Ask")}
                         </button>
                       </form>
 

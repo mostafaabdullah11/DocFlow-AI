@@ -305,4 +305,152 @@ describe("Advanced business workspace", () => {
     },
   );
 
+  it("renders admin purchase orders and financial insights views", async () => {
+    api.mockImplementation((path) => {
+      if (path === "/operations/extended/orders") {
+        return Promise.resolve({
+          items: [
+            {
+              id: "po-1",
+              number: "PO-2026-01",
+              supplier: "Nile Horizon",
+              currency: "EGP",
+              revision: "rev-1",
+              order_status: "ACTIVE",
+              gross: "50000.00",
+              invoiced: "20000.00",
+              remaining: "30000.00",
+              progress: "40",
+              invoicing_status: "PARTIALLY_INVOICED",
+              execution_status: "OPEN",
+              payment_status: "UNPAID",
+              document_status: "APPROVED",
+              lines: [
+                {
+                  id: "line-1",
+                  order_status: "ACTIVE",
+                  quantity: "10",
+                  net: "40000.00",
+                  tax: "10000.00",
+                  discount: "0.00",
+                  gross: "50000.00",
+                },
+              ],
+              linked_invoices: [{ invoice_id: "inv-1", amount: "20000.00" }],
+              timeline: [{ event: "CREATED", at: "2026-12-01" }],
+              references: ["REF-1"],
+            },
+          ],
+          total: 1,
+        });
+      }
+      if (path === "/operations/extended/suppliers") {
+        return Promise.resolve({
+          profiles: [
+            {
+              supplier: "Nile Horizon",
+              gross: "50000.00",
+              share: 0.75,
+              monthly: [{ month: "2026-12", total: "50000.00" }],
+              references: ["INV-1"],
+            },
+          ],
+          forecast: {
+            status: "OK",
+            explanation: "Historical baseline",
+            forecast: [{ month: "2027-01", expected: "48000.00" }],
+          },
+        });
+      }
+      if (path === "/operations/extended/metrics") {
+        return Promise.resolve({
+          currencies: { EGP: { gross: "50000.00", open: "30000.00" } },
+          exceptions: [{ code: "OVER_LIMIT", count: 1 }],
+          receivables: [],
+        });
+      }
+      if (path === "/operations/extended/alerts/evaluate") {
+        return Promise.resolve({ evaluated: 2 });
+      }
+      return Promise.resolve(empty);
+    });
+
+    page("?view=orders&order=po-1");
+    expect(await screen.findByText("PO-2026-01")).toBeInTheDocument();
+    expect(screen.getAllByText(/30000\.00 EGP/).length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByRole("button", { name: "Financial Insights" }));
+    expect(
+      await screen.findByText(/Supplier profiles — EGP/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/75\.0%/)).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Evaluate financial alerts" }),
+    );
+    await waitFor(() =>
+      expect(api).toHaveBeenCalledWith(
+        "/operations/extended/alerts/evaluate",
+        expect.objectContaining({ method: "POST" }),
+      ),
+    );
+  });
+
+  it("submits read-only Copilot queries inside the NotificationBell drawer", async () => {
+    vi.spyOn(document, "hidden", "get").mockReturnValue(false);
+
+    api.mockImplementation((path) => {
+      if (path.endsWith("unread-count")) {
+        return Promise.resolve({ unread: 2 });
+      }
+      if (path.endsWith("suggestions")) {
+        return Promise.resolve([
+          {
+            intent: "SPEND_SUMMARY",
+            en: "Show total approved spend",
+            ar: "إجمالي الإنفاق المعتمد",
+          },
+        ]);
+      }
+      if (path === "/operations/extended/copilot") {
+        return Promise.resolve({
+          language: "en",
+          answer_text: "Approved spend totals 42,500 EGP.",
+          intent: "SPEND_SUMMARY",
+          source: "LEDGER",
+          explanation: "Aggregated from approved EGP records.",
+          data: [{ currency: "EGP", total: "42500.00" }],
+          citations: ["INV-2026-022"],
+          suggestions: ["Compare with last month"],
+          slots: {},
+          chart_spec: [{ currency: "EGP", x: ["Dec"], y: ["42500"] }],
+        });
+      }
+      return Promise.resolve({ unread: 2, items: [] });
+    });
+
+    const { container } = render(
+      <MemoryRouter>
+        <NotificationBell />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Notifications, 2 unread" }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Copilot" }));
+
+    const suggestionBtn = await screen.findByRole("button", {
+      name: "Show total approved spend",
+    });
+    fireEvent.click(suggestionBtn);
+
+    fireEvent.click(screen.getByRole("button", { name: /Ask/i }));
+
+    expect(
+      await screen.findByText("Approved spend totals 42,500 EGP."),
+    ).toBeInTheDocument();
+    expect(container.querySelector("details")).toBeNull();
+  });
+
 });

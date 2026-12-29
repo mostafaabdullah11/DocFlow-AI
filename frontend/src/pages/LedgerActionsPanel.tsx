@@ -7,6 +7,7 @@ import {
 import type { FormEvent } from "react";
 
 import { Link } from "react-router-dom";
+import { V22Accordion } from "../components/ui";
 
 import { useAuth } from "../context/AuthContext";
 import { apiRequest, isApiClientError } from "../services/api";
@@ -18,9 +19,6 @@ import {
 import {
     useWorkspaceResource,
 } from "../components/workspace/WorkspaceUI";
-
-import "../styles/orderLedger.css";
-import "../styles/ledgerActions.css";
 
 
 type Kind =
@@ -276,15 +274,16 @@ function AlertTable({
     columns: [string, string][];
     rows: DataRow[];
 }) {
+    const uiText = useUiText();
     return (
         <section className="df-ledger-card">
 
-            <h3>{title}</h3>
+            <h3>{uiText(title)}</h3>
 
             {!rows.length ? (
 
                 <p className="df-ledger-empty">
-                    No matching stored records.
+                    {uiText("No matching stored records.")}
                 </p>
 
             ) : (
@@ -297,7 +296,7 @@ function AlertTable({
                             <tr>
                                 {columns.map(([key, name]) => (
                                     <th scope="col" key={key}>
-                                        {name}
+                                        {uiText(name)}
                                     </th>
                                 ))}
                             </tr>
@@ -395,14 +394,10 @@ export function BusinessAlertsPanel() {
                 <div className="df-ledger-header">
 
                     <div>
-                        <span className="df-ledger-eyebrow">
-                            OPERATIONS MONITORING
-                        </span>
-
                         <h2>{uiText("Business Alerts")}</h2>
 
                         <p>
-                            Current ledger balances and open review cases.
+                            {uiText("Current ledger balances and open review cases.")}
                         </p>
                     </div>
 
@@ -427,21 +422,21 @@ export function BusinessAlertsPanel() {
                         <div className="df-ledger-kpis">
 
                             <div>
-                                <span>Over-invoiced orders shown</span>
+                                <span>{uiText("Over-invoiced orders shown")}</span>
                                 <strong className="df-ledger-negative">
                                     {data.over_invoiced.length}
                                 </strong>
                             </div>
 
                             <div>
-                                <span>Invoice review records shown</span>
+                                <span>{uiText("Invoice review records shown")}</span>
                                 <strong>
                                     {data.invoice_review.length}
                                 </strong>
                             </div>
 
                             <div>
-                                <span>Open exceptions shown</span>
+                                <span>{uiText("Open exceptions shown")}</span>
                                 <strong>
                                     {data.open_exceptions.length}
                                 </strong>
@@ -450,10 +445,8 @@ export function BusinessAlertsPanel() {
                         </div>
 
                         <p className="df-ledger-muted">
-                            At most {data.maximum_per_category}
-                            {" "}records per category.
-                            These counts are not company-wide totals
-                            when additional records exist.
+                            {uiText("At most ")}{data.maximum_per_category}
+                            {uiText(" records per category. These counts are not company-wide totals when additional records exist.")}
                         </p>
 
                     </>
@@ -574,15 +567,13 @@ function ImpactSummary({
 
             )}
 
-            <details>
-
-                <summary>Full source and impact details</summary>
+            <V22Accordion title="Full source and impact details">
 
                 <pre className="df-ledger-json">
                     {JSON.stringify(preview.impact, null, 2)}
                 </pre>
 
-            </details>
+            </V22Accordion>
 
         </section>
     );
@@ -1786,15 +1777,10 @@ export default function LedgerActionsPanel() {
 
                     <div>
 
-                        <span className="df-ledger-eyebrow">
-                            VERIFIED OPERATIONS
-                        </span>
-
                         <h2>{uiText("Financial Actions")}</h2>
 
                         <p>
-                            Record reviewed business events
-                            without altering historical ledger entries.
+                            {uiText("Record reviewed business events without altering historical ledger entries.")}
                         </p>
 
                     </div>
@@ -1803,7 +1789,7 @@ export default function LedgerActionsPanel() {
 
                 <nav
                     className="df-ledger-tabs"
-                    aria-label="Financial action types"
+                    aria-label={uiText("Financial action types")}
                 >
 
                     {availableActions.map(action => (
@@ -1814,7 +1800,7 @@ export default function LedgerActionsPanel() {
                             aria-pressed={kind === action}
                             onClick={() => setKind(action)}
                         >
-                            {actionNames[action]}
+                            {uiText(actionNames[action])}
                         </button>
 
                     ))}
@@ -1835,12 +1821,12 @@ export default function LedgerActionsPanel() {
 
                     <label className="df-ledger-search">
 
-                        Find purchase order
+                        {uiText("Find purchase order")}
 
                         <input
                             value={search}
                             maxLength={150}
-                            placeholder="Order number or supplier"
+                            placeholder={uiText("Order number or supplier")}
                             onChange={e => setSearch(e.target.value)}
                         />
 

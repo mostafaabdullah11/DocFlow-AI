@@ -352,8 +352,8 @@ export default function LiveNotificationBell() {
         }
         aria-label={
           count === null
-            ? "Notifications, count unavailable"
-            : `Notifications, ${count} unread`
+            ? uiText("Notifications, count unavailable")
+            : `${uiText("Notifications")}, ${count} ${uiText("unread")}`
         }
         className="relative w-9 h-9 rounded-xl border border-[#EAECF0] bg-white hover:bg-[#F8FAFC] flex items-center justify-center text-[#475467] transition"
         onClick={show}
@@ -376,7 +376,7 @@ export default function LiveNotificationBell() {
         {count !== null && count > 0 && (
           <span
             id="notif-badge"
-            className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#F04438] text-white text-[10px] font-bold flex items-center justify-center"
+            className="absolute -top-1 -end-1 min-w-[18px] h-[18px] px-1 rounded-full bg-red-700 text-white text-[10px] font-bold flex items-center justify-center"
           >
             {count > 99 ? "99+" : count}
           </span>
@@ -398,7 +398,7 @@ export default function LiveNotificationBell() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="live-notif-title"
-            className="fixed top-0 right-0 h-screen w-full max-w-[400px] bg-white border-l border-[#EAECF0] shadow-2xl z-50 flex flex-col"
+            className="fixed top-0 end-0 h-screen w-full max-w-[400px] bg-white border-s border-[#EAECF0] shadow-2xl z-50 flex flex-col"
           >
             <header className="p-5 border-b border-[#EAECF0] flex items-center justify-between gap-2">
               <div>
@@ -408,7 +408,7 @@ export default function LiveNotificationBell() {
                 >{uiText("Notifications")}</h2>
 
                 <p className="text-[12px] text-[#667085]">
-                  AI &amp; financial alerts
+                  {uiText("AI & financial alerts")}
                 </p>
               </div>
 
@@ -427,7 +427,7 @@ export default function LiveNotificationBell() {
                 ref={closeButton}
                 type="button"
                 className={textButton}
-                aria-label="Close panel"
+                aria-label={uiText("Close panel")}
                 onClick={() => setOpen(false)}
               >{uiText("Close")}</button>
             </header>
@@ -475,15 +475,15 @@ export default function LiveNotificationBell() {
                   key={note.id}
                   className={
                     note.read
-                      ? "p-4 border-l-4 border-transparent"
-                      : "p-4 border-l-4 border-[#1D63ED] bg-[#F5F8FF]"
+                      ? "p-4 border-s-4 border-transparent"
+                      : "p-4 border-s-4 border-[#1D63ED] bg-[var(--df-selected-bg)]"
                   }
                 >
                   <p
                     className="font-semibold text-sm text-[#101828]"
                     dir="auto"
                   >
-                    {note.title}
+                    {uiText(note.title)}
                   </p>
 
                   {note.body && (
@@ -491,14 +491,14 @@ export default function LiveNotificationBell() {
                       className="text-sm mt-1"
                       dir="auto"
                     >
-                      {note.body}
+                      {uiText(note.body)}
                     </p>
                   )}
 
                   <p className="text-xs text-[#667085] mt-1">
                     {noteTime(note.at)}
                     {" · "}
-                    {note.read ? "Read" : "Unread"}
+                    {uiText(note.read ? "Read" : "Unread")}
                   </p>
 
                   <div className="flex gap-2 mt-2">
@@ -513,7 +513,7 @@ export default function LiveNotificationBell() {
                       }
                       onClick={() => setOpen(false)}
                     >
-                      Open
+                      {uiText("Open")}
                     </Link>
 
                     <button
@@ -532,7 +532,7 @@ export default function LiveNotificationBell() {
               to={CENTER}
               onClick={() => setOpen(false)}
             >
-              View all notifications
+              {uiText("View all notifications")}
             </Link>
           </aside>
         </>,
@@ -541,15 +541,15 @@ export default function LiveNotificationBell() {
 
       {notice && (
         <div
-          className="fixed bottom-5 right-5 z-[80] max-w-sm w-full card-crisp p-4 shadow-lg"
+          className="fixed bottom-5 end-5 z-[80] max-w-sm w-[calc(100%-2.5rem)] card-crisp p-4 shadow-lg"
           role="alert"
         >
           <p className="font-semibold">
-            New notification
+            {uiText("New notification")}
           </p>
 
           <p dir="auto">
-            {notice}
+            {uiText(notice)}
           </p>
 
           <button
@@ -557,7 +557,7 @@ export default function LiveNotificationBell() {
             className={textButton}
             onClick={show}
           >
-            View notifications
+            {uiText("View notifications")}
           </button>
 
           <button

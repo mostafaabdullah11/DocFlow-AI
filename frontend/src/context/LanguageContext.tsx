@@ -26,7 +26,7 @@ const dictionaries: Record<AppLanguage, Dictionary> = {
     platformOwner: "Platform Owner Console", platformUnavailable: "Platform-wide administration is not enabled for this account.",
     companyOwner: "Company Owner", ownerScope: "Manage your company workspace, team and business operations.",
     privacy: "Privacy Policy", terms: "Terms of Service", acceptPolicies: "I have read and agree to the Privacy Policy and Terms of Service.",
-    policyNotPersisted: "Your selection is required to continue registration. The current registration API does not store a consent record.",
+    policyNotPersisted: "You must agree to register. We don’t save a separate record of this choice.",
     backRegister: "Back to registration", legal: "LEGAL", allRights: "All rights reserved.",
   },
   ar: {
@@ -48,7 +48,7 @@ const dictionaries: Record<AppLanguage, Dictionary> = {
     platformOwner: "لوحة مالك المنصة", platformUnavailable: "إدارة المنصة بالكامل غير مفعلة لهذا الحساب.",
     companyOwner: "مالك الشركة", ownerScope: "إدارة مساحة عمل شركتك والفريق والعمليات التجارية.",
     privacy: "سياسة الخصوصية", terms: "شروط الخدمة", acceptPolicies: "قرأت وأوافق على سياسة الخصوصية وشروط الخدمة.",
-    policyNotPersisted: "اختيار الموافقة مطلوب لمتابعة التسجيل. واجهة التسجيل الحالية لا تحفظ سجل الموافقة في قاعدة البيانات.",
+    policyNotPersisted: "الموافقة مطلوبة للتسجيل. لا نحتفظ بسجل منفصل لهذا الاختيار.",
     backRegister: "العودة إلى التسجيل", legal: "الشؤون القانونية", allRights: "جميع الحقوق محفوظة.",
   },
 };

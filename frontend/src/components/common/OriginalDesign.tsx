@@ -1,269 +1,66 @@
-import {
-  createElement,
-  useMemo,
-} from "react";
-
-import type {
-  ReactNode,
-} from "react";
-
-import {
-  showcaseMarkup,
-} from "virtual:docflow-gui";
-
-
-// Only static markup from the original design reference.
-// No document, API, OCR or user-generated HTML is rendered.
-
-const tags = new Set([
-  "aside",
-  "div",
-  "span",
-  "h2",
-  "p",
-  "svg",
-  "defs",
-  "linearGradient",
-  "path",
-  "stop",
-  "rect",
-  "circle",
-  "line",
-  "polyline",
-  "polygon",
-  "ellipse",
-]);
-
-
-const attributes: Record<string, string> = {
-
-  class: "className",
-
-  id: "id",
-
-  d: "d",
-
-  fill: "fill",
-
-  stroke: "stroke",
-
-  "stroke-width": "strokeWidth",
-
-  "stroke-linecap": "strokeLinecap",
-
-  "stroke-linejoin": "strokeLinejoin",
-
-  viewbox: "viewBox",
-
-  offset: "offset",
-
-  "stop-color": "stopColor",
-
-  "stop-opacity": "stopOpacity",
-
-  x1: "x1",
-  x2: "x2",
-  y1: "y1",
-  y2: "y2",
-
-  x: "x",
-  y: "y",
-
-  rx: "rx",
-  ry: "ry",
-
-  cx: "cx",
-  cy: "cy",
-
-  r: "r",
-
-  width: "width",
-  height: "height",
-
-  points: "points",
-
-  "fill-rule": "fillRule",
-
-  "clip-rule": "clipRule",
-
-};
-
-
-function convert(
-  node: Node,
-  key: number,
-): ReactNode {
-
-  if (node.nodeType === 3) {
-    return node.textContent;
-  }
-
-  if (
-    !(node instanceof Element)
-    && node.nodeType !== 1
-  ) {
-
-    return null;
-
-  }
-
-  const element = node as Element;
-
-  if (!tags.has(element.localName)) {
-
-    throw new Error(
-      "Unexpected design element: "
-      + element.localName,
-    );
-
-  }
-
-  const props: Record<string, unknown> = {
-    key,
-  };
-
-
-  for (
-    const attribute
-    of Array.from(element.attributes)
-  ) {
-
-    if (attribute.name === "style") {
-
-      const style = attribute.value.match(
-        /^\s*height\s*:\s*(\d+(?:\.\d+)?%)\s*;?\s*$/,
-      );
-
-      if (!style) {
-
-        throw new Error(
-          "Unsupported design style",
-        );
-
-      }
-
-      props.style = {
-        height: style[1],
-      };
-
-    } else if (
-      attributes[
-        attribute.name.toLowerCase()
-      ]
-    ) {
-
-      props[
-        attributes[
-          attribute.name.toLowerCase()
-        ]
-      ] = attribute.value;
-
-    } else {
-
-      throw new Error(
-        "Unsupported design attribute: "
-        + attribute.name,
-      );
-
-    }
-
-  }
-
-
-  return createElement(
-
-    element.localName,
-
-    props,
-
-    Array.from(
-      element.childNodes,
-    ).map(convert),
-
-  );
-
-}
-
-
-export function designNodes(
-  markup: string,
-): ReactNode[] {
-
-  const document = new DOMParser()
-    .parseFromString(
-      markup,
-      "text/html",
-    );
-
-  return Array.from(
-    document.body.childNodes,
-  ).map(convert);
-
-}
-
-
-export function OriginalShowcase() {
-
-  const nodes = useMemo(
-    () => designNodes(showcaseMarkup),
-    [],
-  );
-
-  return <>{nodes}</>;
-
-}
-
-
-export function OriginalIcon({
-  markup,
-  className,
-}: {
-  markup: string;
-  className: string;
-}) {
-
-  const document = useMemo(
-
-    () => new DOMParser().parseFromString(
-
-      `<svg>${markup}</svg>`,
-
-      "text/html",
-
-    ),
-
-    [markup],
-
-  );
-
-  const children = useMemo(
-
-    () => Array.from(
-
-      document.body.firstElementChild
-        ?.childNodes ?? [],
-
-    ).map(convert),
-
-    [document],
-
-  );
+import { Link } from "react-router-dom";
+import editorialDocumentsImg from "../../assets/landing-documents-editorial.webp";
+import { useLanguage } from "../../context/LanguageContext";
+import { V22Icon } from "../ui";
+
+export function AuthShowcase() {
+  const { language } = useLanguage();
+  const tr = (en: string, ar: string) => (language === "ar" ? ar : en);
 
   return (
+    <aside className="hidden lg:flex lg:w-[48%] bg-[#F4F7FC] flex-col justify-between p-10 xl:p-14 border-s border-[#E2E8F0]">
+      <div className="flex items-center justify-end">
+        <Link
+          to="/"
+          className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#2563EB] hover:text-[#1D4ED8] hover:underline"
+        >
+          <span>{tr("Product overview", "نظرة عامة على المنصة")}</span>
+          <V22Icon
+            name="chevron-right"
+            size={14}
+            className="rtl:rotate-180"
+          />
+        </Link>
+      </div>
 
-    <svg
-      className={className}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.9"
-      viewBox="0 0 24 24"
-      aria-hidden="true"
-    >
+      <div className="my-8 max-w-[480px] mx-auto w-full space-y-6">
+        <div className="overflow-hidden rounded-3xl border border-[#E2E8F0] bg-white shadow-sm">
+          <img
+            src={editorialDocumentsImg}
+            alt={tr(
+              "Organized financial documents on a modern desk",
+              "مستندات مالية منظمة على مكتب حديث",
+            )}
+            className="w-full aspect-[4/3] object-cover block"
+          />
+        </div>
 
-      {children}
+        <div className="space-y-2.5">
+          <h2 className="text-[22px] font-bold tracking-tight text-[#0F172A] leading-snug">
+            {tr(
+              "Financial documents, organized with confidence.",
+              "مستنداتك المالية، منظّمة بثقة ووضوح.",
+            )}
+          </h2>
+          <p className="text-[14px] text-[var(--df-muted)] leading-relaxed">
+            {tr(
+              "Review invoices and purchase orders, verify extracted totals, manage team approvals, and export clean records from your company workspace.",
+              "راجع الفواتير وأوامر الشراء، وتحقق من الإجماليات المستخرجة، وأدر اعتمادات الفريق، وصدّر سجلات جاهزة من مساحة عمل شركتك.",
+            )}
+          </p>
+        </div>
+      </div>
 
-    </svg>
-
+      <div className="max-w-[480px] mx-auto w-full pt-4 border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-3 text-[12.5px] text-[var(--df-muted)]">
+        <span>
+          {tr("Isolated company workspaces", "مساحات عمل معزولة لكل شركة")}
+        </span>
+        <span>
+          {tr("Two-factor authentication", "مصادقة ثنائية لحماية الحساب")}
+        </span>
+      </div>
+    </aside>
   );
-
 }
+
+export const OriginalShowcase = AuthShowcase;
