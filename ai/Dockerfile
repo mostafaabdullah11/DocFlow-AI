@@ -65,4 +65,8 @@ USER aiuser
 # Automated AI tests
 # ------------------------------------------
 
+# Keep Tesseract single-threaded in CI to avoid OpenMP oversubscription
+# on CPU-constrained runners. The application OCR timeout stays unchanged.
+ENV OMP_THREAD_LIMIT=1
+
 CMD ["python", "-m", "pytest", "-q", "-ra", "ai/tests", "--junitxml=/app/test-artifacts/ai-tests.xml"]
