@@ -70,6 +70,11 @@ class Company(Identity, Created, Base):
         DateTime(timezone=True)
     )
 
+    status: Mapped[str] = mapped_column(Text, server_default=FetchedValue())
+    suspended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    suspended_by: Mapped[UUID | None] = mapped_column(Uuid)
+    suspended_reason: Mapped[str | None] = mapped_column(Text)
+
 
 class User(CompanyOwned, Created, Base):
     __tablename__ = "users"
@@ -86,6 +91,7 @@ class User(CompanyOwned, Created, Base):
     role: Mapped[str] = mapped_column(Text)
 
     is_active: Mapped[bool] = mapped_column(Boolean)
+    removed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     # M1 schema v2 (migrations 100-119). Server defaults are owned by the DB.
     approval_limit: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))

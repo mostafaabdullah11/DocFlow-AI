@@ -1,7 +1,4 @@
-import { useUiText } from "../../context/LanguageContext";
-
 import {
-  Fragment,
   isValidElement,
   useEffect,
   useLayoutEffect,
@@ -17,26 +14,23 @@ import {
   useNavigate,
 } from "react-router-dom";
 
-import { navigationIcons } from "virtual:docflow-gui";
-
 import { useAuth } from "../../context/AuthContext";
+import { useLanguage, useUiText } from "../../context/LanguageContext";
+import { V22ThemeQuickToggle } from "../../context/ThemeContext";
 import { BrandImage } from "../common/Brand";
-
 import Icon from "../common/Icon";
 import type { IconName } from "../common/Icon";
-
+import { V22Icon } from "../ui/V22Icons";
+import type { V22IconName } from "../ui/V22Icons";
 import NotificationBell from "../workspace/NotificationBell";
 import LiveNotificationBell from "../workspace/LiveNotificationBell";
-
 import {
   workspaceMode,
   isLiveWorkspace,
 } from "../../services/workspaceService";
-
 import { canManageEmail } from "../../services/emailService";
 import { canManageUsers, hasPermission } from "../../types/auth";
 import { confirmSignOut } from "../../hooks/useUnsavedChanges";
-import { useLanguage } from "../../context/LanguageContext";
 
 type Props = {
   active:
@@ -44,12 +38,12 @@ type Props = {
     | "users"
     | "upload"
     | "documents"
+    | "export"
     | "operations"
     | "intelligence"
     | "business"
     | "email"
     | "settings";
-
   title: string;
   description?: string;
   action?: ReactNode;
@@ -60,7 +54,7 @@ interface NavigationItem {
   id: string;
   label: string;
   to: string;
-  fallbackIcon: IconName;
+  icon: V22IconName;
 }
 
 const sidebarPositions = new Map<string, number>();
@@ -72,79 +66,13 @@ export function EnterpriseIcon({
   name: IconName;
   size?: number;
 }) {
-  if (
-    name === "arrow-up" ||
-    name === "arrow-down"
-  ) {
-    return (
-      <svg
-        width={size}
-        height={size}
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.9"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        <path d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2" />
-
-        {name === "arrow-up" ? (
-          <path d="M12 4v12m0-12l-4 4m4-4l4 4" />
-        ) : (
-          <path d="M12 4v12m-4-4l4 4 4-4" />
-        )}
-      </svg>
-    );
+  if (name === "arrow-up") {
+    return <V22Icon name="upload" size={size} />;
   }
-
+  if (name === "arrow-down") {
+    return <V22Icon name="export" size={size} />;
+  }
   return <Icon name={name} size={size} />;
-}
-
-function NavigationIcon({
-  item,
-  selected,
-}: {
-  item: NavigationItem;
-  selected: boolean;
-}) {
-  const markup = navigationIcons[item.id];
-
-  if (!markup) {
-    return (
-      <Icon
-        name={item.fallbackIcon}
-        size={18}
-        className={
-          selected
-            ? "shrink-0 text-white"
-            : "shrink-0 text-[#667085]"
-        }
-      />
-    );
-  }
-
-  return (
-    <svg
-      className={[
-        "w-[18px]",
-        "h-[18px]",
-        "shrink-0",
-        selected
-          ? "text-white"
-          : "text-[#667085]",
-      ].join(" ")}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.9"
-      viewBox="0 0 24 24"
-      aria-hidden="true"
-      dangerouslySetInnerHTML={{
-        __html: markup,
-      }}
-    />
-  );
 }
 
 function buildNavigation(
@@ -154,32 +82,27 @@ function buildNavigation(
   financialAdmin: boolean,
   exportAllowed: boolean,
 ): NavigationItem[] {
-  const integrated =
-    workspaceMode !== "demo";
-
-  const local =
-    workspaceMode === "local";
+  const integrated = workspaceMode !== "demo";
+  const local = workspaceMode === "local";
 
   const items: NavigationItem[] = [
     {
       id: "dashboard",
       label: isAdmin ? "Dashboard" : "My Dashboard",
       to: "/dashboard",
-      fallbackIcon: "dashboard",
+      icon: "dashboard",
     },
     {
       id: "upload",
       label: "Upload Documents",
       to: "/upload",
-      fallbackIcon: "arrow-up",
+      icon: "upload",
     },
     {
       id: "library",
-      label: isAdmin
-        ? "Document Library"
-        : "My Documents",
+      label: isAdmin ? "Document Library" : "My Documents",
       to: "/documents",
-      fallbackIcon: "file",
+      icon: "library",
     },
   ];
 
@@ -189,19 +112,19 @@ function buildNavigation(
         id: "review",
         label: "AI Review Workspace",
         to: "/documents?bucket=review",
-        fallbackIcon: "bolt",
+        icon: "review",
       },
       {
         id: "validation",
         label: "Validation Center",
         to: "/documents?bucket=warnings",
-        fallbackIcon: "check-circle",
+        icon: "validation",
       },
       {
         id: "duplicates",
         label: "Duplicate Detection",
         to: "/documents?bucket=duplicates",
-        fallbackIcon: "files",
+        icon: "duplicates",
       },
     );
   }
@@ -212,13 +135,13 @@ function buildNavigation(
         id: "po-matching",
         label: "PO Matching",
         to: "/operations/intelligence",
-        fallbackIcon: "layers",
+        icon: "po-matching",
       },
       {
         id: "analytics",
         label: "Analytics & Reports",
         to: "/operations/business?tab=reports",
-        fallbackIcon: "activity",
+        icon: "analytics",
       },
     );
   }
@@ -229,24 +152,15 @@ function buildNavigation(
         id: "financial-operations",
         label: "Financial Operations",
         to: "/operations",
-        fallbackIcon: "layers",
+        icon: "financial-operations",
       },
       {
         id: "business-workspace",
         label: "Business Workspace",
         to: "/operations/business",
-        fallbackIcon: "building",
+        icon: "business-workspace",
       },
     );
-  }
-
-  if (integrated && exportAllowed) {
-    items.push({
-      id: "export",
-      label: "Export Center",
-      to: "/export",
-      fallbackIcon: "arrow-down",
-    });
   }
 
   if (isLiveWorkspace) {
@@ -254,7 +168,16 @@ function buildNavigation(
       id: "business-workspace",
       label: "Business Workspace",
       to: "/operations/business",
-      fallbackIcon: "building",
+      icon: "business-workspace",
+    });
+  }
+
+  if (integrated && exportAllowed) {
+    items.push({
+      id: "export",
+      label: "Export Center",
+      to: "/export",
+      icon: "export",
     });
   }
 
@@ -263,7 +186,7 @@ function buildNavigation(
       id: "email",
       label: "Email Inbox",
       to: "/email",
-      fallbackIcon: "mail",
+      icon: "email",
     });
   }
 
@@ -272,7 +195,7 @@ function buildNavigation(
       id: "team",
       label: "Team Management",
       to: "/admin/users",
-      fallbackIcon: "users",
+      icon: "team",
     });
   }
 
@@ -280,29 +203,46 @@ function buildNavigation(
     id: "settings",
     label: "Settings",
     to: "/settings",
-    fallbackIcon: "settings",
+    icon: "settings",
   });
 
-  const groups = ["navOverview", "navDocuments", "navBusiness", "navAdministration"];
-  return items.sort((a, b) => groups.indexOf(navigationGroup(a.id)) - groups.indexOf(navigationGroup(b.id)));
+  return items;
+}
+
+function translateNavigation(
+  id: string,
+  label: string,
+  t: (key: string) => string,
+) {
+  const keys: Record<string, string> = {
+    dashboard: label === "My Dashboard" ? "myDashboard" : "dashboard",
+    upload: "upload",
+    library: label === "My Documents" ? "myDocuments" : "documentLibrary",
+    review: "review",
+    validation: "validation",
+    duplicates: "duplicates",
+    analytics: "analytics",
+    "financial-operations": "financial",
+    "business-workspace": "business",
+    export: "export",
+    email: "email",
+    team: "team",
+    settings: "settings",
+  };
+  const key = keys[id];
+  return key ? t(key) : id === "po-matching" ? t("poMatching") : label;
 }
 
 function GlobalSearch() {
   const uiText = useUiText();
-
   const location = useLocation();
   const navigate = useNavigate();
 
   const currentSearch =
-    new URLSearchParams(location.search)
-      .get("search") ?? "";
+    new URLSearchParams(location.search).get("search") ?? "";
 
-  const [search, setSearch] =
-    useState(currentSearch);
-
-  const timeout = useRef<
-    ReturnType<typeof setTimeout> | null
-  >(null);
+  const [search, setSearch] = useState(currentSearch);
+  const timeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     return () => {
@@ -329,10 +269,8 @@ function GlobalSearch() {
     nextParams.delete("page");
 
     const queryString = nextParams.toString();
-
     const destination =
-      "/documents" +
-      (queryString ? `?${queryString}` : "");
+      "/documents" + (queryString ? `?${queryString}` : "");
 
     navigate(destination, {
       replace: location.pathname === "/documents",
@@ -350,10 +288,7 @@ function GlobalSearch() {
       value.trim().length >= 2 ||
       location.pathname === "/documents"
     ) {
-      timeout.current = setTimeout(
-        () => executeSearch(value),
-        180,
-      );
+      timeout.current = setTimeout(() => executeSearch(value), 180);
     }
   }
 
@@ -362,7 +297,6 @@ function GlobalSearch() {
 
     if (timeout.current !== null) {
       clearTimeout(timeout.current);
-
       timeout.current = null;
     }
 
@@ -371,39 +305,44 @@ function GlobalSearch() {
 
   return (
     <form
-      className="hidden md:flex flex-1 max-w-[380px] mx-4"
+      className="hidden md:flex flex-1 min-w-[170px] max-w-[340px] mx-2 max-xl:order-last max-xl:basis-full max-xl:max-w-none"
       role="search"
       onSubmit={submit}
     >
       <div className="relative w-full">
-        <svg
-          className="w-4 h-4 text-[#98A2B3] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          viewBox="0 0 24 24"
-          aria-hidden="true"
-        >
-          <path
-            d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-
+        <V22Icon
+          name="search"
+          size={16}
+          className="text-[#98A2B3] absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+        />
         <input
           id="global-search-input"
-          className="w-full h-10 pl-10 pr-4 text-[13px] bg-[#F9FAFB] border border-[#EAECF0] rounded-xl text-[#101828] placeholder-[#98A2B3] focus:outline-none focus:bg-white focus:border-[#1D63ED] focus:ring-2 focus:ring-[#1D63ED]/15 transition"
+          className="w-full h-10 ps-10 pe-4 text-[13px] bg-[#F9FAFB] border border-[#EAECF0] rounded-xl text-[#101828] placeholder:text-[var(--df-muted)] focus:outline-none focus:bg-white focus:border-[#1D63ED] focus:ring-2 focus:ring-[#1D63ED]/15 transition"
           type="search"
           aria-label={uiText("Search documents")}
           placeholder={uiText("Search documents, invoices, suppliers...")}
           value={search}
-          onChange={event =>
-            changeSearch(event.target.value)
-          }
+          onChange={(event) => changeSearch(event.target.value)}
         />
       </div>
     </form>
+  );
+}
+
+function LanguageQuickToggle() {
+  const { language, setLanguage } = useLanguage();
+  const next = language === "ar" ? "en" : "ar";
+  return (
+    <button
+      type="button"
+      onClick={() => setLanguage(next)}
+      aria-label={language === "ar" ? "Switch to English" : "التبديل إلى العربية"}
+      title={language === "ar" ? "English" : "العربية"}
+      className="inline-flex h-9 w-9 justify-center sm:w-auto sm:px-2.5 rounded-xl border border-[#EAECF0] bg-white hover:bg-[#F8FAFC] text-[12px] font-semibold text-[#475467] items-center gap-1.5 shrink-0 transition"
+    >
+      <V22Icon name="globe" size={15} className="text-[#667085]" />
+      <span className="hidden sm:inline">{language === "ar" ? "EN" : "عربي"}</span>
+    </button>
   );
 }
 
@@ -414,48 +353,14 @@ function UploadAction() {
     <Link
       to="/upload"
       id="header-cta-btn"
-      className="h-9 px-3.5 sm:px-4 rounded-xl bg-[#1D63ED] hover:bg-[#1D4ED8] text-white text-[13px] font-semibold flex items-center gap-1.5 shadow-sm transition"
+      aria-label={uiText("Upload Document")}
+      title={uiText("Upload Document")}
+      className="h-9 w-9 sm:w-auto px-0 sm:px-4 rounded-xl bg-[#1D63ED] hover:bg-[#1D4ED8] text-white text-[13px] font-semibold flex items-center justify-center gap-1.5 shadow-sm transition shrink-0"
     >
-      <svg
-        className="w-4 h-4"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2.2"
-        viewBox="0 0 24 24"
-        aria-hidden="true"
-      >
-        <path
-          d="M12 4v16m8-8H4"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-
+      <V22Icon name="plus" size={16} strokeWidth={2.2} />
       <span className="hidden sm:inline">{uiText("Upload Document")}</span>
-
-      <span className="sm:hidden">{uiText("Upload")}</span>
     </Link>
   );
-}
-
-function navigationGroup(id: string) {
-  if (id === "dashboard") return "navOverview";
-  if (["upload", "library", "review", "validation", "duplicates", "export", "email"].includes(id)) return "navDocuments";
-  if (id === "team" || id === "settings") return "navAdministration";
-  return "navBusiness";
-}
-
-function translateNavigation(id: string, label: string, t: (key: string) => string) {
-  const keys: Record<string, string> = {
-    dashboard: label === "My Dashboard" ? "myDashboard" : "dashboard", upload: "upload",
-    library: label === "My Documents" ? "myDocuments" : "documentLibrary",
-    review: "review", validation: "validation", duplicates: "duplicates",
-    analytics: "analytics", "financial-operations": "financial",
-    "business-workspace": "business", export: "export", email: "email",
-    team: "team", settings: "settings",
-  };
-  const key = keys[id];
-  return key ? t(key) : id === "po-matching" ? t("poMatching") : label;
 }
 
 export default function AriesWorkspace({
@@ -466,25 +371,15 @@ export default function AriesWorkspace({
   children,
 }: Props) {
   const uiText = useUiText();
-
-  const {
-    user,
-    isAdmin,
-    logout,
-  } = useAuth();
+  const { user, isAdmin, logout } = useAuth();
   const { t } = useLanguage();
-
   const location = useLocation();
   const navigate = useNavigate();
 
-  const [mobileOpen, setMobileOpen] =
-    useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const navigationRef = useRef<HTMLElement | null>(null);
 
-  const navigationRef =
-    useRef<HTMLElement | null>(null);
-
-  const accountKey =
-    user?.id ?? "guest";
+  const accountKey = user?.id ?? "guest";
 
   const items = buildNavigation(
     isAdmin,
@@ -494,37 +389,24 @@ export default function AriesWorkspace({
     hasPermission(user, "exports:create"),
   );
 
-  const local =
-    workspaceMode === "local";
-
-  const integrated =
-    workspaceMode !== "demo";
+  const local = workspaceMode === "local";
+  const integrated = workspaceMode !== "demo";
 
   const initials = (user?.full_name || "User")
     .trim()
     .split(/\s+/)
     .slice(0, 2)
-    .map(word =>
-      word.charAt(0).toUpperCase()
-    )
+    .map((word) => word.charAt(0).toUpperCase())
     .join("");
 
   useLayoutEffect(() => {
     const navigation = navigationRef.current;
-
-    if (!navigation) {
-      return;
-    }
-
-    navigation.scrollTop =
-      sidebarPositions.get(accountKey) ?? 0;
-
+    if (!navigation) return;
+    navigation.scrollTop = sidebarPositions.get(accountKey) ?? 0;
   }, [accountKey]);
 
   useEffect(() => {
-    if (!mobileOpen) {
-      return;
-    }
+    if (!mobileOpen) return;
 
     function closeOnEscape(event: KeyboardEvent) {
       if (event.key === "Escape") {
@@ -532,77 +414,41 @@ export default function AriesWorkspace({
       }
     }
 
-    document.addEventListener(
-      "keydown",
-      closeOnEscape,
-    );
-
-    return () => {
-      document.removeEventListener(
-        "keydown",
-        closeOnEscape,
-      );
-    };
-
+    document.addEventListener("keydown", closeOnEscape);
+    return () => document.removeEventListener("keydown", closeOnEscape);
   }, [mobileOpen]);
 
   function saveSidebarPosition() {
-    if (!navigationRef.current) {
-      return;
-    }
-
-    sidebarPositions.set(
-      accountKey,
-      navigationRef.current.scrollTop,
-    );
+    if (!navigationRef.current) return;
+    sidebarPositions.set(accountKey, navigationRef.current.scrollTop);
   }
 
   function isSelected(item: NavigationItem) {
     const [path, query] = item.to.split("?");
-
-    const params =
-      new URLSearchParams(location.search);
+    const params = new URLSearchParams(location.search);
 
     if (path === "/documents") {
       const insideDocuments =
         location.pathname === "/documents" ||
         location.pathname.startsWith("/documents/");
 
-      if (!insideDocuments) {
-        return false;
-      }
+      if (!insideDocuments) return false;
 
       const bucket = params.get("bucket");
 
       if (query) {
-        const selectedBucket =
-          new URLSearchParams(query).get("bucket");
-
-        return (
-          location.pathname === path &&
-          bucket === selectedBucket
-        );
+        const selectedBucket = new URLSearchParams(query).get("bucket");
+        return location.pathname === path && bucket === selectedBucket;
       }
 
-      return (
-        !bucket ||
-        ![
-          "review",
-          "warnings",
-          "duplicates",
-        ].includes(bucket)
-      );
+      return !bucket || !["review", "warnings", "duplicates"].includes(bucket);
     }
 
     if (path === "/operations/business") {
-      if (location.pathname !== path) {
+      if (location.pathname !== path && !location.pathname.startsWith("/operations/business/")) {
         return false;
       }
-
-      if (isLiveWorkspace) {
-        return true;
-      }
-
+      if (isLiveWorkspace) return true;
       return query
         ? params.get("tab") === "reports"
         : params.get("tab") !== "reports";
@@ -613,41 +459,31 @@ export default function AriesWorkspace({
 
   function navigateTo(destination: string) {
     saveSidebarPosition();
-
     setMobileOpen(false);
-
     navigate(destination);
   }
 
   function signOut() {
-    if (!confirmSignOut()) {
-      return;
-    }
-
+    if (!confirmSignOut()) return;
     sidebarPositions.delete(accountKey);
-
     logout();
-
-    navigate("/login", {
-      replace: true,
-    });
+    navigate("/login", { replace: true });
   }
 
   const actionIsUpload =
-    isValidElement<{ to?: string }>(action) &&
-    action.props.to === "/upload";
+    isValidElement<{ to?: string }>(action) && action.props.to === "/upload";
 
   return (
     <div
       id="app-shell"
-      className="flex min-h-screen w-full"
+      className="flex min-h-screen w-full bg-[#F8FAFC] text-[#101828]"
       data-page={active}
     >
       {mobileOpen && (
-        <button
-          type="button"
-          className="fixed inset-0 z-40 bg-slate-900/40 lg:hidden"
-          aria-label={uiText("Close navigation")}
+        <div
+          role="presentation"
+          aria-hidden="true"
+          className="fixed inset-0 z-40 bg-slate-900/35 backdrop-blur-[1px] lg:hidden"
           onClick={() => setMobileOpen(false)}
         />
       )}
@@ -655,33 +491,14 @@ export default function AriesWorkspace({
       <aside
         id="sidebar"
         data-mobile-open={mobileOpen}
-        className={[
-          "fixed",
-          "lg:sticky",
-          "top-0",
-          "left-0",
-          "z-50",
-          "h-screen",
-          "w-[248px]",
-          "shrink-0",
-          "bg-white",
-          "border-r",
-          "border-[#EAECF0]",
-          "flex",
-          "flex-col",
-          "justify-between",
-          "transition-transform",
-          "duration-200",
-          "lg:translate-x-0",
-          mobileOpen ? "" : "-translate-x-full",
-        ].join(" ")}
+        className="fixed lg:sticky top-0 start-0 z-50 h-screen w-[248px] shrink-0 bg-white border-e border-[#EAECF0] flex flex-col justify-between max-lg:transition-transform max-lg:duration-200 lg:translate-x-0"
       >
-        <div className="p-4">
-          <div className="relative">
+        <div className="p-3.5 pb-2 flex-1 flex flex-col min-h-0">
+          <div className="flex items-center justify-between gap-1.5 shrink-0">
             <Link
               to="/dashboard"
               id="workspace-switcher-btn"
-              className="w-full flex items-center justify-between px-2.5 py-2 rounded-xl hover:bg-[#F8FAFC] transition border border-transparent hover:border-[#EAECF0]"
+              className="min-w-0 flex-1 min-h-[50px] flex items-center justify-between px-2.5 py-1.5 rounded-xl hover:bg-[#F8FAFC] transition border border-transparent hover:border-[#EAECF0]"
               aria-label={uiText("DocFlow AI home")}
               onClick={() => {
                 saveSidebarPosition();
@@ -692,12 +509,21 @@ export default function AriesWorkspace({
                 <BrandImage />
               </div>
             </Link>
+
+            <button
+              type="button"
+              className="lg:hidden w-8 h-8 rounded-lg border border-[#EAECF0] bg-white text-[#475467] hover:bg-[#F8FAFC] flex items-center justify-center shrink-0"
+              aria-label={uiText("Close navigation")}
+              onClick={() => setMobileOpen(false)}
+            >
+              <V22Icon name="close" size={16} />
+            </button>
           </div>
 
           <nav
             id="sidebar-nav"
             ref={navigationRef}
-            className="mt-4 space-y-1 overflow-y-auto max-h-[calc(100vh-210px)] pr-1"
+            className="mt-3 space-y-0.5 overflow-y-auto flex-1 pr-0.5"
             aria-label={uiText("Main navigation")}
             onScroll={saveSidebarPosition}
             style={{
@@ -705,78 +531,49 @@ export default function AriesWorkspace({
               overflowAnchor: "none",
             }}
           >
-            {items.map((item, index) => {
+            {items.map((item) => {
               const selected = isSelected(item);
-
+              const label = translateNavigation(item.id, item.label, t);
               const activeClass = selected
                 ? "nav-pill-active"
                 : "text-[#475467] hover:bg-[#F8FAFC] hover:text-[#101828]";
 
               return (
-                <Fragment key={item.id}>
-                {(index === 0 || navigationGroup(items[index - 1].id) !== navigationGroup(item.id)) && (
-                  <p className="df-nav-group">{t(navigationGroup(item.id))}</p>
-                )}
                 <button
+                  key={item.id}
                   type="button"
-                  title={translateNavigation(item.id, item.label, t)}
-                  aria-current={
-                    selected ? "page" : undefined
-                  }
-                  className={[
-                    "w-full",
-                    "flex",
-                    "items-center",
-                    "gap-3",
-                    "px-3",
-                    "py-2.5",
-                    "rounded-[10px]",
-                    "text-[13.5px]",
-                    "font-medium",
-                    "transition",
-                    "cursor-pointer",
-                    activeClass,
-                  ].join(" ")}
-                  onClick={() =>
-                    navigateTo(item.to)
-                  }
+                  title={label}
+                  aria-current={selected ? "page" : undefined}
+                  className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-[10px] text-[13px] font-medium transition cursor-pointer ${activeClass}`}
+                  onClick={() => navigateTo(item.to)}
                 >
-                  <NavigationIcon
-                    item={item}
-                    selected={selected}
+                  <V22Icon
+                    name={item.icon}
+                    size={18}
+                    className={selected ? "text-white" : "text-[#667085]"}
                   />
-
-                  <span className="truncate">
-                    {translateNavigation(item.id, item.label, t)}
-                  </span>
+                  <span className="truncate">{label}</span>
                 </button>
-                </Fragment>
               );
             })}
           </nav>
         </div>
 
-        <footer className="p-3 border-t border-[#EAECF0] bg-[#FCFCFD]">
+        <footer className="p-3 border-t border-[#EAECF0] bg-[#FCFCFD] shrink-0">
           <div className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-xl hover:bg-[#F2F4F7] transition">
-            <div className="flex items-center gap-2.5 min-w-0 flex-1">
+            <Link
+              to="/settings"
+              onClick={() => {
+                saveSidebarPosition();
+                setMobileOpen(false);
+              }}
+              className="flex items-center gap-2.5 min-w-0 flex-1 focus:outline-none"
+            >
               <div
                 id="user-avatar"
-                className={[
-                  "w-8",
-                  "h-8",
-                  "rounded-full",
-                  "text-white",
-                  "text-xs",
-                  "font-bold",
-                  "flex",
-                  "items-center",
-                  "justify-center",
-                  "shrink-0",
-                  "overflow-hidden",
-                  isAdmin
-                    ? "bg-[#1D63ED]"
-                    : "bg-emerald-600",
-                ].join(" ")}
+                className={`w-8 h-8 rounded-full text-white text-xs font-bold flex items-center justify-center shrink-0 overflow-hidden ${
+                  isAdmin ? "bg-[#1D63ED]" : "bg-emerald-600"
+                }`}
               >
                 {initials}
               </div>
@@ -789,7 +586,6 @@ export default function AriesWorkspace({
                 >
                   {user?.full_name}
                 </div>
-
                 <div
                   id="user-email"
                   className="text-[11px] text-[#667085] truncate"
@@ -798,7 +594,7 @@ export default function AriesWorkspace({
                   {user?.email}
                 </div>
               </div>
-            </div>
+            </Link>
 
             <button
               type="button"
@@ -807,69 +603,42 @@ export default function AriesWorkspace({
               aria-label={uiText("Sign out")}
               onClick={signOut}
             >
-              <svg
-                className="w-4 h-4"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                viewBox="0 0 24 24"
-                aria-hidden="true"
-              >
-                <path
-                  d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
+              <V22Icon name="logout" size={16} strokeWidth={2} />
             </button>
           </div>
         </footer>
       </aside>
 
-      <div className="flex-1 flex flex-col min-w-0">
-        <header className="sticky top-0 z-30 h-[68px] bg-white border-b border-[#EAECF0] px-4 lg:px-7 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
+      <div className="flex-1 flex flex-col min-w-0 max-w-full overflow-x-clip">
+        <header className="sticky top-0 z-30 min-h-[64px] sm:min-h-[68px] py-2 w-full max-w-full flex-wrap bg-white border-b border-[#EAECF0] px-3 sm:px-5 lg:px-7 flex items-center justify-between gap-2 sm:gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 md:flex-initial md:min-w-[125px] max-sm:contents">
             <button
               type="button"
-              className="lg:hidden p-2 rounded-lg border border-[#EAECF0] text-[#475467] hover:bg-[#F8FAFC]"
+              className="lg:hidden p-2 rounded-lg border border-[#EAECF0] text-[#475467] hover:bg-[#F8FAFC] shrink-0"
               aria-label={uiText("Open navigation")}
               aria-expanded={mobileOpen}
               aria-controls="sidebar"
               onClick={() => setMobileOpen(true)}
             >
-              <svg
-                className="w-5 h-5"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                viewBox="0 0 24 24"
-                aria-hidden="true"
-              >
-                <path
-                  d="M4 6h16M4 12h16M4 18h16"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
+              <V22Icon name="menu" size={20} strokeWidth={2} />
             </button>
 
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1 max-sm:order-last max-sm:basis-full">
               <h1
                 id="page-title"
-                className="text-[18px] lg:text-[20px] font-bold text-[#101828] tracking-tight truncate"
+                className="text-[15px] sm:text-[18px] lg:text-[20px] font-bold text-[#101828] tracking-tight leading-snug break-words"
               >
                 {title}
               </h1>
             </div>
           </div>
 
-          {integrated && (
-            <GlobalSearch
-              key={location.pathname}
-            />
-          )}
+          {integrated && <GlobalSearch key={location.pathname} />}
 
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 ms-auto">
+            <LanguageQuickToggle />
+            <V22ThemeQuickToggle />
+
             {local && user && (
               <NotificationBell
                 key={`${user.company_id}:${user.id}:${user.role}`}
@@ -890,7 +659,7 @@ export default function AriesWorkspace({
 
         <main
           id="main-view"
-          className="flex-1 p-4 lg:p-7 max-w-[1600px] w-full mx-auto"
+          className="flex-1 p-4 lg:p-7 pb-20 lg:pb-24 max-w-[1600px] w-full mx-auto view-enter"
           aria-label={description || title}
         >
           {children}

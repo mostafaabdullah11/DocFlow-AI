@@ -1,56 +1,37 @@
-import { useUiText } from "../../context/LanguageContext";
-
 import { Link } from "react-router-dom";
-
-import Icon from "../common/Icon";
-import { StatusPill } from "./WorkspaceUI";
-
+import { useUiText } from "../../context/LanguageContext";
+import {
+  ConfidenceMiniRing,
+  LifecycleBadge,
+  OutcomeBadge,
+  TonedIcon,
+  V22Icon,
+} from "../ui";
 import {
   dateLabel,
   sizeLabel,
   isLiveWorkspace,
 } from "../../services/workspaceService";
-
-import type {
-  LocalDocument,
-} from "../../services/workspaceService";
+import type { LocalDocument } from "../../services/workspaceService";
 
 export function documentInfo(doc: LocalDocument) {
   const extraction = doc.extraction;
-
   const invoice = extraction?.invoice;
   const po = extraction?.purchase_order;
-
   const values = invoice ?? po;
 
   const scores = (extraction?.confidences ?? [])
-    .map(field => field.score)
-    .filter(score =>
-      Number.isFinite(score) &&
-      score >= 0 &&
-      score <= 1
-    );
+    .map((field) => field.score)
+    .filter((score) => Number.isFinite(score) && score >= 0 && score <= 1);
 
   const confidence = scores.length
-    ? Math.round(
-        scores.reduce((a, b) => a + b, 0) /
-        scores.length * 100
-      )
+    ? Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 100)
     : null;
 
   return {
-    number:
-      invoice?.invoice_number ??
-      po?.po_number ??
-      doc.file_name,
-
+    number: invoice?.invoice_number ?? po?.po_number ?? doc.file_name,
     supplier: values?.supplier_name ?? "—",
-
-    date:
-      invoice?.invoice_date ??
-      po?.order_date ??
-      null,
-
+    date: invoice?.invoice_date ?? po?.order_date ?? null,
     amount: values?.total_amount ?? null,
     currency: values?.currency ?? "",
     outcome: extraction?.outcome ?? null,
@@ -58,82 +39,12 @@ export function documentInfo(doc: LocalDocument) {
   };
 }
 
-export function ConfidenceRing({
-  value,
-}: {
-  value: number | null;
-}) {
-  if (value === null) {
-    return <span className="df-muted">—</span>;
-  }
-
-  const circumference = 2 * Math.PI * 8;
-
-  const color = value >= 80
-    ? "#10B981"
-    : value >= 50
-      ? "#F59E0B"
-      : "#EF4444";
-
-  return (
-    <span className="df-confidence">
-      <svg
-        width="23"
-        height="23"
-        viewBox="0 0 22 22"
-        aria-hidden="true"
-      >
-        <circle
-          cx="11"
-          cy="11"
-          r="8"
-          fill="none"
-          stroke="#EAECF0"
-          strokeWidth="3"
-        />
-
-        <circle
-          cx="11"
-          cy="11"
-          r="8"
-          fill="none"
-          stroke={color}
-          strokeWidth="3"
-          strokeLinecap="round"
-          strokeDasharray={
-            `${circumference * value / 100} ${circumference}`
-          }
-          transform="rotate(-90 11 11)"
-        />
-      </svg>
-
-      <strong>{value}%</strong>
-    </span>
-  );
+export function ConfidenceRing({ value }: { value: number | null }) {
+  return <ConfidenceMiniRing value={value} />;
 }
 
-export function ExtractionBadge({
-  outcome,
-}: {
-  outcome: string | null;
-}) {
-  return (
-    <span
-      className={`df-outcome df-outcome-${
-        outcome?.toLowerCase() || "waiting"
-      }`}
-    >
-      <i />
-
-      {outcome === "SUCCESS"
-        ? "Success"
-        : outcome === "PARTIAL"
-          ? "Partial"
-          : outcome === "FAILED"
-            ? "Failed"
-            : "Not extracted"}
-    </span>
-  );
+export function ExtractionBadge({ outcome }: { outcome: string | null }) {
+  return <OutcomeBadge outcome={outcome} />;
 }
 
 export function EmptyDocuments({
@@ -144,13 +55,14 @@ export function EmptyDocuments({
   const uiText = useUiText();
 
   return (
-    <div className="df-empty-state">
-      <div className="df-empty-icon">
-        <Icon name="files" size={25} />
-      </div>
-
-      <strong>{uiText("No documents")}</strong>
-      <p>{text}</p>
+    <div className="py-12 px-6 flex flex-col items-center justify-center text-center">
+      <span className="w-11 h-11 rounded-2xl bg-[#F2F4F7] border border-[#EAECF0] flex items-center justify-center text-[#667085] mb-3">
+        <V22Icon name="library" size={21} />
+      </span>
+      <strong className="text-[14px] font-semibold text-[#101828]">
+        {uiText("No documents")}
+      </strong>
+      <p className="mt-1 text-[13px] text-[#667085] max-w-sm">{uiText(text)}</p>
     </div>
   );
 }
@@ -165,159 +77,162 @@ export default function DocumentTable({
   const uiText = useUiText();
 
   return (
-    <div className="df-table-scroll">
-      <table className="df-document-table">
-
-        <thead>
+    <div className="overflow-x-auto">
+      <table
+        className={`df-doc-table ${compact ? "df-doc-table--compact" : ""} text-start`}
+      >
+        <thead className="bg-[#F8FAFC] border-y border-[#EAECF0] text-[#667085] uppercase">
           <tr>
-            <th>{uiText("Document")}</th>
-
+            <th className="py-3 text-start">{uiText("Document")}</th>
             {!compact && (
               <>
-                <th>{uiText("Supplier & Date")}</th>
-                <th className="df-align-right">{uiText("Amount")}</th>
+                <th className="py-3 text-start">{uiText("Supplier & Date")}</th>
+                <th className="py-3 text-end">{uiText("Amount")}</th>
               </>
             )}
-
-            {compact && <th>{uiText("Uploaded")}</th>}
-
-            <th>{uiText("Lifecycle Status")}</th>
-            <th>{uiText("Extraction Outcome")}</th>
-
-            {!compact && <th>{uiText("AI Conf.")}</th>}
-
-            <th>{uiText("Actions")}</th>
+            {compact && <th className="py-3 text-start">{uiText("Uploaded")}</th>}
+            <th className="py-3 text-start">{uiText("Lifecycle Status")}</th>
+            <th className="py-3 text-start">{uiText("Extraction Outcome")}</th>
+            {!compact && <th className="py-3 text-start">{uiText("AI Conf.")}</th>}
+            <th className="py-3 text-center">{uiText("Actions")}</th>
           </tr>
         </thead>
 
-        <tbody>
+        <tbody className="divide-y divide-[#F2F4F7] text-[13px]">
           {documents.length === 0 && (
-            <tr>
-              <td colSpan={compact ? 5 : 7}>
+            <tr data-empty-row="true">
+              <td colSpan={compact ? 5 : 7} className="p-0">
                 <EmptyDocuments />
               </td>
             </tr>
           )}
 
-          {documents.map(doc => {
+          {documents.map((doc) => {
             const info = documentInfo(doc);
-
-            const detailsPath =
-              `/documents/${doc.document_id}`;
-
+            const detailsPath = `/documents/${doc.document_id}`;
             const reviewPath = isLiveWorkspace
               ? `${detailsPath}/review`
               : detailsPath;
+            const isPo = doc.document_type === "PO";
+            const warningCount = doc.extraction?.warnings?.length ?? 0;
 
             return (
-              <tr key={doc.document_id}>
-
-                <td>
-                  <div className="df-document-cell">
-
-                    <div
-                      className={`df-file-icon ${
-                        doc.document_type === "PO"
-                          ? "df-po-icon"
-                          : ""
-                      }`}
-                    >
-                      <Icon
-                        name={
-                          doc.document_type === "PO"
-                            ? "check-square"
-                            : "file"
-                        }
-                        size={19}
-                      />
-                    </div>
-
-                    <div className="df-document-copy">
-                      <Link
-                        className="df-document-title"
-                        to={detailsPath}
-                        title={info.number}
-                      >
-                        {info.number}
-                      </Link>
-
-                      <div className="df-document-meta">
-                        {doc.file_name} · {sizeLabel(doc.file_size)}
-
-                        {doc.page_count != null &&
-                          ` · ${doc.page_count}p`}
+              <tr
+                key={doc.document_id}
+                className="hover:bg-[#F8FAFC] transition-colors"
+              >
+                <td className="py-3.5">
+                  <div className="flex items-start gap-3">
+                    <TonedIcon
+                      name={isPo ? "approval-queue" : "file"}
+                      tone={isPo ? "purple" : "blue"}
+                      className="mt-0.5"
+                    />
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Link
+                          dir="auto"
+                          className="font-semibold text-[#101828] hover:text-[#1D63ED] truncate max-w-[240px]"
+                          to={detailsPath}
+                          title={info.number}
+                        >
+                          {info.number}
+                        </Link>
+                        <span
+                          className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10.5px] font-semibold border ${
+                            isPo
+                              ? "bg-indigo-50 text-indigo-700 border-indigo-200"
+                              : "bg-blue-50 text-[#1D63ED] border-blue-200"
+                          }`}
+                        >
+                          {doc.document_type === "INVOICE"
+                            ? uiText("Invoice")
+                            : uiText("Purchase Order")}
+                        </span>
                       </div>
-
-                      <span
-                        className={`df-type-badge ${
-                          doc.document_type === "PO"
-                            ? "df-type-po"
-                            : ""
-                        }`}
+                      <div
+                        dir="auto"
+                        title={doc.file_name}
+                        className="text-[12px] text-[#667085] mt-0.5 truncate max-w-[280px]"
                       >
-                        {doc.document_type === "INVOICE"
-                          ? uiText("Invoice")
-                          : uiText("Purchase Order")}
-                      </span>
-
-                      {doc.is_fixture && (
-                        <small className="df-muted">
-                          {" "}{uiText("Sample document")}</small>
-                      )}
+                        {doc.file_name} · {sizeLabel(doc.file_size)}
+                        {doc.page_count != null && ` · ${doc.page_count}p`}
+                      </div>
                     </div>
                   </div>
                 </td>
 
                 {!compact && (
                   <>
-                    <td>
-                      <strong>{info.supplier}</strong>
-
-                      <small className="df-block-muted">
+                    <td className="py-3.5 max-w-[220px]">
+                      <div
+                        dir="auto"
+                        title={info.supplier !== "—" ? info.supplier : undefined}
+                        className="font-semibold text-[#101828] truncate"
+                      >
+                        {info.supplier}
+                      </div>
+                      <div className="text-[12px] text-[#667085] mt-0.5 whitespace-nowrap">
                         {info.date
                           ? `Doc: ${info.date}`
                           : `Uploaded: ${dateLabel(doc.created_at)}`}
-                      </small>
+                      </div>
                     </td>
 
-                    <td className="df-align-right df-money">
-                      {info.amount !== null
-                        ? `${info.amount} ${info.currency}`
-                        : "—"}
+                    <td className="py-3.5 text-end font-bold text-[#101828] tabular-nums whitespace-nowrap">
+                      {info.amount !== null ? (
+                        <bdi dir="ltr">{info.currency ? `${info.amount} ${info.currency}` : info.amount}</bdi>
+                      ) : (
+                        "—"
+                      )}
                     </td>
                   </>
                 )}
 
                 {compact && (
-                  <td>{dateLabel(doc.created_at)}</td>
-                )}
-
-                <td>
-                  <StatusPill status={doc.status} />
-                </td>
-
-                <td>
-                  <ExtractionBadge outcome={info.outcome} />
-                </td>
-
-                {!compact && (
-                  <td>
-                    <ConfidenceRing value={info.confidence} />
+                  <td className="py-3.5 text-[#475467] whitespace-nowrap">
+                    {dateLabel(doc.created_at)}
                   </td>
                 )}
 
-                <td>
-                  <Link
-                    to={reviewPath}
-                    className="df-review-button"
-                  >{uiText("Review")}</Link>
+                <td className="py-3.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <LifecycleBadge status={doc.status} />
+                    {warningCount > 0 && (
+                      <span
+                        title={`${warningCount} extraction warning${warningCount > 1 ? "s" : ""}`}
+                        className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 text-[10.5px] font-bold tabular-nums whitespace-nowrap"
+                      >
+                        {warningCount} {uiText("Warn")}
+                      </span>
+                    )}
+                  </div>
                 </td>
 
+                <td className="py-3.5">
+                  <OutcomeBadge outcome={info.outcome} />
+                </td>
+
+                {!compact && (
+                  <td className="py-3.5">
+                    <ConfidenceMiniRing value={info.confidence} />
+                  </td>
+                )}
+
+                <td className="py-3.5 text-center">
+                  <div className="df-row-actions">
+                    <Link
+                      to={reviewPath}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#EAECF0] bg-white hover:border-[#1D63ED] hover:bg-[#EFF6FF] hover:text-[#1D63ED] text-[#344054] text-[12px] font-semibold"
+                    >
+                      {uiText("Review")}
+                    </Link>
+                  </div>
+                </td>
               </tr>
             );
           })}
         </tbody>
-
       </table>
     </div>
   );

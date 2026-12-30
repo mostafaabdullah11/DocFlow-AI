@@ -10,13 +10,12 @@ import type {
 } from "react";
 
 import { Link } from "react-router-dom";
+import { V22Accordion } from "../ui";
 
 import {
     apiRequest,
     isApiClientError,
 } from "../../services/api";
-
-import "../../styles/copilot.css";
 
 
 type Suggestion = {
@@ -267,13 +266,10 @@ function ResultTable({
 
     return (
 
-        <details className="df-copilot-details">
-
-            <summary>
-
-                View result data ({rows.length})
-
-            </summary>
+        <V22Accordion
+            className="df-copilot-details"
+            title={`View result data (${rows.length})`}
+        >
 
             <p className="df-copilot-muted">{uiText("Showing ")}{rows.length}{uiText(" of ")}{total} matching records.
 
@@ -335,7 +331,7 @@ function ResultTable({
 
             </div>
 
-        </details>
+        </V22Accordion>
 
     );
 
@@ -557,9 +553,7 @@ function ResultChart({
 
             </svg>
 
-            <details>
-
-                <summary>Chart values</summary>
+            <V22Accordion title="Chart values" className="mt-2">
 
                 <div className="df-copilot-table-scroll">
 
@@ -609,7 +603,7 @@ function ResultChart({
 
                 </div>
 
-            </details>
+            </V22Accordion>
 
         </div>
 
@@ -662,13 +656,10 @@ function Answer({
 
             {result.citations.length > 0 && (
 
-                <details className="df-copilot-details">
-
-                    <summary>
-
-                        Source documents ({result.citations.length})
-
-                    </summary>
+                <V22Accordion
+                    className="df-copilot-details"
+                    title={`Source documents (${result.citations.length})`}
+                >
 
                     <div className="df-copilot-citations">
 
@@ -694,17 +685,14 @@ function Answer({
 
                     </div>
 
-                </details>
+                </V22Accordion>
 
             )}
 
-            <details className="df-copilot-details">
-
-                <summary>
-
-                    How this was calculated
-
-                </summary>
+            <V22Accordion
+                className="df-copilot-details"
+                title="How this was calculated"
+            >
 
                 <dl className="df-copilot-method">
 
@@ -763,7 +751,7 @@ function Answer({
 
                 </p>
 
-            </details>
+            </V22Accordion>
 
         </div>
 

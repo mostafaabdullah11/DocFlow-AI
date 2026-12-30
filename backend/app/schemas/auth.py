@@ -38,6 +38,16 @@ class UserRole(str, Enum):
     EMPLOYEE = "EMPLOYEE"
 
 
+class PlatformRole(str, Enum):
+
+    SUPER_ADMIN = "SUPER_ADMIN"
+
+    PLATFORM_STAFF = "PLATFORM_STAFF"
+
+
+PLATFORM_ROLES = frozenset({"SUPER_ADMIN", "PLATFORM_STAFF"})
+
+
 ADMIN_ROLES = frozenset({"OWNER", "ADMIN"})
 
 
@@ -218,6 +228,48 @@ class CurrentUserResponse(UserResponse):
     permissions: list[str]
 
 
+class PlatformUserResponse(AuthBaseSchema):
+
+    id: UUID
+
+    company_id: None = None
+
+    account_scope: str = Field(
+        default="platform",
+        pattern="^platform$",
+    )
+
+    full_name: str
+
+    email: EmailStr
+
+    role: PlatformRole
+
+    is_active: bool
+
+    has_avatar: bool = False
+
+    created_at: AwareDatetime | None = None
+
+
+class PlatformCurrentUserResponse(PlatformUserResponse):
+
+    permissions: list[str]
+
+
+class PlatformTokenResponse(AuthBaseSchema):
+
+    access_token: str
+
+    token_type: str = Field(
+        default="bearer",
+        pattern="^bearer$",
+    )
+
+    user: PlatformUserResponse
+    recovery_codes: list[str] | None = None
+
+
 class CompanyRegistrationResponse(AuthBaseSchema):
 
     company: CompanyResponse
@@ -304,6 +356,8 @@ class MFAChallengeResponse(AuthBaseSchema):
 
 
 class MFACodeRequest(AuthBaseSchema):
+
+    email: EmailStr | None = None
 
     code: str = Field(
         min_length=6,

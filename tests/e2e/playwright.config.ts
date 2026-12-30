@@ -9,6 +9,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const baseURL = process.env.E2E_BASE_URL ?? "http://127.0.0.1:5173";
+const executablePath = process.env.E2E_CHROMIUM_PATH;
 
 export default defineConfig({
   testDir: ".",
@@ -25,6 +26,7 @@ export default defineConfig({
     screenshot: "only-on-failure",
     video: "off",
     acceptDownloads: true,
+    launchOptions: executablePath ? { executablePath } : {},
   },
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },

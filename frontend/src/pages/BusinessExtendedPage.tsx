@@ -16,7 +16,7 @@ import {
 } from "../services/api";
 import type { ApiRequestOptions } from "../services/api";
 import { errorMessage } from "../services/workspaceService";
-import "../styles/financial-operations.css";
+import { LifecycleBadge } from "../components/ui";
 
 type Row = Record<string, unknown>;
 
@@ -181,24 +181,44 @@ function Table({
         <tbody>
           {rows.map((row, i) => (
             <tr key={i}>
-              {keys.map(k => (
-                <td
-                  key={k}
-                  style={{
-                    whiteSpace: "normal",
-                    overflowWrap: "anywhere",
-                  }}
-                >
-                  {k === "document_id" &&
-                    typeof row[k] === "string"
-                    ? (
-                      <Link to={`/documents/${row[k]}`}>
-                        {row[k]}
+              {keys.map(k => {
+                const raw = row[k];
+                const text = label(raw);
+                const isHash =
+                  typeof raw === "string" &&
+                  /^[0-9a-f]{40,64}$/i.test(raw);
+                return (
+                  <td
+                    key={k}
+                    className={
+                      isHash
+                        ? "whitespace-nowrap"
+                        : text.length > 42
+                          ? "min-w-[180px] max-w-[320px] break-words"
+                          : "whitespace-nowrap"
+                    }
+                  >
+                    {k === "document_id" &&
+                    typeof raw === "string" ? (
+                      <Link
+                        to={`/documents/${raw}`}
+                        className="operations-link"
+                      >
+                        {raw}
                       </Link>
-                    )
-                    : label(row[k])}
-                </td>
-              ))}
+                    ) : isHash ? (
+                      <span
+                        className="font-mono text-[11.5px] text-[#475467]"
+                        title={text}
+                      >
+                        {text.slice(0, 12)}…
+                      </span>
+                    ) : (
+                      text
+                    )}
+                  </td>
+                );
+              })}
             </tr>
           ))}
         </tbody>
@@ -307,7 +327,7 @@ function Filter({
   options?: string[];
 }) {
   return (
-    <label>
+    <label className="capitalize">
       {pretty(name)}
 
       {options ? (
@@ -841,11 +861,11 @@ function Documents({
                         </button>
                       </td>
 
-                      <td>{pretty(d.status)}</td>
+                      <td><LifecycleBadge status={d.status} /></td>
                       <td>{pretty(d.risk_level)}</td>
                       <td>{d.language}</td>
 
-                      <td>
+                      <td className="tabular-nums">
                         {d.amount ?? "—"} {d.currency}
                       </td>
                     </tr>
@@ -859,19 +879,23 @@ function Documents({
               <p>No matching documents.</p>
             )}
 
-            <div className="operations-controls">
+            <div className="local-pagination">
 
               <button
+                type="button"
+                className="df-btn !min-h-[34px] !px-3 !text-[12px]"
                 disabled={page <= 1}
                 onClick={() =>
                   filter("page", String(page - 1))
                 }
               >{uiText("Previous")}</button>
 
-              <span>{uiText("Page ")}{page} · {resource.data.total}
+              <span className="tabular-nums">{uiText("Page ")}{page} · {resource.data.total}
               </span>
 
               <button
+                type="button"
+                className="df-btn !min-h-[34px] !px-3 !text-[12px]"
                 disabled={
                   page * resource.data.size >= resource.data.total
                 }
@@ -2198,22 +2222,31 @@ export default function BusinessExtendedPage() {
           aria-label="Advanced business views"
         >
 
-          {allowed.map(v => (
-            <button
-              key={v}
-              aria-pressed={view === v}
-              onClick={() => set("view", v)}
-            >
-              {pretty(v)}
-            </button>
-          ))}
+          {allowed.map(v => {
+            const viewNames: Record<string, string> = {
+              documents: "Documents",
+              matching: "PO Matching",
+              orders: "Purchase Orders",
+              insights: "Financial Insights",
+            };
+            return (
+              <button
+                type="button"
+                key={v}
+                aria-pressed={view === v}
+                onClick={() => set("view", v)}
+              >
+                {uiText(viewNames[v] ?? pretty(v))}
+              </button>
+            );
+          })}
 
           <Link to="/operations/business">
-            Business workspace
+            Business Workspace
           </Link>
 
           <Link to="/operations">
-            Financial operations
+            Financial Operations
           </Link>
 
         </nav>

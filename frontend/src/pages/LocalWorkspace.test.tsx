@@ -22,6 +22,7 @@ import {
 import { MemoryRouter } from "react-router-dom";
 
 import LocalDashboardPage from "./LocalDashboardPage";
+import LocalExportPage from "./LocalExportPage";
 import LocalUploadPage from "./LocalUploadPage";
 
 import {
@@ -295,4 +296,108 @@ describe("Local document upload", () => {
     },
   );
 
+});
+
+describe("Redesigned Export Center", () => {
+  it("includes exactly 30 local calendar dates across a year boundary", () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date(2026, 0, 1, 0, 5));
+      render(<MemoryRouter><LocalExportPage /></MemoryRouter>);
+      fireEvent.click(screen.getByRole("button", { name: "Last 30 days" }));
+      expect(screen.getByLabelText("Document date from")).toHaveValue("2025-12-03");
+      expect(screen.getByLabelText("Document date to")).toHaveValue("2026-01-01");
+      fireEvent.click(screen.getByRole("button", { name: "This month" }));
+      expect(screen.getByLabelText("Document date from")).toHaveValue("2026-01-01");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("omits internal engineering implementation panels and exports filtered CSV/Excel records", async () => {
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:export");
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(
+      () => undefined,
+    );
+
+    const exportSpy = vi
+      .spyOn(workspaceApi, "export")
+      .mockResolvedValue(new Blob(["id,total"], { type: "text/csv" }));
+
+    render(
+      <MemoryRouter>
+        <LocalExportPage />
+      </MemoryRouter>,
+    );
+
+    expect(
+      screen.queryByText(/reads approved records from PostgreSQL/i),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Formula-injection protection enabled/i),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Tenant-isolated accounting export/i),
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /CSV/i }));
+    fireEvent.change(screen.getByLabelText("Document type"), {
+      target: { value: "INVOICE" },
+    });
+    fireEvent.change(screen.getByPlaceholderText("All suppliers"), {
+      target: { value: "  Nile Supplies  " },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Last 30 days" }));
+    fireEvent.click(screen.getByRole("button", { name: "Download CSV" }));
+
+    expect(
+      await screen.findByText("Export generated successfully."),
+    ).toBeInTheDocument();
+    expect(exportSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        format: "csv",
+        document_type: "INVOICE",
+        supplier: "Nile Supplies",
+      }),
+    );
+  });
+
+  it("validates date range ordering, applies presets, and resets filters", async () => {
+    const exportSpy = vi
+      .spyOn(workspaceApi, "export")
+      .mockRejectedValueOnce(new Error("Export service busy."));
+
+    render(
+      <MemoryRouter>
+        <LocalExportPage />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "This month" }));
+    fireEvent.click(screen.getByRole("button", { name: "This year" }));
+    fireEvent.click(screen.getByRole("button", { name: "All dates" }));
+
+    fireEvent.change(screen.getByLabelText("Document date from"), {
+      target: { value: "2026-12-30" },
+    });
+    fireEvent.change(screen.getByLabelText("Document date to"), {
+      target: { value: "2026-12-01" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Download XLSX" }));
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Start date must not follow end date.",
+    );
+    expect(exportSpy).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText("Document date to"), {
+      target: { value: "2026-12-31" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Download XLSX" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Export service busy.",
+    );
+  });
 });

@@ -17,7 +17,8 @@ test("an employee takes an invoice from upload to export", async ({ page }) => {
   await page.getByLabel("Administrator full name").fill("E2E Invoice Admin");
   await page.getByLabel("Email address").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
-  await page.getByLabel("Confirm password").fill(PASSWORD);
+  await page.getByLabel("Confirm password", { exact: true }).fill(PASSWORD);
+  await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: /create company/i }).click();
   await expect(page.getByText("Your company is ready.")).toBeVisible();
 

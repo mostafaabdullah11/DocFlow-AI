@@ -38,8 +38,18 @@ export const USER_ROLES = {
   EMPLOYEE: "EMPLOYEE",
 } as const;
 
+export const PLATFORM_ROLES = {
+  SUPER_ADMIN: "SUPER_ADMIN",
+  PLATFORM_STAFF: "PLATFORM_STAFF",
+} as const;
+
 export type UserRole =
   (typeof USER_ROLES)[keyof typeof USER_ROLES];
+
+export type PlatformUserRole =
+  (typeof PLATFORM_ROLES)[keyof typeof PLATFORM_ROLES];
+
+export type AccountRole = UserRole | PlatformUserRole;
 
 export type AssignableUserRole = Exclude<
   UserRole,
@@ -83,15 +93,19 @@ export interface Company {
 export interface User {
   id: UUID;
 
-  company_id: UUID;
+  company_id: UUID | null;
+
+  account_scope?: "tenant" | "platform";
 
   full_name: string;
 
   email: string;
 
-  role: UserRole;
+  role: AccountRole;
 
   is_active: boolean;
+
+  has_avatar?: boolean;
 
   created_at: ISODateTimeString | null;
   permissions?: string[];
@@ -110,12 +124,14 @@ export interface RegisterCompanyRequest {
   email: string;
 
   password: string;
+  consent?: { terms_version: string; privacy_version: string; accepted: true };
 }
 
 export interface RegisterCompanyResponse {
   company: Company;
 
   admin_user: User;
+  registration_status?: "PENDING_VERIFICATION";
 }
 
 
@@ -151,6 +167,8 @@ export interface MFAChallengeResponse {
   mfa_required: true;
 
   challenge_token: string;
+  account_scope?: "platform";
+  recovery_allowed?: boolean;
 }
 
 /**
@@ -160,15 +178,28 @@ export interface MFAChallengeResponse {
 
 export type LoginResult =
   | LoginResponse
-  | MFAChallengeResponse;
+  | MFAChallengeResponse
+  | EmailVerificationChallenge;
+
+export interface EmailVerificationChallenge {
+  email_verification_required: true;
+  challenge_token: string;
+  expires_in: number;
+}
+
+export function isEmailVerificationChallenge(result: LoginResult): result is EmailVerificationChallenge {
+  return "email_verification_required" in result && result.email_verification_required;
+}
 
 export interface MFACodeRequest {
   code: string;
+  email?: string;
 }
 
 export interface MFAFinishLoginRequest
   extends MFACodeRequest {
   challenge_token: string;
+  email?: string;
 }
 
 export interface MFASetupResponse {
@@ -245,6 +276,8 @@ export type CreateEmployeeRequest =
    ============================================================ */
 
 export interface EmployeeDetails extends User {
+  role: UserRole;
+  company_id: UUID;
   approval_limit: DecimalString | null;
 
   phone: string | null;
@@ -540,9 +573,55 @@ export function isEmployee(
 
 export function hasRole(
   user: User | null | undefined,
-  role: UserRole
+  role: AccountRole
 ): boolean {
   return user?.role === role;
+}
+
+export function isPlatformUser(
+  user: User | null | undefined
+): boolean {
+  return (
+    user?.account_scope === "platform" ||
+    user?.role === PLATFORM_ROLES.SUPER_ADMIN ||
+    user?.role === PLATFORM_ROLES.PLATFORM_STAFF
+  );
+}
+
+export function isSuperAdmin(
+  user: User | null | undefined
+): boolean {
+  return user?.role === PLATFORM_ROLES.SUPER_ADMIN;
+}
+
+export function isPlatformStaff(
+  user: User | null | undefined
+): boolean {
+  return user?.role === PLATFORM_ROLES.PLATFORM_STAFF;
+}
+
+export function defaultAuthenticatedPath(
+  user: User | null | undefined
+): string {
+  if (!isPlatformUser(user)) {
+    return "/dashboard";
+  }
+  if (isSuperAdmin(user) || hasPermission(user, "platform:overview:view")) {
+    return "/platform";
+  }
+  const ordered: readonly [string, string][] = [
+    ["platform:companies:view", "/platform/companies"],
+    ["platform:users:view", "/platform/users"],
+    ["platform:finance:view", "/platform/finance"],
+    ["platform:analytics:view", "/platform/analytics"],
+    ["platform:audit:view", "/platform/audit"],
+  ];
+  for (const [perm, route] of ordered) {
+    if (hasPermission(user, perm)) {
+      return route;
+    }
+  }
+  return "/platform/profile";
 }
 
 export function isActiveUser(

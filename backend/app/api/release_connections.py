@@ -36,6 +36,7 @@ from app.integrations.connector_runtime import (
 )
 
 from app.integrations.mail_oauth import (
+    describe_mail_connection,
     open_envelope,
 )
 
@@ -128,6 +129,10 @@ def connection_row(
 
             WHERE company_id=:company
               AND id=:connection
+              AND COALESCE(
+                  (to_jsonb(external_connections)->>'deleted_at') IS NULL,
+                  TRUE
+              )
 
             FOR UPDATE
         """),
@@ -192,6 +197,7 @@ def list_connections(
             """
             SELECT
                 c.id,
+                c.company_id,
                 c.provider,
                 c.account_label,
                 c.readiness,
@@ -199,6 +205,7 @@ def list_connections(
                 c.connected_at,
                 c.disconnected_at,
                 c.last_error_category,
+                c.credential_envelope_ref,
 
                 EXISTS (
                     SELECT 1
@@ -222,6 +229,10 @@ def list_connections(
             FROM external_connections c
 
             WHERE c.company_id=:company
+              AND COALESCE(
+                  (to_jsonb(c)->>'deleted_at') IS NULL,
+                  TRUE
+              )
 
             ORDER BY c.connected_at DESC,c.id
             """,
@@ -231,8 +242,17 @@ def list_connections(
             },
         )
 
+    enriched = [
+        (
+            describe_mail_connection(item)
+            if item["provider"] in MAIL_PROVIDERS
+            else {k: v for k, v in item.items() if k != "credential_envelope_ref"}
+        )
+        for item in result
+    ]
+
     return payload({
-        "items": result,
+        "items": enriched,
         "read_only": True,
     })
 
@@ -878,6 +898,78 @@ def disconnect(
             user,
             request,
             "connection.disconnect",
+            "external_connection",
+            connection_id,
+        )
+
+    return Response(
+        status_code=204
+    )
+
+
+@router.delete(
+    "/connections/{connection_id}",
+    status_code=204,
+)
+@router.delete(
+    "/email/connections/{connection_id}",
+    status_code=204,
+)
+def delete_connection(
+    connection_id: UUID,
+    user: CurrentUser,
+    request: Request,
+):
+
+    manage(user)
+
+    with scoped(user) as session:
+
+        connection = connection_row(
+            session,
+            user,
+            connection_id,
+            active=False,
+        )
+
+        invalidate_leases(
+            session,
+            user.company_id,
+            connection_id,
+        )
+
+        if connection["provider"] in MAIL_PROVIDERS:
+            session.execute(
+                text(
+                    "SELECT connection_purge_content(:connection, :actor, 'Mailbox connection deleted')"
+                ),
+                {
+                    "connection": connection_id,
+                    "actor": user.id,
+                },
+            )
+
+        session.execute(
+            text("""
+                UPDATE external_connections
+                SET disconnected_at = COALESCE(disconnected_at, now()),
+                    deleted_at = now(),
+                    credential_envelope_ref = NULL,
+                    readiness = 'EXTERNAL_ACCESS_PENDING'
+                WHERE company_id = :company
+                  AND id = :connection
+            """),
+            {
+                "company": user.company_id,
+                "connection": connection_id,
+            },
+        )
+
+        audit(
+            session,
+            user,
+            request,
+            "connection.delete",
             "external_connection",
             connection_id,
         )

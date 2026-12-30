@@ -47,6 +47,12 @@ const state = vi.hoisted(() => ({
 
   createEmployee: vi.fn(),
 
+  updateEmployee: vi.fn(),
+
+  resetEmployeePassword: vi.fn(),
+
+  revokeEmployeeSessions: vi.fn(),
+
   refreshUser: vi.fn(),
 
   logout: vi.fn(),
@@ -83,6 +89,12 @@ vi.mock("../services/authService", () => ({
     updateEmployeeStatus: state.updateStatus,
 
     createEmployee: state.createEmployee,
+
+    updateEmployee: state.updateEmployee,
+
+    resetEmployeePassword: state.resetEmployeePassword,
+
+    revokeEmployeeSessions: state.revokeEmployeeSessions,
   },
 }));
 
@@ -605,6 +617,114 @@ describe("Company employee management", () => {
       await screen.findByText(
         "Alice Employee",
       ),
+    ).toBeInTheDocument();
+  });
+
+  it("validates and creates a Manager account, then shows temporary credentials", async () => {
+    state.createEmployee.mockResolvedValue({
+      id: "mgr-1",
+      company_id: "company-1",
+      full_name: "Mona Manager",
+      email: "mona@example.test",
+      role: "MANAGER",
+      approval_limit: "25000.00",
+      is_active: true,
+      created_at: "2026-12-20T10:00:00Z",
+      temporary_password: "OneTimeTempPassword!2026",
+    });
+
+    directory();
+    await screen.findByText("Alice Employee");
+
+    fireEvent.click(screen.getByRole("button", { name: "Add Employee" }));
+    fireEvent.click(screen.getByRole("button", { name: "Create Account" }));
+    expect(
+      screen.getByText("Name must contain 2–150 characters."),
+    ).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Full Name"), {
+      target: { value: "  Mona Manager  " },
+    });
+    fireEvent.change(screen.getByLabelText("Email Address"), {
+      target: { value: "MONA@EXAMPLE.TEST" },
+    });
+    fireEvent.change(screen.getByLabelText("Role"), {
+      target: { value: "MANAGER" },
+    });
+    fireEvent.change(screen.getByLabelText("Approval limit"), {
+      target: { value: "25000.00" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Create Account" }));
+
+    expect(state.createEmployee).toHaveBeenCalledWith({
+      full_name: "Mona Manager",
+      email: "mona@example.test",
+      role: "MANAGER",
+      approval_limit: "25000.00",
+    });
+
+    expect(
+      await screen.findByDisplayValue("OneTimeTempPassword!2026"),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+  });
+
+  it("edits an employee account, resets password, and revokes sessions", async () => {
+    state.updateEmployee.mockResolvedValue({
+      ...employee,
+      full_name: "Alice Senior Manager",
+      role: "MANAGER",
+      approval_limit: "15000",
+    });
+    state.resetEmployeePassword.mockResolvedValue({
+      temporary_password: "ResetTempPassword!99",
+    });
+    state.revokeEmployeeSessions.mockResolvedValue(undefined);
+
+    directory();
+    const modal = await selectMember("Alice Employee");
+
+    fireEvent.click(
+      within(modal).getByRole("button", { name: "Edit account" }),
+    );
+    fireEvent.change(within(modal).getByLabelText("Full name"), {
+      target: { value: "Alice Senior Manager" },
+    });
+    fireEvent.change(within(modal).getByLabelText("Role"), {
+      target: { value: "MANAGER" },
+    });
+    fireEvent.change(within(modal).getByLabelText("Approval limit"), {
+      target: { value: "15000" },
+    });
+    fireEvent.click(
+      within(modal).getByRole("button", { name: "Save changes" }),
+    );
+
+    await waitFor(() => {
+      expect(state.updateEmployee).toHaveBeenCalledWith("employee-1", {
+        full_name: "Alice Senior Manager",
+        role: "MANAGER",
+        approval_limit: "15000",
+      });
+    });
+
+    const revokeBtn = await within(modal).findByRole("button", {
+      name: "Revoke all sessions",
+    });
+    await waitFor(() => expect(revokeBtn).toBeEnabled());
+    fireEvent.click(revokeBtn);
+    await waitFor(() => {
+      expect(state.revokeEmployeeSessions).toHaveBeenCalledWith("employee-1");
+    });
+
+    const resetBtn = within(modal).getByRole("button", {
+      name: "Reset password",
+    });
+    await waitFor(() => expect(resetBtn).toBeEnabled());
+    fireEvent.click(resetBtn);
+    expect(
+      await screen.findByDisplayValue("ResetTempPassword!99"),
     ).toBeInTheDocument();
   });
 

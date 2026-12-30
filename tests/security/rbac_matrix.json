@@ -20,11 +20,32 @@
   "OWNER": "pass",
   "anonymous": "401"
  },
+ "DELETE /connections/{connection_id}": {
+  "ADMIN": "pass",
+  "EMPLOYEE": "403",
+  "MANAGER": "403",
+  "OWNER": "pass",
+  "anonymous": "401"
+ },
  "DELETE /documents/{document_id}/matches/{match_id}": {
   "ADMIN": "422",
   "EMPLOYEE": "422",
   "MANAGER": "422",
   "OWNER": "422",
+  "anonymous": "401"
+ },
+ "DELETE /email/connections/{connection_id}": {
+  "ADMIN": "pass",
+  "EMPLOYEE": "403",
+  "MANAGER": "403",
+  "OWNER": "pass",
+  "anonymous": "401"
+ },
+ "DELETE /platform/profile/avatar": {
+  "ADMIN": "403",
+  "EMPLOYEE": "403",
+  "MANAGER": "403",
+  "OWNER": "403",
   "anonymous": "401"
  },
  "DELETE /users/me/avatar": {
@@ -166,6 +187,13 @@
   "MANAGER": "pass",
   "OWNER": "pass",
   "anonymous": "401"
+ },
+ "GET /auth/registration-options": {
+  "ADMIN": "pass",
+  "EMPLOYEE": "pass",
+  "MANAGER": "pass",
+  "OWNER": "pass",
+  "anonymous": "pass"
  },
  "GET /auth/session": {
   "ADMIN": "pass",
@@ -580,6 +608,125 @@
   "OWNER": "pass",
   "anonymous": "401"
  },
+ "GET /platform/analytics": {
+  "ADMIN": "403",
+  "EMPLOYEE": "403",
+  "MANAGER": "403",
+  "OWNER": "403",
+  "anonymous": "401"
+ },
+ "GET /platform/audit-logs": {
+  "ADMIN": "403",
+  "EMPLOYEE": "403",
+  "MANAGER": "403",
+  "OWNER": "403",
+  "anonymous": "401"
+ },
+ "GET /platform/audit-logs/verify": {
+  "ADMIN": "403",
+  "EMPLOYEE": "403",
+  "MANAGER": "403",
+  "OWNER": "403",
+  "anonymous": "401"
+ },
+ "GET /platform/companies": {
+  "ADMIN": "403",
+  "EMPLOYEE": "403",
+  "MANAGER": "403",
+  "OWNER": "403",
+  "anonymous": "401"
+ },
+ "GET /platform/companies/{company_id}": {
+  "ADMIN": "403",
+  "EMPLOYEE": "403",
+  "MANAGER": "403",
+  "OWNER": "403",
+  "anonymous": "401"
+ },
+ "GET /platform/companies/{company_id}/users": {
+  "ADMIN": "403",
+  "EMPLOYEE": "403",
+  "MANAGER": "403",
+  "OWNER": "403",
+  "anonymous": "401"
+ },
+ "GET /platform/finance": {
+  "ADMIN": "403",
+  "EMPLOYEE": "403",
+  "MANAGER": "403",
+  "OWNER": "403",
+  "anonymous": "401"
+ },
+ "GET /platform/notifications": {
+  "ADMIN": "403",
+  "EMPLOYEE": "403",
+  "MANAGER": "403",
+  "OWNER": "403",
+  "anonymous": "401"
+ },
+ "GET /platform/overview": {
+  "ADMIN": "403",
+  "EMPLOYEE": "403",
+  "MANAGER": "403",
+  "OWNER": "403",
+  "anonymous": "401"
+ },
+ "GET /platform/permissions/catalog": {
+  "ADMIN": "403",
+  "EMPLOYEE": "403",
+  "MANAGER": "403",
+  "OWNER": "403",
+  "anonymous": "401"
+ },
+ "GET /platform/profile": {
+  "ADMIN": "403",
+  "EMPLOYEE": "403",
+  "MANAGER": "403",
+  "OWNER": "403",
+  "anonymous": "401"
+ },
+ "GET /platform/profile/avatar": {
+  "ADMIN": "403",
+  "EMPLOYEE": "403",
+  "MANAGER": "403",
+  "OWNER": "403",
+  "anonymous": "401"
+ },
+ "GET /platform/settings": {
+  "ADMIN": "403",
+  "EMPLOYEE": "403",
+  "MANAGER": "403",
+  "OWNER": "403",
+  "anonymous": "401"
+ },
+ "GET /platform/staff": {
+  "ADMIN": "403",
+  "EMPLOYEE": "403",
+  "MANAGER": "403",
+  "OWNER": "403",
+  "anonymous": "401"
+ },
+ "GET /platform/users": {
+  "ADMIN": "403",
+  "EMPLOYEE": "403",
+  "MANAGER": "403",
+  "OWNER": "403",
+  "anonymous": "401"
+ },
+ "GET /platform/users/{user_id}": {
+  "ADMIN": "403",
+  "EMPLOYEE": "403",
+  "MANAGER": "403",
+  "OWNER": "403",
+  "anonymous": "401"
+ },
+ "GET /platform/users/{user_id}/activity": {
+  "ADMIN": "403",
+  "EMPLOYEE": "403",
+  "MANAGER": "403",
+  "OWNER": "403",
+  "anonymous": "401"
+ },
  "GET /processing/metrics": {
   "ADMIN": "pass",
   "EMPLOYEE": "403",
@@ -718,6 +865,27 @@
   "EMPLOYEE": "pass",
   "MANAGER": "pass",
   "OWNER": "pass",
+  "anonymous": "401"
+ },
+ "PATCH /platform/profile": {
+  "ADMIN": "403",
+  "EMPLOYEE": "403",
+  "MANAGER": "403",
+  "OWNER": "403",
+  "anonymous": "401"
+ },
+ "PATCH /platform/settings": {
+  "ADMIN": "403",
+  "EMPLOYEE": "403",
+  "MANAGER": "403",
+  "OWNER": "403",
+  "anonymous": "401"
+ },
+ "PATCH /platform/staff/{staff_id}": {
+  "ADMIN": "403",
+  "EMPLOYEE": "403",
+  "MANAGER": "403",
+  "OWNER": "403",
   "anonymous": "401"
  },
  "PATCH /users/{user_id}": {
@@ -1201,6 +1369,76 @@
   "EMPLOYEE": "pass",
   "MANAGER": "pass",
   "OWNER": "pass",
+  "anonymous": "401"
+ },
+ "POST /platform/companies/{company_id}/status": {
+  "ADMIN": "403",
+  "EMPLOYEE": "403",
+  "MANAGER": "403",
+  "OWNER": "403",
+  "anonymous": "401"
+ },
+ "POST /platform/finance/records": {
+  "ADMIN": "403",
+  "EMPLOYEE": "403",
+  "MANAGER": "403",
+  "OWNER": "403",
+  "anonymous": "401"
+ },
+ "POST /platform/notifications/read-all": {
+  "ADMIN": "403",
+  "EMPLOYEE": "403",
+  "MANAGER": "403",
+  "OWNER": "403",
+  "anonymous": "401"
+ },
+ "POST /platform/notifications/{notification_id}/read": {
+  "ADMIN": "403",
+  "EMPLOYEE": "403",
+  "MANAGER": "403",
+  "OWNER": "403",
+  "anonymous": "401"
+ },
+ "POST /platform/profile/avatar": {
+  "ADMIN": "403",
+  "EMPLOYEE": "403",
+  "MANAGER": "403",
+  "OWNER": "403",
+  "anonymous": "401"
+ },
+ "POST /platform/staff": {
+  "ADMIN": "403",
+  "EMPLOYEE": "403",
+  "MANAGER": "403",
+  "OWNER": "403",
+  "anonymous": "401"
+ },
+ "POST /platform/staff/{staff_id}/reset-password": {
+  "ADMIN": "403",
+  "EMPLOYEE": "403",
+  "MANAGER": "403",
+  "OWNER": "403",
+  "anonymous": "401"
+ },
+ "POST /platform/staff/{staff_id}/revoke-sessions": {
+  "ADMIN": "403",
+  "EMPLOYEE": "403",
+  "MANAGER": "403",
+  "OWNER": "403",
+  "anonymous": "401"
+ },
+ "POST /platform/staff/{staff_id}/status": {
+  "ADMIN": "403",
+  "EMPLOYEE": "403",
+  "MANAGER": "403",
+  "OWNER": "403",
+  "anonymous": "401"
+ },
+ "POST /platform/users/{user_id}/actions": {
+  "ADMIN": "403",
+  "EMPLOYEE": "403",
+  "MANAGER": "403",
+  "OWNER": "403",
   "anonymous": "401"
  },
  "POST /po-suggestions/{suggestion_id}/accept": {

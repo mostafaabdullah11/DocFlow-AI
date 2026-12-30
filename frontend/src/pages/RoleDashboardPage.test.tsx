@@ -75,6 +75,27 @@ describe("Live role dashboard", () => {
     expect(screen.queryByRole("link", { name: "Manage team" })).not.toBeInTheDocument();
   });
 
+  it("shows exact invoice balances and calculates settlement per currency", async () => {
+    mocks.user = user("OWNER", ["analytics:view"]);
+    mocks.request.mockResolvedValue({
+      ...companyData,
+      financial_orders: [],
+      financial_invoices: [
+        { currency: "EGP", invoice_gross: "1200.000019", paid_gross: "600.00", credited_gross: "240.00", outstanding_gross: "360.000019" },
+        { currency: "USD", invoice_gross: "0.00", paid_gross: "0.00", credited_gross: "0.00", outstanding_gross: "0.00" },
+      ],
+    });
+    renderDashboard();
+    expect(await screen.findByText("Approved invoice balances")).toBeInTheDocument();
+    expect(screen.getByText("No balances available.")).toBeInTheDocument();
+    const table = screen.getByRole("table");
+    const egp = within(table).getByRole("row", { name: /^EGP/ });
+    expect(within(egp).getByText("360.000019")).toBeInTheDocument();
+    expect(within(egp).getByText("70%")).toBeInTheDocument();
+    const usd = within(table).getByRole("row", { name: /^USD/ });
+    expect(within(usd).getByText("0%")).toBeInTheDocument();
+  });
+
   it("fails closed when the server omits analytics permission", async () => {
     mocks.user = user("ADMIN", ["analytics:view"]);
     mocks.request.mockResolvedValue({ ...companyData, permissions: [] });

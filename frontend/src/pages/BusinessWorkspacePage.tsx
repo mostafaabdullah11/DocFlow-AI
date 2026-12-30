@@ -8,7 +8,14 @@ import { ResourceMessage, WorkspaceNotice, useWorkspaceResource } from "../compo
 import { apiRequest, apiRequestBlob } from "../services/api";
 import type { ApiRequestOptions } from "../services/api";
 import { errorMessage } from "../services/workspaceService";
-import "../styles/financial-operations.css";
+import {
+  LifecycleBadge,
+  RiskBadge,
+  SeverityBadge,
+  V22Accordion,
+  V22HorizontalBars,
+  V22MeterBar,
+} from "../components/ui";
 
 type Row = Record<string, unknown>;
 
@@ -179,33 +186,82 @@ function reference(id: string, source = "WORKSPACE_DOCUMENTS") {
     : <Link to="/operations/intelligence?view=orders">{id} (ledger reference)</Link>;
 }
 
+const NUMERIC_COLUMNS = new Set([
+  "gross",
+  "amount",
+  "total",
+  "invoiced",
+  "remaining",
+  "paid",
+  "credits",
+  "outstanding",
+  "quantity",
+  "count",
+  "forecast",
+  "lower_80",
+  "upper_80",
+]);
+
 function DataTable({ rows }: { rows: Row[] }) {
   const headers = [...new Set(rows.flatMap(row => Object.keys(row)))];
 
-  if (!rows.length) return <p>No matching records.</p>;
+  if (!rows.length) return <p className="local-empty">No matching records.</p>;
 
   return (
     <div className="operations-scroll">
       <table>
         <thead>
           <tr>
-            {headers.map(h => <th key={h}>{pretty(h)}</th>)}
+            {headers.map((h) => (
+              <th
+                key={h}
+                className={NUMERIC_COLUMNS.has(h) ? "text-end" : undefined}
+              >
+                {pretty(h)}
+              </th>
+            ))}
           </tr>
         </thead>
 
         <tbody>
           {rows.map((row, i) => (
             <tr key={i}>
-              {headers.map(h => (
-                <td
-                  key={h}
-                  style={{ whiteSpace: "normal", overflowWrap: "anywhere" }}
-                >
-                  {h === "document_id" && typeof row[h] === "string"
-                    ? reference(row[h])
-                    : text(row[h])}
-                </td>
-              ))}
+              {headers.map((h) => {
+                const raw = row[h];
+                const isNumeric = NUMERIC_COLUMNS.has(h);
+                const isStatusCol = h === "status" && typeof raw === "string";
+                const isRiskCol =
+                  (h === "risk_level" || h === "severity") &&
+                  typeof raw === "string";
+
+                return (
+                  <td
+                    key={h}
+                    className={
+                      isNumeric
+                        ? "text-end font-semibold tabular-nums whitespace-nowrap"
+                        : undefined
+                    }
+                    style={
+                      isNumeric
+                        ? undefined
+                        : { whiteSpace: "normal", overflowWrap: "anywhere" }
+                    }
+                  >
+                    {h === "document_id" && typeof raw === "string" ? (
+                      reference(raw)
+                    ) : isStatusCol ? (
+                      <LifecycleBadge status={raw} />
+                    ) : isRiskCol ? (
+                      <SeverityBadge severity={raw} />
+                    ) : isNumeric ? (
+                      <bdi>{text(raw)}</bdi>
+                    ) : (
+                      text(raw)
+                    )}
+                  </td>
+                );
+              })}
             </tr>
           ))}
         </tbody>
@@ -389,11 +445,13 @@ function QueueDetail({
         </div>
       )}
 
-      <p>
-        Status: {pretty(doc.status)}
-        {" · Risk: "}{pretty(doc.risk_level)}
-        {" · Approval "}{doc.completed_steps}/{doc.required_steps}
-      </p>
+      <div className="flex flex-wrap items-center gap-2 text-[12.5px]">
+        <LifecycleBadge status={doc.status} />
+        <RiskBadge level={doc.risk_level} />
+        <span className="font-semibold text-[#344054] tabular-nums">
+          Approval {doc.completed_steps}/{doc.required_steps}
+        </span>
+      </div>
 
       <p>
         Eligible roles: {doc.next_step_roles.join(", ")}
@@ -401,7 +459,18 @@ function QueueDetail({
         {doc.denial ? pretty(doc.denial) : "Eligible to approve"}
       </p>
 
+      <V22MeterBar
+        value={doc.completed_steps}
+        max={Math.max(1, doc.required_steps)}
+        tone={
+          doc.completed_steps >= doc.required_steps && doc.required_steps > 0
+            ? "green"
+            : "blue"
+        }
+      />
+
       <progress
+        className="sr-only"
         max={doc.required_steps}
         value={doc.completed_steps}
         aria-label="Approval steps"
@@ -434,24 +503,28 @@ function QueueDetail({
           </div>
         ) : (
           <div className="operations-controls">
-            <button
-              disabled={!doc.can_review}
-              onClick={() => action("review")}
-            >{uiText("Mark reviewed")}</button>
+            {doc.status !== "APPROVED" && (
+              <>
+                <button
+                  disabled={!doc.can_review}
+                  onClick={() => action("review")}
+                >{uiText("Mark reviewed")}</button>
 
-            <button
-              disabled={!doc.can_approve}
-              onClick={() => setConfirm("approve")}
-            >
-              Approve
-            </button>
+                <button
+                  disabled={!doc.can_approve}
+                  onClick={() => setConfirm("approve")}
+                >
+                  Approve
+                </button>
 
-            <button
-              disabled={!doc.can_reject || reason.trim().length < 10}
-              onClick={() => setConfirm("reject")}
-            >
-              Reject
-            </button>
+                <button
+                  disabled={!doc.can_reject || reason.trim().length < 10}
+                  onClick={() => setConfirm("reject")}
+                >
+                  Reject
+                </button>
+              </>
+            )}
 
             <button
               disabled={doc.archived || !reason.trim()}
@@ -721,17 +794,56 @@ function WorkQueue({
                       )}
 
                       <td>
-                        <button
-                          className="operations-link"
-                          onClick={() => update("document", d.id)}
-                        >
-                          {d.name}
-                        </button>
+                        <div className="space-y-0.5">
+                          <button
+                            className="operations-link"
+                            onClick={() => update("document", d.id)}
+                          >
+                            {d.name}
+                          </button>
+                          {(d.supplier || d.number) && (
+                            <div
+                              dir="auto"
+                              className="text-[11.5px] text-[#667085] truncate max-w-[260px]"
+                            >
+                              {[d.number, d.supplier].filter(Boolean).join(" · ")}
+                            </div>
+                          )}
+                        </div>
                       </td>
 
-                      <td>{pretty(d.status)}</td>
-                      <td>{d.amount ?? "—"} {d.currency}</td>
-                      <td>{d.completed_steps}/{d.required_steps}</td>
+                      <td>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <LifecycleBadge status={d.status} />
+                          {d.risk_level && d.risk_level !== "NONE" && (
+                            <RiskBadge level={d.risk_level} />
+                          )}
+                        </div>
+                      </td>
+                      <td className="tabular-nums font-semibold whitespace-nowrap">
+                        <bdi>
+                          {d.amount ?? "—"} {d.currency}
+                        </bdi>
+                      </td>
+                      <td className="tabular-nums min-w-[120px]">
+                        <div className="flex items-center gap-2">
+                          <span className="font-semibold">
+                            {d.completed_steps}/{d.required_steps}
+                          </span>
+                          <div className="w-16">
+                            <V22MeterBar
+                              value={d.completed_steps}
+                              max={Math.max(1, d.required_steps)}
+                              tone={
+                                d.completed_steps >= d.required_steps &&
+                                d.required_steps > 0
+                                  ? "green"
+                                  : "blue"
+                              }
+                            />
+                          </div>
+                        </div>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -740,15 +852,19 @@ function WorkQueue({
 
             {!data.items.length && <p>No documents match these filters.</p>}
 
-            <div className="operations-controls">
+            <div className="local-pagination">
               <button
+                type="button"
+                className="df-btn !min-h-[34px] !px-3 !text-[12px]"
                 disabled={page <= 1}
                 onClick={() => set("page", String(page - 1))}
               >{uiText("Previous")}</button>
 
-              <span>{uiText("Page ")}{page} · {data.total} matches</span>
+              <span className="tabular-nums">{uiText("Page ")}{page} · {data.total} matches</span>
 
               <button
+                type="button"
+                className="df-btn !min-h-[34px] !px-3 !text-[12px]"
                 disabled={page * data.size >= data.total}
                 onClick={() => set("page", String(page + 1))}
               >{uiText("Next")}</button>
@@ -921,14 +1037,23 @@ function NotificationCenter() {
 
             {!resource.data.items.length && <p>{uiText("No notifications.")}</p>}
 
-            <button disabled={page <= 1} onClick={() => setPage(p => p - 1)}>{uiText("Previous")}</button>
+            <div className="local-pagination">
+              <button
+                type="button"
+                className="df-btn !min-h-[34px] !px-3 !text-[12px]"
+                disabled={page <= 1}
+                onClick={() => setPage(p => p - 1)}
+              >{uiText("Previous")}</button>
 
-            {" "}
+              <span className="tabular-nums">{uiText("Page ")}{page}</span>
 
-            <button
-              disabled={page * 20 >= resource.data.total}
-              onClick={() => setPage(p => p + 1)}
-            >{uiText("Next")}</button>
+              <button
+                type="button"
+                className="df-btn !min-h-[34px] !px-3 !text-[12px]"
+                disabled={page * 20 >= resource.data.total}
+                onClick={() => setPage(p => p + 1)}
+              >{uiText("Next")}</button>
+            </div>
           </>
         )}
       </ResourceMessage>
@@ -982,19 +1107,30 @@ function ChartRows({
           <article className="operations-detail" key={currency}>
             <h4>{currency}</h4>
 
-            {selected.map((r, i) => (
-              <div key={i}>
-                <label>
-                  {text(r[field])}: {text(r[value])}
+            <V22HorizontalBars
+              rows={selected.map((r) => ({
+                label: text(r[field]),
+                value: Number(r[value]) || 0,
+              }))}
+              formatValue={(v) =>
+                `${v.toLocaleString("en-US", { maximumFractionDigits: 2 })} ${currency}`
+              }
+            />
 
-                  <progress
-                    max={max}
-                    value={Math.abs(Number(r[value]))}
-                    aria-label={`${text(r[field])} absolute magnitude`}
-                  />
-                </label>
-              </div>
-            ))}
+            <div className="sr-only">
+              {selected.map((r, i) => (
+                <div key={i}>
+                  <label>
+                    {text(r[field])}: {text(r[value])}
+                    <progress
+                      max={max}
+                      value={Math.abs(Number(r[value]))}
+                      aria-label={`${text(r[field])} absolute magnitude`}
+                    />
+                  </label>
+                </div>
+              ))}
+            </div>
           </article>
         );
       })}
@@ -1313,30 +1449,30 @@ function CopilotPanel() {
 
       <ResourceMessage loading={resource.loading} error={resource.error}>
         {resource.data && (
-          <details>
-            <summary>Suggested questions (English / Arabic)</summary>
+          <V22Accordion title="Suggested questions (English / Arabic)">
+            <div className="space-y-2">
+              {resource.data.map(s => (
+                <div key={s.intent} className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={operation.busy}
+                    onClick={() => setQuestion(s.en)}
+                  >
+                    {s.en}
+                  </button>
 
-            {resource.data.map(s => (
-              <div key={s.intent}>
-                <button
-                  disabled={operation.busy}
-                  onClick={() => setQuestion(s.en)}
-                >
-                  {s.en}
-                </button>
-
-                {" "}
-
-                <button
-                  disabled={operation.busy}
-                  onClick={() => setQuestion(s.ar)}
-                  dir="rtl"
-                >
-                  {s.ar}
-                </button>
-              </div>
-            ))}
-          </details>
+                  <button
+                    type="button"
+                    disabled={operation.busy}
+                    onClick={() => setQuestion(s.ar)}
+                    dir="rtl"
+                  >
+                    {s.ar}
+                  </button>
+                </div>
+              ))}
+            </div>
+          </V22Accordion>
         )}
       </ResourceMessage>
 
@@ -1795,6 +1931,14 @@ export default function BusinessWorkspacePage() {
     fixtures: <FixturePanel />,
   };
 
+  const tabLabels: Record<string, string> = {
+    work: "Work Queue",
+    notifications: "Notifications",
+    reports: "Analytics & Reports",
+    copilot: "AI Copilot",
+    fixtures: "Verification Fixtures",
+  };
+
   return (
     <AriesWorkspace
       active="business"
@@ -1810,18 +1954,22 @@ export default function BusinessWorkspacePage() {
         >
           {allowed.map(t => (
             <button
+              type="button"
               key={t}
               aria-pressed={tab === t}
               onClick={() => update("tab", t)}
             >
-              {pretty(t)}
+              {uiText(tabLabels[t] ?? pretty(t))}
             </button>
           ))}
 
           <Link to="/operations">Financial Operations</Link>
 
           {isAdmin && (
-            <Link to="/operations/intelligence">Order Intelligence</Link>
+            <>
+              <Link to="/operations/intelligence">Order Intelligence</Link>
+              <Link to="/operations/business/extended">Extended Workspace</Link>
+            </>
           )}
         </nav>
 

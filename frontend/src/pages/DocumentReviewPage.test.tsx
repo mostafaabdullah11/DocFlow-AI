@@ -251,6 +251,39 @@ afterEach(() => {
 
 describe("Document review workflow", () => {
 
+  it("shows the scanning state until the server returns a new review revision", async () => {
+    const processing: LocalDocument = { ...document, status: "PROCESSING", extraction: null };
+    const finished = { ...document, updated_at: "2026-11-30T12:00:03Z" };
+    setup(processing);
+    const get = vi.mocked(workspaceApi.get);
+    get.mockResolvedValueOnce(processing).mockResolvedValue(finished);
+    const getStatus = vi.mocked(workflowApi.status);
+    getStatus
+      .mockResolvedValueOnce({ ...status, status: "PROCESSING", outcome: null })
+      .mockRejectedValueOnce(new Error("Status temporarily unavailable."))
+      .mockResolvedValue({ ...status, updated_at: finished.updated_at });
+    renderPage();
+    expect(await screen.findByText("Extraction in progress. Status refreshes automatically.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Invoice number")).toBeDisabled();
+    expect(await screen.findByText("Status temporarily unavailable.", {}, { timeout: 4000 })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByLabelText("Invoice number")).toHaveValue("INV-100"), { timeout: 4000 });
+    expect(screen.queryByText("Extraction in progress. Status refreshes automatically.")).toBeNull();
+  }, 12000);
+
+  it("can cancel reprocessing and keeps saved fields when a retry fails", async () => {
+    setup();
+    const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+    const retry = vi.spyOn(workflowApi, "reprocess").mockRejectedValue(new Error("Processing is unavailable."));
+    renderPage();
+    const button = await screen.findByRole("button", { name: "Reprocess document" });
+    fireEvent.click(button);
+    expect(retry).not.toHaveBeenCalled();
+    fireEvent.click(button);
+    expect(confirm).toHaveBeenCalledTimes(2);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Processing is unavailable.");
+    expect(screen.getByLabelText("Invoice number")).toHaveValue("INV-100");
+  });
+
   it("displays extracted data and confidence", async () => {
 
     setup();
@@ -735,6 +768,14 @@ describe("Review page actions", () => {
     expect(
       (await screen.findAllByText("Resolve all duplicate flags before approval.")).length,
     ).toBeGreaterThan(0);
+  });
+
+  it("does not offer another approval after the document is approved", async () => {
+    setup({ ...document, status: "APPROVED" });
+    renderPage();
+
+    await screen.findByText("Document approved successfully. It is now available for export.");
+    expect(screen.queryByRole("button", { name: /approve document|review and approve/i })).not.toBeInTheDocument();
   });
 
   it("reviews and approves a pending document in one step", async () => {

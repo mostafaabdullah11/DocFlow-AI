@@ -81,6 +81,10 @@ vi.mock(
 );
 
 
+const workspaceMode = vi.hoisted(() => ({
+  live: false,
+}));
+
 vi.mock(
   "../services/workspaceService",
   async importOriginal => {
@@ -93,7 +97,9 @@ vi.mock(
 
       ...actual,
 
-      isLiveWorkspace: false,
+      get isLiveWorkspace() {
+        return workspaceMode.live;
+      },
 
       downloadBlob: vi.fn(),
 
@@ -104,6 +110,8 @@ vi.mock(
 
 
 afterEach(() => {
+
+  workspaceMode.live = false;
 
   cleanup();
 
@@ -527,6 +535,80 @@ describe("Integrated workspace pages", () => {
 
       ).toBeTruthy();
 
+    },
+  );
+
+
+  it(
+    "hides the Approval action for APPROVED documents in the live Document Library while keeping it for eligible documents",
+    async () => {
+
+      workspaceMode.live = true;
+      initializeSession();
+
+      const approvedDoc: LocalDocument = {
+        ...document,
+        document_id: "live-approved",
+        status: "APPROVED",
+        file_name: "approved-invoice.pdf",
+      };
+
+      const reviewedDoc: LocalDocument = {
+        ...document,
+        document_id: "live-reviewed",
+        status: "REVIEWED",
+        file_name: "reviewed-invoice.pdf",
+      };
+
+      vi.stubGlobal(
+        "fetch",
+        vi.fn().mockResolvedValue(
+          new Response(
+            JSON.stringify({
+              items: [approvedDoc, reviewedDoc],
+              total: 2,
+              page: 1,
+              page_size: 20,
+            }),
+            {
+              status: 200,
+              headers: { "Content-Type": "application/json" },
+            },
+          ),
+        ),
+      );
+
+      render(
+        <MemoryRouter>
+          <AuthProvider>
+            <ProtectedRoute>
+              <LocalDocumentsPage />
+            </ProtectedRoute>
+          </AuthProvider>
+        </MemoryRouter>,
+      );
+
+      const approvedCell = (
+        await screen.findByRole("link", { name: "approved-invoice.pdf" })
+      ).closest("tr")!;
+      const reviewedCell = screen
+        .getByRole("link", { name: "reviewed-invoice.pdf" })
+        .closest("tr")!;
+
+      expect(
+        approvedCell.querySelector("a[href='/documents/live-approved/review']"),
+      ).not.toBeNull();
+      expect(
+        Array.from(approvedCell.querySelectorAll("button")).some(
+          (btn) => btn.textContent?.trim() === "Approval",
+        ),
+      ).toBe(false);
+
+      expect(
+        Array.from(reviewedCell.querySelectorAll("button")).some(
+          (btn) => btn.textContent?.trim() === "Approval",
+        ),
+      ).toBe(true);
     },
   );
 

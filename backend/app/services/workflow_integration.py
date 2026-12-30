@@ -216,6 +216,8 @@ def approval_state(session, company, actor_id, document_id):
 
     if doc["archived_at"] is not None:
         reason = "DOCUMENT_ARCHIVED"
+    elif doc["status"] == "APPROVED":
+        reason = "APPROVAL_COMPLETE"
     elif doc["status"] != "REVIEWED":
         reason = "DOCUMENT_NOT_REVIEWED"
     elif doc["analysis_status"] != "READY":

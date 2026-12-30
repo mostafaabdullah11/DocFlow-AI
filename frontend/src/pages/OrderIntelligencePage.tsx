@@ -11,6 +11,12 @@ import {
 } from "react-router-dom";
 
 import AriesWorkspace from "../components/layout/AriesWorkspace";
+import {
+  RiskBadge,
+  SeverityBadge,
+  V22Accordion,
+  V22MeterBar,
+} from "../components/ui";
 
 import {
   ResourceMessage,
@@ -23,8 +29,6 @@ import { apiRequest } from "../services/api";
 import {
   errorMessage,
 } from "../services/workspaceService";
-
-import "../styles/financial-operations.css";
 
 
 type DocumentOption = {
@@ -437,11 +441,27 @@ function IntelligenceDetail({
                 {data.model.reason}
               </p>
 
-              <h3>
-                Risk: {data.risk_score}/100 — {data.risk_level}
-              </h3>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3>
+                  Risk: {data.risk_score}/100 — {data.risk_level}
+                </h3>
+                <RiskBadge level={data.risk_level} />
+              </div>
+
+              <V22MeterBar
+                value={data.risk_score}
+                max={100}
+                tone={
+                  data.risk_score >= 70
+                    ? "red"
+                    : data.risk_score >= 40
+                      ? "amber"
+                      : "green"
+                }
+              />
 
               <progress
+                className="sr-only"
                 aria-label="Risk score"
                 max={100}
                 value={data.risk_score}
@@ -502,13 +522,16 @@ function IntelligenceDetail({
                 key={s.key}
               >
 
-                <strong>
-                  {s.code}
-                  {" · "}
-                  {s.name}
-                  {" · "}
-                  {s.severity}
-                </strong>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <strong>
+                    {s.code}
+                    {" · "}
+                    {s.name}
+                    {" · "}
+                    {s.severity}
+                  </strong>
+                  <SeverityBadge severity={s.severity} />
+                </div>
 
                 <p>
                   {s.explanation}
@@ -581,11 +604,18 @@ function IntelligenceDetail({
                   Compare original document
                 </Link>
 
-                <p>
-                  {d.basis}
-                  {" · "}
-                  {pct(d.similarity_score)}
-                </p>
+                <div className="space-y-1.5">
+                  <p className="font-medium tabular-nums">
+                    {d.basis}
+                    {" · "}
+                    {pct(d.similarity_score)}
+                  </p>
+                  <V22MeterBar
+                    value={Math.round(d.similarity_score * 100)}
+                    max={100}
+                    tone={d.similarity_score >= 0.85 ? "red" : "amber"}
+                  />
+                </div>
 
                 <dl>
                   {Object.entries(
@@ -691,17 +721,24 @@ function IntelligenceDetail({
                   Open candidate purchase order
                 </Link>
 
-                <p>
-                  Score {pct(c.candidate_score)}
+                <div className="space-y-1.5">
+                  <p className="font-medium tabular-nums">
+                    Score {pct(c.candidate_score)}
 
-                  {" · Confidence "}
+                    {" · Confidence "}
 
-                  {pct(c.calibrated_confidence)}
+                    {pct(c.calibrated_confidence)}
 
-                  {" · Lead "}
+                    {" · Lead "}
 
-                  {pct(c.ambiguity_margin)}
-                </p>
+                    {pct(c.ambiguity_margin)}
+                  </p>
+                  <V22MeterBar
+                    value={Math.round(c.calibrated_confidence * 100)}
+                    max={100}
+                    tone={c.calibrated_confidence >= 0.8 ? "green" : "blue"}
+                  />
+                </div>
 
                 <p>
                   Reasons:
@@ -716,13 +753,9 @@ function IntelligenceDetail({
                 </p>
 
 
-                <details>
-
-                  <summary>
-                    Evidence and line links
-                  </summary>
-
+                <V22Accordion title="Evidence and line links">
                   <pre
+                    className="text-[11.5px] font-mono text-[#475467]"
                     style={{
                       whiteSpace: "pre-wrap",
                       overflowWrap: "anywhere",
@@ -737,8 +770,7 @@ function IntelligenceDetail({
                       2,
                     )}
                   </pre>
-
-                </details>
+                </V22Accordion>
 
 
                 {reviewed(
@@ -1843,9 +1875,11 @@ function OrderHistory({
               )}
 
 
-              <div className="operations-controls">
+              <div className="local-pagination">
 
                 <button
+                  type="button"
+                  className="df-btn !min-h-[34px] !px-3 !text-[12px]"
                   disabled={page <= 1}
                   onClick={() =>
                     update(
@@ -1855,10 +1889,12 @@ function OrderHistory({
                   }
                 >{uiText("Previous page")}</button>
 
-                <span>{uiText("Page ")}{page} / {pageCount}
+                <span className="tabular-nums">{uiText("Page ")}{page} / {pageCount}
                 </span>
 
                 <button
+                  type="button"
+                  className="df-btn !min-h-[34px] !px-3 !text-[12px]"
                   disabled={page >= pageCount}
                   onClick={() =>
                     update(

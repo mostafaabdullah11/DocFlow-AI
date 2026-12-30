@@ -2,10 +2,12 @@
 """Tenant-scoped durable processing queue."""
 
 from dataclasses import dataclass
+import os
 from uuid import UUID, uuid4
 
 from sqlalchemy import text
 
+from app.core.config import get_settings
 from app.db.session import get_session_factory
 
 
@@ -34,6 +36,28 @@ def tenant(session, company):
     )
 
 
+def _configured_retry_delays() -> tuple[int, ...]:
+
+    raw = os.getenv("DOCFLOW_WORKER_RETRY_DELAYS", "").strip()
+
+    if not raw or get_settings().is_production:
+        return RETRY_DELAYS
+
+    try:
+        parsed = tuple(
+            int(part.strip())
+            for part in raw.split(",")
+            if part.strip()
+        )
+    except ValueError:
+        return RETRY_DELAYS
+
+    if not parsed or any(value < 1 for value in parsed):
+        return RETRY_DELAYS
+
+    return parsed
+
+
 def retry_delay(attempt: int) -> int:
 
     if attempt < 1:
@@ -42,12 +66,14 @@ def retry_delay(attempt: int) -> int:
             "Attempt must be positive"
         )
 
+    delays = _configured_retry_delays()
+
     index = min(
         attempt - 1,
-        len(RETRY_DELAYS) - 1,
+        len(delays) - 1,
     )
 
-    return RETRY_DELAYS[index]
+    return delays[index]
 
 
 @dataclass(frozen=True)

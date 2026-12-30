@@ -45,4 +45,19 @@ describe("email inbox", () => {
     it("disables sync and import for disconnected accounts", async () => { vi.mocked(emailService.connections).mockResolvedValue([{ ...connection, disconnected_at: "2026-12-01" }]); await openMessage(); expect(screen.getByRole("button", { name: "Sync email" })).toBeDisabled(); expect(screen.queryByRole("button", { name: "Confirm type and import" })).not.toBeInTheDocument(); });
     it("renders untrusted subject as literal text", async () => { const subject = '<img src=x onerror="alert(1)">'; vi.mocked(emailService.messages).mockResolvedValue([{ ...message, subject }]); const { container } = openInbox(); expect(await screen.findByRole("button", { name: /<img src=x/ })).toBeInTheDocument(); expect(container.querySelector("img")).toBeNull(); });
     it("shows bounded sync summary", async () => { openInbox(); fireEvent.click(await screen.findByRole("button", { name: "Sync email" })); expect(await screen.findByText(/Sync batch finished/)).toBeInTheDocument(); expect(emailService.sync).toHaveBeenCalledWith("c1"); });
+    it("expands mailbox settings, switches providers, and adds a mailbox with consent", async () => {
+        vi.spyOn(emailService, "connect").mockResolvedValue(connection);
+        vi.spyOn(emailService, "disconnect").mockResolvedValue(undefined);
+        const { container } = openInbox();
+        expect(container.querySelector("details")).toBeNull();
+        const toggle = await screen.findByRole("button", { name: /Manage email connection/i });
+        fireEvent.click(toggle);
+        expect(toggle).toHaveAttribute("aria-expanded", "true");
+        fireEvent.click(screen.getByRole("button", { name: /Authorized business IMAP/i }));
+        fireEvent.change(screen.getByPlaceholderText("invoices@company.com"), { target: { value: "ap@company.com" } });
+        fireEvent.click(screen.getByRole("checkbox", { name: /I authorize read-only access/i }));
+        fireEvent.click(screen.getByRole("button", { name: "Add mailbox" }));
+        expect(await screen.findByText(/Mailbox added/i)).toBeInTheDocument();
+        expect(emailService.connect).toHaveBeenCalledWith("IMAP", "ap@company.com");
+    });
 });

@@ -594,6 +594,40 @@ describe("Live purchase order ledger", () => {
 
 describe("Live financial reporting", () => {
 
+  it("charts approved spend in each currency using the report total", async () => {
+    api.mockResolvedValueOnce({
+      columns: ["month", "currency", "approved_total", "invoice_count"],
+      items: [
+        { month: "2026-10", currency: "EGP", approved_total: "1000.00", invoice_count: 3 },
+        { month: "2026-10", currency: "USD", approved_total: "50.00", invoice_count: 1 },
+      ],
+      total: 2,
+    });
+    render(<LiveReportsPanel />);
+    expect(await screen.findByText("1,000.00 EGP")).toBeInTheDocument();
+    expect(screen.getByText("50.00 USD")).toBeInTheDocument();
+    expect(screen.queryByText("3.00 EGP")).toBeNull();
+    expect(screen.getByRole("cell", { name: "3" })).toBeInTheDocument();
+  });
+
+  it.each([
+    { reportType: "po-matching", metric: "match_rate", value: "0.25", expected: "25%" },
+    { reportType: "approval-turnaround", metric: "mean_seconds", value: "10.50", expected: "10.5 seconds" },
+    { reportType: "anomalies", metric: "flag_count", value: 4, expected: "4" },
+  ])("keeps the correct units in the $reportType chart", async ({ reportType, metric, value, expected }) => {
+    const { container } = render(<LiveReportsPanel />);
+    await screen.findByText("1000.00");
+    api.mockResolvedValueOnce({
+      columns: ["currency", metric],
+      items: [{ currency: "EGP", [metric]: value }, { currency: "USD", [metric]: null }],
+      total: 2,
+    });
+    fireEvent.change(screen.getByLabelText("Report"), { target: { value: reportType } });
+    fireEvent.click(screen.getByRole("button", { name: "Run report" }));
+    await waitFor(() => expect(container.querySelector(".dfv-track")).toHaveAttribute("title", expect.stringContaining(`: ${expected}`)));
+    expect(container.querySelectorAll(".dfv-track")).toHaveLength(1);
+  });
+
   it("preserves separate currency records", async () => {
     render(<LiveReportsPanel />);
 

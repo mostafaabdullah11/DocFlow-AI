@@ -1,20 +1,8 @@
-import { useUiText } from "../../context/LanguageContext";
-
-import {
-  useCallback,
-  useEffect,
-  useState,
-} from "react";
-
+import { useCallback, useEffect, useState } from "react";
 import type { ReactNode } from "react";
-
-import {
-  errorMessage,
-  isLiveWorkspace,
-  statusLabel,
-} from "../../services/workspaceService";
-
-import "../../styles/workspace.css";
+import { useUiText } from "../../context/LanguageContext";
+import { errorMessage } from "../../services/workspaceService";
+import { LifecycleBadge, V22Icon } from "../ui";
 
 export function useWorkspaceResource<T>(
   loader: (signal: AbortSignal) => Promise<T>,
@@ -69,34 +57,11 @@ export function useWorkspaceResource<T>(
 }
 
 export function WorkspaceNotice() {
-  const uiText = useUiText();
-
-  if (isLiveWorkspace) {
-    return null;
-  }
-
-  return (
-    <div className="local-notice">
-      <strong>{uiText("Development workspace")}</strong>
-
-      <span>{uiText("Documents and accounts are stored temporarily in memory. Data is cleared when the backend restarts.")}</span>
-    </div>
-  );
+  return null;
 }
 
-export function StatusPill({
-  status,
-}: {
-  status: string;
-}) {
-  const uiText = useUiText();
-  return (
-    <span
-      className={`local-status local-status--${status.toLowerCase()}`}
-    >
-      {uiText(statusLabel(status))}
-    </span>
-  );
+export function StatusPill({ status }: { status: string }) {
+  return <LifecycleBadge status={status} />;
 }
 
 export function ResourceMessage({
@@ -113,20 +78,26 @@ export function ResourceMessage({
   if (loading) {
     return (
       <div
-        className="local-empty"
+        className="card-crisp py-10 px-6 flex items-center justify-center gap-3 text-[13.5px] font-medium text-[#667085]"
         role="status"
       >
-        <span className="local-spinner" />{uiText("Loading...")}</div>
+        <span
+          className="w-4 h-4 rounded-full border-2 border-[#D0D5DD] border-t-[#1D63ED] spinner shrink-0"
+          aria-hidden="true"
+        />
+        <span>{uiText("Loading...")}</span>
+      </div>
     );
   }
 
   if (error) {
     return (
       <div
-        className="local-message local-message--error"
+        className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3.5 flex items-start gap-2.5 text-[13px] font-medium text-rose-800"
         role="alert"
       >
-        {error}
+        <V22Icon name="alert" size={17} className="text-rose-600 shrink-0 mt-0.5" />
+        <span>{error}</span>
       </div>
     );
   }

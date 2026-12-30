@@ -299,4 +299,39 @@ describe("Financial Operations", () => {
       }),
     ).not.toBeInTheDocument();
   });
+
+  it("hides review and approve actions once a document is approved while retaining comments", async () => {
+    api.mockResolvedValue({
+      ...snapshot,
+      documents: [
+        {
+          ...doc,
+          status: "APPROVED",
+          can_review: false,
+          can_approve: false,
+          denial: "APPROVAL_COMPLETE",
+          completed_steps: 1,
+        },
+      ],
+    });
+
+    show();
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: doc.name }),
+    );
+
+    expect(
+      screen.queryByRole("button", { name: "Approve" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Mark reviewed" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Reject" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Add comment" }),
+    ).toBeInTheDocument();
+  });
 });

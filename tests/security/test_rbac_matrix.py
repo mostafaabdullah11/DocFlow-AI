@@ -43,7 +43,7 @@ PUBLIC = {
     "POST /auth/register-company", "POST /auth/login",
     "POST /auth/mfa/verify-login", "POST /auth/login/mfa",
     "POST /auth/complete-temporary-password", "POST /auth/refresh",
-    "GET /auth/legal/documents",
+    "GET /auth/legal/documents", "GET /auth/registration-options",
     "GET /legal/terms",
     "GET /legal/privacy-policy",
     "POST /auth/email/verify",
@@ -290,6 +290,7 @@ def test_every_non_public_route_requires_authentication():
 
 # §6.2: route prefixes and the roles that must be denied (403).
 POLICY = [
+    (r"^(GET|POST|PATCH|DELETE) /platform/", set(ROLES), "platform account"),
     (r"^GET /admin/dashboard$", {"MANAGER", "EMPLOYEE"}, "users:manage"),
     (r"^(GET|POST) /audit-logs", {"MANAGER", "EMPLOYEE"}, "audit:*"),
     (r"^GET /analytics/", {"EMPLOYEE"}, "analytics:view"),

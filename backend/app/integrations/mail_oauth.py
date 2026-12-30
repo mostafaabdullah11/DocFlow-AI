@@ -33,6 +33,14 @@ from app.schemas.email_contracts import EmailProviderError
 PREFIX = "docflow-mail-v1:"
 MAX_JSON = 40 * 1024 * 1024
 
+AUTH_FAILURE_CATEGORIES = frozenset({
+    "TOKEN_EXCHANGE_FAILED",
+    "PROVIDER_AUTHORIZATION_REQUIRED",
+    "INVALID_PROVIDER_SCOPE",
+    "MAILBOX_IDENTITY_MISMATCH",
+    "INVALID_CREDENTIAL_BINDING",
+})
+
 PROVIDERS = {
     "GMAIL": (
         "https://accounts.google.com/o/oauth2/v2/auth",
@@ -192,7 +200,70 @@ def transaction(company):
         yield session
 
 
-def locked(session, company, connection):
+def describe_mail_connection(row):
+
+    item = dict(row)
+    envelope = item.pop("credential_envelope_ref", None)
+    item.pop("deleted_at", None)
+
+    provider = item.get("provider")
+    readiness = item.get("readiness") or "EXTERNAL_ACCESS_PENDING"
+    last_err = item.get("last_error_category")
+
+    if item.get("disconnected_at") is not None:
+        status = "DISCONNECTED"
+    elif provider in ("GMAIL", "MICROSOFT365"):
+        if readiness in ("MOCK_VERIFIED", "SANDBOX_VERIFIED"):
+            status = "CONNECTED"
+        elif envelope:
+            try:
+                data = open_envelope({**item, "credential_envelope_ref": envelope})
+                expected = str(item.get("account_label") or "").strip().casefold()
+                verified = str(data.get("verified_mailbox") or "").strip().casefold()
+                if (
+                    data.get("kind") == "tokens"
+                    and verified == expected
+                    and readiness != "FAILED"
+                ):
+                    status = "CONNECTED"
+                    if readiness == "EXTERNAL_ACCESS_PENDING":
+                        item["readiness"] = "LIVE_VERIFIED"
+                elif readiness == "FAILED" or last_err in AUTH_FAILURE_CATEGORIES:
+                    status = "RECONNECT_REQUIRED"
+                else:
+                    status = "AWAITING_AUTHORIZATION"
+            except EmailProviderError as exc:
+                if (
+                    exc.category == "INVALID_CREDENTIAL_BINDING"
+                    or readiness == "FAILED"
+                    or last_err in AUTH_FAILURE_CATEGORIES
+                ):
+                    status = "RECONNECT_REQUIRED"
+                else:
+                    status = "AWAITING_AUTHORIZATION"
+        elif readiness == "FAILED" or last_err in AUTH_FAILURE_CATEGORIES:
+            status = "RECONNECT_REQUIRED"
+        else:
+            status = "AWAITING_AUTHORIZATION"
+    elif provider == "IMAP":
+        if readiness in ("LIVE_VERIFIED", "MOCK_VERIFIED", "SANDBOX_VERIFIED"):
+            status = "CONNECTED"
+        elif readiness == "FAILED" or last_err in AUTH_FAILURE_CATEGORIES:
+            status = "RECONNECT_REQUIRED"
+        else:
+            status = "AWAITING_AUTHORIZATION"
+    else:
+        status = (
+            "CONNECTED"
+            if readiness in ("LIVE_VERIFIED", "MOCK_VERIFIED", "SANDBOX_VERIFIED")
+            else "AWAITING_AUTHORIZATION"
+        )
+
+    item["connection_status"] = status
+    return item
+
+
+def locked(session, company, connection, *, allow_disconnected=False):
 
     row = session.execute(
         text("""
@@ -203,6 +274,8 @@ def locked(session, company, connection):
                 account_label,
                 consented_by,
                 scopes,
+                readiness,
+                disconnected_at,
                 credential_envelope_ref,
                 connected_at,
                 last_error_category
@@ -212,13 +285,21 @@ def locked(session, company, connection):
             WHERE company_id=:company
               AND id=:connection
               AND provider IN ('GMAIL','MICROSOFT365')
-              AND disconnected_at IS NULL
+              AND (
+                  :allow_disconnected
+                  OR disconnected_at IS NULL
+              )
+              AND COALESCE(
+                  (to_jsonb(external_connections)->>'deleted_at') IS NULL,
+                  TRUE
+              )
 
             FOR UPDATE
         """),
         {
             "company": company,
             "connection": connection,
+            "allow_disconnected": allow_disconnected,
         },
     ).mappings().one_or_none()
 
@@ -229,7 +310,16 @@ def locked(session, company, connection):
     return dict(row)
 
 
-def update(session, row, envelope, error=None, scopes=None):
+def update(
+    session,
+    row,
+    envelope,
+    error=None,
+    scopes=None,
+    *,
+    readiness="EXTERNAL_ACCESS_PENDING",
+    clear_disconnected=False,
+):
 
     session.execute(
         text("""
@@ -237,9 +327,14 @@ def update(session, row, envelope, error=None, scopes=None):
 
             SET credential_envelope_ref=:envelope,
 
-                readiness='EXTERNAL_ACCESS_PENDING',
+                readiness=:readiness,
 
                 last_error_category=:error,
+
+                disconnected_at=CASE
+                    WHEN :clear_disconnected THEN NULL
+                    ELSE disconnected_at
+                END,
 
                 scopes=COALESCE(
                     CAST(:scopes AS text[]),
@@ -248,13 +343,18 @@ def update(session, row, envelope, error=None, scopes=None):
 
             WHERE company_id=:company
               AND id=:connection
-              AND disconnected_at IS NULL
+              AND (
+                  :clear_disconnected
+                  OR disconnected_at IS NULL
+              )
         """),
         {
             "company": row["company_id"],
             "connection": row["id"],
             "envelope": envelope,
+            "readiness": readiness,
             "error": error,
+            "clear_disconnected": clear_disconnected,
             "scopes": list(scopes) if scopes else None,
         },
     )
@@ -269,7 +369,7 @@ def pkce_challenge(verifier):
     ).rstrip(b"=").decode("ascii")
 
 
-def start_consent(company, connection, actor):
+def start_consent(company, connection, actor, *, reconnect=False):
 
     with transaction(company) as session:
 
@@ -277,6 +377,7 @@ def start_consent(company, connection, actor):
             session,
             company,
             connection,
+            allow_disconnected=reconnect,
         )
 
         provider = row["provider"]
@@ -285,11 +386,17 @@ def start_consent(company, connection, actor):
 
         authorize, _, scopes = PROVIDERS[provider]
 
-        if row["credential_envelope_ref"]:
+        if row["credential_envelope_ref"] and not reconnect:
 
-            existing = open_envelope(row)
+            try:
+                existing = open_envelope(row)
+            except EmailProviderError:
+                existing = {}
 
-            if existing.get("kind") == "tokens":
+            if (
+                existing.get("kind") == "tokens"
+                and row.get("readiness") != "FAILED"
+            ):
 
                 fail(
                     "DISCONNECT_BEFORE_REAUTHORIZING"
@@ -318,6 +425,8 @@ def start_consent(company, connection, actor):
             row,
             envelope,
             scopes=scopes,
+            readiness="EXTERNAL_ACCESS_PENDING",
+            clear_disconnected=reconnect,
         )
 
     params = {
@@ -796,6 +905,11 @@ def finish_consent(
                     active,
                     None,
                     exc.category,
+                    readiness=(
+                        "EXTERNAL_ACCESS_PENDING"
+                        if exc.retryable
+                        else "FAILED"
+                    ),
                 )
 
         raise
@@ -820,14 +934,49 @@ def finish_consent(
             active,
             seal(active, tokens),
             scopes=tokens["scopes"],
+            readiness="LIVE_VERIFIED",
         )
 
     return {
         "connection_id": connection,
         "authorized": True,
         "mailbox_identity_verified": True,
-        "readiness": "EXTERNAL_ACCESS_PENDING",
+        "readiness": "LIVE_VERIFIED",
+        "connection_status": "CONNECTED",
     }
+
+
+def reconcile_provider_error(company, connection_id, exc: EmailProviderError):
+
+    if exc.retryable or exc.category not in AUTH_FAILURE_CATEGORIES:
+        return
+
+    with transaction(company) as session:
+        session.execute(
+            text("""
+                UPDATE external_connections
+                SET readiness='FAILED',
+                    last_error_category=:error,
+                    credential_envelope_ref=CASE
+                        WHEN :clear_env THEN NULL
+                        ELSE credential_envelope_ref
+                    END
+                WHERE company_id=:company
+                  AND id=:connection
+                  AND disconnected_at IS NULL
+            """),
+            {
+                "company": company,
+                "connection": connection_id,
+                "error": exc.category,
+                "clear_env": exc.category in {
+                    "TOKEN_EXCHANGE_FAILED",
+                    "PROVIDER_AUTHORIZATION_REQUIRED",
+                    "INVALID_CREDENTIAL_BINDING",
+                    "MAILBOX_IDENTITY_MISMATCH",
+                },
+            },
+        )
 
 
 def authorized_provider(connection):
@@ -838,66 +987,76 @@ def authorized_provider(connection):
 
         fail("EXTERNAL_ACCESS_PENDING")
 
-    with transaction(
-        connection["company_id"]
-    ) as session:
+    try:
+        with transaction(
+            connection["company_id"]
+        ) as session:
 
-        active = locked(
-            session,
+            active = locked(
+                session,
+                connection["company_id"],
+                connection["id"],
+            )
+
+            if active["provider"] != provider:
+
+                fail("INVALID_CREDENTIAL_BINDING")
+
+            data = open_envelope(active)
+
+            if data.get("kind") != "tokens":
+
+                fail("EXTERNAL_ACCESS_PENDING")
+
+            expected = active["account_label"].strip().casefold()
+
+            if data["expires"] <= time.time() + 60:
+
+                data = request_tokens(
+                    provider,
+                    {
+                        "grant_type": "refresh_token",
+                        "refresh_token": data["refresh_token"],
+                    },
+                    data["refresh_token"],
+                )
+
+                data["verified_mailbox"] = verify_mailbox(
+                    provider,
+                    data["access_token"],
+                    expected,
+                )
+
+                update(
+                    session,
+                    active,
+                    seal(active, data),
+                    scopes=data["scopes"],
+                    readiness="LIVE_VERIFIED",
+                )
+
+            elif data.get("verified_mailbox") != expected:
+
+                data["verified_mailbox"] = verify_mailbox(
+                    provider,
+                    data["access_token"],
+                    expected,
+                )
+
+                update(
+                    session,
+                    active,
+                    seal(active, data),
+                    scopes=PROVIDERS[provider][2],
+                    readiness="LIVE_VERIFIED",
+                )
+    except EmailProviderError as exc:
+        reconcile_provider_error(
             connection["company_id"],
             connection["id"],
+            exc,
         )
-
-        if active["provider"] != provider:
-
-            fail("INVALID_CREDENTIAL_BINDING")
-
-        data = open_envelope(active)
-
-        if data.get("kind") != "tokens":
-
-            fail("EXTERNAL_ACCESS_PENDING")
-
-        expected = active["account_label"].strip().casefold()
-
-        if data["expires"] <= time.time() + 60:
-
-            data = request_tokens(
-                provider,
-                {
-                    "grant_type": "refresh_token",
-                    "refresh_token": data["refresh_token"],
-                },
-                data["refresh_token"],
-            )
-
-            data["verified_mailbox"] = verify_mailbox(
-                provider,
-                data["access_token"],
-                expected,
-            )
-
-            update(
-                session,
-                active,
-                seal(active, data),
-                scopes=data["scopes"],
-            )
-
-        elif data.get("verified_mailbox") != expected:
-
-            data["verified_mailbox"] = verify_mailbox(
-                provider,
-                data["access_token"],
-                expected,
-            )
-
-            update(
-                session,
-                active,
-                seal(active, data),
-                scopes=PROVIDERS[provider][2],
-            )
+        raise
 
     transport = ReadOnlyTransport(
         provider,

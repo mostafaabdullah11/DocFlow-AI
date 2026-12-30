@@ -1,0 +1,120 @@
+/* =========================================================================
+   DOCFLOW AI — V22 DESIGN TOKENS (LIGHT & NEUTRAL DARK THEMES)
+   ========================================================================= */
+
+:root {
+  color-scheme: light;
+  font-synthesis: none;
+  --df-ease: cubic-bezier(0.2, 0.75, 0.25, 1);
+
+  /* Core V22 Surfaces */
+  --df-canvas: #F8FAFC;
+  --df-sidebar: #FFFFFF;
+  --df-surface: #FFFFFF;
+  --df-raised: #F9FAFB;
+  --df-subtle: #FCFCFD;
+  --df-hover: #F8FAFC;
+  --df-field: #FFFFFF;
+
+  /* Core V22 Borders */
+  --df-border: #E5E7EB;
+  --df-border-auth: #E2E8F0;
+  --df-border-strong: #CBD5E1;
+
+  /* Core V22 Text */
+  --df-text: #0F172A;
+  --df-text-strong: #0F172A;
+  --df-text-secondary: #334155;
+  --df-text-nav: #475569;
+  --df-muted: #55657B;
+  --df-faint: #607087;
+
+  /* Interactive Selection Tokens */
+  --df-selected-bg: #F0F6FF;
+  --df-selected-border: #1D63ED;
+  --df-selected-ring: rgba(29, 99, 237, 0.14);
+
+  /* Brand & Accents */
+  --df-blue: #1D63ED;
+  --df-blue-hover: #1D4ED8;
+  --df-auth-blue: #2563EB;
+  --df-blue-soft: #EFF6FF;
+  --df-blue-text: #1D63ED;
+  --df-sky: #0EA5E9;
+  --df-emerald: #10B981;
+  --df-amber: #F59E0B;
+  --df-danger: #F04438;
+
+  /* V12/V22 Shared Component Tokens */
+  --v-surface: #FFFFFF;
+  --v-subtle: #F8FAFC;
+  --v-line: #E5E7EB;
+  --v-text: #0F172A;
+  --v-muted: #64748B;
+  --v-hover: #F1F5F9;
+  --v-track: #E9EEF5;
+  --v-blue: #2563EB;
+  --v-focus: #3275EF;
+  --v-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+
+  --df-canvas: #0F1115;
+  --df-sidebar: #14171D;
+  --df-surface: #181C23;
+  --df-raised: #1F242D;
+  --df-subtle: #151920;
+  --df-hover: #242A35;
+  --df-field: #12151B;
+
+  --df-border: #282E38;
+  --df-border-auth: #282E38;
+  --df-border-strong: #384150;
+
+  --df-text: #F1F5F9;
+  --df-text-strong: #F8FAFC;
+  --df-text-secondary: #CBD5E1;
+  --df-text-nav: #CBD5E1;
+  --df-muted: #94A3B8;
+  --df-faint: #90A0B6;
+
+  --df-selected-bg: #17253E;
+  --df-selected-border: #3B82F6;
+  --df-selected-ring: rgba(59, 130, 246, 0.24);
+
+  --df-blue: #2563EB;
+  --df-blue-hover: #3B82F6;
+  --df-auth-blue: #2563EB;
+  --df-blue-soft: #17253E;
+  --df-blue-text: #93C5FD;
+
+  --v-surface: #181C23;
+  --v-subtle: #1F242D;
+  --v-line: #282E38;
+  --v-text: #F1F5F9;
+  --v-muted: #94A3B8;
+  --v-hover: #242A35;
+  --v-track: #282E38;
+  --v-blue: #93C5FD;
+  --v-focus: #60A5FA;
+  --v-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
+}
+
+/* Semantic Tones */
+[data-tone="blue"] { --v-accent: #2563EB; --v-tint: #EDF3FF; }
+[data-tone="cyan"] { --v-accent: #087CA3; --v-tint: #E9F7FB; }
+[data-tone="green"] { --v-accent: #07825E; --v-tint: #E7F7EF; }
+[data-tone="amber"] { --v-accent: #A35C09; --v-tint: #FFF3DF; }
+[data-tone="red"] { --v-accent: #C33135; --v-tint: #FFF0EF; }
+[data-tone="purple"] { --v-accent: #7752C8; --v-tint: #F3EDFF; }
+[data-tone="slate"] { --v-accent: #58687B; --v-tint: #EDF1F6; }
+
+html[data-theme="dark"] [data-tone="blue"] { --v-accent: #90B9FF; --v-tint: #21314D; }
+html[data-theme="dark"] [data-tone="cyan"] { --v-accent: #69D0F1; --v-tint: #17343F; }
+html[data-theme="dark"] [data-tone="green"] { --v-accent: #79D9AE; --v-tint: #193A2F; }
+html[data-theme="dark"] [data-tone="amber"] { --v-accent: #F1C479; --v-tint: #392F20; }
+html[data-theme="dark"] [data-tone="red"] { --v-accent: #FFA4A6; --v-tint: #40282B; }
+html[data-theme="dark"] [data-tone="purple"] { --v-accent: #C5A6FF; --v-tint: #352A48; }
+html[data-theme="dark"] [data-tone="slate"] { --v-accent: #B5BFCD; --v-tint: #2A3039; }

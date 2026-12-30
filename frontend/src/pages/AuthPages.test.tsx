@@ -12,6 +12,7 @@ import { MemoryRouter } from "react-router-dom";
 
 import LoginPage from "./LoginPage";
 import RegisterPage from "./RegisterPage";
+import { LanguageProvider } from "../context/LanguageContext";
 
 const auth = {
   login: vi.fn(),
@@ -41,6 +42,29 @@ beforeEach(() => {
   auth.clearError = vi.fn();
   auth.isLoading = false;
   auth.error = null;
+});
+
+describe("Arabic validation", () => {
+  it.each([
+    [LoginPage, "login-submit-btn", "كلمة المرور مطلوبة."],
+    [RegisterPage, "reg-submit-btn", "يجب أن يتراوح اسم الشركة بين حرفين و150 حرفاً."],
+  ] as const)("translates errors on %s", async (Page, id, message) => {
+    const user = userEvent.setup();
+    localStorage.setItem("docflow.language.v1", "ar");
+    try {
+      const { container } = renderAt(<LanguageProvider><Page /></LanguageProvider>);
+      await user.click(container.querySelector<HTMLButtonElement>(`#${id}`)!);
+      expect(document.documentElement.dir).toBe("rtl");
+      expect(screen.getByText("أدخل بريداً إلكترونياً صالحاً.")).toBeInTheDocument();
+      expect(screen.getByText(message)).toBeInTheDocument();
+      expect(auth.login).not.toHaveBeenCalled();
+      expect(auth.registerCompany).not.toHaveBeenCalled();
+    } finally {
+      localStorage.removeItem("docflow.language.v1");
+      document.documentElement.lang = "en";
+      document.documentElement.dir = "ltr";
+    }
+  });
 });
 
 describe("LoginPage", () => {

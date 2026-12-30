@@ -543,6 +543,13 @@ def document_action(
 
         elif action in ("approve", "reject"):
 
+            if action == "approve" and document.status == "APPROVED":
+                fail(
+                    "APPROVAL_COMPLETE",
+                    "Document has already been approved.",
+                    409,
+                )
+
             if not view["can_approve" if action == "approve" else "can_reject"]:
                 fail(
                     view["denial"] or "PERMISSION_DENIED",

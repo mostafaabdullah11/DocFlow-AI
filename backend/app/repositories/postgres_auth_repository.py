@@ -15,6 +15,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import (
+    PermissionDeniedError,
     ResourceConflictError,
     ResourceNotFoundError,
 )
@@ -139,24 +140,31 @@ class PostgresAuthRepository:
             row = session.execute(
                 text("""
                     SELECT
-                        id,
-                        company_id,
-                        full_name,
-                        email,
-                        password_hash,
-                        role,
-                        is_active,
-                        must_change_password,
-                        password_changed_at
-                    FROM users
-                    WHERE company_id=:cid
-                      AND id=:uid
+                        u.id,
+                        u.company_id,
+                        u.full_name,
+                        u.email,
+                        u.password_hash,
+                        u.role,
+                        u.is_active,
+                        u.must_change_password,
+                        u.password_changed_at,
+                        coalesce(to_jsonb(co)->>'status', 'ACTIVE') AS company_status
+                    FROM users u
+                    JOIN companies co ON co.id = u.company_id
+                    WHERE u.company_id=:cid
+                      AND u.id=:uid
                 """),
                 {
                     "cid": company_id,
                     "uid": user_id,
                 },
             ).mappings().first()
+
+            if row and row.get("company_status") == "SUSPENDED":
+                raise PermissionDeniedError(
+                    "This company account is currently suspended."
+                )
 
             return self._user(row) if row else None
 
@@ -535,24 +543,26 @@ class PostgresAuthRepository:
             "offset": offset,
             "limit": limit,
         }
+        visible_users = "company_id=:company_id"
 
         with self._sessions() as session:
 
             if self._is_postgres():
 
                 self._tenant(session, company_id)
+                visible_users += " AND removed_at IS NULL"
 
             total = session.execute(
-                text("""
+                text(f"""
                     SELECT count(*)
                     FROM users
-                    WHERE company_id=:company_id
+                    WHERE {visible_users}
                 """),
                 params,
             ).scalar_one()
 
             rows = session.execute(
-                text("""
+                text(f"""
                     SELECT
                         id,
                         company_id,
@@ -562,7 +572,7 @@ class PostgresAuthRepository:
                         role,
                         is_active
                     FROM users
-                    WHERE company_id=:company_id
+                    WHERE {visible_users}
                     ORDER BY lower(email), id
                     LIMIT :limit
                     OFFSET :offset

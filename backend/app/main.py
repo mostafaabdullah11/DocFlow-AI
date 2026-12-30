@@ -53,6 +53,7 @@ from app.api import (
     live_ledger,
     live_ledger_actions,
     order_intelligence,
+    platform_admin,
     release_connections,
     release_copilot,
     release_insights,
@@ -77,7 +78,11 @@ from app.core.observability import (
     metrics,
 )
 
-from app.core.security import decode_access_token
+from app.core.security import (
+    decode_access_token,
+    decode_platform_access_token,
+    is_platform_jwt,
+)
 
 from app.db.session import (
     dispose_database_engine,
@@ -213,6 +218,41 @@ def audit_denied(
 ):
 
     if settings.AUTH_STORAGE != "postgres":
+        return
+
+    if is_platform_jwt(token):
+        try:
+            pclaims = decode_platform_access_token(
+                token,
+                validate_db_session=False,
+            )
+            from app.services.platform_auth import (
+                platform_transaction,
+                record_platform_audit,
+            )
+
+            with platform_transaction() as session:
+                row = session.execute(
+                    text("SELECT email FROM platform_users WHERE id = :id"),
+                    {"id": pclaims.user_id},
+                ).mappings().one_or_none()
+                record_platform_audit(
+                    session,
+                    actor_id=pclaims.user_id,
+                    actor_email=row["email"] if row else None,
+                    actor_role=pclaims.role,
+                    action="platform.access.denied",
+                    category="SECURITY",
+                    target_type="api",
+                    target_id=route_name,
+                    outcome="DENIED",
+                    details={
+                        "route": route_name,
+                        "request_id": request_id,
+                    },
+                )
+        except Exception:
+            logger.warning("Unattributed platform access denial.")
         return
 
     try:
@@ -478,6 +518,8 @@ mount_router(auth.router)
 mount_router(accounts.router)
 
 mount_router(users.router)
+
+mount_router(platform_admin.router)
 
 
 local_business = (
