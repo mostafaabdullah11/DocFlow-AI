@@ -8,14 +8,19 @@ import {
 
 import { useAuth } from "../../context/AuthContext";
 import { useUiText } from "../../context/LanguageContext";
-import type { UserRole } from "../../types/auth";
-import { hasPermission } from "../../types/auth";
+import type { AccountRole } from "../../types/auth";
+import {
+  defaultAuthenticatedPath,
+  hasPermission,
+  isPlatformUser,
+} from "../../types/auth";
 import { V22Icon } from "../ui/V22Icons";
 
 export interface ProtectedRouteProps {
   children?: ReactNode;
-  allowedRoles?: readonly UserRole[];
+  allowedRoles?: readonly AccountRole[];
   requiredPermissions?: readonly string[];
+  scope?: "tenant" | "platform";
   loginRedirectTo?: string;
   forbiddenRedirectTo?: string;
 }
@@ -37,9 +42,15 @@ function AuthLoading() {
 
 interface AccessDeniedProps {
   message: string;
+  returnTo?: string;
+  returnLabel?: string;
 }
 
-function AccessDenied({ message }: AccessDeniedProps) {
+function AccessDenied({
+  message,
+  returnTo = "/dashboard",
+  returnLabel = "Return to Dashboard",
+}: AccessDeniedProps) {
   const uiText = useUiText();
 
   return (
@@ -62,10 +73,10 @@ function AccessDenied({ message }: AccessDeniedProps) {
         </p>
         <div className="mt-6 flex justify-center">
           <Link
-            to="/dashboard"
+            to={returnTo}
             className="px-4 py-2.5 rounded-xl bg-[#1D63ED] hover:bg-[#1D4ED8] text-white text-[13px] font-semibold transition"
           >
-            {uiText("Return to Dashboard")}
+            {uiText(returnLabel)}
           </Link>
         </div>
       </div>
@@ -77,6 +88,7 @@ export function ProtectedRoute({
   children,
   allowedRoles,
   requiredPermissions,
+  scope = "tenant",
   loginRedirectTo = "/login",
   forbiddenRedirectTo,
 }: ProtectedRouteProps) {
@@ -100,15 +112,26 @@ export function ProtectedRoute({
     );
   }
 
+  const fallbackHome = defaultAuthenticatedPath(user);
+  const fallbackLabel = isPlatformUser(user)
+    ? "Return to Platform Workspace"
+    : "Return to Dashboard";
+
   if (!user.is_active) {
     return (
       <AccessDenied
         message={
           "Your account is inactive. Please contact your company administrator."
         }
+        returnTo={fallbackHome}
+        returnLabel={fallbackLabel}
       />
     );
   }
+
+  const platformAccount = isPlatformUser(user);
+  const scopeMatches =
+    scope === "platform" ? platformAccount : !platformAccount;
 
   const hasRequiredRole =
     !allowedRoles ||
@@ -116,6 +139,7 @@ export function ProtectedRoute({
     allowedRoles.includes(user.role);
 
   if (
+    !scopeMatches ||
     !hasRequiredRole ||
     (requiredPermissions &&
       !requiredPermissions.every((permission) =>
@@ -129,6 +153,8 @@ export function ProtectedRoute({
     return (
       <AccessDenied
         message={"You do not have permission to access this page."}
+        returnTo={fallbackHome}
+        returnLabel={fallbackLabel}
       />
     );
   }

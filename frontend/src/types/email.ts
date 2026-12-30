@@ -3,6 +3,7 @@ export interface EmailConnection {
     provider: "GMAIL" | "MICROSOFT365" | "IMAP";
     account_label: string;
     readiness: string;
+    connection_status?: "CONNECTED" | "DISCONNECTED" | "AWAITING_AUTHORIZATION" | "RECONNECT_REQUIRED";
     scopes: string[];
     connected_at: string | null;
     disconnected_at: string | null;

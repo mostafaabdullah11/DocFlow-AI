@@ -662,13 +662,15 @@ export default function LocalDocumentsPage() {
                             >
                               {uiText("Review")}
                             </Link>
-                            <button
-                              type="button"
-                              className="px-3 py-1.5 rounded-lg border border-[#EAECF0] bg-white hover:border-[#1D63ED] hover:text-[#1D63ED] text-[#344054] text-[12px] font-semibold"
-                              onClick={() => update("approval", doc.document_id)}
-                            >
-                              {uiText("Approval")}
-                            </button>
+                            {doc.status !== "APPROVED" && (
+                              <button
+                                type="button"
+                                className="px-3 py-1.5 rounded-lg border border-[#EAECF0] bg-white hover:border-[#1D63ED] hover:text-[#1D63ED] text-[#344054] text-[12px] font-semibold"
+                                onClick={() => update("approval", doc.document_id)}
+                              >
+                                {uiText("Approval")}
+                              </button>
+                            )}
                           </div>
                         </td>
                       </tr>

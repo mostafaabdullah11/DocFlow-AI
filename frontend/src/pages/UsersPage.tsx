@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { Navigate } from "react-router-dom";
 import { useLanguage, useUiText } from "../context/LanguageContext";
@@ -113,7 +113,7 @@ function TeamModal({
   const uiText = useUiText();
   const dialogRef = useRef<HTMLDialogElement | null>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const dialog = dialogRef.current;
     if (dialog && !dialog.open) {
       dialog.showModal();

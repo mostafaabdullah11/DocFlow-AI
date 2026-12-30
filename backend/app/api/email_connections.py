@@ -29,8 +29,9 @@ from app.integrations.email_providers import (
 
 from app.integrations.mail_oauth import (
     authorized_provider,
-    start_consent,
     finish_consent,
+    reconcile_provider_error,
+    start_consent,
 )
 
 from app.repositories.email_connections_repository import (
@@ -131,11 +132,18 @@ def translate(exc):
         "CONNECTION_EXISTS": 409,
 
         "INVALID_OAUTH_STATE": 400,
+        "INVALID_PROVIDER_SCOPE": 400,
+        "TOKEN_EXCHANGE_FAILED": 400,
+        "MAILBOX_IDENTITY_MISMATCH": 409,
+        "INVALID_CREDENTIAL_BINDING": 409,
         "CONNECTION_CHANGED": 409,
 
         "DISCONNECT_BEFORE_REAUTHORIZING": 409,
 
         "PROVIDER_AUTHORIZATION_REQUIRED": 503,
+        "TOKEN_PROVIDER_UNAVAILABLE": 503,
+        "PROVIDER_UNAVAILABLE": 503,
+        "PROVIDER_RETRY": 503,
 
         "SYNC_BUSY": 409,
         "SYNC_LEASE_LOST": 409,
@@ -238,6 +246,35 @@ def disconnect_email(
     )
 
 
+@router.delete(
+    "/connections/{connection_id}",
+    status_code=204,
+)
+def delete_email_connection(
+    connection_id: UUID,
+    user: CurrentUser,
+    repo: Connections,
+):
+
+    manage(user)
+
+    try:
+
+        repo.delete(
+            user.company_id,
+            user.id,
+            connection_id,
+        )
+
+    except EmailProviderError as exc:
+
+        raise translate(exc) from None
+
+    return Response(
+        status_code=204,
+    )
+
+
 @router.post(
     "/connections/{connection_id}/sync"
 )
@@ -271,6 +308,12 @@ def sync_email(
         )
 
     except EmailProviderError as exc:
+
+        reconcile_provider_error(
+            user.company_id,
+            connection_id,
+            exc,
+        )
 
         raise translate(exc) from None
 
@@ -391,6 +434,12 @@ def import_email_attachment(
 
     except EmailProviderError as exc:
 
+        reconcile_provider_error(
+            user.company_id,
+            connection_id,
+            exc,
+        )
+
         raise translate(exc) from None
 
 
@@ -418,6 +467,7 @@ def oauth_start(
     connection_id: UUID,
     user: CurrentUser,
     response: Response,
+    reconnect: bool = Query(False),
 ):
 
     manage(user)
@@ -432,6 +482,7 @@ def oauth_start(
             user.company_id,
             connection_id,
             user.id,
+            reconnect=reconnect,
         )
 
     except EmailProviderError as exc:

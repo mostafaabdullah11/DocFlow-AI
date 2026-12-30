@@ -114,6 +114,8 @@ function toEmployeeDetails(
 ): EmployeeDetails {
   return {
     ...user,
+    role: user.role === "OWNER" || user.role === "ADMIN" || user.role === "MANAGER" ? user.role : "EMPLOYEE",
+    company_id: user.company_id ?? MOCK_IDS.COMPANY,
     approval_limit: null,
     phone: null,
     must_change_password: false,

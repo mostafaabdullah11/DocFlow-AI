@@ -78,7 +78,7 @@ export async function login(
         },
     );
 
-    if (isMFAChallenge(response)) {
+    if (isMFAChallenge(response) || "email_verification_required" in response) {
         if (!response.challenge_token) {
             throw new Error(
                 "Invalid MFA challenge received from the server.",
@@ -98,6 +98,12 @@ export async function login(
     );
 
     return authenticated;
+}
+
+export function verifySignInEmail(challenge_token: string, code: string) {
+    return api.post<import("../types/auth").MFAChallengeResponse>(
+        "/auth/email/verify", { challenge_token, code }, { credentials: "include", cache: "no-store" },
+    );
 }
 
 export async function verifyMFALogin(

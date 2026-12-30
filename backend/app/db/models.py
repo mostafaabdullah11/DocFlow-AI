@@ -70,6 +70,11 @@ class Company(Identity, Created, Base):
         DateTime(timezone=True)
     )
 
+    status: Mapped[str] = mapped_column(Text, server_default=FetchedValue())
+    suspended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    suspended_by: Mapped[UUID | None] = mapped_column(Uuid)
+    suspended_reason: Mapped[str | None] = mapped_column(Text)
+
 
 class User(CompanyOwned, Created, Base):
     __tablename__ = "users"

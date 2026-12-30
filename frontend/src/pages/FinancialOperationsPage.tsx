@@ -725,28 +725,32 @@ export default function FinancialOperationsPage() {
                     </label>
 
                     <div className="operations-controls">
-                      <button
-                        disabled={busy || !doc.can_review}
-                        onClick={() => action("review")}
-                      >{uiText("Mark reviewed")}</button>
+                      {doc.status !== "APPROVED" && (
+                        <>
+                          <button
+                            disabled={busy || !doc.can_review}
+                            onClick={() => action("review")}
+                          >{uiText("Mark reviewed")}</button>
 
-                      <button
-                        disabled={busy || !doc.can_approve}
-                        onClick={() => action("approve")}
-                      >
-                        Approve
-                      </button>
+                          <button
+                            disabled={busy || !doc.can_approve}
+                            onClick={() => action("approve")}
+                          >
+                            Approve
+                          </button>
 
-                      <button
-                        disabled={
-                          busy ||
-                          !doc.can_approve ||
-                          reason.trim().length < 10
-                        }
-                        onClick={() => action("reject")}
-                      >
-                        Reject
-                      </button>
+                          <button
+                            disabled={
+                              busy ||
+                              !doc.can_approve ||
+                              reason.trim().length < 10
+                            }
+                            onClick={() => action("reject")}
+                          >
+                            Reject
+                          </button>
+                        </>
+                      )}
 
                       <button
                         disabled={

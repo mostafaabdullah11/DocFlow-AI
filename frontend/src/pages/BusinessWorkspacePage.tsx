@@ -503,24 +503,28 @@ function QueueDetail({
           </div>
         ) : (
           <div className="operations-controls">
-            <button
-              disabled={!doc.can_review}
-              onClick={() => action("review")}
-            >{uiText("Mark reviewed")}</button>
+            {doc.status !== "APPROVED" && (
+              <>
+                <button
+                  disabled={!doc.can_review}
+                  onClick={() => action("review")}
+                >{uiText("Mark reviewed")}</button>
 
-            <button
-              disabled={!doc.can_approve}
-              onClick={() => setConfirm("approve")}
-            >
-              Approve
-            </button>
+                <button
+                  disabled={!doc.can_approve}
+                  onClick={() => setConfirm("approve")}
+                >
+                  Approve
+                </button>
 
-            <button
-              disabled={!doc.can_reject || reason.trim().length < 10}
-              onClick={() => setConfirm("reject")}
-            >
-              Reject
-            </button>
+                <button
+                  disabled={!doc.can_reject || reason.trim().length < 10}
+                  onClick={() => setConfirm("reject")}
+                >
+                  Reject
+                </button>
+              </>
+            )}
 
             <button
               disabled={doc.archived || !reason.trim()}

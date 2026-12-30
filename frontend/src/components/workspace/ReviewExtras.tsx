@@ -86,10 +86,17 @@ export function IssueHint({ issues }: { issues: ValidationIssue[] }) {
 export function OcrTextPanel({
   id,
   revision,
+  status,
+  documentType,
 }: {
   id: string;
   revision: string;
+  status?: string;
+  documentType?: string;
 }) {
+  const uiText = useUiText();
+  const isApproved = status === "APPROVED";
+
   return (
     <div className="space-y-4">
       {isLiveWorkspace && (
@@ -100,27 +107,42 @@ export function OcrTextPanel({
                 HUMAN AUTHORIZATION
               </span>
               <h3 className="text-[15px] font-bold text-[#101828] mt-0.5">
-                Approval workflow
+                {uiText(isApproved ? "Approval history" : "Approval workflow")}
               </h3>
             </div>
-            <TonedIcon name="approval-queue" tone="blue" />
+            <TonedIcon name="approval-queue" tone={isApproved ? "green" : "blue"} />
           </div>
 
           <p className="text-[12.5px] text-[#667085]">
-            Review approval requirements, completed steps, risk restrictions and
-            rejection reasons before authorizing this document.
+            {uiText(
+              isApproved
+                ? "Review completed approval steps and audit records."
+                : "Review approval requirements, completed steps, risk restrictions and rejection reasons before authorizing this document.",
+            )}
           </p>
 
-          <p className="text-[12px] text-[#667085]">
-            Save any pending corrections before opening the approval workspace.
-          </p>
+          {!isApproved && (
+            <p className="text-[12px] text-[#667085]">
+              {uiText(
+                "Save any pending corrections before opening the approval workspace.",
+              )}
+            </p>
+          )}
 
           <Link
-            className="df-btn df-btn--primary !min-h-[36px]"
+            className={`df-btn ${isApproved ? "" : "df-btn--primary"} !min-h-[36px]`}
             to={`/documents?approval=${encodeURIComponent(id)}`}
           >
             <V22Icon name="approval-queue" size={15} />
-            <span>Open approval workflow</span>
+            <span>
+              {uiText(
+                isApproved
+                  ? documentType === "PO"
+                    ? "Approval history & canonical PO"
+                    : "View approval history"
+                  : "Open approval workflow",
+              )}
+            </span>
           </Link>
         </section>
       )}

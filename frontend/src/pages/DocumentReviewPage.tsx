@@ -713,7 +713,12 @@ function ReviewWorkspace({
             onEvidenceSelect={setSelectedEvidence}
           />
 
-          <OcrTextPanel id={id} revision={revision} />
+          <OcrTextPanel
+            id={id}
+            revision={revision}
+            status={document.status}
+            documentType={document.document_type}
+          />
         </div>
 
         {/* RIGHT 7 COLS: EXTRACTED DATA + LINE ITEMS + VALIDATION + MATCHING + APPROVAL */}
@@ -1356,45 +1361,47 @@ function ReviewWorkspace({
               </div>
             )}
 
-            <div className="flex flex-wrap items-center gap-2.5">
-              <button
-                type="button"
-                className="df-btn"
-                disabled={
-                  document.status !== "PENDING_REVIEW" || unsaved || !!busy
-                }
-                onClick={() =>
-                  void execute("review", () => workflowApi.review(id, revision))
-                }
-              >
-                {uiText("Mark reviewed")}
-              </button>
-
-              {canApprove && (
+            {document.status !== "APPROVED" && (
+              <div className="flex flex-wrap items-center gap-2.5">
                 <button
                   type="button"
-                  className="df-btn df-btn--primary"
+                  className="df-btn"
                   disabled={
-                    !["PENDING_REVIEW", "REVIEWED"].includes(document.status) ||
-                    unsaved ||
-                    !!busy
+                    document.status !== "PENDING_REVIEW" || unsaved || !!busy
                   }
-                  aria-busy={busy === "approve"}
-                  onClick={() => void approveNow()}
+                  onClick={() =>
+                    void execute("review", () => workflowApi.review(id, revision))
+                  }
                 >
-                  <V22Icon name="check" size={15} />
-                  <span>
-                    {busy === "approve"
-                      ? uiText("Approving...")
-                      : document.status === "PENDING_REVIEW"
-                        ? uiText("Review and approve")
-                        : uiText("Approve document")}
-                  </span>
+                  {uiText("Mark reviewed")}
                 </button>
-              )}
-            </div>
 
-            {!canApprove && (
+                {canApprove && (
+                  <button
+                    type="button"
+                    className="df-btn df-btn--primary"
+                    disabled={
+                      !["PENDING_REVIEW", "REVIEWED"].includes(document.status) ||
+                      unsaved ||
+                      !!busy
+                    }
+                    aria-busy={busy === "approve"}
+                    onClick={() => void approveNow()}
+                  >
+                    <V22Icon name="check" size={15} />
+                    <span>
+                      {busy === "approve"
+                        ? uiText("Approving...")
+                        : document.status === "PENDING_REVIEW"
+                          ? uiText("Review and approve")
+                          : uiText("Approve document")}
+                    </span>
+                  </button>
+                )}
+              </div>
+            )}
+
+            {!canApprove && document.status !== "APPROVED" && (
               <p className="text-[12.5px] text-[#667085]">
                 {uiText(
                   "Your role does not have permission to approve documents.",

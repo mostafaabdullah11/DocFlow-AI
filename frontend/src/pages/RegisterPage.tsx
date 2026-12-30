@@ -1,10 +1,14 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { Link, Navigate } from "react-router-dom";
 
 import { useAuth } from "../context/AuthContext";
 import { useLanguage, useUiText } from "../context/LanguageContext";
 import type { RegisterCompanyResponse } from "../types/auth";
+import { defaultAuthenticatedPath } from "../types/auth";
+import { apiRequest } from "../services/api";
+import { isLiveWorkspace } from "../services/workspaceService";
+import { V22Accordion } from "../components/ui";
 import AriesAuth from "../components/layout/AriesAuth";
 import { V22Icon } from "../components/ui/V22Icons";
 import { V22LoadingScreen } from "../components/ui/Modal";
@@ -15,6 +19,12 @@ type RegistrationForm = {
   email: string;
   password: string;
   confirmPassword: string;
+};
+
+type RegistrationOptions = {
+  enabled: boolean;
+  email_verification_required: boolean;
+  documents: { kind: "terms" | "privacy"; version: string; content: string }[];
 };
 
 type Errors = Partial<Record<keyof RegistrationForm, string>>;
@@ -100,6 +110,7 @@ export default function RegisterPage() {
     isLoading,
     isInitializing,
     isAuthenticated,
+    user,
     error,
     clearError,
   } = useAuth();
@@ -109,6 +120,21 @@ export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [policyError, setPolicyError] = useState(false);
+  const [policy, setPolicy] = useState<RegistrationOptions | null>(null);
+  const [policyUnavailable, setPolicyUnavailable] = useState(false);
+  const [policyReload, setPolicyReload] = useState(0);
+  const [confirmEmail, setConfirmEmail] = useState("");
+
+  useEffect(() => {
+    if (!isLiveWorkspace || isAuthenticated) return;
+    const controller = new AbortController();
+    void apiRequest<RegistrationOptions>("/auth/registration-options", { signal: controller.signal })
+      .then(setPolicy)
+      .catch(() => { if (!controller.signal.aborted) setPolicyUnavailable(true); });
+    return () => controller.abort();
+  }, [isAuthenticated, policyReload]);
+
+  const staged = policy?.email_verification_required === true;
   const [acceptedPolicies, setAcceptedPolicies] = useState(false);
   const [created, setCreated] = useState<RegisterCompanyResponse | null>(null);
 
@@ -163,10 +189,17 @@ export default function RegisterPage() {
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (isLoading || isInitializing) return;
+    if (isLoading || isInitializing || (isLiveWorkspace && !policy?.enabled)) return;
     const valid = validate();
     setPolicyError(!acceptedPolicies);
     if (!valid || !acceptedPolicies) return;
+
+    if (staged && confirmEmail.trim().toLowerCase() !== form.email.trim().toLowerCase()) {
+      setErrors({ email: "Email addresses do not match." });
+      return;
+    }
+    const terms = policy?.documents.find((document) => document.kind === "terms");
+    const privacy = policy?.documents.find((document) => document.kind === "privacy");
 
     try {
       const result = await registerCompany({
@@ -174,6 +207,7 @@ export default function RegisterPage() {
         admin_full_name: form.admin_full_name.trim(),
         email: form.email.trim().toLowerCase(),
         password: form.password,
+        ...(terms && privacy ? { consent: { terms_version: terms.version, privacy_version: privacy.version, accepted: true } } : {}),
       });
 
       setCreated(result);
@@ -192,7 +226,7 @@ export default function RegisterPage() {
   }
 
   if (isAuthenticated) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to={defaultAuthenticatedPath(user)} replace />;
   }
 
   if (created) {
@@ -216,12 +250,12 @@ export default function RegisterPage() {
           </div>
 
           <h1 className="mt-5 text-[24px] font-bold tracking-tight text-[#0F172A]">
-            {uiText("Your company is ready.")}
+            {uiText(created.registration_status ? "Finish setting up your company" : "Your company is ready.")}
           </h1>
           <p className="mt-1.5 text-[13.5px] text-[#64748B] leading-relaxed">
-            {uiText(
-              "Your workspace and administrator account were created successfully. You can now sign in.",
-            )}
+            {uiText(created.registration_status
+              ? "Sign in to verify your email and set up multi-factor authentication."
+              : "Your workspace and administrator account were created successfully. You can now sign in.")}
           </p>
 
           <div className="mt-6 p-4 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] text-start space-y-2.5">
@@ -264,13 +298,34 @@ export default function RegisterPage() {
     );
   }
 
+  if (isLiveWorkspace && !policy && !policyUnavailable) {
+    return <V22LoadingScreen label={uiText("Loading registration options...")} />;
+  }
+
+  if (isLiveWorkspace && (policyUnavailable || !policy?.enabled)) {
+    return (
+      <AriesAuth kind="register">
+        <h1 className="text-xl font-bold text-[#0F172A]">
+          {uiText(policyUnavailable ? "Registration options could not be loaded" : "Registration is currently closed")}
+        </h1>
+        <div className="mt-4 flex flex-wrap gap-4 text-sm font-semibold text-blue-700">
+          {policyUnavailable && <button type="button" onClick={() => {
+            setPolicyUnavailable(false);
+            setPolicyReload((attempt) => attempt + 1);
+          }}>{uiText("Try again")}</button>}
+          <Link to="/login">{uiText("Sign in")}</Link>
+        </div>
+      </AriesAuth>
+    );
+  }
+
   const strength = passwordStrength(form.password);
   const confirmEntered = form.confirmPassword.length > 0;
   const passwordsMatch =
     confirmEntered && form.confirmPassword === form.password;
 
   return (
-    <AriesAuth kind="register">
+      <AriesAuth kind="register">
       <div className="mb-5">
         <h1 className="text-[25px] font-bold tracking-tight text-[#0F172A]">
           {uiText("Create your company workspace")}
@@ -403,6 +458,17 @@ export default function RegisterPage() {
             </p>
           )}
         </div>
+
+        {staged && (
+          <div>
+            <label htmlFor="reg-email-confirm" className="mb-1 block text-[12.5px] font-semibold text-[#0F172A]">
+              {uiText("Confirm email address")}
+            </label>
+            <input id="reg-email-confirm" type="email" autoComplete="off" dir="ltr" required
+              value={confirmEmail} onChange={(event) => setConfirmEmail(event.target.value)}
+              className="h-10 w-full rounded-xl border border-[#E2E8F0] bg-white px-3.5 text-[13.5px] text-[#0F172A] focus:border-[#2563EB] focus:outline-none focus:ring-4 focus:ring-[#2563EB]/10" />
+          </div>
+        )}
 
         {/* Password + V22 Live Strength Meter */}
         <div>
@@ -566,6 +632,11 @@ export default function RegisterPage() {
 
         {/* Policy Consent */}
         <div className="pt-1 space-y-1.5">
+          {staged && policy.documents.map((document) => (
+            <V22Accordion key={document.kind} title={document.kind === "terms" ? t("terms") : t("privacy")} subtitle={document.version}>
+              <p className="whitespace-pre-wrap text-sm leading-relaxed text-[var(--df-text)]" dir="auto">{document.content}</p>
+            </V22Accordion>
+          ))}
           <label className="flex items-start gap-2.5 text-[12px] text-[#475569] leading-relaxed cursor-pointer">
             <input
               type="checkbox"
@@ -575,7 +646,7 @@ export default function RegisterPage() {
                 setPolicyError(false);
               }}
               aria-invalid={policyError}
-              aria-describedby="policy-note"
+              aria-describedby={staged ? undefined : "policy-note"}
               required
               className="mt-0.5 w-4 h-4 rounded accent-[#2563EB] shrink-0"
             />
@@ -600,9 +671,9 @@ export default function RegisterPage() {
               </Link>
             </span>
           </label>
-          <p id="policy-note" className="text-[11px] text-[var(--df-muted)] leading-snug">
+          {!staged && <p id="policy-note" className="text-[11px] text-[var(--df-muted)] leading-snug">
             {t("policyNotPersisted")}
-          </p>
+          </p>}
           {policyError && (
             <p
               className="text-[11.5px] font-medium text-red-700"

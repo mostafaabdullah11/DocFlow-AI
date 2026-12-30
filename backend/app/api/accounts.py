@@ -16,8 +16,9 @@ from app.api.auth import (
 )
 
 from app.core.dependencies import BearerTokenDep
-from app.core.security import decode_access_token
+from app.core.security import decode_access_token, is_platform_jwt
 from app.services import persistent_auth as live
+from app.services import platform_auth
 from app.services import email_verification as email_gate
 from app.services import step_up
 
@@ -156,6 +157,16 @@ def change_password(
     auth: AuthServiceDep,
     repo: AuthRepositoryDep,
 ):
+    if is_platform_jwt(token):
+        response = Response(status_code=204)
+        platform_auth.change_platform_password(
+            token,
+            body,
+            request,
+            response,
+        )
+        response.headers["Cache-Control"] = "no-store"
+        return response
 
     actor, svc = _context(token, auth, repo)
 
@@ -562,14 +573,15 @@ def revoke_sessions(
 )
 def complete_temporary_password(
     body: CompleteTemporaryPassword,
+    request: Request,
     auth: AuthServiceDep,
     repo: AuthRepositoryDep,
 ):
-
-    AccountService(
-        AccountRepository(repo),
-        repo,
-    ).complete_temporary_password(body)
+    if not platform_auth.complete_platform_temporary_password(body, request):
+        AccountService(
+            AccountRepository(repo),
+            repo,
+        ).complete_temporary_password(body)
 
     response = Response(status_code=204)
 

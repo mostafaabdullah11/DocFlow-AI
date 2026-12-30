@@ -8,6 +8,7 @@ import {
 import type { ReactNode } from "react";
 
 import { useAuth } from "./AuthContext";
+import { isPlatformUser } from "../types/auth";
 import { apiRequest } from "../services/api";
 import { isLiveWorkspace } from "../services/workspaceService";
 import { V22Icon } from "../components/ui/V22Icons";
@@ -78,6 +79,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   );
 
   const identity = isAuthenticated ? user?.id : undefined;
+  const profileEndpoint = isPlatformUser(user) ? "/platform/profile" : "/account/profile";
 
   useEffect(() => {
     const sync = (event: Event) => {
@@ -123,7 +125,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
     window.addEventListener(EVENT, sync);
 
-    void apiRequest<{ theme_preference: ThemePreference }>("/account/profile", {
+    void apiRequest<{ theme_preference: ThemePreference }>(profileEndpoint, {
       requiresAuth: true,
       signal: controller.signal,
     })
@@ -143,12 +145,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       controller.abort();
       window.removeEventListener(EVENT, sync);
     };
-  }, [identity]);
+  }, [identity, profileEndpoint]);
 
   async function choose(value: ThemePreference) {
     if (isLiveWorkspace && identity) {
       const profile = await apiRequest<{ theme_preference: ThemePreference }>(
-        "/account/profile",
+        profileEndpoint,
         {
           method: "PATCH",
           requiresAuth: true,

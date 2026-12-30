@@ -13,7 +13,7 @@ from fastapi import (
     status,
 )
 
-from pydantic import BaseModel, Field, SecretStr, StrictBool
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, SecretStr, StrictBool
 
 from app.core.config import get_settings
 from app.core.dependencies import BearerTokenDep
@@ -22,6 +22,7 @@ from app.core.permissions import get_permissions
 from app.core.security import (
     create_access_token,
     decode_access_token,
+    is_platform_jwt,
 )
 
 from app.repositories.auth_repository import (
@@ -38,6 +39,8 @@ from app.schemas.auth import (
     CompanyRegistrationResponse,
     CurrentUserResponse,
     LoginRequest,
+    PlatformCurrentUserResponse,
+    PlatformTokenResponse,
     TokenResponse,
     MFACodeRequest,
     MFASetupResponse,
@@ -59,6 +62,7 @@ from app.services.mfa_service import (
 )
 
 from app.services import persistent_auth as live
+from app.services import platform_auth
 from app.services import email_verification as email_gate
 from app.services import registration as registration_flow
 from app.services import trusted_devices as trusted
@@ -167,6 +171,8 @@ class LoginChallenge(BaseModel):
     enrollment_required: bool = False
     secret: str | None = None
     otpauth_uri: str | None = None
+    account_scope: Literal["platform"] | None = None
+    recovery_allowed: bool | None = None
 
 
 class SessionTokenResponse(TokenResponse):
@@ -174,6 +180,11 @@ class SessionTokenResponse(TokenResponse):
 
 
 class VerifyMFARequest(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        str_strip_whitespace=True,
+    )
+
     trust_device: StrictBool = False
 
     challenge_token: str = Field(
@@ -185,6 +196,8 @@ class VerifyMFARequest(BaseModel):
         min_length=6,
         max_length=64,
     )
+
+    email: EmailStr | None = None
 
 
 class SensitiveMFARequest(BaseModel):
@@ -201,6 +214,22 @@ class RegistrationRequest(CompanyRegisterRequest):
 
 class PendingRegistrationResponse(CompanyRegistrationResponse):
     registration_status: Literal["PENDING_VERIFICATION"]
+
+
+@router.get("/registration-options")
+def registration_options(response: Response):
+    response.headers["Cache-Control"] = "no-store"
+    enabled = platform_auth.public_registration_allowed()
+    gated = email_gate.enabled(get_settings())
+    documents = []
+    if gated and enabled:
+        with live.transaction() as session:
+            documents = list(registration_flow.current_documents(session).values())
+    return {
+        "enabled": enabled,
+        "email_verification_required": gated,
+        "documents": documents,
+    }
 
 
 @router.get(
@@ -236,6 +265,19 @@ def register_company(
     http_request: Request,
 ):
 
+    if not platform_auth.public_registration_allowed():
+        raise HTTPException(
+            403,
+            "Public company registration is currently disabled.",
+        )
+
+    if platform_auth.find_platform_identity(str(request.email)) is not None:
+        from app.core.exceptions import ResourceConflictError
+
+        raise ResourceConflictError(
+            message="Email address is already registered."
+        )
+
     if email_gate.enabled(get_settings()):
 
         return registration_flow.register(
@@ -258,7 +300,7 @@ def register_company(
 
 @router.post(
     "/login",
-    response_model=SessionTokenResponse | email_gate.EmailChallenge | LoginChallenge,
+    response_model=SessionTokenResponse | PlatformTokenResponse | email_gate.EmailChallenge | LoginChallenge,
     response_model_exclude_none=True,
 )
 def login(
@@ -267,6 +309,13 @@ def login(
     request: Request,
     response: Response,
 ):
+    if platform_auth.find_platform_identity(str(body.email)) is not None:
+        return platform_auth.password_login(
+            body,
+            request,
+            response,
+        )
+
     if persistent():
 
         return live.password_login(
@@ -333,16 +382,24 @@ def verify_email(
     )
 
 
-@router.get("/session", response_model=CurrentUserResponse)
+@router.get(
+    "/session",
+    response_model=CurrentUserResponse | PlatformCurrentUserResponse,
+)
 @router.get(
     "/me",
-    response_model=CurrentUserResponse,
+    response_model=CurrentUserResponse | PlatformCurrentUserResponse,
 )
 def get_current_user(
     token: BearerTokenDep,
     service: AuthServiceDep,
     response: Response,
 ):
+    if is_platform_jwt(token):
+        platform_user, _ = platform_auth.get_current_platform_user(token)
+        response.headers["Cache-Control"] = "private, no-store"
+        return platform_auth.to_platform_current_user_response(platform_user)
+
     user = service.get_current_user(
         token=token,
     )
@@ -361,7 +418,7 @@ def get_current_user(
 
 @router.post(
     "/refresh",
-    response_model=SessionTokenResponse,
+    response_model=SessionTokenResponse | PlatformTokenResponse,
     response_model_exclude_none=True,
 )
 def refresh_session(
@@ -394,6 +451,14 @@ def refresh_session(
         raise HTTPException(
             401,
             "Refresh session missing.",
+        )
+
+    if platform_auth.is_platform_opaque_token(refresh_token):
+        return platform_auth.refresh_session(
+            request,
+            response,
+            refresh_token,
+            csrf_cookie,
         )
 
     if persistent():
@@ -467,6 +532,14 @@ def logout_session(
         csrf_header,
     )
 
+    if platform_auth.is_platform_opaque_token(refresh_token):
+        platform_auth.logout_session(
+            request,
+            response,
+            refresh_token,
+        )
+        return
+
     if persistent():
 
         live.logout_session(
@@ -498,6 +571,14 @@ def logout_all(
     token: BearerTokenDep,
     service: AuthServiceDep,
 ):
+    if is_platform_jwt(token):
+        platform_auth.logout_all_sessions(
+            token,
+            request,
+            response,
+        )
+        return
+
     user = service.get_current_user_record(
         token
     )
@@ -527,6 +608,10 @@ def sessions(
     service: AuthServiceDep,
     response: Response,
 ):
+    if is_platform_jwt(token):
+        response.headers["Cache-Control"] = "private, no-store"
+        return {"items": platform_auth.list_platform_sessions(token)}
+
     if not persistent():
 
         raise HTTPException(
@@ -559,6 +644,11 @@ def revoke_other_sessions(
     token: BearerTokenDep,
     service: AuthServiceDep,
 ):
+    if is_platform_jwt(token):
+        platform_auth.revoke_other_platform_sessions(token, request)
+        response.headers["Cache-Control"] = "no-store"
+        return
+
     if not persistent():
         raise HTTPException(
             503,
@@ -588,6 +678,16 @@ def delete_session(
     token: BearerTokenDep,
     service: AuthServiceDep,
 ):
+    if is_platform_jwt(token):
+        revoked_current = platform_auth.revoke_platform_session(
+            token,
+            session_id,
+            request,
+        )
+        if revoked_current:
+            _clear_session_cookies(response)
+        return
+
     if not persistent():
 
         raise HTTPException(
@@ -690,6 +790,11 @@ def mfa_status(
     service: AuthServiceDep,
     response: Response,
 ):
+    if is_platform_jwt(token):
+        platform_auth.get_current_platform_user(token)
+        response.headers["Cache-Control"] = "private, no-store"
+        return MFAStatusResponse(enabled=True)
+
     user = service.get_current_user_record(
         token
     )
@@ -830,6 +935,13 @@ def mfa_disable(
     token: BearerTokenDep,
     service: AuthServiceDep,
 ):
+    if is_platform_jwt(token):
+        platform_auth.get_current_platform_user(token)
+        raise HTTPException(
+            403,
+            "Mandatory platform MFA cannot be disabled.",
+        )
+
     user = service.get_current_user_record(
         token
     )
@@ -938,6 +1050,21 @@ def regenerate_recovery_codes(
     token: BearerTokenDep,
     service: AuthServiceDep,
 ):
+    if is_platform_jwt(token):
+        if body.password is None:
+            raise HTTPException(
+                422,
+                "Current password is required.",
+            )
+        codes = platform_auth.regenerate_platform_recovery_codes(
+            token,
+            body.password.get_secret_value(),
+            body.code,
+            request,
+            response,
+        )
+        return {"recovery_codes": codes}
+
     if not persistent():
 
         raise HTTPException(
@@ -973,12 +1100,12 @@ def regenerate_recovery_codes(
 
 @router.post(
     "/login/mfa",
-    response_model=SessionTokenResponse,
+    response_model=SessionTokenResponse | PlatformTokenResponse,
     response_model_exclude_none=True,
 )
 @router.post(
     "/mfa/verify-login",
-    response_model=SessionTokenResponse,
+    response_model=SessionTokenResponse | PlatformTokenResponse,
     response_model_exclude_none=True,
 )
 def mfa_verify_login(
@@ -987,6 +1114,22 @@ def mfa_verify_login(
     response: Response,
     service: AuthServiceDep,
 ):
+    if platform_auth.is_platform_opaque_token(body.challenge_token):
+        if body.email is None:
+            raise HTTPException(422, "Platform MFA requires the sign-in email.")
+        if body.trust_device:
+            raise HTTPException(
+                403,
+                "Platform accounts require MFA on every login.",
+            )
+        return platform_auth.complete_challenge(
+            body.challenge_token,
+            body.code.strip(),
+            request,
+            response,
+            expected_email=str(body.email) if body.email else None,
+        )
+
     if body.trust_device and not trusted.enabled(get_settings()):
         raise HTTPException(503, "Trusted devices are unavailable.")
 
@@ -998,9 +1141,31 @@ def mfa_verify_login(
             request,
             response,
             trust_device=body.trust_device,
+            expected_email=str(body.email) if body.email else None,
         )
 
     _require_dev_sessions()
+
+    if body.email is not None:
+        with _dev_mfa._lock:
+            pending = _dev_mfa._challenges.get(body.challenge_token)
+        if pending is not None:
+            pending_user = service.repository.find_user_by_id(pending.user_id)
+            if (
+                pending_user is not None
+                and str(body.email).strip().lower()
+                != pending_user.email.strip().lower()
+            ):
+                with _dev_mfa._lock:
+                    ch = _dev_mfa._challenges.get(body.challenge_token)
+                    if ch is not None:
+                        ch.attempts += 1
+                        if ch.attempts >= 5:
+                            del _dev_mfa._challenges[body.challenge_token]
+                raise HTTPException(
+                    401,
+                    "Invalid or expired verification code.",
+                )
 
     try:
 

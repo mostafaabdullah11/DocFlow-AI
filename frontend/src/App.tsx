@@ -19,12 +19,14 @@ import { V22Icon } from "./components/ui/V22Icons";
 import { V22LoadingScreen } from "./components/ui/Modal";
 import { useWorkspaceResource } from "./components/workspace/WorkspaceUI";
 import { apiRequest } from "./services/api";
+import { defaultAuthenticatedPath, isPlatformUser } from "./types/auth";
 import {
   isLiveWorkspace,
   workspaceMode,
 } from "./services/workspaceService";
 
 const LandingPage = lazy(() => import("./pages/LandingPage"));
+const PlatformWorkspace = lazy(() => import("./pages/platform/PlatformWorkspace"));
 const LoginPage = lazy(() => import("./pages/LoginPage"));
 const RegisterPage = lazy(() => import("./pages/RegisterPage"));
 const SettingsPage = lazy(() => import("./pages/SettingsPage"));
@@ -144,10 +146,10 @@ function WorkspaceConnectionGate({ children }: { children: ReactNode }) {
 }
 
 function Home() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
 
   if (isAuthenticated) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to={defaultAuthenticatedPath(user)} replace />;
   }
 
   return <LandingPage />;
@@ -155,8 +157,8 @@ function Home() {
 
 function NotFound() {
   const uiText = useUiText();
-  const { isAuthenticated } = useAuth();
-  const destination = isAuthenticated ? "/dashboard" : "/login";
+  const { isAuthenticated, user } = useAuth();
+  const destination = isAuthenticated ? defaultAuthenticatedPath(user) : "/login";
 
   return (
     <main className="min-h-screen w-full bg-[#F8FAFC] flex items-center justify-center p-5">
@@ -201,6 +203,9 @@ function AppRoutes() {
       <Route path="/privacy" element={<LegalPage kind="privacy" />} />
       <Route path="/terms" element={<LegalPage kind="terms" />} />
 
+      <Route element={<ProtectedRoute scope="platform" />}>
+        <Route path="/platform/*" element={<PlatformWorkspace />} />
+      </Route>
       {/* AUTHENTICATED WORKSPACE */}
       <Route element={<ProtectedRoute />}>
         <Route path="/settings" element={<SettingsPage />} />
@@ -317,7 +322,7 @@ function AppRoutes() {
 function GlobalWorkspaceFeatures() {
   const { user, isAuthenticated, isInitializing } = useAuth();
 
-  if (!isLiveWorkspace || isInitializing || !isAuthenticated || !user) {
+  if (!isLiveWorkspace || isInitializing || !isAuthenticated || !user || isPlatformUser(user)) {
     return null;
   }
 

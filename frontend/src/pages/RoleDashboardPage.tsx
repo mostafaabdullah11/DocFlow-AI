@@ -318,7 +318,8 @@ function RoleDashboard({ user }: { user: User }) {
     Boolean(data?.permissions.includes("analytics:view"));
   const company = financial ? data?.company_counts : undefined;
   const own = data?.my_work;
-  const title = titles[user.role][language === "ar" ? 1 : 0];
+  const role = user.role in titles ? user.role as keyof typeof titles : "EMPLOYEE";
+  const title = titles[role][language === "ar" ? 1 : 0];
 
   return (
     <AriesWorkspace

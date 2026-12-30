@@ -69,6 +69,10 @@ def test_company_can_approve_its_own_document_by_default(tenant):
     approved = _confirm(tenant, doc, tenant.headers)
     assert approved.status_code == 200, approved.text
     assert tenant.get(doc)["status"] == "APPROVED"
+    duplicate = _confirm(tenant, doc, tenant.headers)
+    assert duplicate.status_code == 409
+    assert _state(tenant, doc, tenant.headers)["completed_steps"] == 1
+    assert tenant.approve(doc, headers=tenant.headers).status_code == 409
 
 
 def test_uploader_and_reviewer_cannot_approve_their_own_document(tenant):

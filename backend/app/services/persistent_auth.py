@@ -131,6 +131,10 @@ def user_row(session, company_id, user_id):
             SELECT
                 u.*,
                 coalesce(
+                    to_jsonb(co)->>'status',
+                    'ACTIVE'
+                ) AS company_status,
+                coalesce(
                     (to_jsonb(co)->>'registration_pending')::boolean,
                     FALSE
                 ) AS company_registration_pending,
@@ -181,6 +185,12 @@ def require_active(user):
     ):
         raise AuthenticationError(
             "Authentication credentials are no longer valid."
+        )
+
+    if user.get("company_status") == "SUSPENDED":
+        raise HTTPException(
+            403,
+            "This company account is currently suspended.",
         )
 
 
@@ -1409,6 +1419,26 @@ def password_login(body, request, response):
 
                 error = "INVALID"
 
+            elif user.get("company_status") == "SUSPENDED":
+
+                record_attempt(
+                    session,
+                    request,
+                    email,
+                    False,
+                )
+
+                audit(
+                    session,
+                    user,
+                    request,
+                    "auth.login",
+                    "DENIED",
+                    "COMPANY_SUSPENDED",
+                )
+
+                error = "COMPANY_SUSPENDED"
+
             elif user["must_change_password"]:
 
                 record_attempt(
@@ -1490,6 +1520,12 @@ def password_login(body, request, response):
 
     response.headers["Cache-Control"] = "no-store"
 
+    if error == "COMPANY_SUSPENDED":
+        raise HTTPException(
+            403,
+            "This company account is currently suspended.",
+        )
+
     if error == "PASSWORD_CHANGE":
         raise HTTPException(
             403,
@@ -1525,9 +1561,15 @@ def complete_challenge(
     response,
     *,
     trust_device=False,
+    expected_email=None,
 ):
     settings = get_settings()
     credential = None
+    normalized_expected_email = (
+        str(expected_email).strip().lower()
+        if expected_email
+        else None
+    )
     company, challenge_id = parse_opaque_token(
         challenge_token
     )
@@ -1610,8 +1652,17 @@ def complete_challenge(
             )
 
         codes = None
+        failure_reason = "INVALID_MFA"
 
-        if challenge["purpose"] == "ENROLL":
+        if (
+            normalized_expected_email is not None
+            and normalized_expected_email
+            != user["email"].strip().lower()
+        ):
+            valid = False
+            failure_reason = "MFA_IDENTITY_MISMATCH"
+
+        elif challenge["purpose"] == "ENROLL":
 
             step = valid_totp_step(
                 decrypt_secret(
@@ -1685,7 +1736,7 @@ def complete_challenge(
                 session,
                 user,
                 request,
-                "INVALID_MFA",
+                failure_reason,
             )
 
         else:

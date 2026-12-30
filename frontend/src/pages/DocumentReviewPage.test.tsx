@@ -770,6 +770,14 @@ describe("Review page actions", () => {
     ).toBeGreaterThan(0);
   });
 
+  it("does not offer another approval after the document is approved", async () => {
+    setup({ ...document, status: "APPROVED" });
+    renderPage();
+
+    await screen.findByText("Document approved successfully. It is now available for export.");
+    expect(screen.queryByRole("button", { name: /approve document|review and approve/i })).not.toBeInTheDocument();
+  });
+
   it("reviews and approves a pending document in one step", async () => {
 
     setup();

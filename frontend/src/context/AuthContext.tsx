@@ -220,7 +220,7 @@ export function AuthProvider({
                 const response =
                     await authService.login(credentials);
 
-                if (isMFAChallenge(response)) {
+                if (isMFAChallenge(response) || "email_verification_required" in response) {
                     setUser(null);
 
                     return response;

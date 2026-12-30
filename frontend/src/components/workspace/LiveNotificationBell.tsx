@@ -1,4 +1,4 @@
-import { useUiText } from "../../context/LanguageContext";
+import { useLanguage, useUiText } from "../../context/LanguageContext";
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -39,18 +39,19 @@ const HIGH_PRIORITY = new Set([
 ]);
 
 const textButton =
-  "text-[12px] font-semibold text-[#1D63ED] hover:underline disabled:text-[#98A2B3] disabled:no-underline disabled:cursor-default";
+  "text-xs font-semibold text-[var(--df-blue-text)] hover:underline disabled:text-[var(--df-muted)] disabled:no-underline disabled:cursor-default";
 
-function noteTime(value: string) {
+function noteTime(value: string, language: "en" | "ar") {
   const date = new Date(value);
 
   return Number.isNaN(date.getTime())
     ? value
-    : date.toLocaleString();
+    : date.toLocaleString(language === "ar" ? "ar-EG" : "en-US");
 }
 
 export default function LiveNotificationBell() {
   const uiText = useUiText();
+  const { language } = useLanguage();
 
   const [notes, setNotes] = useState<Note[]>([]);
   const [count, setCount] = useState<number | null>(null);
@@ -398,18 +399,18 @@ export default function LiveNotificationBell() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="live-notif-title"
-            className="fixed top-0 end-0 h-screen w-full max-w-[400px] bg-white border-s border-[#EAECF0] shadow-2xl z-50 flex flex-col"
+            className="fixed inset-y-0 end-0 w-full max-w-[400px] bg-[var(--df-surface)] text-[var(--df-text)] border-s border-[var(--df-border)] shadow-2xl z-50 flex flex-col"
           >
-            <header className="p-5 border-b border-[#EAECF0] flex items-center justify-between gap-2">
+            <header className="p-4 sm:p-5 border-b border-[var(--df-border)] flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2
                   id="live-notif-title"
-                  className="text-[16px] font-bold text-[#101828]"
+                  className="text-base font-bold"
                 >{uiText("Notifications")}</h2>
 
-                <p className="text-[12px] text-[#667085]">
-                  {uiText("AI & financial alerts")}
-                </p>
+                {count !== null && <p className="text-xs text-[var(--df-muted)]">
+                  {new Intl.NumberFormat(language === "ar" ? "ar-EG" : "en-US").format(count)} {uiText("unread")}
+                </p>}
               </div>
 
               <button
@@ -434,7 +435,7 @@ export default function LiveNotificationBell() {
 
             <div
               id="notif-list"
-              className="flex-1 overflow-y-auto divide-y divide-[#EAECF0]"
+              className="flex-1 overflow-y-auto divide-y divide-[var(--df-border)]"
             >
               {error && (
                 <p
@@ -459,7 +460,7 @@ export default function LiveNotificationBell() {
                   className="p-4"
                   role="status"
                 >
-                  Loading notifications...
+                  {uiText("Loading notifications...")}
                 </p>
               )}
 
@@ -480,7 +481,7 @@ export default function LiveNotificationBell() {
                   }
                 >
                   <p
-                    className="font-semibold text-sm text-[#101828]"
+                    className="font-semibold text-sm"
                     dir="auto"
                   >
                     {uiText(note.title)}
@@ -495,13 +496,13 @@ export default function LiveNotificationBell() {
                     </p>
                   )}
 
-                  <p className="text-xs text-[#667085] mt-1">
-                    {noteTime(note.at)}
+                  <p className="text-xs text-[var(--df-muted)] mt-1">
+                    {noteTime(note.at, language)}
                     {" · "}
                     {uiText(note.read ? "Read" : "Unread")}
                   </p>
 
-                  <div className="flex gap-2 mt-2">
+                  <div className="flex flex-wrap gap-3 mt-2">
                     <Link
                       className={textButton}
                       to={
@@ -528,7 +529,7 @@ export default function LiveNotificationBell() {
             </div>
 
             <Link
-              className="block p-4 text-sm font-semibold text-[#1D63ED]"
+              className="block border-t border-[var(--df-border)] p-4 text-sm font-semibold text-[var(--df-blue-text)]"
               to={CENTER}
               onClick={() => setOpen(false)}
             >

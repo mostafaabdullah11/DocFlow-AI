@@ -154,4 +154,58 @@ describe("Business workspace", () => {
       screen.queryByText("لا يمكنني تنفيذ ذلك"),
     ).not.toBeInTheDocument();
   });
+
+  it("hides review, approve, and reject buttons for an already approved work-queue document", async () => {
+    api.mockResolvedValue({
+      items: [
+        {
+          id: "doc-approved",
+          name: "INV-APPROVED.pdf",
+          number: "INV-900",
+          supplier: "Delta Steel",
+          date: "2026-12-25",
+          amount: "4200.00",
+          currency: "EGP",
+          status: "APPROVED",
+          archived: false,
+          revision: "rev-900",
+          document_type: "INVOICE",
+          can_review: false,
+          can_approve: false,
+          can_reject: false,
+          denial: "APPROVAL_COMPLETE",
+          risk_level: "NONE",
+          required_steps: 1,
+          completed_steps: 1,
+          next_step_roles: [],
+          validation_errors: 0,
+          low_confidence: 0,
+          comments: [],
+          timeline: [],
+        },
+      ],
+      counters: { approved: 1 },
+      total: 1,
+      size: 10,
+    });
+
+    show("?tab=work&document=doc-approved");
+
+    expect(
+      await screen.findByRole("heading", { name: "INV-APPROVED.pdf" }),
+    ).toBeInTheDocument();
+
+    expect(
+      screen.queryByRole("button", { name: "Approve" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Mark reviewed" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Reject" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Add comment" }),
+    ).toBeInTheDocument();
+  });
 });

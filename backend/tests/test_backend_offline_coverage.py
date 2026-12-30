@@ -565,10 +565,14 @@ def test_email_repository_queries(
     row = {
         "id": connection,
     }
+    if operation in ("connect", "list"):
+        row.update(provider="IMAP", readiness="EXTERNAL_ACCESS_PENDING", disconnected_at=None)
 
     result = session.execute.return_value
 
     result.mappings.return_value.one_or_none.return_value = row
+    if operation == "connect":
+        result.mappings.return_value.one_or_none.side_effect = [None, row]
 
     result.mappings.return_value.all.return_value = [
         row,
@@ -630,19 +634,24 @@ def test_email_repository_queries(
         )
     )
 
+    if operation == "connect":
+        expected = {**row, "connection_status": "AWAITING_AUTHORIZATION"}
+    if operation == "list":
+        expected = [{**row, "connection_status": "AWAITING_AUTHORIZATION"}]
     assert actual == expected
 
     calls = session.execute.call_args_list
 
+    assert str(calls[0].args[0]) == "SET LOCAL ROLE docflow_app"
     assert "app.company_id" in str(
-        calls[0].args[0]
+        calls[1].args[0]
     )
 
-    assert calls[0].args[1]["company"] == str(
+    assert calls[1].args[1]["company"] == str(
         company
     )
 
-    for call in calls[1:]:
+    for call in calls[2:]:
 
         assert call.args[1]["company"] == company
 
@@ -713,7 +722,7 @@ def test_email_repository_rejects_missing_row(
             operation,
         )(*args)
 
-    assert session.execute.call_count == 2
+    assert session.execute.call_count == (4 if operation == "connect" else 3)
 
 
 # ============================================================

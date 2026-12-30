@@ -10,11 +10,17 @@ import {
 
 import { useAuth } from "../context/AuthContext";
 import { useLanguage, useUiText } from "../context/LanguageContext";
-import { isMFAChallenge } from "../types/auth";
-import type { MFAChallengeResponse, LoginResponse } from "../types/auth";
+import {
+  defaultAuthenticatedPath,
+  isEmailVerificationChallenge,
+  isMFAChallenge,
+  isPlatformUser,
+} from "../types/auth";
+import type { MFAChallengeResponse, LoginResponse, User } from "../types/auth";
 import AriesAuth from "../components/layout/AriesAuth";
 import { SESSION_EXPIRED_MESSAGE } from "../services/api";
-import { downloadBlob } from "../services/workspaceService";
+import { verifySignInEmail } from "../services/authService";
+import { downloadBlob, errorMessage } from "../services/workspaceService";
 import { V22Accordion } from "../components/ui/Accordion";
 import { V22Icon } from "../components/ui/V22Icons";
 import { V22LoadingScreen, V22Modal } from "../components/ui/Modal";
@@ -29,9 +35,12 @@ type VerifiedLogin = LoginResponse & {
   recovery_codes?: string[];
 };
 
-type Stage = "credentials" | "mfa" | "temporary";
+type Stage = "credentials" | "email" | "mfa" | "temporary";
 
-function destination(state: unknown): string {
+function destination(state: unknown, user: User | null): string {
+  const fallback = defaultAuthenticatedPath(user);
+  const platform = isPlatformUser(user);
+
   if (
     state &&
     typeof state === "object" &&
@@ -46,10 +55,13 @@ function destination(state: unknown): string {
       !from.startsWith("/login") &&
       !from.startsWith("/register")
     ) {
-      return from;
+      const targetIsPlatform = from === "/platform" || from.startsWith("/platform/");
+      if (platform === targetIsPlatform) {
+        return from;
+      }
     }
   }
-  return "/dashboard";
+  return fallback;
 }
 
 function MFAEnrollment({
@@ -274,6 +286,7 @@ export default function LoginPage() {
   const tr = (en: string, ar: string) => (language === "ar" ? ar : en);
 
   const {
+    user,
     login,
     verifyMFALogin,
     completeTemporaryPassword,
@@ -293,6 +306,8 @@ export default function LoginPage() {
   const [forgotOpen, setForgotOpen] = useState(false);
 
   const [challenge, setChallenge] = useState<Challenge | null>(null);
+  const [emailChallenge, setEmailChallenge] = useState("");
+  const [verifyingEmail, setVerifyingEmail] = useState(false);
   const [code, setCode] = useState("");
   const [useRecovery, setUseRecovery] = useState(false);
 
@@ -312,6 +327,7 @@ export default function LoginPage() {
 
   function resetChallenge() {
     setChallenge(null);
+    setEmailChallenge("");
     setCode("");
     setUseRecovery(false);
     setStage("credentials");
@@ -341,7 +357,12 @@ export default function LoginPage() {
         password,
       });
 
-      if (result && isMFAChallenge(result)) {
+      if (result && isEmailVerificationChallenge(result)) {
+        setEmailChallenge(result.challenge_token);
+        setStage("email");
+        setCode("");
+        setPassword("");
+      } else if (result && isMFAChallenge(result)) {
         setChallenge(result as Challenge);
         setStage("mfa");
         setCode("");
@@ -353,6 +374,25 @@ export default function LoginPage() {
         setStage("temporary");
         clearError();
       }
+    }
+  }
+
+  async function submitEmailVerification() {
+    if (!emailChallenge || !/^\d{6}$/.test(code)) {
+      setLocalError("Enter the six-digit verification code.");
+      return;
+    }
+    setVerifyingEmail(true);
+    try {
+      setChallenge(await verifySignInEmail(emailChallenge, code));
+      setEmailChallenge("");
+      setCode("");
+      setStage("mfa");
+    } catch (reason) {
+      setCode("");
+      setLocalError(errorMessage(reason));
+    } finally {
+      setVerifyingEmail(false);
     }
   }
 
@@ -377,6 +417,7 @@ export default function LoginPage() {
       const result = (await verifyMFALogin({
         challenge_token: challenge.challenge_token,
         code: entered,
+        ...(challenge.account_scope === "platform" ? { email: email.trim().toLowerCase() } : {}),
       })) as VerifiedLogin;
 
       setChallenge(null);
@@ -434,13 +475,15 @@ export default function LoginPage() {
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (isLoading || isInitializing) return;
+    if (isLoading || isInitializing || verifyingEmail) return;
 
     setLocalError("");
     setNotice("");
 
     if (stage === "mfa") {
       await submitMFA();
+    } else if (stage === "email") {
+      await submitEmailVerification();
     } else if (stage === "temporary") {
       await submitTemporaryPassword();
     } else {
@@ -548,7 +591,7 @@ export default function LoginPage() {
   }
 
   if (isAuthenticated) {
-    return <Navigate to={destination(location.state)} replace />;
+    return <Navigate to={destination(location.state, user)} replace />;
   }
 
   const activeError = localError || error;
@@ -566,7 +609,9 @@ export default function LoginPage() {
                   ? "Set up two-factor authentication"
                   : "Two-factor authentication",
               )
-            : stage === "temporary"
+            : stage === "email"
+              ? uiText("Verify your email")
+              : stage === "temporary"
               ? uiText("Create a new password")
               : uiText("Sign in to DocFlow AI")}
         </h1>
@@ -578,7 +623,9 @@ export default function LoginPage() {
                   "احمِ مساحة عمل شركتك باستخدام Google Authenticator أو أي تطبيق مصادقة متوافق.",
                 )
               : uiText("Verify your identity to access the workspace.")
-            : stage === "temporary"
+            : stage === "email"
+              ? <>{uiText("Enter the code sent to your email.")} <bdi>{email.trim()}</bdi></>
+              : stage === "temporary"
               ? uiText("Replace your temporary password before continuing.")
               : uiText("Access your company financial automation workspace.")}
         </p>
@@ -736,6 +783,11 @@ export default function LoginPage() {
           </>
         )}
 
+        {stage === "email" && <div className="space-y-2">
+          <label htmlFor="login-email-code" className="block text-sm font-semibold">{uiText("Email verification code")}</label>
+          <SixDigitCodeInput id="login-email-code" value={code} disabled={verifyingEmail} onChange={setCode} />
+        </div>}
+
         {stage === "mfa" && challenge && (
           <>
             {challenge.enrollment_required ? (
@@ -835,7 +887,7 @@ export default function LoginPage() {
               )}
             </div>
 
-            {!challenge.enrollment_required && (
+            {!challenge.enrollment_required && challenge.recovery_allowed !== false && (
               <button
                 type="button"
                 disabled={isLoading}
@@ -922,15 +974,17 @@ export default function LoginPage() {
         <button
           id="login-submit-btn"
           type="submit"
-          disabled={isLoading}
+          disabled={isLoading || verifyingEmail}
           className="w-full h-11 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[14px] font-semibold shadow-sm flex items-center justify-center gap-2 transition focus:outline-none focus:ring-4 focus:ring-[#2563EB]/25 disabled:opacity-75 disabled:cursor-not-allowed"
         >
           <span>
-            {isLoading
+            {isLoading || verifyingEmail
               ? uiText("Signing in...")
               : stage === "mfa"
                 ? uiText("Verify and sign in")
-                : stage === "temporary"
+                : stage === "email"
+                  ? uiText("Verify email")
+                  : stage === "temporary"
                   ? uiText("Update password")
                   : uiText("Sign In")}
           </span>
@@ -939,7 +993,7 @@ export default function LoginPage() {
         {stage !== "credentials" && (
           <button
             type="button"
-            disabled={isLoading}
+            disabled={isLoading || verifyingEmail}
             onClick={resetChallenge}
             className="w-full h-10 rounded-xl border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-[13px] font-semibold text-[#475569] transition"
           >

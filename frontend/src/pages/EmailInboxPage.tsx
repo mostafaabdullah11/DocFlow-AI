@@ -141,7 +141,7 @@ function AttachmentReview({
   const current = result ?? attachment;
   const reviewable =
     current.processing_result === "PENDING_REVIEW" &&
-    !connection.disconnected_at;
+    mailboxStatus(connection) === "CONNECTED";
 
   async function importDocument() {
     if (!kind || busy || !reviewable) return;
@@ -432,6 +432,20 @@ function MessageDetails({
   );
 }
 
+function mailboxStatus(connection: EmailConnection) {
+  if (connection.disconnected_at) return "DISCONNECTED";
+  if (connection.connection_status) return connection.connection_status;
+  if (["LIVE_VERIFIED", "MOCK_VERIFIED", "SANDBOX_VERIFIED"].includes(connection.readiness)) return "CONNECTED";
+  return connection.readiness === "FAILED" ? "RECONNECT_REQUIRED" : "AWAITING_AUTHORIZATION";
+}
+
+const mailboxLabels = {
+  CONNECTED: "Connected",
+  DISCONNECTED: "Disconnected",
+  AWAITING_AUTHORIZATION: "Awaiting authorization",
+  RECONNECT_REQUIRED: "Reconnect required",
+} as const;
+
 function AccountInbox({ connection }: { connection: EmailConnection }) {
   const uiText = useUiText();
 
@@ -453,9 +467,11 @@ function AccountInbox({ connection }: { connection: EmailConnection }) {
     resource.loading || resource.error ? [] : (resource.data ?? []);
   const message = messages.find((item) => item.id === selected);
   const isDisconnected = Boolean(connection.disconnected_at);
+  const status = mailboxStatus(connection);
+  const canSync = status === "CONNECTED";
 
   async function sync() {
-    if (busy || isDisconnected) return;
+    if (busy || !canSync) return;
 
     setBusy(true);
     setNotice("");
@@ -479,8 +495,8 @@ function AccountInbox({ connection }: { connection: EmailConnection }) {
           <ProviderGlyph provider={connection.provider} />
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <strong className="text-[14px] font-bold text-[#101828] truncate">
-                {connection.account_label}
+              <strong className="break-all text-[14px] font-bold text-[#101828]">
+                <bdi>{connection.account_label}</bdi>
               </strong>
               <span
                 className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${readinessBadgeClasses(
@@ -490,17 +506,10 @@ function AccountInbox({ connection }: { connection: EmailConnection }) {
               >
                 <span className="w-1.5 h-1.5 rounded-full bg-current" />
                 <span>
-                  {isDisconnected ? uiText("Disconnected") : connection.readiness}
+                  {uiText(mailboxLabels[status])}
                 </span>
               </span>
             </div>
-            <p className="text-[12.5px] text-[#667085] mt-0.5">
-              {uiText("Provider readiness:")}{" "}
-              <strong className="font-semibold text-[#344054]">
-                {connection.readiness}
-              </strong>
-              {isDisconnected && " · Disconnected"}
-            </p>
           </div>
         </div>
 
@@ -508,7 +517,7 @@ function AccountInbox({ connection }: { connection: EmailConnection }) {
           <button
             type="button"
             className="df-btn df-btn--primary !min-h-[38px]"
-            disabled={busy || isDisconnected}
+            disabled={busy || !canSync}
             onClick={() => void sync()}
           >
             <V22Icon
@@ -516,7 +525,7 @@ function AccountInbox({ connection }: { connection: EmailConnection }) {
               size={14}
               className={busy ? "spinner" : ""}
             />
-            <span>{busy ? "Synchronizing…" : "Sync email"}</span>
+            <span>{uiText(busy ? "Synchronizing…" : "Sync email")}</span>
           </button>
 
           <button
@@ -624,13 +633,13 @@ function AccountInbox({ connection }: { connection: EmailConnection }) {
           </div>
 
           <div className="space-y-2.5">
-            {groupEmailThreads(messages).map((group, idx) => (
+            {groupEmailThreads(messages).map((group) => (
               <V22Accordion
                 key={group[0].id}
                 defaultOpen
                 variant="subtle"
                 titleDir="auto"
-                buttonAriaLabel={`${uiText("Toggle thread")} ${idx + 1} (${group.length})`}
+                buttonAriaLabel={`${uiText("Toggle thread")} · ${group[0].sender_address ?? uiText("Unknown sender")}`}
                 title={group[0].subject || "No subject"}
                 badge={
                   <span className="px-1.5 py-0.5 rounded-md bg-white border border-[#EAECF0] text-[11px] font-semibold text-[#667085] tabular-nums">
@@ -750,38 +759,23 @@ function AccountInbox({ connection }: { connection: EmailConnection }) {
 const PROVIDERS: readonly {
   id: EmailConnection["provider"];
   title: string;
-  scope: string;
-  desc: string;
 }[] = [
-  {
-    id: "GMAIL",
-    title: "Gmail",
-    scope: "gmail.readonly",
-    desc: "Google Workspace read-only OAuth consent",
-  },
-  {
-    id: "MICROSOFT365",
-    title: "Microsoft 365 / Outlook",
-    scope: "Mail.Read",
-    desc: "Microsoft Entra read-only mailbox scope",
-  },
-  {
-    id: "IMAP",
-    title: "Authorized business IMAP",
-    scope: "Read-only IMAP",
-    desc: "Provisioned read-only corporate mail session",
-  },
+  { id: "GMAIL", title: "Gmail" },
+  { id: "MICROSOFT365", title: "Microsoft 365 / Outlook" },
+  { id: "IMAP", title: "Authorized business IMAP" },
 ];
 
 function ConnectionSetup({
   connection,
   open,
   onToggle,
+  onAdded,
   refresh,
 }: {
   connection?: EmailConnection;
   open: boolean;
   onToggle: (next: boolean) => void;
+  onAdded: (id: string) => void;
   refresh: () => void;
 }) {
   const uiText = useUiText();
@@ -799,9 +793,10 @@ function ConnectionSetup({
     const state = params.get("state");
     const error = params.get("error");
 
-    if (!code && !error) return;
-
-    const id = sessionStorage.getItem("docflow-email-oauth-connection");
+    const key = "docflow-email-oauth-connection";
+    const id = sessionStorage.getItem(key);
+    if (!id || (!code && !error)) return;
+    sessionStorage.removeItem(key);
 
     window.history.replaceState(
       window.history.state,
@@ -810,26 +805,24 @@ function ConnectionSetup({
     );
 
     if (error) {
-      sessionStorage.removeItem("docflow-email-oauth-connection");
-      setNotice("Google authorization was cancelled or rejected.");
+      setNotice("Mailbox authorization was cancelled or rejected.");
       return;
     }
 
-    if (!id || !state || !code) {
-      setNotice("OAuth callback information is incomplete.");
+    if (!state || !code) {
+      setNotice("Mailbox authorization did not finish. Start again from your inbox.");
       return;
     }
-
-    sessionStorage.removeItem("docflow-email-oauth-connection");
 
     void emailService
       .oauthCallback(id, state, code)
-      .then(() => {
+      .then((result) => {
+        if (!result.authorized || !result.mailbox_identity_verified) throw new Error("Mailbox identity was not verified.");
         setNotice("Mailbox authorized successfully.");
         refresh();
       })
       .catch(() => {
-        setNotice("OAuth callback failed. Check backend configuration.");
+        setNotice("Mailbox authorization failed. Check the selected account and try again.");
       });
   }, [refresh]);
 
@@ -847,14 +840,11 @@ function ConnectionSetup({
     try {
       if (disconnect && connection) {
         await emailService.disconnect(connection.id);
-        setNotice(
-          "Connection disconnected. Previously imported records are retained according to company policy.",
-        );
+        setNotice("Mailbox disconnected.");
       } else {
-        await emailService.connect(provider, label.trim());
-        setNotice(
-          "Consent record created. Provider authorization is still required; this is not a live connection.",
-        );
+        const added = await emailService.connect(provider, label.trim());
+        onAdded(added.id);
+        setNotice("Mailbox added. Complete authorization to connect it.");
         setLabel("");
         setConsent(false);
       }
@@ -866,51 +856,75 @@ function ConnectionSetup({
     }
   }
 
-  const isDisconnected = Boolean(connection?.disconnected_at);
+  const status = connection ? mailboxStatus(connection) : undefined;
+  const canAuthorize = connection && connection.provider !== "IMAP" && status !== "CONNECTED";
+  const reconnect = status === "DISCONNECTED" || status === "RECONNECT_REQUIRED";
+
+  async function authorize(conn: EmailConnection) {
+    setBusy(true);
+    setNotice("");
+    try {
+      const result = await emailService.oauthStart(conn.id, reconnect);
+      const target = new URL(result.authorization_url);
+      const expectedOrigin = conn.provider === "GMAIL"
+        ? "https://accounts.google.com" : "https://login.microsoftonline.com";
+      if (target.origin !== expectedOrigin || target.username || target.password) {
+        throw new Error("Unexpected OAuth destination");
+      }
+      sessionStorage.setItem("docflow-email-oauth-connection", conn.id);
+      window.location.assign(target.href);
+    } catch {
+      setNotice("Authorization could not start. Check provider configuration.");
+      setBusy(false);
+    }
+  }
+
+  async function remove(conn: EmailConnection) {
+    if (!window.confirm(uiText("Delete this mailbox connection and its stored email content? Imported documents will be kept."))) return;
+    setBusy(true);
+    setNotice("");
+    try {
+      await emailService.deleteConnection(conn.id);
+      setNotice("Mailbox connection deleted.");
+      refresh();
+    } catch (error) {
+      setNotice(errorText(error));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
+    <>
     <V22Accordion
       variant="card"
       open={open}
       onToggle={onToggle}
       icon={<TonedIcon name="email" tone="blue" className="!w-10 !h-10 !rounded-xl" />}
       title={uiText("Manage email connection")}
-      subtitle={uiText(
-        "Configure read-only mailbox consent, OAuth authorization, or account disconnection.",
-      )}
-      badge={
-        connection ? (
-          <span
-            className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${readinessBadgeClasses(
-              connection.readiness,
-              isDisconnected,
-            )}`}
-          >
-            <span className="w-1.5 h-1.5 rounded-full bg-current" />
-            <span>
-              {isDisconnected
-                ? uiText("Disconnected")
-                : connection.account_label}
-            </span>
-          </span>
-        ) : (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border bg-amber-50 text-amber-700 border-amber-200">
-            <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-            <span>{uiText("Setup required")}</span>
-          </span>
-        )
-      }
     >
       <div className="pt-3 space-y-5">
-        <div className="rounded-xl bg-[#F8FAFC] border border-[#EAECF0] px-4 py-3 flex items-start gap-2.5 text-[12.5px] text-[#475467]">
-          <V22Icon name="shield" size={16} className="text-[#1D63ED] shrink-0 mt-0.5" />
-          <span>
-            {uiText(
-              "Gmail uses read-only mail access, Microsoft 365 uses Mail.Read, and IMAP must use an authorized read-only session. No mailbox password is collected.",
-            )}
-          </span>
+        {connection && status && (
+          <section className="rounded-xl border border-[var(--df-border)] p-4 space-y-3" aria-label={uiText("Selected mailbox")}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <strong className="break-all"><bdi>{connection.account_label}</bdi></strong>
+              <span className="text-sm text-[var(--df-muted)]">{uiText(mailboxLabels[status])}</span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {canAuthorize && <button type="button" className="df-btn df-btn--primary" disabled={busy} onClick={() => void authorize(connection)}>
+                {uiText(reconnect ? "Reconnect mailbox" : "Connect mailbox")}
+              </button>}
+              {status !== "DISCONNECTED" && <button type="button" className="df-btn" disabled={busy} onClick={() => {
+                if (window.confirm(uiText("Disconnect the selected email account?"))) void change(true);
+              }}>{uiText("Disconnect selected account")}</button>}
+              <button type="button" className="df-btn df-btn--danger" disabled={busy} onClick={() => void remove(connection)}>{uiText("Delete mailbox connection")}</button>
+            </div>
+          </section>
+        )}
+        <div className="space-y-1">
+          <h3 className="font-semibold">{uiText("Add a mailbox")}</h3>
+          <p className="text-sm text-[var(--df-muted)]">{uiText("Email access is read-only. Imported documents stay in your workspace.")}</p>
         </div>
-
         {/* VISUAL PROVIDER CARDS */}
         <div
           className="grid grid-cols-1 md:grid-cols-3 gap-3"
@@ -926,22 +940,10 @@ function ConnectionSetup({
                 aria-pressed={active}
                 disabled={busy}
                 onClick={() => setProvider(item.id)}
-                className="df-choice-card p-3.5 text-start flex items-start gap-3"
+                className="df-choice-card p-3.5 text-start flex items-center gap-3"
               >
                 <ProviderGlyph provider={item.id} />
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-1.5">
-                    <strong className="text-[13px] font-bold text-[#101828] break-words">
-                      {uiText(item.title)}
-                    </strong>
-                  </div>
-                  <span className="mt-1 inline-block px-1.5 py-0.5 rounded bg-white border border-[#EAECF0] font-mono text-[10.5px] font-semibold text-[#1D63ED]">
-                    {uiText(item.scope)}
-                  </span>
-                  <p className="mt-1 text-[11.5px] text-[#667085] leading-snug">
-                    {uiText(item.desc)}
-                  </p>
-                </div>
+                <strong className="min-w-0 text-[13px] font-bold break-words">{uiText(item.title)}</strong>
               </button>
             );
           })}
@@ -954,34 +956,18 @@ function ConnectionSetup({
             void change(false);
           }}
         >
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <label>
-              {uiText("Provider")}
-              <select
-                value={provider}
-                onChange={(e) =>
-                  setProvider(e.target.value as EmailConnection["provider"])
-                }
-              >
-                <option value="GMAIL">Gmail</option>
-                <option value="MICROSOFT365">Microsoft 365 / Outlook</option>
-                <option value="IMAP">
-                  {uiText("Authorized business IMAP")}
-                </option>
-              </select>
-            </label>
-
-            <label>
-              {uiText("Account label")}
+            <label className="block max-w-md">
+              {uiText("Mailbox address")}
               <input
                 required
+                type="email"
+                dir="ltr"
                 maxLength={254}
                 placeholder="invoices@company.com"
                 value={label}
                 onChange={(e) => setLabel(e.target.value)}
               />
             </label>
-          </div>
 
           <label className="rounded-xl border border-[#EAECF0] bg-white p-3.5 flex items-start gap-3 text-[12.5px] font-medium text-[#344054] cursor-pointer">
             <input
@@ -1004,81 +990,16 @@ function ConnectionSetup({
               type="submit"
             >
               <V22Icon name="check-circle" size={15} />
-              <span>{uiText("Create consent record")}</span>
+              <span>{uiText("Add mailbox")}</span>
             </button>
 
-            {connection &&
-              (connection.provider === "GMAIL" ||
-                connection.provider === "MICROSOFT365") && (
-                <button
-                  type="button"
-                  className="df-btn"
-                  disabled={busy}
-                  onClick={async () => {
-                    setBusy(true);
-                    setNotice("");
-                    try {
-                      const result = await emailService.oauthStart(
-                        connection.id,
-                      );
-                      const target = new URL(result.authorization_url);
-                      if (
-                        target.protocol !== "https:" ||
-                        ![
-                          "accounts.google.com",
-                          "login.microsoftonline.com",
-                        ].includes(target.hostname)
-                      ) {
-                        throw new Error("Unexpected OAuth destination");
-                      }
-                      sessionStorage.setItem(
-                        "docflow-email-oauth-connection",
-                        connection.id,
-                      );
-                      window.location.assign(target.href);
-                    } catch {
-                      setNotice(
-                        "Authorization could not start. Check provider configuration.",
-                      );
-                      setBusy(false);
-                    }
-                  }}
-                >
-                  <V22Icon name="shield" size={15} />
-                  <span>
-                    {connection.provider === "GMAIL"
-                      ? "Authorize Gmail"
-                      : "Authorize Microsoft 365"}
-                  </span>
-                </button>
-              )}
-
-            {connection && !connection.disconnected_at && (
-              <button
-                type="button"
-                className="df-btn df-btn--danger"
-                disabled={busy}
-                onClick={() => {
-                  if (
-                    window.confirm(uiText("Disconnect the selected email account?"))
-                  ) {
-                    void change(true);
-                  }
-                }}
-              >
-                {uiText("Disconnect selected account")}
-              </button>
-            )}
           </div>
         </form>
 
-        {notice && (
-          <p role="status" className="local-notice">
-            {uiText(notice)}
-          </p>
-        )}
       </div>
     </V22Accordion>
+    {notice && <p role="status" className="local-notice">{uiText(notice)}</p>}
+    </>
   );
 }
 
@@ -1147,6 +1068,7 @@ function Inbox() {
               connection={connection}
               open={setupOpen}
               onToggle={setSetupOpen}
+              onAdded={setSelected}
               refresh={resource.refresh}
             />
 
@@ -1187,12 +1109,12 @@ function Inbox() {
                   <div className="space-y-1">
                     <h2 className="text-[16px] font-bold text-[#101828]">
                       {uiText(
-                        "No email accounts connected. Authorized connection setup is required.",
+                        "No email accounts connected.",
                       )}
                     </h2>
                     <p className="text-[13px] text-[#667085] max-w-xl leading-relaxed">
                       {uiText(
-                        "Connect a company Gmail, Microsoft 365, or read-only IMAP mailbox to inspect incoming attachments and queue invoices or purchase orders for extraction.",
+                        "Add a company mailbox to review incoming attachments and import documents.",
                       )}
                     </p>
                   </div>
@@ -1229,31 +1151,7 @@ function Inbox() {
                       </select>
                     </label>
 
-                    {connections.length > 1 && (
-                      <div className="flex flex-wrap gap-2">
-                        {connections.map((item) => {
-                          const active = item.id === connection.id;
-                          return (
-                            <button
-                              key={item.id}
-                              type="button"
-                              aria-pressed={active}
-                              onClick={() => setSelected(item.id)}
-                              className="df-choice-card !rounded-xl px-3 py-1.5 text-[12px] font-semibold inline-flex items-center gap-2"
-                            >
-                              <span
-                                className={`w-1.5 h-1.5 rounded-full ${
-                                  item.disconnected_at
-                                    ? "bg-rose-500"
-                                    : "bg-emerald-500"
-                                }`}
-                              />
-                              <span>{item.account_label}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
+
                   </div>
                 </div>
 

@@ -11,6 +11,7 @@ from app.core.dependencies import PaginationParams
 
 from app.core.exceptions import (
     AuthenticationError,
+    PermissionDeniedError,
     ResourceConflictError,
 )
 
@@ -250,6 +251,14 @@ class AuthService:
                 message="Invalid email or password."
             )
 
+        from app.services.platform_auth import memory_platform_store
+
+        company_meta = memory_platform_store.company_status.get(user.company_id)
+        if company_meta and company_meta.get("status") == "SUSPENDED":
+            raise PermissionDeniedError(
+                "This company account is currently suspended."
+            )
+
         return user
 
     # ======================================
@@ -345,6 +354,14 @@ class AuthService:
 
             raise AuthenticationError(
                 message="Authentication credentials are no longer valid."
+            )
+
+        from app.services.platform_auth import memory_platform_store
+
+        company_meta = memory_platform_store.company_status.get(user.company_id)
+        if company_meta and company_meta.get("status") == "SUSPENDED":
+            raise PermissionDeniedError(
+                "This company account is currently suspended."
             )
 
         # Prevent cross-company access.

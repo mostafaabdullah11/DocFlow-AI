@@ -35,11 +35,11 @@ const messagePath = (
 
 export const emailService = {
 
-    oauthStart: (id: string) =>
+    oauthStart: (id: string, reconnect = false) =>
         api.post<{ authorization_url: string; expires_in: number }>(
             `${connectionPath(id)}/oauth/start`,
             {},
-            { requiresAuth: true },
+            { requiresAuth: true, query: reconnect ? { reconnect: true } : undefined },
         ),
 
     oauthCallback: (id: string, state: string, code: string) =>
@@ -79,6 +79,9 @@ export const emailService = {
             requiresAuth: true,
         },
     ),
+
+    deleteConnection: (id: string) =>
+        api.delete<void>(connectionPath(id), { requiresAuth: true }),
 
     connections: (
         signal?: AbortSignal,
