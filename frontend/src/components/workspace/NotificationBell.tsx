@@ -1,18 +1,13 @@
-import { useUiText } from "../../context/LanguageContext";
+import { useLanguage, useUiText } from "../../context/LanguageContext";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { V22Accordion } from "../ui";
+import { V22Accordion, V22Icon } from "../ui";
+import { NotificationItem } from "./NotificationItem";
+import type { WorkspaceNotification } from "./NotificationItem";
 import { apiRequest, getSessionVersion } from "../../services/api";
 import { errorMessage, isLiveWorkspace } from "../../services/workspaceService";
 
-type Note = {
-  id: string;
-  code: string;
-  title: string;
-  read: boolean;
-  document_id: string | null;
-  at: string;
-};
+type Note = Omit<WorkspaceNotification, "code" | "body"> & { code: string; body?: string | null };
 
 type Result = {
   unread: number;
@@ -358,6 +353,8 @@ function Copilot() {
 
 export default function NotificationBell() {
   const uiText = useUiText();
+  const { language } = useLanguage();
+  const countFormat = new Intl.NumberFormat(language === "ar" ? "ar-EG" : "en-US");
 
 
   const [count, setCount] = useState<number | null>(null);
@@ -595,40 +592,27 @@ export default function NotificationBell() {
       <button
         ref={trigger}
         type="button"
-        className="relative w-9 h-9 rounded-xl border border-[#EAECF0] bg-white hover:bg-[#F8FAFC] flex items-center justify-center text-[#475467] transition"
+        className="relative grid h-9 w-9 place-items-center rounded-xl border border-[var(--df-border)] bg-[var(--df-surface)] text-[var(--df-text-secondary)] transition-colors hover:bg-[var(--df-hover)]"
         title={uiText("Notifications")}
         aria-expanded={open}
         aria-label={
           count === null
-            ? "Notifications, count unavailable"
-            : `Notifications, ${count} unread`
+            ? uiText("Notifications, count unavailable")
+            : `${uiText("Notifications")}, ${countFormat.format(count)} ${uiText("unread")}`
         }
         onClick={() => {
           setPanel("notifications");
           setRefresh(x => x + 1);
         }}
       >
-        <svg
-          className="w-[18px] h-[18px]"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          viewBox="0 0 24 24"
-          aria-hidden="true"
-        >
-          <path
-            d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
+        <V22Icon name="bell" size={18} />
 
         {count !== null && count > 0 && (
           <span
             id="notif-badge"
-            className="absolute -top-1 -end-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#F04438] text-white text-[10px] font-bold flex items-center justify-center"
+            className="absolute -top-1 -end-1 min-w-[18px] h-[18px] px-1 rounded-full bg-blue-700 ring-2 ring-[var(--df-surface)] text-white text-[10px] font-bold flex items-center justify-center"
           >
-            {count > 99 ? "99+" : count}
+            {count > 99 ? countFormat.format(99) + "+" : countFormat.format(count)}
           </span>
         )}
       </button>
@@ -653,7 +637,7 @@ export default function NotificationBell() {
                 ? uiText("Financial Copilot")
                 : uiText("Notifications")
             }
-            className="fixed top-0 end-0 h-screen w-full max-w-[400px] bg-white border-s border-[#EAECF0] shadow-2xl z-50 transition-transform duration-200 flex flex-col"
+            className="fixed inset-y-0 end-0 z-50 flex w-full max-w-[420px] flex-col border-s border-[var(--df-border)] bg-[var(--df-surface)] text-[var(--df-text)] shadow-2xl view-enter motion-reduce:animate-none"
           >
 
             <div className="p-5 border-b border-[#EAECF0] flex items-center justify-between">
@@ -677,7 +661,7 @@ export default function NotificationBell() {
                 {panel === "notifications" && (
                   <button
                     className={button}
-                    disabled={busy || count === 0}
+                    disabled={busy || count === null || count === 0}
                     onClick={() => void mark()}
                   >{uiText("Mark all read")}</button>
                 )}
@@ -718,7 +702,7 @@ export default function NotificationBell() {
 
             <div
               id="notif-list"
-              className="flex-1 overflow-y-auto divide-y divide-[#EAECF0]"
+              className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain p-3"
             >
 
               {panel === "copilot" ? (
@@ -732,49 +716,18 @@ export default function NotificationBell() {
                     </p>
                   )}
 
-                  {notes.map(n => (
-                    <article key={n.id} className="p-4">
-
-                      <p className="font-semibold text-sm">
-                        {n.title}
-                      </p>
-
-                      <p className="text-xs text-[#667085] mt-1">
-                        {n.code}
-                        {" · "}
-                        {n.at}
-                        {" · "}
-                        {n.read ? uiText("Read") : uiText("Unread")}
-                      </p>
-
-                      <div className="flex gap-2 mt-2">
-
-                        <Link
-                          className={button}
-                          to={
-                            n.document_id
-                              ? `/documents/${n.document_id}`
-                              : n.code.startsWith("PO_") ||
-                                n.code === "ORDER_EXCEPTION"
-                                ? "/operations/business/extended?view=insights"
-                                : "/operations/business?tab=notifications"
-                          }
-                          onClick={() => setPanel(null)}
-                        >
-                          {uiText("Open")}
-                        </Link>
-
-                        <button
-                          className={button}
-                          disabled={busy || n.read}
-                          onClick={() => void mark(n.id)}
-                        >{uiText("Mark read")}</button>
-                      </div>
-
-                    </article>
+                  {notes.map((note) => (
+                    <NotificationItem key={note.id} note={{ ...note, body: note.body ?? null }} busy={busy}
+                      to={note.document_id ? `/documents/${encodeURIComponent(note.document_id)}`
+                        : note.code.startsWith("PO_") || note.code === "ORDER_EXCEPTION"
+                          ? "/operations/business/extended?view=insights"
+                          : "/operations/business?tab=notifications"}
+                      onOpen={() => setPanel(null)} mark={() => void mark(note.id)} />
                   ))}
 
-                  {!notes.length && !error && (
+                  {count === null && !error && <p className="p-4" role="status">{uiText("Loading notifications...")}</p>}
+
+                  {count !== null && !notes.length && !error && (
                     <p className="p-4">{uiText("No notifications.")}</p>
                   )}
 

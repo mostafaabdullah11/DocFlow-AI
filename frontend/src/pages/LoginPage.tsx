@@ -417,7 +417,7 @@ export default function LoginPage() {
       const result = (await verifyMFALogin({
         challenge_token: challenge.challenge_token,
         code: entered,
-        ...(challenge.account_scope === "platform" ? { email: email.trim().toLowerCase() } : {}),
+        email: email.trim().toLowerCase(),
       })) as VerifiedLogin;
 
       setChallenge(null);

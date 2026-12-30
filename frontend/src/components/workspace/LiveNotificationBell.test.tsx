@@ -45,10 +45,10 @@ const note = {
   read: false,
 };
 
-function setup() {
+function setup(platform = false) {
   return render(
     <MemoryRouter>
-      <LiveNotificationBell />
+      <LiveNotificationBell platform={platform} />
     </MemoryRouter>,
   );
 }
@@ -123,6 +123,26 @@ async function open() {
 }
 
 describe("live notification bell", () => {
+  it("renders platform security activity and persists its read state using platform endpoints", async () => {
+    let read = false;
+    api.mockImplementation(async (path) => {
+      if (path === "/platform/notifications") return {
+        items: [{ ...note, code: "SECURITY", title: "platform.auth.login", document_id: null, read }],
+        unread: read ? 0 : 1,
+      };
+      if (path === "/platform/notifications/note-1/read") { read = true; return undefined; }
+      throw new Error("Unexpected endpoint");
+    });
+    setup(true);
+    fireEvent.click(await screen.findByRole("button", { name: "Notifications, 1 unread" }));
+    const label = await screen.findByText("Platform sign-in");
+    expect(label.closest("article")).toHaveAttribute("data-read", "false");
+    expect(screen.getByRole("link", { name: "Open" })).toHaveAttribute("href", "/platform/audit");
+    expect(label.closest("article")?.querySelector("time")).toHaveAttribute("title");
+    fireEvent.click(screen.getByRole("button", { name: "Mark read" }));
+    await waitFor(() => expect(screen.getByText("Platform sign-in").closest("article")).toHaveAttribute("data-read", "true"));
+    expect(api).toHaveBeenCalledWith("/platform/notifications/note-1/read", expect.objectContaining({ method: "POST" }));
+  });
   it(
     "uses real endpoints and valid live routes, not fixture Copilot",
 
@@ -219,11 +239,8 @@ describe("live notification bell", () => {
         }),
       ).toBeInTheDocument();
 
-      expect(
-        screen.getByRole("button", {
-          name: "Mark read",
-        }),
-      ).toBeDisabled();
+      expect(screen.getByText("Review required").closest("article")).toHaveAttribute("data-read", "true");
+      expect(screen.queryByRole("button", { name: "Mark read" })).not.toBeInTheDocument();
     },
   );
 

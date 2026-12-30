@@ -147,7 +147,7 @@ export function RecoveryCodes({
 
 export default function SecurityPanel() {
   const uiText = useUiText();
-  const { logout } = useAuth();
+  const { logout, user } = useAuth();
 
   const [setup, setSetup] = useState<Setup | null>(null);
   const [code, setCode] = useState("");
@@ -238,7 +238,7 @@ export default function SecurityPanel() {
         apiRequest<{ recovery_codes?: string[] } | undefined>(endpoint, {
           method: "POST",
           requiresAuth: true,
-          body: setup ? { code } : { code, password },
+          body: setup ? { code, email: user?.email } : { code, password },
         }),
       (result) => {
         setSetup(null);

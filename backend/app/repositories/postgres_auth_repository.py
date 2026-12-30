@@ -543,24 +543,26 @@ class PostgresAuthRepository:
             "offset": offset,
             "limit": limit,
         }
+        visible_users = "company_id=:company_id"
 
         with self._sessions() as session:
 
             if self._is_postgres():
 
                 self._tenant(session, company_id)
+                visible_users += " AND removed_at IS NULL"
 
             total = session.execute(
-                text("""
+                text(f"""
                     SELECT count(*)
                     FROM users
-                    WHERE company_id=:company_id
+                    WHERE {visible_users}
                 """),
                 params,
             ).scalar_one()
 
             rows = session.execute(
-                text("""
+                text(f"""
                     SELECT
                         id,
                         company_id,
@@ -570,7 +572,7 @@ class PostgresAuthRepository:
                         role,
                         is_active
                     FROM users
-                    WHERE company_id=:company_id
+                    WHERE {visible_users}
                     ORDER BY lower(email), id
                     LIMIT :limit
                     OFFSET :offset

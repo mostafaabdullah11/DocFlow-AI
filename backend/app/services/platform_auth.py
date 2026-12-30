@@ -1098,7 +1098,10 @@ def complete_challenge(
             result = refresh, payload, expires_at
 
     if result is None:
-        raise AuthenticationError("Invalid or expired verification code.")
+        raise AuthenticationError(
+            live.MFA_EMAIL_MISMATCH if failure_reason == "MFA_IDENTITY_MISMATCH"
+            else "Invalid or expired verification code."
+        )
 
     refresh, payload, expires_at = result
     live.put_cookies(response, refresh, expires_at=expires_at)
@@ -1136,10 +1139,11 @@ def _complete_challenge_memory(
 
         codes = None
         valid = False
-        if (
+        email_mismatch = (
             normalized_expected_email is not None
             and normalized_expected_email != user.email
-        ):
+        )
+        if email_mismatch:
             valid = False
         elif challenge.purpose == "ENROLL":
             step = live.valid_totp_step(challenge.pending_secret or "", code)
@@ -1179,7 +1183,9 @@ def _complete_challenge_memory(
             user.failed_login_count += 1
             if user.failed_login_count >= 5:
                 user.locked_until = now() + LOCKOUT_TIMEOUT
-            raise AuthenticationError("Invalid or expired verification code.")
+            raise AuthenticationError(
+                live.MFA_EMAIL_MISMATCH if email_mismatch else "Invalid or expired verification code."
+            )
 
         challenge.consumed_at = now()
         challenge.pending_secret = None

@@ -2,6 +2,8 @@ import { useCallback, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useUiText } from "../context/LanguageContext";
 import AriesWorkspace from "../components/layout/AriesWorkspace";
+import { NotificationItem } from "../components/workspace/NotificationItem";
+import type { WorkspaceNotification as Note } from "../components/workspace/NotificationItem";
 import {
   ResourceMessage,
   useWorkspaceResource,
@@ -28,15 +30,6 @@ type Page<T> = {
   size: number;
 };
 
-type Note = {
-  id: string;
-  title: string;
-  body: string;
-  code: string;
-  document_id: string | null;
-  read: boolean;
-  at: string;
-};
 
 type Overview = {
   source: string;
@@ -416,11 +409,6 @@ function ReportsPanel() {
   );
 }
 
-function noteTime(value: string) {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
-}
-
 function NotificationsPanel() {
   const uiText = useUiText();
 
@@ -541,64 +529,9 @@ function NotificationsPanel() {
 
             <div className="space-y-2.5">
               {resource.data.items.map((note) => (
-                <article
-                  key={note.id}
-                  className={`rounded-xl border p-4 space-y-2 ${
-                    note.read
-                      ? "border-[#EAECF0] bg-white"
-                      : "border-[var(--df-selected-border)] bg-[var(--df-selected-bg)]"
-                  }`}
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="text-[14px] font-bold text-[#101828] flex items-center gap-2">
-                      {!note.read && (
-                        <span
-                          className="w-2 h-2 rounded-full bg-[#1D63ED]"
-                          aria-hidden="true"
-                        />
-                      )}
-                      <span dir="auto">{uiText(note.title)}</span>
-                      {!note.read && (
-                        <span className="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-[#1D63ED] text-white">
-                          {uiText("New")}
-                        </span>
-                      )}
-                    </h3>
-
-                    <time
-                      dateTime={note.at}
-                      className="text-[11.5px] text-[#667085]"
-                    >
-                      {noteTime(note.at)}
-                    </time>
-                  </div>
-
-                  <p dir="auto" className="text-[13px] text-[#475467]">
-                    {uiText(note.body)}
-                  </p>
-
-                  <div className="flex flex-wrap items-center gap-2 pt-1">
-                    {note.document_id && (
-                      <Link
-                        className="df-btn !min-h-[32px] !px-3 !text-[12px]"
-                        to={`/documents/${encodeURIComponent(note.document_id)}`}
-                      >
-                        {uiText("Open document")}
-                      </Link>
-                    )}
-
-                    {!note.read && (
-                      <button
-                        type="button"
-                        className="df-btn !min-h-[32px] !px-3 !text-[12px]"
-                        disabled={busy}
-                        onClick={() => void mark(note.id)}
-                      >
-                        {uiText("Mark read")}
-                      </button>
-                    )}
-                  </div>
-                </article>
+                <NotificationItem key={note.id} note={note} busy={busy} mark={() => void mark(note.id)}
+                  to={note.document_id ? `/documents/${encodeURIComponent(note.document_id)}` : undefined}
+                  linkLabel="Open document" />
               ))}
             </div>
 

@@ -91,6 +91,7 @@ class User(CompanyOwned, Created, Base):
     role: Mapped[str] = mapped_column(Text)
 
     is_active: Mapped[bool] = mapped_column(Boolean)
+    removed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     # M1 schema v2 (migrations 100-119). Server defaults are owned by the DB.
     approval_limit: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))

@@ -428,7 +428,11 @@ def confirm_change(
 
                             email_verified_address=:email,
 
-                            email_verified_at=:now
+                            email_verified_at=:now,
+
+                            mfa_setup_expires_at=NULL,
+
+                            mfa_secret_encrypted=CASE WHEN mfa_enabled THEN mfa_secret_encrypted ELSE NULL END
 
                         WHERE company_id=:company
                           AND id=:user

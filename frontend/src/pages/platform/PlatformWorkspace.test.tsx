@@ -16,6 +16,10 @@ const state = vi.hoisted(() => ({
   companyProfile: vi.fn(),
   companyMembers: vi.fn(),
   globalUsers: vi.fn(),
+  companyUser: vi.fn(),
+  companyUserActivity: vi.fn(),
+  changeCompanyUser: vi.fn(),
+  notifications: vi.fn(),
   updateCompanyStatus: vi.fn(),
   finance: vi.fn(),
   analytics: vi.fn(),
@@ -45,6 +49,11 @@ vi.mock("../../context/AuthContext", () => ({
 vi.mock("../../services/platformService", () => ({
   platformService: state,
   usePlatformAvatarUrl: () => null,
+}));
+
+vi.mock("../../services/api", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../../services/api")>(),
+  apiRequest: state.notifications,
 }));
 
 const oversight = {
@@ -108,22 +117,24 @@ describe("platform workspace", () => {
       permissions: [
         "platform:overview:view", "platform:companies:view", "platform:companies:manage_status",
         "platform:users:view", "platform:finance:view", "platform:finance:manage", "platform:audit:view", "platform:analytics:view",
+        "platform:users:activity", "platform:users:manage",
         "platform:staff:manage", "platform:settings:manage", "profile:self",
       ],
     };
     state.overview.mockReset().mockResolvedValue(oversight);
     state.profile.mockReset().mockResolvedValue(state.user);
     state.auditLogs.mockReset().mockResolvedValue({ items: [], total: 0 });
+    state.notifications.mockReset().mockResolvedValue({ items: [], unread: 0 });
   });
 
   it("renders operational values and recent notifications from the platform APIs", async () => {
     workspace("/platform");
     expect(await screen.findByRole("link", { name: "Finance QA" })).toHaveAttribute("href", "/platform/companies/qa-company");
-    fireEvent.click(screen.getByRole("button", { name: "Recent activity" }));
-    const popup = screen.getByRole("region", { name: "Recent activity" });
-    expect(await within(popup).findByText("No stored records.")).toBeVisible();
-    fireEvent.keyDown(within(popup).getByRole("button", { name: "Close" }), { key: "Escape" });
-    expect(screen.queryByRole("region", { name: "Recent activity" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Notifications/ }));
+    const popup = screen.getByRole("dialog", { name: "Notifications" });
+    expect(await within(popup).findByText("No notifications.")).toBeVisible();
+    fireEvent.keyDown(within(popup).getByRole("button", { name: "Close panel" }), { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: "Notifications" })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("link", { name: "System monitoring" }));
     expect(await screen.findByText("Oldest queued job (seconds)")).toBeVisible();
@@ -157,7 +168,30 @@ describe("platform workspace", () => {
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(await screen.findByText("Company growth")).toBeVisible();
     expect(screen.queryByRole("link", { name: "Finance QA" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Recent activity" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Notifications/ })).not.toBeInTheDocument();
+  });
+
+  it("loads user details and activity, and requires confirmation before deletion", async () => {
+    state.globalUsers.mockReset().mockResolvedValue({ items: [member], total: 1, read_only: false });
+    state.companyUser.mockReset().mockResolvedValue(member);
+    state.companyUserActivity.mockReset().mockResolvedValue({ items: [
+      { source: "LOGIN", action: "auth.session_created", outcome: "SUCCESS", occurred_at: date },
+    ] });
+    state.changeCompanyUser.mockReset().mockResolvedValue({ id: member.user_id, revoked_sessions: 1 });
+    workspace("/platform/users");
+    fireEvent.change(screen.getByLabelText("Filter by company"), { target: { value: company.name } });
+    await waitFor(() => expect(state.globalUsers).toHaveBeenLastCalledWith(expect.objectContaining({ company_name: company.name }), expect.any(AbortSignal)));
+    fireEvent.click(await screen.findByRole("button", { name: "View details" }));
+    expect(await within(screen.getByRole("dialog")).findByText("Enrolled")).toBeVisible();
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Close dialog" }));
+    fireEvent.click(screen.getByRole("button", { name: "View activity" }));
+    expect(await within(screen.getByRole("dialog")).findByText("Successful sign-in")).toBeVisible();
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Close dialog" }));
+    fireEvent.click(screen.getByRole("button", { name: "Manage account" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete user" }));
+    expect(state.changeCompanyUser).not.toHaveBeenCalled();
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete user" }));
+    await waitFor(() => expect(state.changeCompanyUser).toHaveBeenCalledWith(member.user_id, "remove"));
   });
 
   it("filters the company directory and confirms suspension with an audit reason", async () => {

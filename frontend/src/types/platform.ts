@@ -5,6 +5,8 @@ export type PlatformPermission =
   | "platform:companies:view"
   | "platform:companies:manage_status"
   | "platform:users:view"
+  | "platform:users:activity"
+  | "platform:users:manage"
   | "platform:finance:view"
   | "platform:finance:manage"
   | "platform:analytics:view"
@@ -117,6 +119,15 @@ export interface PlatformCompanyMember {
   registration_pending: boolean;
   created_at: string;
   last_login_at: string | null;
+}
+
+export type CompanyUserAction = "activate" | "deactivate" | "revoke-sessions" | "remove";
+
+export interface CompanyUserActivity {
+  source: "LOGIN" | "ACCOUNT" | "PLATFORM";
+  action: string;
+  outcome: string;
+  occurred_at: string;
 }
 
 export interface PlatformBillingRecord {

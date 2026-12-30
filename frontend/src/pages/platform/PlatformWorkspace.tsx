@@ -5,15 +5,15 @@ import { useLanguage, useUiText } from "../../context/LanguageContext";
 import { V22ThemeQuickToggle } from "../../context/ThemeContext";
 import Brand from "../../components/common/Brand";
 import ProtectedRoute from "../../components/auth/ProtectedRoute";
+import LiveNotificationBell from "../../components/workspace/LiveNotificationBell";
 import { V22Icon } from "../../components/ui";
 import type { V22IconName } from "../../components/ui";
 import { platformService, usePlatformAvatarUrl } from "../../services/platformService";
 import { useWorkspaceResource } from "../../components/workspace/WorkspaceUI";
 import { defaultAuthenticatedPath, hasPermission, isSuperAdmin } from "../../types/auth";
-import { PlatformCompanies, PlatformCompany, PlatformMembers, PlatformMonitoring, PlatformOverview, AuditEntries } from "./PlatformDirectory";
+import { PlatformCompanies, PlatformCompany, PlatformMembers, PlatformMonitoring, PlatformOverview } from "./PlatformDirectory";
 import { PlatformAnalytics, PlatformAudit, PlatformFinance } from "./PlatformReports";
 import { PlatformProfile, PlatformSettings, PlatformStaff } from "./PlatformAccounts";
-import { PlatformResource } from "./PlatformUI";
 
 const pages = [
   { path: "", label: "Platform overview", permission: "platform:overview:view", icon: "dashboard", element: PlatformOverview },
@@ -30,28 +30,12 @@ const pages = [
   path: string; label: string; permission: string; ownerOnly?: boolean; icon: V22IconName; element: React.ComponentType;
 }[];
 
-const getRecentActivity = (signal: AbortSignal) => platformService.auditLogs({ page_size: 5 }, signal);
-
-function RecentActivity({ close }: { close: () => void }) {
-  const t = useUiText();
-  const resource = useWorkspaceResource(getRecentActivity);
-  return <div id="platform-recent" className="absolute z-20 end-4 sm:end-0 top-full mt-2 w-[min(38rem,calc(100vw-2rem))] card-crisp p-4 space-y-3 shadow-dropdown" role="region" aria-label={t("Recent activity")}>
-    <div className="flex items-center justify-between gap-2">
-      <h2 className="font-semibold">{t("Recent activity")}</h2>
-      <button type="button" className="df-btn" onClick={close}>{t("Close")}</button>
-    </div>
-    <PlatformResource {...resource}>{resource.data && <AuditEntries rows={resource.data.items} />}</PlatformResource>
-    <NavLink className="text-sm font-semibold text-[var(--df-blue-text)]" to="/platform/audit" onClick={close}>{t("Open activity log")}</NavLink>
-  </div>;
-}
-
 function PlatformShell() {
   const { user, logout } = useAuth();
   const { language, setLanguage } = useLanguage();
   const t = useUiText();
   const { pathname } = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [activityOpen, setActivityOpen] = useState(false);
   const profile = useWorkspaceResource(platformService.profile);
   const avatar = usePlatformAvatarUrl(user?.id, profile.data?.has_avatar ?? user?.has_avatar);
   const home = defaultAuthenticatedPath(user);
@@ -93,15 +77,7 @@ function PlatformShell() {
           <div className="flex items-center gap-2">
             <button type="button" className="df-btn !min-h-9 !px-2" aria-label={language === "ar" ? "Switch to English" : "التبديل إلى العربية"} onClick={() => setLanguage(language === "ar" ? "en" : "ar")}>{language === "ar" ? "EN" : "العربية"}</button>
             <V22ThemeQuickToggle />
-            {hasPermission(user, "platform:audit:view") && <div className="lg:relative" onKeyDown={(event) => {
-              if (event.key === "Escape" && activityOpen) {
-                setActivityOpen(false);
-                event.currentTarget.querySelector("button")?.focus();
-              }
-            }}>
-              <button type="button" aria-label={t("Recent activity")} aria-expanded={activityOpen} aria-controls={activityOpen ? "platform-recent" : undefined} className="df-btn !min-h-9 !px-2" onClick={() => setActivityOpen((open) => !open)}><V22Icon name="bell" size={17} /></button>
-              {activityOpen && <RecentActivity close={() => setActivityOpen(false)} />}
-            </div>}
+            {hasPermission(user, "platform:audit:view") && <LiveNotificationBell platform />}
             <NavLink to="/platform/profile" className="df-btn !min-h-9 !px-2" aria-label={t("Profile")}>
               {avatar ? <img src={avatar} alt="" className="w-6 h-6 object-cover rounded-full" /> : <V22Icon name="user" size={17} />}
             </NavLink>

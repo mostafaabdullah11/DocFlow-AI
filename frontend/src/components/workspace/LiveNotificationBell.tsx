@@ -3,6 +3,9 @@ import { useLanguage, useUiText } from "../../context/LanguageContext";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
+import { TonedIcon, V22Icon } from "../ui";
+import { NotificationItem } from "./NotificationItem";
+import type { WorkspaceNotification as Note } from "./NotificationItem";
 
 import {
   apiRequest,
@@ -12,16 +15,6 @@ import {
 import {
   errorMessage,
 } from "../../services/workspaceService";
-
-interface Note {
-  id: string;
-  code: string;
-  title: string;
-  body: string | null;
-  document_id: string | null;
-  read: boolean;
-  at: string;
-}
 
 interface NotificationList {
   items: Note[];
@@ -41,17 +34,12 @@ const HIGH_PRIORITY = new Set([
 const textButton =
   "text-xs font-semibold text-[var(--df-blue-text)] hover:underline disabled:text-[var(--df-muted)] disabled:no-underline disabled:cursor-default";
 
-function noteTime(value: string, language: "en" | "ar") {
-  const date = new Date(value);
-
-  return Number.isNaN(date.getTime())
-    ? value
-    : date.toLocaleString(language === "ar" ? "ar-EG" : "en-US");
-}
-
-export default function LiveNotificationBell() {
+export default function LiveNotificationBell({ platform = false }: { platform?: boolean }) {
   const uiText = useUiText();
   const { language } = useLanguage();
+  const endpoint = platform ? "/platform/notifications" : "/notifications";
+  const center = platform ? "/platform/audit" : CENTER;
+  const formatCount = new Intl.NumberFormat(language === "ar" ? "ar-EG" : "en-US");
 
   const [notes, setNotes] = useState<Note[]>([]);
   const [count, setCount] = useState<number | null>(null);
@@ -109,23 +97,12 @@ export default function LiveNotificationBell() {
           cache: "no-store" as const,
         };
 
-        const [list, unread] = await Promise.all([
-          apiRequest<NotificationList>(
-            "/notifications",
-            {
-              ...options,
-              query: {
-                page: 1,
-                size: 10,
-              },
-            },
-          ),
-
-          apiRequest<{ unread: number }>(
-            "/notifications/unread-count",
-            options,
-          ),
-        ]);
+        const [list, unread] = platform
+          ? [await apiRequest<NotificationList>(endpoint, options), null] as const
+          : await Promise.all([
+            apiRequest<NotificationList>(endpoint, { ...options, query: { page: 1, size: 10 } }),
+            apiRequest<{ unread: number }>(endpoint + "/unread-count", options),
+          ]);
 
         if (!current() || mutation.current) {
           return;
@@ -134,7 +111,7 @@ export default function LiveNotificationBell() {
         const fresh = list.items.find(
           note =>
             !note.read &&
-            HIGH_PRIORITY.has(note.code) &&
+            !platform && HIGH_PRIORITY.has(note.code ?? "") &&
             !seen.current.has(note.id),
         );
 
@@ -160,7 +137,7 @@ export default function LiveNotificationBell() {
         initialized.current = true;
 
         setNotes(list.items);
-        setCount(unread.unread);
+        setCount(unread?.unread ?? list.unread);
         setError("");
 
       } catch (reason) {
@@ -196,7 +173,7 @@ export default function LiveNotificationBell() {
         poll,
       );
     };
-  }, [refresh]);
+  }, [endpoint, platform, refresh]);
 
   useEffect(() => {
     if (!notice) {
@@ -306,8 +283,8 @@ export default function LiveNotificationBell() {
     try {
       await apiRequest(
         id
-          ? `/notifications/${encodeURIComponent(id)}/read`
-          : "/notifications/read-all",
+          ? `${endpoint}/${encodeURIComponent(id)}/read`
+          : endpoint + "/read-all",
         {
           method: "POST",
           requiresAuth: true,
@@ -354,32 +331,19 @@ export default function LiveNotificationBell() {
         aria-label={
           count === null
             ? uiText("Notifications, count unavailable")
-            : `${uiText("Notifications")}, ${count} ${uiText("unread")}`
+            : `${uiText("Notifications")}, ${formatCount.format(count)} ${uiText("unread")}`
         }
-        className="relative w-9 h-9 rounded-xl border border-[#EAECF0] bg-white hover:bg-[#F8FAFC] flex items-center justify-center text-[#475467] transition"
+        className="relative grid h-9 w-9 place-items-center rounded-xl border border-[var(--df-border)] bg-[var(--df-surface)] text-[var(--df-text-secondary)] transition-colors hover:bg-[var(--df-hover)] aria-expanded:bg-[var(--df-selected-bg)] aria-expanded:text-[var(--df-blue-text)]"
         onClick={show}
       >
-        <svg
-          className="w-[18px] h-[18px]"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          viewBox="0 0 24 24"
-          aria-hidden="true"
-        >
-          <path
-            d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
+        <V22Icon name="bell" size={18} />
 
         {count !== null && count > 0 && (
           <span
             id="notif-badge"
-            className="absolute -top-1 -end-1 min-w-[18px] h-[18px] px-1 rounded-full bg-red-700 text-white text-[10px] font-bold flex items-center justify-center"
+            className="absolute -top-1.5 -end-1.5 grid min-w-[19px] h-[19px] place-items-center rounded-full bg-blue-700 px-1 text-[10px] font-semibold text-white ring-2 ring-[var(--df-surface)]"
           >
-            {count > 99 ? "99+" : count}
+            {count > 99 ? formatCount.format(99) + "+" : formatCount.format(count)}
           </span>
         )}
       </button>
@@ -399,7 +363,7 @@ export default function LiveNotificationBell() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="live-notif-title"
-            className="fixed inset-y-0 end-0 w-full max-w-[400px] bg-[var(--df-surface)] text-[var(--df-text)] border-s border-[var(--df-border)] shadow-2xl z-50 flex flex-col"
+            className="fixed inset-x-0 bottom-0 z-50 flex max-h-[90dvh] min-h-0 flex-col rounded-t-2xl border border-[var(--df-border)] bg-[var(--df-surface)] text-[var(--df-text)] shadow-2xl view-enter motion-reduce:animate-none sm:inset-x-auto sm:inset-s-auto sm:end-4 sm:top-4 sm:bottom-4 sm:max-h-none sm:w-[min(26rem,calc(100vw-2rem))] sm:rounded-2xl"
           >
             <header className="p-4 sm:p-5 border-b border-[var(--df-border)] flex flex-wrap items-center justify-between gap-3">
               <div>
@@ -409,13 +373,13 @@ export default function LiveNotificationBell() {
                 >{uiText("Notifications")}</h2>
 
                 {count !== null && <p className="text-xs text-[var(--df-muted)]">
-                  {new Intl.NumberFormat(language === "ar" ? "ar-EG" : "en-US").format(count)} {uiText("unread")}
+                  {formatCount.format(count)} {uiText("unread")}
                 </p>}
               </div>
 
               <button
                 type="button"
-                className={textButton}
+                className="df-btn !min-h-8 !px-2.5 !text-xs"
                 disabled={
                   busy ||
                   count === null ||
@@ -427,28 +391,26 @@ export default function LiveNotificationBell() {
               <button
                 ref={closeButton}
                 type="button"
-                className={textButton}
+                className="df-btn !min-h-8 !px-2"
                 aria-label={uiText("Close panel")}
                 onClick={() => setOpen(false)}
-              >{uiText("Close")}</button>
+              ><V22Icon name="close" size={16} /></button>
             </header>
 
             <div
               id="notif-list"
-              className="flex-1 overflow-y-auto divide-y divide-[var(--df-border)]"
+              className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-3 py-3 sm:px-4"
             >
               {error && (
-                <p
-                  className="p-4"
-                  role="alert"
-                >
-                  {error}
-                </p>
+                <div className="space-y-2 p-3 text-sm" role="alert">
+                  <p>{error}</p>
+                  <button className={textButton} type="button" onClick={() => setRefresh((value) => value + 1)}>{uiText("Try again")}</button>
+                </div>
               )}
 
               {mutationError && (
                 <p
-                  className="p-4"
+                  className="p-6 text-center text-sm text-[var(--df-muted)]"
                   role="alert"
                 >
                   {mutationError}
@@ -467,73 +429,26 @@ export default function LiveNotificationBell() {
               {count !== null &&
                 !notes.length &&
                 !error && (
-                  <p className="p-4">{uiText("No notifications.")}</p>
+                  <div className="space-y-3 p-8 text-center text-sm text-[var(--df-muted)]">
+                    <TonedIcon name="bell" tone="slate" className="mx-auto" />
+                    <p>{uiText("No notifications.")}</p>
+                  </div>
                 )
               }
 
-              {notes.map(note => (
-                <article
-                  key={note.id}
-                  className={
-                    note.read
-                      ? "p-4 border-s-4 border-transparent"
-                      : "p-4 border-s-4 border-[#1D63ED] bg-[var(--df-selected-bg)]"
-                  }
-                >
-                  <p
-                    className="font-semibold text-sm"
-                    dir="auto"
-                  >
-                    {uiText(note.title)}
-                  </p>
-
-                  {note.body && (
-                    <p
-                      className="text-sm mt-1"
-                      dir="auto"
-                    >
-                      {uiText(note.body)}
-                    </p>
-                  )}
-
-                  <p className="text-xs text-[var(--df-muted)] mt-1">
-                    {noteTime(note.at, language)}
-                    {" · "}
-                    {uiText(note.read ? "Read" : "Unread")}
-                  </p>
-
-                  <div className="flex flex-wrap gap-3 mt-2">
-                    <Link
-                      className={textButton}
-                      to={
-                        note.document_id
-                          ? `/documents/${encodeURIComponent(
-                              note.document_id,
-                            )}`
-                          : CENTER
-                      }
-                      onClick={() => setOpen(false)}
-                    >
-                      {uiText("Open")}
-                    </Link>
-
-                    <button
-                      type="button"
-                      className={textButton}
-                      disabled={busy || note.read}
-                      onClick={() => void mark(note.id)}
-                    >{uiText("Mark read")}</button>
-                  </div>
-                </article>
+              {notes.map((note) => (
+                <NotificationItem key={note.id} note={note} platform={platform} busy={busy}
+                  to={note.document_id ? `/documents/${encodeURIComponent(note.document_id)}` : center}
+                  onOpen={() => setOpen(false)} mark={() => void mark(note.id)} />
               ))}
             </div>
 
             <Link
               className="block border-t border-[var(--df-border)] p-4 text-sm font-semibold text-[var(--df-blue-text)]"
-              to={CENTER}
+              to={center}
               onClick={() => setOpen(false)}
             >
-              {uiText("View all notifications")}
+              {uiText(platform ? "Open activity log" : "View all notifications")}
             </Link>
           </aside>
         </>,

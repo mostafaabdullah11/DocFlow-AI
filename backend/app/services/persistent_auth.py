@@ -29,7 +29,7 @@ from app.core.security import (
 )
 from app.db.session import get_session_factory
 from app.schemas.auth import UserResponse
-from app.services.mfa_service import generate_secret, totp
+from app.services.mfa_service import MFA_EMAIL_MISMATCH, generate_secret, totp
 from app.core.release_support import notify_user
 from app.services import email_verification as email_gate
 from app.services import registration as registration_flow
@@ -1095,6 +1095,7 @@ def create_challenge(session, user, enrollment=False):
                 purpose,
                 pending_secret_encrypted,
                 account_role,
+                account_email,
                 password_changed_at,
                 expires_at
             )
@@ -1106,6 +1107,7 @@ def create_challenge(session, user, enrollment=False):
                 :purpose,
                 :secret,
                 :role,
+                :email,
                 :password_changed,
                 :expiry
             )
@@ -1123,6 +1125,7 @@ def create_challenge(session, user, enrollment=False):
                 if secret else None
             ),
             "role": user["role"],
+            "email": user["email"].strip().lower(),
             "password_changed": (
                 user["password_changed_at"]
             ),
@@ -1575,6 +1578,7 @@ def complete_challenge(
     )
 
     result = None
+    failure_reason = "INVALID_MFA"
 
     with transaction(company) as session:
 
@@ -1636,6 +1640,7 @@ def complete_challenge(
             or challenge["expires_at"] <= now()
             or challenge["attempts"] >= 5
             or challenge["account_role"] != user["role"]
+            or challenge["account_email"] != user["email"].strip().lower()
             or challenge["password_changed_at"]
                 != user["password_changed_at"]
             or (
@@ -1652,8 +1657,6 @@ def complete_challenge(
             )
 
         codes = None
-        failure_reason = "INVALID_MFA"
-
         if (
             normalized_expected_email is not None
             and normalized_expected_email
@@ -1839,7 +1842,8 @@ def complete_challenge(
 
     if result is None:
         raise AuthenticationError(
-            "Invalid or expired verification code."
+            MFA_EMAIL_MISMATCH if failure_reason == "MFA_IDENTITY_MISMATCH"
+            else "Invalid or expired verification code."
         )
 
     refresh, payload, expires_at = result
@@ -1904,10 +1908,11 @@ def optional_setup(user, request):
     }
 
 
-def optional_enable(user, code, request):
+def optional_enable(user, code, request, *, expected_email=None):
     result = None
 
     with transaction(user.company_id) as session:
+        check_ip_limit(session, request)
 
         current = user_row(
             session, user.company_id, user.id
@@ -1926,7 +1931,8 @@ def optional_enable(user, code, request):
                 "MFA setup is missing or expired.",
             )
 
-        step = valid_totp_step(
+        mismatch = expected_email is not None and expected_email.strip().lower() != current["email"].strip().lower()
+        step = None if mismatch else valid_totp_step(
             decrypt_secret(
                 current["mfa_secret_encrypted"]
             ),
@@ -1939,7 +1945,7 @@ def optional_enable(user, code, request):
                 session,
                 current,
                 request,
-                "INVALID_MFA_SETUP",
+                "MFA_IDENTITY_MISMATCH" if mismatch else "INVALID_MFA_SETUP",
             )
 
             if recent_failures(
@@ -1978,7 +1984,7 @@ def optional_enable(user, code, request):
 
     if result is None:
         raise AuthenticationError(
-            "Invalid verification code."
+            MFA_EMAIL_MISMATCH if mismatch else "Invalid verification code."
         )
 
     return result

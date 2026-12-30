@@ -997,6 +997,7 @@ class AccountRepository:
                     FROM users
                     WHERE company_id = :cid
                       AND id = :uid
+                      AND removed_at IS NULL
                 """),
                 {
                     "cid": company_id,
@@ -1077,7 +1078,7 @@ class AccountRepository:
 
             return items[offset:offset + limit], len(items)
 
-        conditions = ["company_id = :cid"]
+        conditions = ["company_id = :cid", "removed_at IS NULL"]
 
         params = {"cid": company_id}
 
@@ -1582,6 +1583,7 @@ class AccountRepository:
                     FROM users
                     WHERE company_id = :cid
                       AND id = :uid
+                      AND removed_at IS NULL
                     FOR UPDATE
                 """),
                 {

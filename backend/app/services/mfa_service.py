@@ -12,6 +12,7 @@ from threading import RLock
 from urllib.parse import quote
 from uuid import UUID
 
+MFA_EMAIL_MISMATCH = "This email does not match the account. Go back and sign in with the correct email."
 
 class MFAError(ValueError):
     """Invalid or expired MFA challenge or verification code."""
@@ -23,6 +24,8 @@ class _Enrollment:
     enabled: bool = False
     pending_until: float = 0.0
     last_step: int = -1
+    email: str | None = None
+    attempts: int = 0
 
 
 @dataclass
@@ -31,6 +34,7 @@ class _Challenge:
     company_id: UUID
     expires_at: float
     attempts: int = 0
+    email: str | None = None
 
 
 def generate_secret() -> str:
@@ -68,7 +72,7 @@ class InMemoryMFAService:
             if self.enabled(user_id):
                 raise MFAError("MFA is already enabled.")
             secret = generate_secret()
-            self._enrollments[user_id] = _Enrollment(secret, pending_until=now + 600)
+            self._enrollments[user_id] = _Enrollment(secret, pending_until=now + 600, email=email.strip().lower())
             uri = ("otpauth://totp/" + quote("DocFlow AI:" + email, safe="")
                    + "?secret=" + secret + "&issuer=" + quote("DocFlow AI", safe="")
                    + "&algorithm=SHA1&digits=6&period=30")
@@ -84,15 +88,19 @@ class InMemoryMFAService:
                 return step
         return None
 
-    def finish_setup(self, user_id: UUID, code: str, *, now: float | None = None) -> None:
+    def finish_setup(self, user_id: UUID, code: str, *, now: float | None = None, email: str | None = None) -> None:
         now = time.time() if now is None else now
         with self._lock:
             entry = self._enrollments.get(user_id)
             if entry is None or entry.enabled or now >= entry.pending_until:
                 raise MFAError("MFA setup is missing or expired.")
-            step = self._valid_step(entry, code, now)
+            mismatch = email is not None and email.strip().lower() != entry.email
+            step = None if mismatch else self._valid_step(entry, code, now)
             if step is None:
-                raise MFAError("Invalid MFA code.")
+                entry.attempts += 1
+                if entry.attempts >= 5:
+                    del self._enrollments[user_id]
+                raise MFAError(MFA_EMAIL_MISMATCH if mismatch else "Invalid MFA code.")
             entry.enabled = True
             entry.pending_until = 0
             entry.last_step = step
@@ -110,22 +118,29 @@ class InMemoryMFAService:
                 if challenge.user_id == user_id:
                     del self._challenges[token]
 
-    def create_challenge(self, user_id: UUID, company_id: UUID, *, now: float | None = None) -> str:
+    def create_challenge(self, user_id: UUID, company_id: UUID, *, now: float | None = None, email: str | None = None) -> str:
         now = time.time() if now is None else now
         with self._lock:
             if not self.enabled(user_id):
                 raise MFAError("MFA is not enabled.")
             token = secrets.token_urlsafe(32)
-            self._challenges[token] = _Challenge(user_id, company_id, now + 300)
+            self._challenges[token] = _Challenge(
+                user_id, company_id, now + 300, email=email.strip().lower() if email else None
+            )
             return token
 
-    def complete_challenge(self, token: str, code: str, *, now: float | None = None) -> tuple[UUID, UUID]:
+    def complete_challenge(self, token: str, code: str, *, now: float | None = None, email: str | None = None) -> tuple[UUID, UUID]:
         now = time.time() if now is None else now
         with self._lock:
             challenge = self._challenges.get(token)
             if challenge is None or now >= challenge.expires_at:
                 self._challenges.pop(token, None)
                 raise MFAError("Invalid or expired MFA challenge.")
+            if email is not None and email.strip().lower() != challenge.email:
+                challenge.attempts += 1
+                if challenge.attempts >= 5:
+                    del self._challenges[token]
+                raise MFAError(MFA_EMAIL_MISMATCH)
             entry = self._enrollments.get(challenge.user_id)
             if entry is None or not entry.enabled:
                 del self._challenges[token]

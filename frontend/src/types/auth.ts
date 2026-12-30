@@ -193,6 +193,7 @@ export function isEmailVerificationChallenge(result: LoginResult): result is Ema
 
 export interface MFACodeRequest {
   code: string;
+  email?: string;
 }
 
 export interface MFAFinishLoginRequest

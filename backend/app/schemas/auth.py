@@ -357,6 +357,8 @@ class MFAChallengeResponse(AuthBaseSchema):
 
 class MFACodeRequest(AuthBaseSchema):
 
+    email: EmailStr | None = None
+
     code: str = Field(
         min_length=6,
         max_length=6,

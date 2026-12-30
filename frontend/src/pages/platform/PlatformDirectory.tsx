@@ -7,6 +7,8 @@ import type { PlatformAuditEntry, PlatformCompanyItem, PlatformCompanyMember } f
 import { platformService } from "../../services/platformService";
 import { useWorkspaceResource } from "../../components/workspace/WorkspaceUI";
 import { V22HorizontalBars, V22Modal } from "../../components/ui";
+import PlatformUserDialog from "./PlatformUserDialog";
+import type { CompanyUserView } from "./PlatformUserDialog";
 import {
   PlatformDate, PlatformLabel, PlatformMetrics, PlatformPager, PlatformResource,
   PlatformSection, PlatformTable, usePlatformAction,
@@ -192,27 +194,47 @@ export function PlatformCompany() {
 
 export function PlatformMembers({ companyId }: { companyId?: string }) {
   const t = useUiText();
+  const { user } = useAuth();
   const [search, setSearch] = useState("");
+  const [company, setCompany] = useState("");
   const [status, setStatus] = useState<"ALL" | "ACTIVE" | "INACTIVE">("ALL");
   const [role, setRole] = useState("");
   const [page, setPage] = useState(1);
-  const load = useCallback((signal: AbortSignal): Promise<{ items: PlatformCompanyMember[]; total: number }> => {
+  const [dialog, setDialog] = useState<{ row: PlatformCompanyMember; view: CompanyUserView } | null>(null);
+  const [notice, setNotice] = useState(false);
+  const load = useCallback((signal: AbortSignal): Promise<{ items: PlatformCompanyMember[]; total: number; read_only?: boolean }> => {
     const filters = { search, status, role: role || undefined, page, page_size: PAGE_SIZE };
-    return companyId ? platformService.companyMembers(companyId, filters, signal) : platformService.globalUsers(filters, signal);
-  }, [companyId, search, status, role, page]);
+    return companyId ? platformService.companyMembers(companyId, filters, signal) : platformService.globalUsers({
+      ...filters, company_name: company.trim() || undefined,
+    }, signal);
+  }, [companyId, search, company, status, role, page]);
   const resource = useWorkspaceResource(load);
   const title = t(companyId ? "Company members" : "User directory");
+  const canView = hasPermission(user, "platform:users:view");
+  const canViewActivity = hasPermission(user, "platform:users:activity");
+  const canManage = !companyId && hasPermission(user, "platform:users:manage") && resource.data?.read_only === false;
   const columns: { title: string; render: (row: PlatformCompanyMember) => React.ReactNode }[] = [
     { title: t("Full Name"), render: (row) => <bdi>{row.full_name}</bdi> },
     { title: t("Email Address"), render: (row) => <bdi className="break-all">{row.email}</bdi> },
     ...(!companyId ? [{ title: t("Company"), render: (row: PlatformCompanyMember) => <bdi>{row.company_name}</bdi> }] : []),
     { title: t("Role"), render: (row) => t(row.role) },
     { title: t("Status"), render: (row) => <PlatformLabel value={row.registration_pending ? "Pending registration" : row.is_active ? "ACTIVE" : "INACTIVE"} /> },
-    { title: t("Last sign-in"), render: (row) => <PlatformDate value={row.last_login_at} /> },
+    { title: t("Last sign-in"), render: (row) => <PlatformDate value={row.last_login_at} withTime /> },
   ];
+  if (canView) {
+    columns.push({
+      title: t("Actions"), render: (row) => <div className="flex min-w-32 flex-wrap gap-2">
+        <button type="button" className="df-btn !min-h-8 !px-2 !text-xs" onClick={() => setDialog({ row, view: "details" })}>{t("View details")}</button>
+        {canViewActivity && <button type="button" className="df-btn !min-h-8 !px-2 !text-xs" onClick={() => setDialog({ row, view: "activity" })}>{t("View activity")}</button>}
+        {canManage && <button type="button" className="df-btn !min-h-8 !px-2 !text-xs" onClick={() => setDialog({ row, view: "manage" })}>{t("Manage account")}</button>}
+      </div>,
+    });
+  }
   return <PlatformSection title={title}>
     <div className="local-filters">
       <label className="local-field">{t("Search users")}<input type="search" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} /></label>
+      {!companyId && <label className="local-field">{t("Filter by company")}<input type="search" value={company}
+        onChange={(event) => { setCompany(event.target.value); setPage(1); }} /></label>}
       <label className="local-field">{t("Role")}<select value={role} onChange={(event) => { setRole(event.target.value); setPage(1); }}>
         <option value="">{t("All roles")}</option>
         {["OWNER", "ADMIN", "MANAGER", "EMPLOYEE"].map((value) => <option key={value} value={value}>{t(value)}</option>)}
@@ -221,10 +243,13 @@ export function PlatformMembers({ companyId }: { companyId?: string }) {
         {(["ALL", "ACTIVE", "INACTIVE"] as const).map((value) => <option key={value} value={value}>{t(value)}</option>)}
       </select></label>
     </div>
+    {notice && <p role="status" className="local-message local-message--success">{t("Company account updated.")}</p>}
     <PlatformResource {...resource}>{resource.data && <>
       <PlatformTable title={title} rows={resource.data.items} rowKey={(row) => row.user_id} columns={columns} />
       <PlatformPager page={page} size={PAGE_SIZE} total={resource.data.total} change={setPage} />
     </>}</PlatformResource>
+    {dialog && <PlatformUserDialog key={dialog.row.user_id + dialog.view} row={dialog.row} view={dialog.view}
+      onClose={() => setDialog(null)} onChanged={() => { setDialog(null); setNotice(true); resource.refresh(); }} />}
   </PlatformSection>;
 }
 

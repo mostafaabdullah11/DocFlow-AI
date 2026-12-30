@@ -346,6 +346,7 @@ def login(
                 _dev_mfa.create_challenge(
                     user.id,
                     user.company_id,
+                    email=user.email,
                 )
             ),
         )
@@ -894,6 +895,7 @@ def mfa_enable(
             user,
             body.code,
             request,
+            expected_email=str(body.email) if body.email else None,
         )
 
         _clear_session_cookies(response)
@@ -908,6 +910,7 @@ def mfa_enable(
         _dev_mfa.finish_setup(
             user.id,
             body.code,
+            email=str(body.email) if body.email else user.email,
         )
 
         _dev_sessions.revoke_user(
@@ -1146,33 +1149,13 @@ def mfa_verify_login(
 
     _require_dev_sessions()
 
-    if body.email is not None:
-        with _dev_mfa._lock:
-            pending = _dev_mfa._challenges.get(body.challenge_token)
-        if pending is not None:
-            pending_user = service.repository.find_user_by_id(pending.user_id)
-            if (
-                pending_user is not None
-                and str(body.email).strip().lower()
-                != pending_user.email.strip().lower()
-            ):
-                with _dev_mfa._lock:
-                    ch = _dev_mfa._challenges.get(body.challenge_token)
-                    if ch is not None:
-                        ch.attempts += 1
-                        if ch.attempts >= 5:
-                            del _dev_mfa._challenges[body.challenge_token]
-                raise HTTPException(
-                    401,
-                    "Invalid or expired verification code.",
-                )
-
     try:
 
         user_id, company_id = (
             _dev_mfa.complete_challenge(
                 body.challenge_token,
                 body.code,
+                email=str(body.email) if body.email else None,
             )
         )
 
@@ -1198,6 +1181,8 @@ def mfa_verify_login(
             401,
             "Authentication credentials are no longer valid.",
         )
+    if body.email is not None and str(body.email).strip().lower() != user.email.strip().lower():
+        raise HTTPException(401, live.MFA_EMAIL_MISMATCH)
 
     access = create_access_token(
         user_id=user.id,

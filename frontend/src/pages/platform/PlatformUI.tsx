@@ -104,12 +104,15 @@ export function PlatformPager({ page, total, size, change }: {
   );
 }
 
-export function PlatformDate({ value }: { value: string | null | undefined }) {
+export function PlatformDate({ value, withTime }: { value: string | null | undefined; withTime?: boolean }) {
   const { language } = useLanguage();
   if (!value) return "—";
   const date = new Date(value);
   if (!Number.isFinite(date.valueOf())) return <bdi>{value}</bdi>;
-  return <time dateTime={value} className="whitespace-nowrap">{date.toLocaleDateString(language === "ar" ? "ar-EG" : "en-US")}</time>;
+  const locale = language === "ar" ? "ar-EG" : "en-US";
+  return <time dateTime={value} className="whitespace-nowrap">
+    {withTime ? date.toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" }) : date.toLocaleDateString(locale)}
+  </time>;
 }
 
 export function PlatformLabel({ value }: { value: string }) {

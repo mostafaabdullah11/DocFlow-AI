@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import api, { apiRequest, apiRequestBlob } from "./api";
 import type {
+  CompanyUserAction,
+  CompanyUserActivity,
   PlatformAnalyticsResponse,
   PlatformAuditEntry,
   PlatformCompanyItem,
@@ -161,6 +163,7 @@ export const platformService = {
     params: {
       search?: string;
       company_id?: string;
+      company_name?: string;
       role?: string;
       status?: "ALL" | "ACTIVE" | "INACTIVE";
       page?: number;
@@ -185,6 +188,21 @@ export const platformService = {
       query: params,
       signal,
     }),
+
+  companyUser: (userId: string, companyId: string, signal?: AbortSignal) =>
+    api.get<PlatformCompanyMember>(`/platform/users/${encodeURIComponent(userId)}`, {
+      ...authOpts, query: { company_id: companyId }, signal,
+    }),
+
+  companyUserActivity: (userId: string, companyId: string, signal?: AbortSignal) =>
+    api.get<{ items: CompanyUserActivity[] }>(`/platform/users/${encodeURIComponent(userId)}/activity`, {
+      ...authOpts, query: { company_id: companyId }, signal,
+    }),
+
+  changeCompanyUser: (userId: string, action: CompanyUserAction) =>
+    api.post<{ id: string; revoked_sessions: number }>(
+      `/platform/users/${encodeURIComponent(userId)}/actions`, { action, confirm: true }, authOpts,
+    ),
 
   finance: (
     params: {

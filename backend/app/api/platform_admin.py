@@ -942,7 +942,7 @@ def update_company_status(
 
 
 # ==========================================
-# 3. GLOBAL READ-ONLY USERS DIRECTORY
+# 3. COMPANY USER DIRECTORY AND MANAGEMENT
 # ==========================================
 
 
@@ -952,6 +952,7 @@ def list_global_users_directory(
     response: Response,
     search: str = Query("", max_length=150),
     company_id: UUID | None = None,
+    company_name: str = Query("", max_length=150),
     role: str | None = Query(None, max_length=32),
     status_filter: Literal["ALL", "ACTIVE", "INACTIVE"] = Query(
         "ALL", alias="status"
@@ -965,17 +966,21 @@ def list_global_users_directory(
     all_users = _load_users_data(company_id=company_id)
     summary = {
         "total_users": len(all_users),
-        "active_users": sum(1 for u in all_users if u["is_active"]),
-        "inactive_users": sum(1 for u in all_users if not u["is_active"]),
+        "active_users": sum(1 for u in all_users if u["is_active"] and not u["registration_pending"]),
+        "inactive_users": sum(1 for u in all_users if not u["is_active"] or u["registration_pending"]),
         "companies_represented": len({u["company_id"] for u in all_users}),
     }
 
     q = search.strip().casefold()
+    company_query = company_name.strip().casefold()
     filtered = []
     for u in all_users:
-        if status_filter == "ACTIVE" and not u["is_active"]:
+        if company_query and company_query not in u["company_name"].casefold():
             continue
-        if status_filter == "INACTIVE" and u["is_active"]:
+        active = u["is_active"] and not u["registration_pending"]
+        if status_filter == "ACTIVE" and not active:
+            continue
+        if status_filter == "INACTIVE" and active:
             continue
         if role and u["role"] != role.upper():
             continue
@@ -987,13 +992,121 @@ def list_global_users_directory(
 
     offset = (page - 1) * page_size
     return {
-        "read_only": True,
+        "read_only": not persistent() or "platform:users:manage" not in actor.effective_permissions,
         "items": filtered[offset : offset + page_size],
         "total": len(filtered),
         "page": page,
         "page_size": page_size,
         "summary": summary,
     }
+
+
+def _directory_user(user_id: UUID, company_id: UUID | None) -> dict:
+    target = next(
+        (user for user in _load_users_data(company_id) if user["user_id"] == user_id),
+        None,
+    )
+    if target is None:
+        raise ResourceNotFoundError(resource="Company account")
+    return target
+
+
+@router.get("/users/{user_id}")
+def get_company_user(user_id: UUID, actor: PlatformActorDep, response: Response, company_id: UUID | None = None):
+    require_perm(actor, "platform:users:view")
+    _private(response)
+    return _directory_user(user_id, company_id)
+
+
+@router.get("/users/{user_id}/activity")
+def get_company_user_activity(user_id: UUID, actor: PlatformActorDep, response: Response, company_id: UUID | None = None):
+    require_perm(actor, "platform:users:view")
+    require_perm(actor, "platform:users:activity")
+    _private(response)
+    _directory_user(user_id, company_id)
+    if not persistent():
+        return {"items": []}
+    with platform_transaction() as session:
+        events = session.execute(
+            text("SELECT * FROM platform_company_user_activity(:id)"), {"id": user_id},
+        ).mappings().all()
+    return {"items": [dict(event) for event in events]}
+
+
+class CompanyUserAction(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    action: Literal["activate", "deactivate", "revoke-sessions", "remove"]
+    confirm: Literal[True]
+
+
+@router.post("/users/{user_id}/actions")
+def change_company_user(
+    user_id: UUID, body: CompanyUserAction, actor: PlatformActorDep, request: Request, response: Response,
+):
+    require_perm(actor, "platform:users:view")
+    require_perm(actor, "platform:users:manage")
+    _private(response)
+    if not persistent():
+        raise HTTPException(503, "Company user management requires PostgreSQL.")
+    with platform_transaction() as session:
+        row = session.execute(
+            text("SELECT * FROM platform_change_company_user(:id, :action)"),
+            {"id": user_id, "action": body.action},
+        ).mappings().one()
+        if row["result"] == "NOT_FOUND":
+            raise ResourceNotFoundError(resource="Company account")
+        if row["result"] == "OWNER_TRANSFER_REQUIRED":
+            raise ResourceConflictError("Transfer company ownership before deactivating or removing this owner.")
+        if row["result"] == "PENDING_OR_SUSPENDED":
+            raise ResourceConflictError("This account cannot be activated until registration is complete and the company is active.")
+        record_platform_audit(
+            session, actor_id=actor.id, actor_email=actor.email, actor_role=actor.role.value,
+            action=f"platform.company_user.{body.action}", category="TEAM", target_type="company_user",
+            target_id=str(user_id), target_label=row["email"], request=request,
+            details={"company_id": str(row["company_id"]), "revoked_sessions": row["revoked_sessions"]},
+        )
+    return {"id": user_id, "revoked_sessions": row["revoked_sessions"]}
+
+
+@router.get("/notifications")
+def platform_notifications(actor: PlatformActorDep, response: Response):
+    require_perm(actor, "platform:audit:view")
+    _private(response)
+    if not persistent():
+        return {"items": [], "unread": 0}
+    with platform_transaction() as session:
+        unread = session.execute(text("""
+            SELECT count(*) FROM platform_audit_logs a
+            WHERE NOT EXISTS (
+                SELECT 1 FROM platform_notification_reads r WHERE r.user_id = :viewer AND r.audit_id = a.id
+            )
+        """), {"viewer": actor.id}).scalar_one()
+        items = session.execute(text("""
+            SELECT a.id, a.category AS code, a.action AS title, a.target_label AS body,
+                   r.audit_id IS NOT NULL AS read, a.created_at AS at
+            FROM platform_audit_logs a
+            LEFT JOIN platform_notification_reads r ON r.user_id = :viewer AND r.audit_id = a.id
+            ORDER BY a.seq DESC LIMIT 20
+        """), {"viewer": actor.id}).mappings().all()
+    return {"items": [dict(item) for item in items], "unread": unread}
+
+
+@router.post("/notifications/read-all", status_code=204)
+@router.post("/notifications/{notification_id}/read", status_code=204)
+def mark_platform_notifications_read(
+    actor: PlatformActorDep, response: Response, notification_id: UUID | None = None,
+):
+    require_perm(actor, "platform:audit:view")
+    _private(response)
+    if persistent():
+        with platform_transaction() as session:
+            session.execute(text("""
+                INSERT INTO platform_notification_reads (user_id, audit_id)
+                SELECT :viewer, id FROM platform_audit_logs
+                WHERE (CAST(:notification AS uuid) IS NULL OR id = :notification)
+                ON CONFLICT DO NOTHING
+            """), {"viewer": actor.id, "notification": notification_id})
+    return Response(status_code=204, headers=PRIVATE_HEADERS)
 
 
 # ==========================================
@@ -2238,7 +2351,17 @@ def list_platform_permission_catalog(
             {
                 "key": "platform:users:view",
                 "label": "View platform user directory",
-                "description": "Browse the read-only cross-company global user directory.",
+                "description": "Browse company users and view account details.",
+            },
+            {
+                "key": "platform:users:activity",
+                "label": "View company user activity",
+                "description": "View sign-in and account events. Requires user directory access.",
+            },
+            {
+                "key": "platform:users:manage",
+                "label": "Manage company users",
+                "description": "Change account status, revoke sessions, and remove eligible users. Requires user directory access.",
             },
             {
                 "key": "platform:finance:view",

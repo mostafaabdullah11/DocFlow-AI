@@ -170,7 +170,7 @@ describe("MFA login", () => {
   );
 
   it(
-    "submits the original MFA challenge token with the six-digit code",
+    "submits the original MFA challenge, six-digit code and tenant sign-in email",
     async () => {
       auth.verifyMFALogin.mockResolvedValue({
         recovery_codes: [],
@@ -192,6 +192,7 @@ describe("MFA login", () => {
       expect(auth.verifyMFALogin).toHaveBeenCalledWith({
         challenge_token: token,
         code: "123456",
+        email: "admin@example.com",
       });
     }
   );
@@ -223,6 +224,7 @@ describe("MFA login", () => {
       expect(auth.verifyMFALogin).toHaveBeenCalledWith({
         challenge_token: token,
         code: "482917",
+        email: "admin@example.com",
       });
     }
   );
@@ -264,6 +266,7 @@ describe("MFA login", () => {
       expect(auth.verifyMFALogin).toHaveBeenCalledWith({
         challenge_token: token,
         code: recoveryHex,
+        email: "admin@example.com",
       });
 
       expect(
